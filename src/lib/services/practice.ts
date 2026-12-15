@@ -90,6 +90,8 @@ export const sessionFiltersSchema = z.object({
   theme: z.string().trim().min(1).max(200).optional(),
   /** A kind of round, such as "Technical round". */
   askedIn: z.string().trim().min(1).max(200).optional(),
+  /** Practice these questions only, e.g. Home's 3-question drill. */
+  questionIds: z.array(z.string().uuid()).min(1).max(10).optional(),
 });
 export type SessionFilters = z.infer<typeof sessionFiltersSchema>;
 
@@ -223,9 +225,12 @@ export function pickWeighted(candidates: readonly PickCandidate[], now: Date, rn
 }
 
 export function candidatesFor(db: DbExecutor & AppDatabase, filters: SessionFilters, exclude: ReadonlySet<string>): PickCandidate[] {
-  const { targetRoleId, ...bankFilters } = filters;
+  const { targetRoleId, questionIds, ...bankFilters } = filters;
   const relevance = targetRoleId ? roleRelevance(db, targetRoleId) : null;
-  const pool = listQuestions(db, bankFilters satisfies BankFilters).filter((q) => !exclude.has(q.id) && (!relevance || relevance.has(q.id)));
+  const only = questionIds ? new Set(questionIds) : null;
+  const pool = listQuestions(db, bankFilters satisfies BankFilters).filter(
+    (q) => !exclude.has(q.id) && (!relevance || relevance.has(q.id)) && (!only || only.has(q.id)),
+  );
   if (pool.length === 0) return [];
   const stats = new Map(
     db
