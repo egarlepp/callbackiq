@@ -80,6 +80,21 @@ const NOT_FOUND = /^(?:not found|unknown|n\/?a|none|-+|–)?\.?$/i;
 export const HQ_MAX = 120;
 
 /**
+ * Makes a model-written line plain text: strips tags until none are left (one
+ * pass would turn "<scr<b>ipt>" into "<script>"), then drops any leftover
+ * angle bracket or Markdown emphasis character.
+ */
+export function toPlainText(value: string): string {
+  let out = value;
+  let prev: string;
+  do {
+    prev = out;
+    out = out.replace(/<[^<>]*>/g, "");
+  } while (out !== prev);
+  return out.replace(/[*_`<>]/g, "").replace(/\s+/g, " ").trim();
+}
+
+/**
  * Takes the "Headquarters: …" line off the top of a brief. Only a line before
  * the first heading counts, so a sentence in the body is never read as one.
  * The value is web content: it is trimmed, cut to HQ_MAX and kept as plain text.
@@ -92,7 +107,7 @@ export function splitHeadquarters(text: string): { markdown: string; hq: string 
     const m = HQ_LINE.exec(line);
     if (!m) continue;
     lines.splice(i, 1);
-    const value = (m[1] ?? "").replace(/<[^>]*>/g, "").replace(/[*_`<>]/g, "").replace(/\s+/g, " ").trim().replace(/\.$/, "");
+    const value = toPlainText(m[1] ?? "").replace(/\.$/, "");
     return { markdown: lines.join("\n").trim(), hq: NOT_FOUND.test(value) ? null : value.slice(0, HQ_MAX) };
   }
   return { markdown: text.trim(), hq: null };

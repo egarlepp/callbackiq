@@ -26,6 +26,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.73.2",
+    date: "2026-12-15",
+    summary: "Tighter checks on calendar links and company headquarters text, from the code scanner's findings.",
+    groups: [
+      {
+        area: "Calendar",
+        items: [
+          "A calendar link is labeled Google Calendar, Outlook or iCloud only when its address really belongs to that service. Look-alike addresses now show their own name.",
+        ],
+      },
+      {
+        area: "Companies",
+        items: ["The headquarters line from a research brief is cleaned of any web markup more thoroughly before it is saved."],
+      },
+    ],
+  },
+  {
     version: "0.73.1",
     date: "2026-12-15",
     summary: "Project housekeeping for the public repository: contributing guide, issue templates and automatic dependency checks.",

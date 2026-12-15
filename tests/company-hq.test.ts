@@ -2,7 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ClaudeClient } from "@/lib/ai/client";
-import { HQ_MAX, splitHeadquarters } from "@/lib/ai/research-company";
+import { HQ_MAX, splitHeadquarters, toPlainText } from "@/lib/ai/research-company";
 import { AppRuntime, type UnlockedContext } from "@/lib/app/runtime";
 import { loadConfig } from "@/lib/config";
 import { companies } from "@/lib/db/schema";
@@ -11,6 +11,23 @@ import { getCompanyResearch, writeBrief } from "@/lib/services/research";
 import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
 
 // Synthetic data only: fictional companies and places.
+
+describe("toPlainText", () => {
+  it("strips nested and split tags until none are left", () => {
+    expect(toPlainText("<b>Oslo</b>, Norway")).toBe("Oslo, Norway");
+    expect(toPlainText("<scr<b>ipt>alert(1)</scr</b>ipt>Oslo")).toBe("alert(1)Oslo");
+    expect(toPlainText("<<b>img src=x onerror=y>>Oslo")).toBe("Oslo");
+    expect(toPlainText("a < b > c")).toBe("a c");
+    expect(toPlainText("x > y")).toBe("x y");
+    expect(toPlainText("**Oslo**   _Norway_")).toBe("Oslo Norway");
+  });
+
+  it("never leaves an angle bracket behind", () => {
+    for (const s of ["<<<x>>>", "<a<b<c>>>", "<", ">", "<<script>script>bad<</script>/script>"]) {
+      expect(toPlainText(s)).not.toMatch(/[<>]/);
+    }
+  });
+});
 
 describe("the HQ line on a research brief", () => {
   it("takes the line off the top and keeps the rest of the brief", () => {

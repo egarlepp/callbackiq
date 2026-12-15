@@ -75,6 +75,22 @@ export interface FeedView {
   linked: number;
 }
 
+/**
+ * True when host is domain itself or a subdomain of it. Compares whole labels,
+ * so "evil-outlook.com" and "office365.com.example" never match "office365.com".
+ */
+export function hostIsOrUnder(host: string, domain: string): boolean {
+  const h = host.toLowerCase().replace(/\.$/, "");
+  const d = domain.toLowerCase();
+  return h === d || h.endsWith(`.${d}`);
+}
+
+const SERVICE_DOMAINS: ReadonlyArray<readonly [label: string, domains: readonly string[]]> = [
+  ["Google Calendar", ["google.com"]],
+  ["Outlook", ["outlook.com", "office365.com", "office.com", "live.com"]],
+  ["iCloud", ["icloud.com"]],
+];
+
 /** A display name for the service behind a link, safe to show (no path or token). */
 export function feedService(url: string): string {
   let host: string;
@@ -83,9 +99,9 @@ export function feedService(url: string): string {
   } catch {
     return "Calendar";
   }
-  if (host === "calendar.google.com" || host.endsWith(".google.com")) return "Google Calendar";
-  if (host.includes("outlook") || host.endsWith("office365.com") || host.endsWith("live.com")) return "Outlook";
-  if (host.endsWith("icloud.com")) return "iCloud";
+  for (const [label, domains] of SERVICE_DOMAINS) {
+    if (domains.some((d) => hostIsOrUnder(host, d))) return label;
+  }
   return host;
 }
 
@@ -99,7 +115,9 @@ export function ownerEmailsFor(url: URL, calendarName: string | null): string[] 
   if (google?.[1]) {
     try {
       const id = decodeURIComponent(google[1]).toLowerCase();
-      if (id.includes("@") && !id.endsWith("calendar.google.com")) out.add(id);
+      const at = id.lastIndexOf("@");
+      // Google's own shared calendars (…@group.calendar.google.com) are not a person.
+      if (at > 0 && !hostIsOrUnder(id.slice(at + 1), "calendar.google.com")) out.add(id);
     } catch {
       // ignore a malformed segment
     }
