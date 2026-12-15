@@ -46,9 +46,20 @@ export function splitBriefLead(markdown: string): { lead: string; rest: string }
   return { lead: rebuild(all.slice(0, firstHeading + 1)), rest: rebuild(all.slice(firstHeading + 1)) };
 }
 
+/** Removes HTML-like tags until none are left, so "<<b>script>" cannot leave a tag behind. */
+function stripTags(s: string): string {
+  let prev: string;
+  let out = s;
+  do {
+    prev = out;
+    out = out.replace(/<[^<>]*>/g, "");
+  } while (out !== prev);
+  return out;
+}
+
+// Plain text only: tags, then any stray "<" or ">", then Markdown links and emphasis.
 const clean = (s: string, max: number) =>
-  s
-    .replace(/<[^>]*>/g, "")
+  stripTags(s)
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/[*_`<>]/g, "")
     .replace(/\s+/g, " ")
