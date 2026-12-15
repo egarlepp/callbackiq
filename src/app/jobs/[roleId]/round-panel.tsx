@@ -107,7 +107,7 @@ export function RoundPanel({
         <SortableTable
           id={`rq${roundId.slice(0, 8)}`}
           caption="Questions asked in this interview"
-          wrapClassName="overflow-x-auto"
+          wrapClassName="relative overflow-x-auto"
           tableClassName="w-full border-collapse [&_tbody_tr]:border-t [&_tbody_tr]:border-line [&_tbody_tr]:align-top"
           headRowClassName="text-left text-xs text-muted"
           thClassName="py-1.5 pr-3 font-bold"

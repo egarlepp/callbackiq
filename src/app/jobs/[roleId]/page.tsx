@@ -621,7 +621,7 @@ export default async function JobPage({
             }
           >
             {job.rounds.length ? (
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className="w-full border-collapse text-sm">
                   <thead>
                     <tr className="bg-surface-2 text-left text-[13px] text-muted">

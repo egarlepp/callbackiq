@@ -270,7 +270,7 @@ export function CellLink({ href, children, className = "", title }: { href: stri
 }
 
 /** Table styling: navy header row, zebra rows. */
-export const tableWrapClass = "overflow-x-auto rounded-xl border border-line bg-surface";
+export const tableWrapClass = "relative overflow-x-auto rounded-xl border border-line bg-surface";
 export const tableClass = "w-full border-collapse text-sm [&_tbody_tr]:border-t [&_tbody_tr]:border-line [&_tbody_tr:nth-child(even)]:bg-surface-2";
 export const thClass = "bg-thead px-4 py-3 text-left text-[13px] font-bold whitespace-nowrap text-white";
 export const tdClass = "px-4 py-3 align-top";

@@ -26,6 +26,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.75.2",
+    date: "2026-12-15",
+    summary: "Question bank: no more second scroll bar under the header, and Answers and Edit theme open across the full table.",
+    groups: [
+      {
+        area: "Question bank",
+        items: [
+          "Fixed a second, page-wide sideways scroll bar that let the page slide out from under the pinned header. Only the table scrolls sideways now. The same fix applies to every wide table in the app.",
+          "Answers and Edit theme, rounds and regions now open as a full-width row under the question, as wide as the table you can see, and stay in view when you scroll the table sideways.",
+          "Answers shows your own answers on the left and your best answer and the AI answer on the right on wide screens.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.75.1",
     date: "2026-12-15",
     summary: "The project page now shows what the app looks like, with screenshots made from fictional sample data.",

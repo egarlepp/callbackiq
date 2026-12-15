@@ -48,7 +48,7 @@ export function HomeJobs({
         </div>
       </div>
       {active.length ? (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <JobsTable id="home" caption="Your jobs" jobs={active.slice(0, MAX_ROWS)} today={today} progress={progress} />
           {active.length > MAX_ROWS ? (
             <p className="border-t border-line px-5.5 py-3 text-sm">

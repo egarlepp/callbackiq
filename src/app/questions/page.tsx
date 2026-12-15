@@ -14,6 +14,7 @@ import {
 } from "@/components/ui";
 import { companyHref, interviewHref, jobHref, personHref } from "@/lib/links";
 import { KeepSortFields } from "@/components/keep-sort-fields";
+import { RowPanelToggle } from "@/components/row-panels";
 import { SortableTable } from "@/components/sortable-table";
 import { claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { aiAnswerReadiness, AI_ANSWER_CONCURRENCY, answersOf, estimateAiAnswerCost, questionAnswers } from "@/lib/services/bank-answers";
@@ -28,7 +29,7 @@ import { filterOptions, listQuestions, whereOptions } from "@/lib/services/bank"
 import { bankWithProgress, type PracticeStatus } from "@/lib/services/overview";
 import { randomQuestionAction, startPracticeAction } from "../practice/actions";
 import { setQuestionTagsAction } from "./actions";
-import { AnswerCounts, AnswersPanel } from "./answers-panel";
+import { AnswerCounts, AnswersPanel, answersLabel } from "./answers-panel";
 import { BULK_FORM_ID, BulkTagBar } from "./bulk-tag-bar";
 
 export const dynamic = "force-dynamic";
@@ -325,8 +326,42 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
           const manyJobs = q.jobs.length > 1;
           const jobOf = new Map(q.jobs.map((j) => [j.roleId, j]));
           const qa = answersOf(answers, q.id);
+          const hasAnswers = qa.mine.length + qa.best.length + qa.ai.length > 0;
           return {
             key: q.id,
+            panels: [
+              {
+                key: "tags",
+                content: (
+                  <form action={setQuestionTagsAction.bind(null, q.id, here)} className="space-y-3 rounded-lg border border-line bg-surface p-4 text-xs">
+                    <label className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-ink">Theme</span>
+                      <input name="theme" list="theme-choices" defaultValue={q.theme ?? ""} maxLength={200} placeholder="Pick or type a theme" className={`${inputClass} min-h-9 max-w-sm py-1 text-[13px]`} />
+                    </label>
+                    <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <legend className="mb-1 font-bold text-ink">Asked in</legend>
+                      {[...new Set([...opts.roundChoices, ...q.askedIn])].map((r) => (
+                        <label key={r} className="flex items-center gap-1.5">
+                          <input type="checkbox" name="round" value={r} defaultChecked={q.askedIn.includes(r)} />
+                          {r}
+                        </label>
+                      ))}
+                      <input name="roundOther" maxLength={200} placeholder="Other rounds, comma separated" className={`${inputClass} min-h-9 max-w-xs py-1 text-[13px]`} />
+                    </fieldset>
+                    <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <legend className="mb-1 font-bold text-ink">Region</legend>
+                      <input type="hidden" name="regionsShown" value="1" />
+                      <RegionCheckboxes name="region" choices={[...new Set([...opts.regionChoices, ...q.regions])]} defaultValue={q.regions} />
+                    </fieldset>
+                    <button title="Save this question's status" type="submit" className={buttonClass("secondary", "min-h-9 px-3 text-[13px]")}>
+                      <Save aria-hidden />
+                      Save
+                    </button>
+                  </form>
+                ),
+              },
+              { key: "answers", content: <AnswersPanel answers={qa} facts={factMap} back={here} />, defaultOpen: showAnswers && hasAnswers },
+            ],
             sort: {
               question: q.text,
               type: CATEGORY_LABELS[q.category] ?? q.category,
@@ -367,35 +402,14 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
                       {q.hasUpgrade ? <Chip tone="people">Answer upgrade</Chip> : null}
                     </div>
                   ) : null}
-                  <details className="mt-1.5 text-xs">
-                    <summary className="cursor-pointer font-semibold text-accent-text">{q.theme || q.askedIn.length || q.regions.length ? "Edit theme, rounds and regions" : "Add a theme, rounds and regions"}</summary>
-                    <form action={setQuestionTagsAction.bind(null, q.id, here)} className="mt-2 space-y-2 rounded-lg border border-line bg-surface-2 p-3">
-                      <label className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-ink">Theme</span>
-                        <input name="theme" list="theme-choices" defaultValue={q.theme ?? ""} maxLength={200} placeholder="Pick or type a theme" className={`${inputClass} min-h-9 max-w-sm py-1 text-[13px]`} />
-                      </label>
-                      <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <legend className="mb-1 font-bold text-ink">Asked in</legend>
-                        {[...new Set([...opts.roundChoices, ...q.askedIn])].map((r) => (
-                          <label key={r} className="flex items-center gap-1.5">
-                            <input type="checkbox" name="round" value={r} defaultChecked={q.askedIn.includes(r)} />
-                            {r}
-                          </label>
-                        ))}
-                        <input name="roundOther" maxLength={200} placeholder="Other rounds, comma separated" className={`${inputClass} min-h-9 max-w-xs py-1 text-[13px]`} />
-                      </fieldset>
-                      <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <legend className="mb-1 font-bold text-ink">Region</legend>
-                        <input type="hidden" name="regionsShown" value="1" />
-                        <RegionCheckboxes name="region" choices={[...new Set([...opts.regionChoices, ...q.regions])]} defaultValue={q.regions} />
-                      </fieldset>
-                      <button title="Save this question's status" type="submit" className={buttonClass("secondary", "min-h-9 px-3 text-[13px]")}>
-                        <Save aria-hidden />
-                        Save
-                      </button>
-                    </form>
-                  </details>
-                  <AnswersPanel answers={qa} facts={factMap} back={here} open={showAnswers} />
+                  <div className="mt-1.5 flex flex-col items-start gap-1">
+                    <RowPanelToggle rowKey={q.id} panelKey="tags" title="Set this question's theme, the rounds it is asked in and its regions">
+                      {q.theme || q.askedIn.length || q.regions.length ? "Edit theme, rounds and regions" : "Add a theme, rounds and regions"}
+                    </RowPanelToggle>
+                    <RowPanelToggle rowKey={q.id} panelKey="answers" title="Show your answers, your best answer and the AI answer for this question">
+                      {answersLabel(qa)}
+                    </RowPanelToggle>
+                  </div>
                   {q.competencies.length || q.timesAsked > 1 ? (
                     <div className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted">
                       {q.competencies.length ? <span>{q.competencies.join(", ")}</span> : null}
