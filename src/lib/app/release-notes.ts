@@ -40,6 +40,59 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    version: "0.74.0",
+    date: "2026-12-15",
+    summary: "The job page's About this card has two tabs: This job and This company.",
+    groups: [
+      {
+        area: "Job page",
+        items: [
+          "About this job is now About this, with a This job tab (what was there before) and a This company tab.",
+          "This company shows the company's space, HQ and website, counts of jobs, interviews, people and questions there, your company notes and the latest research brief, read live from the company page.",
+          "The brief shows its first section; Read more opens the rest below it.",
+          "People here lists everyone on file with their part in the process and which interview you met them in, and Other jobs here lists the company's other jobs with their stage.",
+        ],
+      },
+      {
+        area: "Companies",
+        items: [
+          "Research briefs now end with a Key people section: leaders named in public roles, with their titles.",
+          "People a brief names who are not on file yet appear under People here with Add to People, which adds them with their title in one click. Briefs written before this version have no such section; write a fresh one to get it.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.73.3",
+    date: "2026-12-15",
+    summary: "Automatic dependency updates skip major versions, which need a hand upgrade.",
+    groups: [
+      {
+        area: "Project",
+        items: [
+          "Weekly dependency checks now propose only minor and patch updates, at most three at a time. Security fixes still arrive straight away. Nothing changes in the app itself.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.73.2",
+    date: "2026-12-15",
+    summary: "Tighter checks on calendar links and company headquarters text, from the code scanner's findings.",
+    groups: [
+      {
+        area: "Calendar",
+        items: [
+          "A calendar link is labeled Google Calendar, Outlook or iCloud only when its address really belongs to that service. Look-alike addresses now show their own name.",
+        ],
+      },
+      {
+        area: "Companies",
+        items: ["The headquarters line from a research brief is cleaned of any web markup more thoroughly before it is saved."],
+      },
+    ],
+  },
+  {
     version: "0.73.1",
     date: "2026-12-15",
     summary: "Project housekeeping for the public repository: contributing guide, issue templates and automatic dependency checks.",

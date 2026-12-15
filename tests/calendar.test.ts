@@ -17,6 +17,7 @@ import {
   calendarInbox,
   CalendarError,
   feedService,
+  hostIsOrUnder,
   guessRoundName,
   invitesForJob,
   listFeeds,
@@ -196,6 +197,29 @@ describe("feed links and fetching", () => {
     expect(feedService(google.toString())).toBe("Google Calendar");
     expect(feedService("https://outlook.office365.com/owa/calendar/x/y/calendar.ics")).toBe("Outlook");
     expect(ownerEmailsFor(google, null)).toEqual(["eric.sample@example.com"]);
+  });
+
+  it("matches a service by whole host labels, not by substring", () => {
+    expect(hostIsOrUnder("outlook.office365.com", "office365.com")).toBe(true);
+    expect(hostIsOrUnder("office365.com", "office365.com")).toBe(true);
+    expect(hostIsOrUnder("Outlook.Live.com.", "live.com")).toBe(true);
+    expect(hostIsOrUnder("evil-office365.com", "office365.com")).toBe(false);
+    expect(hostIsOrUnder("office365.com.example.net", "office365.com")).toBe(false);
+
+    expect(feedService("https://outlook.live.com/owa/calendar/a/b/calendar.ics")).toBe("Outlook");
+    expect(feedService("https://p01-caldav.icloud.com/published/2/abc")).toBe("iCloud");
+    // Look-alike hosts get their own name, never a trusted service's label.
+    expect(feedService("https://outlook-calendar.example.net/feed.ics")).toBe("outlook-calendar.example.net");
+    expect(feedService("https://notoffice365.com/feed.ics")).toBe("notoffice365.com");
+    expect(feedService("https://calendar.google.com.example.net/feed.ics")).toBe("calendar.google.com.example.net");
+    expect(feedService("https://myicloud.com/feed.ics")).toBe("myicloud.com");
+  });
+
+  it("skips Google's shared calendar ids but keeps look-alike addresses", () => {
+    const group = new URL("https://calendar.google.com/calendar/ical/team%40group.calendar.google.com/private-0123abcd/basic.ics");
+    expect(ownerEmailsFor(group, null)).toEqual([]);
+    const lookalike = new URL("https://calendar.google.com/calendar/ical/sam%40notcalendar.google.com/private-0123abcd/basic.ics");
+    expect(ownerEmailsFor(lookalike, null)).toEqual(["sam@notcalendar.google.com"]);
   });
 });
 
