@@ -1,5 +1,7 @@
-# Weekly version updates. Security updates are separate and arrive as soon as an
-# advisory is published (Settings, Code security, Dependabot security updates).
+# Weekly version updates, Mondays. Dependabot also runs once right after this
+# file changes. Security updates are separate: they arrive as soon as an advisory
+# is published (Settings, Code security, Dependabot security updates), majors
+# included.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -7,10 +9,15 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    # Major npm upgrades often break peer ranges (for example TypeScript 7 vs
+    # typescript-eslint, which needs TypeScript below 6.1). Take them by hand.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: deps
 

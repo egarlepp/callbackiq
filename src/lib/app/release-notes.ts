@@ -26,6 +26,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.73.3",
+    date: "2026-12-15",
+    summary: "Automatic dependency updates skip major versions, which need a hand upgrade.",
+    groups: [
+      {
+        area: "Project",
+        items: [
+          "Weekly dependency checks now propose only minor and patch updates, at most three at a time. Security fixes still arrive straight away. Nothing changes in the app itself.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.73.2",
     date: "2026-12-15",
     summary: "Tighter checks on calendar links and company headquarters text, from the code scanner's findings.",
