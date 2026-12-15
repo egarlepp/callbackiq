@@ -71,6 +71,8 @@ import { getJob, interviewerRoleOptions, jobTimeline, type JobFileView, type Job
 import { countdown } from "@/lib/jobs/prep";
 import { nextSortDir, parseInterviewSort, sortInterviews, type InterviewSort, type SortDir } from "@/lib/jobs/interview-sort";
 import { RoundRow } from "./round-row";
+import { AboutTabs } from "./about-tabs";
+import { CompanyPanel, companyAbout, type CompanyAbout } from "./company-panel";
 import { StatusCard } from "./status-card";
 import { CompanyBadge } from "@/components/company-badge";
 import { CompanyLookPicker } from "@/components/company-look-picker";
@@ -127,7 +129,7 @@ function ExternalLinkLine({ href, icon, label }: { href: string; icon: ReactNode
   );
 }
 
-function DetailsCard({ job }: { job: JobProject }) {
+function DetailsCard({ job, about, tab }: { job: JobProject; about: CompanyAbout | null; tab: "job" | "company" }) {
   const empty = !job.workArrangement && !job.regions.length && !job.companyUrl && !job.roleUrl && !job.about && !job.whatsInItForMe;
   const summary = [
     job.workArrangement ? ARRANGEMENT_LABELS[job.workArrangement] : null,
@@ -138,7 +140,13 @@ function DetailsCard({ job }: { job: JobProject }) {
     .filter(Boolean)
     .join(" · ");
   return (
-    <CollapsibleCard id="details" title="About this job" icon={<Info />} summary={summary || "No details yet"} className="scroll-mt-4">
+    <CollapsibleCard id="details" title="About this" icon={<Info />} summary={summary || "No details yet"} className="scroll-mt-4" open={tab === "company"}>
+      <AboutTabs
+        initial={tab}
+        companyName={job.company}
+        company={<CompanyPanel job={job} about={about} />}
+        job={
+      <>
       {empty ? (
         <p className="text-sm text-muted">No details yet. Add the links, where the work is done, and why you want it.</p>
       ) : (
@@ -222,6 +230,9 @@ function DetailsCard({ job }: { job: JobProject }) {
           </SubmitButton>
         </form>
       </details>
+      </>
+        }
+      />
     </CollapsibleCard>
   );
 }
@@ -368,6 +379,9 @@ export default async function JobPage({
   searchParams: Promise<{
     error?: string;
     saved?: string;
+    /** Opens About this on a tab: "company". */
+    about?: string;
+    added?: string;
     created?: string;
     drafted?: string;
     remaining?: string;
@@ -404,6 +418,7 @@ export default async function JobPage({
   const cvs = listCvOptions(ctx.database.db);
   const brief = getJobBrief(ctx.database.db, job.id, today);
   const lessons = listLessons(ctx.database.db);
+  const about = job.companyId ? companyAbout(ctx.database.db, job.companyId, job.id, today) : null;
   const nextRound = upcoming[0];
   const now = new Date();
   const nextSteps = nextRound ? roundPrep(ctx.database.db, nextRound.id, today, now) : [];
@@ -473,6 +488,7 @@ export default async function JobPage({
       {sp.error ? <Banner tone="error">{sp.error}</Banner> : null}
       {sp.created ? <Banner tone="ok">Job added. Add its interviews under Interviews so they show on your calendar on Home.</Banner> : null}
       {sp.saved ? <Banner tone="ok">Saved.</Banner> : null}
+      {sp.added ? <Banner tone="ok">Added to the company&apos;s people. Give them a part in the process on the company page.</Banner> : null}
       {sp.synopsis ? <Banner tone="ok">Debrief filled in from the transcript. Check it under the interview, then Save debrief.</Banner> : null}
       {sp.ok ? <Banner tone="ok">{sp.ok}</Banner> : null}
       {sp.fromCalendar ? <Banner tone="ok">Added from your calendar. If the invite moves or is cancelled, this interview follows it and is flagged.</Banner> : null}
@@ -588,7 +604,7 @@ export default async function JobPage({
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <DetailsCard job={job} />
+          <DetailsCard job={job} about={about} tab={sp.about === "company" ? "company" : "job"} />
           <Card
             title="Interviews"
             icon={<CalendarDays />}
