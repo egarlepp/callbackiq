@@ -26,6 +26,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.79.0",
+    date: "2026-12-15",
+    summary: "Tick what else to make from an interview transcript when you extract its questions.",
+    groups: [
+      {
+        area: "Import",
+        items: [
+          "Extract questions now has a list of extra steps for a transcript tied to an interview: a debrief summary draft, thank-you note drafts, prep questions for the next interview, and best answer drafts. The debrief draft is ticked to start with.",
+          "The debrief and thank-you drafts are made right after extraction, debrief first. Prep questions and best answer drafts wait until you save the review, since they need your checked questions; the review form lets you change those two before saving.",
+          "The same list is on the Import page once you pick an interview. Your ticks are saved with the import and become the starting ticks when you extract; nothing is sent to Claude at import.",
+          "The transcript's page shows how each step went, with a link to the interview where the drafts are. Nothing is sent to anyone: thank-you notes stay drafts, and the debrief stays a draft until you save it.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.78.0",
     date: "2026-12-15",
     summary: "Import a transcript, notes or a recording for a specific interview, with its interviewers filled in.",

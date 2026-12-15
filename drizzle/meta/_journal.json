@@ -281,6 +281,13 @@
       "when": 1797305110249,
       "tag": "0039_ai_answers",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1797375496999,
+      "tag": "0040_extract_plan",
+      "breakpoints": true
     }
   ]
 }

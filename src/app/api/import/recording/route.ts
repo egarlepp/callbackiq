@@ -1,5 +1,6 @@
 import { appConfig, appRuntime, friendlyError } from "@/lib/app/server";
 import { sameOrigin } from "@/lib/app/same-origin";
+import { extractOptionsFromForm } from "@/lib/ingest/extract-options";
 import { InterviewLinkError, interviewLinkFromForm } from "@/lib/services/interview-link";
 import { importRecording, MAX_RECORDING_BYTES, RecordingImportError, recordingMetaSchema } from "@/lib/services/recording-import";
 import { getPickedSpeechModel } from "@/lib/services/settings";
@@ -46,6 +47,7 @@ export async function POST(request: Request): Promise<Response> {
     title: field(form, "title") ?? audio.name.replace(/\.[^.]+$/, ""),
     roleId: field(form, "roleId"),
     ...interviewLinkFromForm(form),
+    extractPicks: extractOptionsFromForm(form),
     interviewDate: field(form, "interviewDate"),
     consentConfirmed: form.get("consent") === "on",
   });

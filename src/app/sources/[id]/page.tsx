@@ -11,6 +11,8 @@ import { DUPLICATE_THRESHOLD } from "@/lib/services/dedup";
 import { prepareReview } from "@/lib/services/review";
 import { similarityLabel } from "@/lib/services/similar";
 import { getSource } from "@/lib/services/sources";
+import { ExtractOptionsFields } from "@/components/extract-options-fields";
+import { optionLabel, pickedOptions } from "@/lib/ingest/extract-options";
 
 
 /** The best match is pre-picked for merging, as before; the user can pick another or keep the question new. */
@@ -30,6 +32,10 @@ export default async function SourcePage({
   const { doc } = row;
   const review = doc.status === "parsed" ? prepareReview(ctx.database.db, id) : null;
   const hasKey = (await claudeStatus()).keySource !== null;
+  const hasInterview = Boolean(doc.roundId);
+  const picks = pickedOptions(doc.extractPlan);
+  const interviewHref = doc.roleId && doc.roundId ? `/jobs/${doc.roleId}#round-${doc.roundId}` : null;
+  const results = doc.extractPlan?.results ?? [];
 
   return (
     <>
@@ -62,10 +68,33 @@ export default async function SourcePage({
               <Link href={`/jobs/${doc.roleId}#round-${doc.roundId}`} className="font-bold underline">
                 Back to the interview
               </Link>{" "}
-              to draft best answers and prep questions.
+              {picks.some((o) => o === "prepQuestions" || o === "bestAnswers")
+                ? "to see what you ticked there as it's written."
+                : "to draft best answers and prep questions."}
             </>
           ) : null}
         </Banner>
+      ) : null}
+
+      {results.length ? (
+        <section className="mb-8 rounded-xl border border-line bg-surface p-5 text-sm" aria-label="Also done with this transcript">
+          <h2 className="font-bold text-ink">Also done with this transcript</h2>
+          <ul className="mt-2 space-y-1">
+            {results.map((r) => (
+              <li key={r.option}>
+                <span className={r.ok ? "font-semibold text-ink" : "font-semibold text-product"}>
+                  {optionLabel(r.option)}: {r.ok ? "done" : "didn't finish"}.
+                </span>{" "}
+                {r.code ? friendlyError(r.code) : r.detail}
+              </li>
+            ))}
+          </ul>
+          {interviewHref ? (
+            <Link href={interviewHref} title="Open the interview these were made for" className="mt-2 inline-block font-semibold text-accent-text underline">
+              See them on the interview
+            </Link>
+          ) : null}
+        </section>
       ) : null}
 
       {doc.status === "pending" || doc.status === "failed" ? (
@@ -74,6 +103,7 @@ export default async function SourcePage({
             Extraction sends this text to the Claude API to find each question you were asked and your answer to it. A
             long interview takes a few minutes.
           </p>
+          <ExtractOptionsFields picked={picks} available={hasInterview} showCore />
           <SubmitButton title="Claude pulls the interview questions out of this source (uses your API key)" disabled={!hasKey} icon={<Sparkles />} pending="Extracting… this can take a few minutes">
             {doc.status === "failed" ? "Try extraction again" : "Extract questions"}
           </SubmitButton>
@@ -141,6 +171,11 @@ export default async function SourcePage({
               </li>
             ))}
           </ol>
+          {hasInterview ? (
+            <div className="rounded-xl border border-line bg-surface p-5">
+              <ExtractOptionsFields picked={picks} available show="review" legend="When you save, also" />
+            </div>
+          ) : null}
           <SubmitButton title="Save the ticked questions to your question bank" icon={<Save />} pending="Saving…">Save to question bank</SubmitButton>
         </form>
       ) : null}

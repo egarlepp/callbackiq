@@ -46,6 +46,23 @@ export const DEFAULT_METHODOLOGY: Methodology = "classic";
 
 /** "answers" is a document of model answers (such as an interview playbook) used to seed the best-answer library. */
 /** "web_profile" is a snapshot of the user's public GitHub profile or portfolio page. */
+/**
+ * Steps that can run with question extraction, picked on the Import page or the
+ * Extract step. Each uses the transcript's interview, so they are only offered
+ * when it is tied to one. "debrief" and "thankYou" run right after extraction;
+ * "prepQuestions" and "bestAnswers" need the reviewed questions, so they run
+ * when the review is saved.
+ */
+export const EXTRACT_OPTIONS = ["debrief", "thankYou", "prepQuestions", "bestAnswers"] as const;
+export type ExtractOption = (typeof EXTRACT_OPTIONS)[number];
+
+/** What the user picked to run with extraction, and how each step went. */
+export interface ExtractPlan {
+  picks: ExtractOption[];
+  /** One per step that has run, its latest run. Detail is the app's own wording and code an error code, never Claude's text. */
+  results: { option: ExtractOption; ok: boolean; detail: string; code?: string; at: number }[];
+}
+
 export const SOURCE_KINDS = ["cv", "linkedin", "transcript", "notes", "job_description", "answers", "web_profile"] as const;
 /** "audio" is a whole recorded interview, transcribed on this computer before extraction. "html" is an interview playbook page. */
 export const SOURCE_FORMATS = ["markdown", "text", "docx", "pdf", "linkedin_zip", "pasted", "audio", "html"] as const;
@@ -614,6 +631,8 @@ export const sourceDocuments = sqliteTable(
     consentConfirmed: integer("consent_confirmed", { mode: "boolean" }).notNull().default(false),
     /** Interviewer names the user typed at import, passed to extraction as hints. */
     interviewerHints: text("interviewer_hints", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    /** Steps picked to run with extraction (debrief draft, thank-you notes...) and their outcomes. Null: none picked yet. */
+    extractPlan: text("extract_plan", { mode: "json" }).$type<ExtractPlan>(),
     /** Raw extraction output awaiting review. Cleared once the review is saved. */
     extraction: text("extraction", { mode: "json" }).$type<StoredExtraction>(),
     /** Model answers awaiting review, for "answers" documents. Cleared once the review is saved. */

@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { UnlockedContext } from "../app/runtime";
 import type { AppDatabase, DbExecutor } from "../db/client";
-import { companies, encryptedFiles, roles, SOURCE_FORMATS, SOURCE_KINDS, sourceDocuments } from "../db/schema";
+import { companies, encryptedFiles, EXTRACT_OPTIONS, roles, SOURCE_FORMATS, SOURCE_KINDS, sourceDocuments } from "../db/schema";
 
 import { fileUnderInterview, interviewerHints, newInterviewSchema, panelSchema } from "./interview-link";
 
@@ -53,6 +53,8 @@ export const importInputSchema = z.object({
   newRound: newInterviewSchema.nullable().default(null),
   /** Who interviewed: added to the interview's panel when there is one, and always used as hints. */
   panel: panelSchema.default([]),
+  /** Steps picked on the Import page to run with extraction later; kept only when it is tied to an interview. */
+  extractPicks: z.array(z.enum(EXTRACT_OPTIONS)).nullable().default(null),
   consentConfirmed: z.literal(true, { error: "Confirm you may use this transcript" }),
 });
 export type ImportInput = z.input<typeof importInputSchema>;
@@ -133,6 +135,7 @@ export async function importSource(ctx: UnlockedContext, input: ImportInput, ori
           interviewDate: data.interviewDate ?? interview.date,
           consentConfirmed: data.consentConfirmed,
           interviewerHints: interviewerHints(data.interviewers, data.panel),
+          extractPlan: interview.roundId && data.extractPicks ? { picks: data.extractPicks, results: [] } : null,
         })
         .returning({ id: sourceDocuments.id })
         .get().id;

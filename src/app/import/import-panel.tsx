@@ -9,6 +9,8 @@ import { InterviewerRows } from "@/components/interviewer-rows";
 import { JobPicker } from "@/components/job-picker";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, buttonClass, Field, inputClass, selectClass } from "@/components/ui";
+import { ExtractOptionsFields } from "@/components/extract-options-fields";
+import { DEFAULT_EXTRACT_OPTIONS } from "@/lib/ingest/extract-options";
 import type { ImportInterviewChoice, ImportPerson } from "@/lib/services/interview-link";
 import type { JobOption } from "@/lib/services/jobs";
 
@@ -230,6 +232,12 @@ export function ImportPanel({
               : "Names help extraction tell interviewer questions from your answers."}
           </p>
         </div>
+        {picked || adding ? (
+          <div>
+            <ExtractOptionsFields picked={DEFAULT_EXTRACT_OPTIONS} available show="all" legend="When you extract questions, also" />
+            <p className="mt-1 text-xs text-muted">Saved with the import. Nothing runs until you extract, and you can change these then.</p>
+          </div>
+        ) : null}
         <label className="flex items-start gap-2 text-sm">
           <input name="consent" type="checkbox" required className="mt-1 size-4 accent-[var(--accent)]" />
           <span>
