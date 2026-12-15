@@ -14,6 +14,18 @@ press a button that needs Claude; see [what leaves your computer](#what-leaves-y
 > the scorer's agreement with a human grader has not been measured. Treat scores as uncalibrated
 > (the app labels them that way) until you run the checks in the [guide](docs/GUIDE.md#25-first-live-check).
 
+## What it looks like
+
+All screenshots use fictional sample data: the candidate, companies, interviewers, questions and
+scores are invented.
+
+![Home: this week's interviews across every job, what to catch up on, the calendar and a readiness score per interview](docs/screenshots/01-home.png)
+
+![Practice feedback: a 0-100 rubric score marked uncalibrated, delivery figures, a score and reason per rubric line, and Good, Bad and Ugly notes](docs/screenshots/05-practice-feedback.png)
+
+More screens: [a job page](docs/screenshots/02-job-page.png), [the Question bank](docs/screenshots/03-question-bank.png)
+and [an interview page](docs/screenshots/04-interview-page.png).
+
 ## What it does
 
 | Area | What you get |
@@ -170,12 +182,29 @@ npm run db:generate   # after editing src/lib/db/schema.ts
 
 - Every change bumps `package.json` and adds an entry at the top of
   `src/lib/app/release-notes.ts` (a test checks they match); that list is the record of what shipped.
-- The main navigation is capped at 7 top-level entries (a test checks it); add pages inside a group
-  in `src/components/nav.ts`.
+- The main navigation has six top-level entries (a test pins it); add pages inside a group in
+  `src/components/nav.ts`.
 - Everything in `fixtures/` is fictional (see [fixtures/README.md](fixtures/README.md)). Never commit
   real transcripts, CVs, recordings, job details or keys; the pre-commit hook and CI (gitleaks)
   both try to stop that. Install [gitleaks](https://github.com/gitleaks/gitleaks#installing)
   locally so the hook can scan too.
+- Screenshots in `docs/screenshots/` are numbered and named for what they show, and are taken from
+  a run with fictional sample data only, never from a real vault.
+
+### Dependency updates
+
+Dependabot (`.github/dependabot.yml`) checks weekly, on Mondays. Every update is a pull request
+that must pass CI before it merges.
+
+- **npm:** minor and patch updates only, grouped into one pull request, with at most 3 npm pull
+  requests open at a time. Major versions are upgraded by hand, because they often break peer
+  dependency ranges.
+- **GitHub Actions:** all updates, grouped. The actions in CI are pinned to commit SHAs.
+- **Security fixes** arrive as soon as an advisory is published, major versions included.
+
+**Known hold: TypeScript 7.** `typescript-eslint` 8 accepts TypeScript `>=4.8.4 <6.1.0`, so with
+TypeScript 7 `npm ci` stops with a peer dependency error (ERESOLVE). The project stays on
+TypeScript 6 until `typescript-eslint` supports 7; then both are upgraded together by hand.
 
 ### Phase 0 checks
 
