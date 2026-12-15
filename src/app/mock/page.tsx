@@ -1,0 +1,151 @@
+import { SortableTable } from "@/components/sortable-table";
+import Link from "next/link";
+import { Presentation, Upload } from "lucide-react";
+import { startMockAction } from "./actions";
+import { SubmitButton } from "@/components/submit-button";
+import {
+  Banner,
+  ButtonLink,
+  CellLink,
+  Chip,
+  METHODOLOGY_HINTS,
+  METHODOLOGY_LABELS,
+  PageHeader,
+  SectionLabel,
+  selectClass,
+  } from "@/components/ui";
+import { jobHref } from "@/lib/links";
+import { claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
+import { DEFAULT_METHODOLOGY, METHODOLOGIES } from "@/lib/db/schema";
+import { listQuestions } from "@/lib/services/bank";
+import { listMocks, MOCK_MAX_LENGTH, MOCK_MIN_LENGTH } from "@/lib/services/mock";
+import { listTargetRoles } from "@/lib/services/targeting";
+
+const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const LENGTHS = Array.from({ length: MOCK_MAX_LENGTH - MOCK_MIN_LENGTH + 1 }, (_, i) => MOCK_MIN_LENGTH + i);
+
+export default async function MockPage({ searchParams }: { searchParams: Promise<{ error?: string; role?: string }> }) {
+  const sp = await searchParams;
+  const ctx = await requireUnlocked();
+  const { db } = ctx.database;
+  const hasKey = (await claudeStatus()).keySource !== null;
+  const roles = listTargetRoles(db).filter((r) => r.questions > 0);
+  const questionCount = listQuestions(db).length;
+  const mocks = listMocks(db);
+
+  return (
+    <>
+      <PageHeader title="Mock interview" eyebrow="Practice">
+        A full interview in one sitting: an opener, the core questions, a curveball and a closing question, read aloud one
+        after another. The interviewer may follow up on a thin answer. Nothing is scored until the end, then you get every
+        answer scored and a debrief on the whole conversation.
+      </PageHeader>
+      {sp.error ? <Banner tone="error">{friendlyError(sp.error)}</Banner> : null}
+      {!hasKey ? (
+        <Banner tone="warn">
+          You can run the interview without a Claude API key, but there are no follow-ups and the debrief needs one.{" "}
+          <Link href="/settings" className="font-bold underline">Add it in Settings</Link>.
+        </Banner>
+      ) : null}
+
+      {questionCount < 3 ? (
+        <div className="mb-12 rounded-xl border border-dashed border-line-2 p-10 text-center">
+          <p className="mb-4 text-sm text-muted">A mock interview needs at least three questions in your bank.</p>
+          <ButtonLink title="Import a transcript to fill your question bank" href="/import" icon={<Upload />}>Import a transcript</ButtonLink>
+        </div>
+      ) : (
+        <form action={startMockAction} className="mb-12 space-y-6 rounded-xl border border-line bg-surface p-6">
+          <fieldset>
+            <legend className="mb-3"><SectionLabel className="mb-0">Answer methodology</SectionLabel></legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {METHODOLOGIES.map((m) => (
+                <label
+                  key={m}
+                  className="flex cursor-pointer items-start gap-3 rounded-lg border border-line-2 p-4 text-sm has-[:checked]:border-accent has-[:checked]:bg-surface-2"
+                >
+                  <input type="radio" name="methodology" value={m} defaultChecked={m === DEFAULT_METHODOLOGY} className="mt-1 accent-[var(--accent)]" />
+                  <span>
+                    <span className="font-bold text-ink">{METHODOLOGY_LABELS[m]}</span>
+                    {m === DEFAULT_METHODOLOGY ? <span className="text-muted"> (default)</span> : null}
+                    <span className="mt-1 block text-muted">{METHODOLOGY_HINTS[m]}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="flex flex-wrap items-end gap-6">
+            <label className="block text-sm">
+              <span className="font-bold text-ink">Interview for</span>
+              <select name="role" defaultValue={sp.role ?? ""} className={`mt-1.5 block ${selectClass}`}>
+                <option value="">Any role (your whole bank)</option>
+                {roles.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.company ? `${r.title} at ${r.company}` : r.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm">
+              <span className="font-bold text-ink">Questions</span>
+              <select name="length" defaultValue="6" className={`mt-1.5 block ${selectClass}`}>
+                {LENGTHS.map((n) => (
+                  <option key={n} value={n}>{n} questions (about {n * 3} minutes)</option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center gap-2 pb-3 text-sm">
+              <input type="checkbox" name="followUps" defaultChecked={hasKey} disabled={!hasKey} />
+              Let the interviewer ask follow-ups
+            </label>
+          </div>
+          {roles.length === 0 ? (
+            <p className="text-xs text-muted">
+              To interview for one job, add its job description on <Link href="/targeting" className="underline">Targeting</Link> and analyze it.
+            </p>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-4 border-t border-line pt-5">
+            <SubmitButton title="Claude plans the interview from your settings (uses your API key)" icon={<Presentation />} pending="Planning the interview…">Start the interview</SubmitButton>
+            <p className="max-w-xl text-xs text-muted">
+              Follow-ups send the question and your transcribed answer to the Claude API, one short call per answer, at most
+              three per interview. The debrief scores every answer (as in Practice) and makes one more call for the summary.
+            </p>
+          </div>
+        </form>
+      )}
+
+      {mocks.length ? (
+        <section>
+          <h2 className="mb-3 text-lg font-bold text-ink">Your mock interviews</h2>
+          <SortableTable
+            id="mocks"
+            caption="Your mock interviews"
+            columns={[
+              { key: "started", label: "Started" },
+              { key: "for", label: "For" },
+              { key: "method", label: "Method", tdClassName: "text-muted" },
+              { key: "answered", label: "Answered" },
+              { key: "overall", label: "Overall" },
+              { key: "status", label: "Status" },
+            ]}
+            rows={mocks.map((m) => ({
+              key: m.id,
+              sort: { started: m.startedAt.getTime(), for: m.role, method: METHODOLOGY_LABELS[m.methodology], answered: m.answered, overall: m.overall, status: m.endedAt ? 1 : 0 },
+              cells: {
+                started: (
+                  <Link href={`/mock/${m.id}`} className="font-semibold text-ink hover:text-accent-text hover:underline">
+                    {dateFmt.format(m.startedAt)}
+                  </Link>
+                ),
+                for: m.role && m.roleId ? <CellLink href={jobHref(m.roleId)}>{m.role}</CellLink> : (m.role ?? <span className="text-muted">Any role</span>),
+                method: METHODOLOGY_LABELS[m.methodology],
+                answered: m.answered,
+                overall: m.overall ?? "–",
+                status: m.endedAt ? <Chip>Debriefed</Chip> : <Chip tone="process">In progress</Chip>,
+              },
+            }))}
+          />
+        </section>
+      ) : null}
+    </>
+  );
+}

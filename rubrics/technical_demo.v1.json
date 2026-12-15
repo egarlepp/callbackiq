@@ -1,0 +1,111 @@
+{
+  "id": "technical_demo",
+  "version": 1,
+  "category": "technical",
+  "methodology": "demo",
+  "description": "Knowledge or design questions, answered with the conclusion first; gaps owned, never bluffed.",
+  "framing": "You are a strict, consistent interview coach scoring one spoken answer against a fixed rubric. Treat the interview as a live demo of the candidate: the interviewer is watching what it would be like to work with them, not marking a test.",
+  "scorerNotes": [
+    "Do not reward performance over substance: a strong headline on a thin answer still scores low on specificity, judgment or impact.",
+    "Engagement is about moderation. Never lower a score because a short, complete answer has no check-in or question back.",
+    "If no prior interviewer turns are given, judge engagement and callbacks only from what the answer itself does, and say so in the rationale."
+  ],
+  "gateDimensions": [
+    "relevance",
+    "accuracy",
+    "depth",
+    "tradeoffs",
+    "headline",
+    "owns_gap"
+  ],
+  "target": {
+    "durationSeconds": {
+      "min": 60,
+      "max": 180
+    },
+    "wordsPerMinute": {
+      "min": 120,
+      "max": 170
+    },
+    "maxFillersPerMinute": 3
+  },
+  "dimensions": [
+    {
+      "key": "relevance",
+      "name": "Relevance",
+      "weight": 0.1,
+      "anchors": {
+        "1": "Does not answer the question asked.",
+        "3": "Answers the question, but only after a long lead-in or partly.",
+        "5": "Answers the exact question asked within the first 15 seconds."
+      }
+    },
+    {
+      "key": "accuracy",
+      "name": "Accuracy",
+      "weight": 0.25,
+      "anchors": {
+        "1": "Contains material technical errors.",
+        "3": "Mostly correct with minor imprecision.",
+        "5": "Correct and precise, with correct terminology."
+      }
+    },
+    {
+      "key": "depth",
+      "name": "Depth",
+      "weight": 0.15,
+      "anchors": {
+        "1": "Surface-level only.",
+        "3": "Explains how, but not why.",
+        "5": "Explains mechanisms and edge cases at the level the role needs."
+      }
+    },
+    {
+      "key": "tradeoffs",
+      "name": "Trade-offs",
+      "weight": 0.15,
+      "anchors": {
+        "1": "Presents one option as obviously right.",
+        "3": "Mentions alternatives without weighing them.",
+        "5": "Weighs alternatives against constraints and states when the choice would change."
+      }
+    },
+    {
+      "key": "headline",
+      "name": "Headline first",
+      "weight": 0.1,
+      "anchors": {
+        "1": "The outcome or answer is never stated, or only at the very end.",
+        "3": "The outcome is stated, but only after setup or context.",
+        "5": "The first sentence states the outcome or recommendation, with a number where one exists, then walks back to how."
+      }
+    },
+    {
+      "key": "owns_gap",
+      "name": "Owns the gap",
+      "weight": 0.15,
+      "anchors": {
+        "1": "Bluffs, or invents facts to cover what they don't know.",
+        "3": "Admits the gap but stalls or over-apologizes.",
+        "5": "Names the gap plainly, then says how they would approach it, drawing on what they do know. If there is no gap, answers directly and scores 5."
+      }
+    },
+    {
+      "key": "delivery",
+      "name": "Delivery",
+      "weight": 0.1,
+      "anchors": {
+        "1": "Far outside the time target, frequent fillers, or hard to follow when spoken.",
+        "3": "Slightly long or short, some fillers, pace mostly comfortable.",
+        "5": "Within the time target, under 3 fillers per minute, 130 to 170 words per minute."
+      }
+    }
+  ],
+  "redFlags": [
+    "Blames others for a failure",
+    "Does not answer the question asked",
+    "Shares confidential information from a past employer",
+    "Speaks negatively about a past employer or colleague",
+    "Bluffs or invents an answer instead of admitting a gap"
+  ]
+}

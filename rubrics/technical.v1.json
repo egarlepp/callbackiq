@@ -1,0 +1,85 @@
+{
+  "id": "technical",
+  "version": 1,
+  "category": "technical",
+  "description": "Questions testing technical knowledge, design or problem solving.",
+  "target": {
+    "durationSeconds": {
+      "min": 60,
+      "max": 240
+    },
+    "wordsPerMinute": {
+      "min": 120,
+      "max": 170
+    },
+    "maxFillersPerMinute": 3
+  },
+  "dimensions": [
+    {
+      "key": "relevance",
+      "name": "Relevance",
+      "anchors": {
+        "1": "Does not answer the question asked.",
+        "3": "Answers the question, but only after a long lead-in or partly.",
+        "5": "Answers the exact question asked within the first 15 seconds."
+      },
+      "weight": 0.1
+    },
+    {
+      "key": "accuracy",
+      "name": "Accuracy",
+      "weight": 0.25,
+      "anchors": {
+        "1": "Contains material technical errors.",
+        "3": "Mostly correct with minor imprecision.",
+        "5": "Correct and precise, with correct terminology."
+      }
+    },
+    {
+      "key": "depth",
+      "name": "Depth",
+      "weight": 0.2,
+      "anchors": {
+        "1": "Surface-level only.",
+        "3": "Explains how, but not why.",
+        "5": "Explains mechanisms and edge cases at the level the role needs."
+      }
+    },
+    {
+      "key": "tradeoffs",
+      "name": "Trade-offs",
+      "weight": 0.2,
+      "anchors": {
+        "1": "Presents one option as obviously right.",
+        "3": "Mentions alternatives without weighing them.",
+        "5": "Weighs alternatives against constraints and states when the choice would change."
+      }
+    },
+    {
+      "key": "structure",
+      "name": "Structure",
+      "weight": 0.15,
+      "anchors": {
+        "1": "Jumps between ideas.",
+        "3": "Mostly ordered, some backtracking.",
+        "5": "States the approach first, then works through it in order."
+      }
+    },
+    {
+      "key": "delivery",
+      "name": "Delivery",
+      "anchors": {
+        "1": "Far outside the time target, frequent fillers, or hard to follow when spoken.",
+        "3": "Slightly long or short, some fillers, pace mostly comfortable.",
+        "5": "Within the time target, under 3 fillers per minute, 130 to 170 words per minute."
+      },
+      "weight": 0.1
+    }
+  ],
+  "redFlags": [
+    "Blames others for a failure",
+    "Does not answer the question asked",
+    "Shares confidential information from a past employer",
+    "Speaks negatively about a past employer or colleague"
+  ]
+}

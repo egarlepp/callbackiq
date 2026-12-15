@@ -1,0 +1,182 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+/*
+ * CallbackIQ theme ("D3"): navy brand header, teal accent, warm off-white
+ * workspace in light mode, navy workspace in dark mode. Light is the default;
+ * <html data-theme="dark"> switches. Tokens are CSS variables so both modes
+ * share one set of utility names (bg-surface, text-ink, border-line, ...).
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --bg: #f5f4f0;
+  --surface: #ffffff;
+  --surface-2: #f7f8fa;
+  --line: #e1e4e8;
+  --line-2: #cbd3dc;
+  --ink: #0e2137;
+  --text: #3e5068;
+  --muted: #5d6f86;
+  --accent: #2f7f94;
+  --accent-text: #2a7488;
+  --on-accent: #ffffff;
+  --field: #ffffff;
+  --thead: #0e2137;
+  --people: #2b7a57;
+  --people-soft: #e4f2ea;
+  --process: #2f5b8a;
+  --process-soft: #e6eef7;
+  --product: #9a5b12;
+  --product-soft: #f8eedd;
+  --danger: #a3262a;
+  --danger-soft: #fbe9e9;
+  --chip: #eef1f6;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1828;
+  --surface: #0e2137;
+  --surface-2: #102a44;
+  --line: #1c3149;
+  --line-2: #2c4560;
+  --ink: #ffffff;
+  --text: #c9d6e3;
+  --muted: #9fb2c6;
+  --accent: #6cc3d5;
+  --accent-text: #6cc3d5;
+  --on-accent: #0b1828;
+  --field: #0b1828;
+  --thead: #1c3149;
+  --people: #7fd6a8;
+  --people-soft: #12302a;
+  --process: #8db8e8;
+  --process-soft: #13263d;
+  --product: #e8b062;
+  --product-soft: #33260f;
+  --danger: #f09a9a;
+  --danger-soft: #3a1c22;
+  --chip: #1c3149;
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-ink: var(--ink);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+  --color-field: var(--field);
+  --color-thead: var(--thead);
+  --color-people: var(--people);
+  --color-people-soft: var(--people-soft);
+  --color-process: var(--process);
+  --color-process-soft: var(--process-soft);
+  --color-product: var(--product);
+  --color-product-soft: var(--product-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-chip: var(--chip);
+  /* Brand colors that stay the same in both modes. */
+  --color-navy: #0b1828;
+  --color-navy-2: #0e2137;
+  --color-navy-line: #1c3149;
+  --color-navy-trace: #2c4560;
+  --color-teal: #6cc3d5;
+  --color-steel: #2f5b8a;
+  /* Older pages use the neutral scale: tint it toward the brand navy. */
+  --color-neutral-50: #f7f8fa;
+  --color-neutral-100: #eef1f6;
+  --color-neutral-200: #e1e4e8;
+  --color-neutral-300: #cbd3dc;
+  --color-neutral-400: #9fb2c6;
+  --color-neutral-500: #5d6f86;
+  --color-neutral-600: #3e5068;
+  --color-neutral-700: #2c4560;
+  --color-neutral-800: #1c3149;
+  --color-neutral-900: #0e2137;
+  --color-neutral-950: #0b1828;
+}
+
+/* In the base layer so utility classes (e.g. text-white on the navy hero) win. */
+@layer base {
+  /* The header and breadcrumb strip stay pinned (PinnedTop): #anchor jumps land below them. */
+  html {
+    scroll-padding-top: var(--pinned-top, 0px);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  h1,
+  h2,
+  h3 {
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Circuit traces with a travelling pulse.
+ * The dash is 26 units long and the gap 520, so one short pulse runs along
+ * each trace (traces stay under 500 units) every 7 seconds.
+ */
+.wire {
+  fill: none;
+  stroke-width: 1.2px;
+}
+.wire .wire-base {
+  stroke: #6cc3d542;
+}
+.wire .wire-base circle {
+  fill: none;
+}
+.wire .wire-pulse {
+  stroke: var(--color-teal, #6cc3d5);
+  stroke-width: 1.6px;
+  stroke-linecap: round;
+  stroke-dasharray: 26 520;
+  stroke-dashoffset: 546;
+  animation: wire-pulse 7s linear infinite;
+}
+@keyframes wire-pulse {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wire .wire-pulse {
+    opacity: 0;
+    animation: none;
+  }
+}
+
+/*
+ * Every delete in the app reads red: a trash icon is always drawn in the danger color, whatever button, link or
+ * summary it sits in (Eric, 2026-12-14). Delete buttons with text also use the "danger" button variant.
+ */
+.lucide-trash-2,
+.lucide-trash {
+  color: var(--color-danger);
+}
+
+/* Printouts start at the top of the page, not under a pinned header. */
+@media print {
+  .pinned-top {
+    position: static;
+  }
+}

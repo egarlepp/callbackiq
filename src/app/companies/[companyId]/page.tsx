@@ -1,0 +1,650 @@
+import {
+  BriefcaseBusiness,
+  Building2,
+  CalendarCheck,
+  CalendarClock,
+  Check,
+  ExternalLink,
+  FileUp,
+  GitMerge,
+  Globe,
+  IdCard,
+  MessageSquareText,
+  MapPin,
+  Newspaper,
+  Pencil,
+  Plus,
+  Save,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  addPersonAction,
+  applyResearchHqAction,
+  deleteBriefAction,
+  deleteCompanyAction,
+  deletePersonAction,
+  importPersonProfileAction,
+  mergePersonAction,
+  removePersonProfileAction,
+  updateCompanyAction,
+  updatePersonAction,
+  writeBriefAction,
+} from "../actions";
+import { AddPersonForm } from "./add-person-form";
+import { PersonFields } from "./person-fields";
+import { CompanyBadge } from "@/components/company-badge";
+import { JobsTable } from "@/components/home-jobs";
+import { CompanyLookPicker, type CompanyLookValue } from "@/components/company-look-picker";
+import { BriefSections } from "@/components/brief-sections";
+import { SortableTable } from "@/components/sortable-table";
+import { SubmitButton } from "@/components/submit-button";
+import { Banner, ButtonLink, Card, CellLink, Chip, CollapsibleCard, Field, inputClass, MetricCard, PageHeader, SectionLabel, selectClass } from "@/components/ui";
+import { claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
+import { MAX_SEARCHES } from "@/lib/ai/research-company";
+import { formatDate, formatTime, localIsoDate, relativeDay } from "@/lib/jobs/calendar";
+import { companyHref, interviewHref, personHref } from "@/lib/links";
+import { COMPANY_COLOR_KEYS, COMPANY_ICON_KEYS, type CompanyColor, type CompanyIcon } from "@/lib/jobs/company-look";
+import { STAGE_LABELS } from "@/lib/jobs/labels";
+import { companyKpis, getCompanyPage, groupPeopleByRole, type PersonView } from "@/lib/services/companies";
+import { interviewerRoleOptions, listJobs } from "@/lib/services/jobs";
+import { getCompanyResearch } from "@/lib/services/research";
+
+export const dynamic = "force-dynamic";
+
+const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const dayFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+const DAY_MS = 86_400_000;
+const ROLES_LIST_ID = "company-people-roles";
+const linkClass = "font-semibold text-ink hover:text-accent-text hover:underline";
+
+const asIcon = (v: string | null): CompanyIcon | null => ((COMPANY_ICON_KEYS as string[]).includes(v ?? "") ? (v as CompanyIcon) : null);
+const asColor = (v: string | null): CompanyColor | null => ((COMPANY_COLOR_KEYS as string[]).includes(v ?? "") ? (v as CompanyColor) : null);
+
+export default async function CompanyPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ companyId: string }>;
+  searchParams: Promise<{
+    error?: string;
+    written?: string;
+    saved?: string;
+    added?: string;
+    existing?: string;
+    role?: string;
+    person?: string;
+    removed?: string;
+    merged?: string;
+    profile?: string;
+    add?: string;
+    edit?: string;
+  }>;
+}) {
+  const { companyId } = await params;
+  const sp = await searchParams;
+  const ctx = await requireUnlocked();
+  const { db } = ctx.database;
+  const c = getCompanyPage(db, companyId, localIsoDate(new Date()));
+  const r = getCompanyResearch(db, companyId);
+  if (!c || !r) notFound();
+  const hasKey = (await claudeStatus()).keySource !== null;
+  const [latest, ...older] = r.briefs;
+  const ageDays = latest ? Math.floor((Date.now() - latest.fetchedAt.getTime()) / DAY_MS) : null;
+  const people = groupPeopleByRole(c.people).flatMap((g) => g.people);
+  const selected = sp.person ? (c.people.find((p) => p.id === sp.person) ?? null) : null;
+  const addOpen = sp.add === "person";
+  const editAbout = sp.edit === "about";
+  const today = localIsoDate(new Date());
+  const jobs = listJobs(db, today).filter((j) => j.companyId === c.id);
+  const kpi = companyKpis(db, c.id, today);
+  const base = companyHref(c.id);
+  const researchHq = latest?.hq && latest.hq.toLowerCase() !== (c.hq ?? "").trim().toLowerCase() ? latest.hq : null;
+  const roleOptions = interviewerRoleOptions(db);
+  const initialLook: CompanyLookValue = { icon: asIcon(c.icon), color: asColor(c.color) };
+
+  return (
+    <>
+      <PageHeader title={c.name} crumbs={[{ label: "Companies", href: "/companies" }]}>
+        <span className="flex flex-wrap items-center gap-3">
+          <CompanyBadge look={c.look} size="md" label={c.look.space} />
+          <span>{c.look.space}</span>
+          {c.hq ? (
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="size-4" aria-hidden />
+              {c.hq}
+            </span>
+          ) : null}
+          {c.website ? (
+            <a href={c.website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 font-semibold text-accent-text underline">
+              <Globe className="size-4" aria-hidden />
+              {new URL(c.website).hostname.replace(/^www\./, "")}
+            </a>
+          ) : null}
+          <Link href="/companies" className="font-semibold text-accent-text underline">
+            All companies
+          </Link>
+        </span>
+      </PageHeader>
+      <datalist id={ROLES_LIST_ID}>
+        {roleOptions.map((o) => (
+          <option key={o} value={o} />
+        ))}
+      </datalist>
+      {sp.error ? <Banner tone="error">{friendlyError(sp.error)}</Banner> : null}
+      {sp.added ? <Banner tone="ok">Company added. Add the people you are meeting and its jobs below.</Banner> : null}
+      {sp.existing ? <Banner tone="info">You already had this company, so it is opened here instead of added twice.</Banner> : null}
+      {sp.written ? <Banner tone="ok">Brief written. Check anything important against its sources before you rely on it.</Banner> : null}
+      {sp.saved && !sp.person ? <Banner tone="ok">Company saved.</Banner> : null}
+      {sp.saved && sp.person ? <Banner tone="ok">Person saved.</Banner> : null}
+      {sp.removed ? <Banner tone="ok">Person removed.</Banner> : null}
+      {sp.merged ? <Banner tone="ok">Merged. Their interviews and the questions they asked are now on one person.</Banner> : null}
+      {sp.profile ? <Banner tone="ok">LinkedIn summary read. Only the summary is kept, never the PDF.</Banner> : null}
+
+      <div className="mb-6 grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <MetricCard
+          label="Open jobs"
+          icon={<BriefcaseBusiness />}
+          value={kpi.openJobs}
+          detail={kpi.furthestStage ? `of ${kpi.totalJobs} · furthest: ${STAGE_LABELS[kpi.furthestStage]}` : `of ${kpi.totalJobs}`}
+          href="#jobs"
+        />
+        <MetricCard
+          label="Next interview"
+          icon={<CalendarClock />}
+          value={kpi.next ? relativeDay(today, kpi.next.date) : "None"}
+          detail={
+            kpi.next
+              ? `${kpi.next.name} · ${formatDate(kpi.next.date)}${kpi.next.time ? ` at ${formatTime(kpi.next.time)}` : ""}`
+              : "Nothing booked"
+          }
+          href={kpi.next ? interviewHref(kpi.next.roleId, kpi.next.roundId) : "#jobs"}
+        />
+        <MetricCard
+          label="Interviews done"
+          icon={<CalendarCheck />}
+          value={kpi.interviewsDone}
+          detail={kpi.interviewsAhead ? `${kpi.interviewsAhead} booked ahead` : "None booked ahead"}
+          href="#jobs"
+        />
+        <MetricCard label="People" icon={<Users />} value={kpi.people} detail={`${kpi.peopleMet} on an interview panel`} href="#people" />
+        <MetricCard
+          label="Questions asked"
+          icon={<MessageSquareText />}
+          value={kpi.questionsAsked}
+          detail="In your Question bank"
+          href={`/questions?company=${encodeURIComponent(c.id)}`}
+        />
+        <MetricCard
+          label="Research brief"
+          icon={<Newspaper />}
+          value={latest ? (ageDays === 0 ? "Today" : `${ageDays}d old`) : "None"}
+          detail={latest ? dayFmt.format(latest.fetchedAt) : "Write one before the interview"}
+          href="#research"
+        />
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
+        <div className="min-w-0 space-y-6">
+          <Card
+            id="jobs"
+            title="Jobs"
+            icon={<BriefcaseBusiness />}
+            actions={
+              <ButtonLink title="Add a new job at this company" href={`/jobs/new?company=${encodeURIComponent(c.id)}`} variant="secondary" icon={<Plus className="size-4" />}>
+                Add a job here
+              </ButtonLink>
+            }
+            padded={false}
+          >
+            {jobs.length ? (
+              <JobsTable id="cojobs" caption={`Jobs at ${c.name}`} jobs={jobs} today={today} showCompany={false} />
+            ) : (
+              <p className="p-5 text-sm text-muted">No jobs here yet. A company can have several: add each role you are in the running for.</p>
+            )}
+          </Card>
+
+          <Card
+            id="people"
+            title={`People${c.people.length ? ` (${c.people.length})` : ""}`}
+            icon={<Users />}
+            padded={false}
+            actions={
+              addOpen ? (
+                <ButtonLink title="Close the add person form" href={`${base}#people`} variant="ghost" icon={<X className="size-4" />}>
+                  Close
+                </ButtonLink>
+              ) : (
+                <ButtonLink title="Add someone you met or will meet at this company" href={`${base}?add=person#people`} variant="secondary" icon={<UserPlus className="size-4" />}>
+                  Add a person
+                </ButtonLink>
+              )
+            }
+          >
+            {addOpen ? (
+              <div id="add-person" className="border-b border-line bg-surface-2 p-5">
+                <p className="mb-4 flex items-center gap-2 text-sm font-bold text-ink">
+                  <UserPlus className="size-4 text-accent-text" aria-hidden />
+                  Add a person
+                </p>
+                <AddPersonForm action={addPersonAction.bind(null, c.id)} people={c.people.map((p) => ({ id: p.id, name: p.name }))} rolesListId={ROLES_LIST_ID} />
+              </div>
+            ) : null}
+            <p className="max-w-3xl px-5 py-3 text-sm text-muted">
+              Everyone you meet here. Pick them for interviews on the job&apos;s page and for &ldquo;Asked by&rdquo; in the Question bank;
+              interviewers named on a job or found in a transcript appear here too. Click a name to edit, merge or add their LinkedIn summary.
+            </p>
+            <SortableTable
+              id="ppl"
+              caption="People"
+              wrapClassName="overflow-x-auto border-t border-line"
+              empty={<p className="px-5 py-6 text-sm text-muted">No people yet. Use Add a person to add the first.</p>}
+              columns={[
+                { key: "name", label: "Name" },
+                { key: "title", label: "Title" },
+                { key: "role", label: "Role in process" },
+                { key: "team", label: "Team" },
+                { key: "interviews", label: "Interviews", thClassName: "text-right", tdClassName: "text-right" },
+                { key: "questions", label: "Questions", thClassName: "text-right", tdClassName: "text-right" },
+                { key: "linkedin", label: "LinkedIn" },
+              ]}
+              rows={people.map((p) => ({
+                key: p.id,
+                className: p.id === selected?.id ? "!bg-accent/10" : undefined,
+                sort: {
+                  name: p.name,
+                  role: p.interviewRole,
+                  interviews: p.rounds.length,
+                  questions: p.questionsAsked,
+                  linkedin: p.profile ? 2 : p.linkedinUrl ? 1 : null,
+                },
+                cells: {
+                  name: (
+                    <CellLink href={personHref(c.id, p.id)} className="font-semibold">
+                      {p.name}
+                    </CellLink>
+                  ),
+                  title: p.title ?? <span className="text-muted">–</span>,
+                  role: p.interviewRole ? <Chip tone="process">{p.interviewRole}</Chip> : <span className="text-muted">–</span>,
+                  team: p.team ?? <span className="text-muted">–</span>,
+                  interviews: p.rounds.length ? <CellLink href={personHref(c.id, p.id)}>{p.rounds.length}</CellLink> : <span className="text-muted">0</span>,
+                  questions: p.questionsAsked ? (
+                    <CellLink href={`/questions?interviewer=${encodeURIComponent(p.id)}`} title="Questions they asked, in the Question bank">
+                      {p.questionsAsked}
+                    </CellLink>
+                  ) : (
+                    <span className="text-muted">0</span>
+                  ),
+                  linkedin: (
+                    <span className="flex flex-wrap items-center gap-2">
+                      {p.linkedinUrl ? (
+                        <a href={p.linkedinUrl} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-accent-text hover:underline">
+                          <ExternalLink className="size-3.5" aria-hidden />
+                          Profile
+                        </a>
+                      ) : null}
+                      {p.profile ? <Chip tone="people">Summary</Chip> : null}
+                      {!p.linkedinUrl && !p.profile ? <span className="text-muted">–</span> : null}
+                    </span>
+                  ),
+                },
+              }))}
+            />
+            {selected ? <PersonPanel companyId={c.id} person={selected} others={c.people.filter((o) => o.id !== selected.id)} closeHref={`${base}#people`} /> : null}
+          </Card>
+
+        </div>
+
+        <aside className="space-y-6">
+          <Card
+            id="about"
+            title="About the company"
+            icon={<Building2 />}
+            actions={
+              editAbout ? null : (
+                <ButtonLink title="Edit the company's details" href={`${base}?edit=about#about`} variant="secondary" icon={<Pencil className="size-4" />}>
+                  Edit
+                </ButtonLink>
+              )
+            }
+          >
+            {editAbout ? (
+              <form action={updateCompanyAction.bind(null, c.id)} className="space-y-4">
+                <Field label="Name">
+                  <input name="name" required maxLength={120} defaultValue={c.name} className={inputClass} autoComplete="off" />
+                </Field>
+                <Field label="Website" hint="optional">
+                  <input name="website" type="text" inputMode="url" maxLength={500} defaultValue={c.website ?? ""} className={inputClass} placeholder="https://northwind.example" autoComplete="off" />
+                </Field>
+                <Field label="HQ" hint="headquarters; company research fills it while empty">
+                  <input name="hq" maxLength={120} defaultValue={c.hq ?? ""} className={inputClass} placeholder="Austin, Texas, USA" autoComplete="off" />
+                </Field>
+                <details className="rounded-lg border border-line p-3">
+                  <summary className="cursor-pointer text-sm font-bold text-ink">Icon and color</summary>
+                  <div className="mt-3">
+                    <CompanyLookPicker company={c.name} initial={initialLook} names={{ icon: "companyIcon", color: "companyColor", touched: "companyLookSet" }} />
+                  </div>
+                </details>
+                <Field label="Your notes" hint="encrypted here, never sent anywhere">
+                  <textarea
+                    name="notes"
+                    rows={8}
+                    defaultValue={c.notes ?? ""}
+                    className={inputClass}
+                    placeholder="What a recruiter told you, people you know there, things to check…"
+                  />
+                </Field>
+                <div className="flex flex-wrap items-center gap-3">
+                  <SubmitButton title="Save the company's details" icon={<Save />} pending="Saving…">
+                    Save company
+                  </SubmitButton>
+                  <ButtonLink title="Close without saving" href={`${base}#about`} variant="ghost" icon={<X className="size-4" />}>
+                    Cancel
+                  </ButtonLink>
+                </div>
+              </form>
+            ) : (
+              <dl className="space-y-4 text-sm">
+                <div>
+                  <dt className="font-bold text-ink">HQ</dt>
+                  <dd className="mt-0.5 flex items-center gap-1.5">
+                    {c.hq ? (
+                      <>
+                        <MapPin className="size-4 shrink-0 text-muted" aria-hidden />
+                        {c.hq}
+                      </>
+                    ) : (
+                      <span className="text-muted">Not set</span>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-bold text-ink">Website</dt>
+                  <dd className="mt-0.5">
+                    {c.website ? (
+                      <a href={c.website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1.5 text-accent-text hover:underline">
+                        <Globe className="size-4 shrink-0" aria-hidden />
+                        {new URL(c.website).hostname.replace(/^www\./, "")}
+                      </a>
+                    ) : (
+                      <span className="text-muted">Not set</span>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-bold text-ink">Space</dt>
+                  <dd className="mt-1 flex items-center gap-2">
+                    <CompanyBadge look={c.look} label={c.look.space} />
+                    {c.look.space}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-bold text-ink">
+                    Your notes <span className="font-normal text-muted">encrypted here, never sent anywhere</span>
+                  </dt>
+                  <dd className="mt-1">
+                    {c.notes ? <p className="whitespace-pre-wrap text-ink">{c.notes}</p> : <span className="text-muted">No notes yet. Use Edit to add some.</span>}
+                  </dd>
+                </div>
+              </dl>
+            )}
+            {researchHq && latest ? (
+              <form action={applyResearchHqAction.bind(null, c.id, latest.id)} className="mt-4 rounded-lg border border-line bg-surface-2 p-3 text-sm">
+                <p className="flex items-start gap-2 text-ink">
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-accent-text" aria-hidden />
+                  <span>
+                    The research brief of {dayFmt.format(latest.fetchedAt)} found the HQ is <strong>{researchHq}</strong>
+                    {c.hq ? <>, not {c.hq}</> : null}. Check its sources before you use it.
+                  </span>
+                </p>
+                <div className="mt-2">
+                  <SubmitButton title="Use the headquarters found in the research brief" variant="secondary" icon={<Check />} pending="Saving…">
+                    Use {researchHq}
+                  </SubmitButton>
+                </div>
+              </form>
+            ) : null}
+          </Card>
+
+          {c.jobs.length === 0 ? (
+            <CollapsibleCard title="Delete this company" icon={<Trash2 />}>
+              <p className="mb-3 text-sm text-muted">Deletes the company, its people, notes and research briefs. Questions that named it keep their text.</p>
+              <form action={deleteCompanyAction.bind(null, c.id)}>
+                <SubmitButton title="Delete this company; its jobs stay, without a company" variant="danger" icon={<Trash2 />} pending="Deleting…">
+                  Delete {c.name}
+                </SubmitButton>
+              </form>
+            </CollapsibleCard>
+          ) : null}
+        </aside>
+      </div>
+
+      <Card id="research" title="Research brief" icon={<Newspaper />} className="mt-6">
+        <form action={writeBriefAction.bind(null, c.id)} className="mb-5 space-y-3">
+          <div className="flex flex-wrap items-end gap-4">
+            {r.roles.length ? (
+              <label className="block text-sm">
+                <span className="font-bold text-ink">For the role</span>
+                <select name="role" defaultValue={r.roles.some((x) => x.id === sp.role) ? sp.role : r.roles[0]?.id} className={`mt-1.5 block ${selectClass}`}>
+                  <option value="">No particular role</option>
+                  {r.roles.map((role) => (
+                    <option key={role.id} value={role.id}>
+                      {role.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <SubmitButton title="Claude searches the web and writes a short brief on this company (uses your API key)" icon={<Globe />} variant={latest ? "secondary" : "primary"} disabled={!hasKey} pending="Searching the web and writing… (about a minute)">
+              {latest ? "Write a fresh brief" : "Research with Claude web search"}
+            </SubmitButton>
+          </div>
+          <p className="max-w-3xl text-xs text-muted">
+            What leaves this computer: only the company name and the role title, sent to the Claude API, which runs up to {MAX_SEARCHES} web
+            searches. Nothing from your transcripts, answers, CV, profile, notes or people is sent. Each brief costs about $0.05 in searches plus
+            tokens, usually well under $0.50 in total on Opus.{" "}
+            {!hasKey ? (
+              <>
+                Add a Claude API key in{" "}
+                <Link href="/settings" className="underline">
+                  Settings
+                </Link>{" "}
+                first.
+              </>
+            ) : null}
+          </p>
+        </form>
+        {latest ? (
+          <>
+            <p className="mb-3 text-xs text-muted">
+              {dateFmt.format(latest.fetchedAt)}
+              {latest.roleTitle ? ` · for ${latest.roleTitle}` : ""}
+              {latest.searchCount !== null ? ` · ${latest.searchCount} searches` : ""}
+              {latest.model ? ` · ${latest.model}` : ""}
+            </p>
+            {ageDays !== null && ageDays > 30 ? <Banner tone="warn">This brief is {ageDays} days old. Write a fresh one before the interview.</Banner> : null}
+            <BriefSections markdown={latest.markdown} />
+            {latest.sources.length ? (
+              <details className="mt-5">
+                <summary className="cursor-pointer text-sm font-bold text-accent-text">Sources ({latest.sources.length})</summary>
+                <ul className="mt-2 space-y-2 text-sm">
+                  {latest.sources.map((s) => (
+                    <li key={s.url}>
+                      <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-start gap-1.5 text-accent-text hover:underline">
+                        <ExternalLink className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                        <span>{s.title}</span>
+                      </a>
+                      <span className="block pl-5 text-xs text-muted">
+                        {new URL(s.url).hostname}
+                        {s.cited ? " · cited in the brief" : " · found in a search"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+            <form action={deleteBriefAction.bind(null, c.id, latest.id)} className="mt-5">
+              <SubmitButton title="Delete this research brief" variant="danger" icon={<Trash2 />} pending="Deleting…">
+                Delete this brief
+              </SubmitButton>
+            </form>
+          </>
+        ) : (
+          <div className="rounded-xl border border-dashed border-line-2 p-8 text-center text-sm text-muted">No brief yet.</div>
+        )}
+        {older.length ? (
+          <details className="mt-6">
+            <summary className="cursor-pointer text-sm font-bold text-accent-text">Earlier briefs ({older.length})</summary>
+            <div className="mt-3 space-y-4">
+              {older.map((b) => (
+                <Card key={b.id} title={dateFmt.format(b.fetchedAt)}>
+                  <BriefSections markdown={b.markdown} prefix={`brief-${b.id.slice(0, 8)}`} />
+                </Card>
+              ))}
+            </div>
+          </details>
+        ) : null}
+      </Card>
+    </>
+  );
+}
+
+/** The person picked in the People table: their interviews, details, LinkedIn summary, merge and remove. */
+function PersonPanel({ companyId, person: p, others, closeHref }: { companyId: string; person: PersonView; others: PersonView[]; closeHref: string }) {
+  const subline = [p.title, p.interviewRole, p.team].filter(Boolean).join(" · ");
+  return (
+    <section id={`person-${p.id}`} aria-label={p.name} className="scroll-mt-4 border-t-2 border-accent bg-surface-2/60">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-5 py-3">
+        <IdCard className="size-5 text-accent-text" aria-hidden />
+        <span className="text-base font-bold text-ink">{p.name}</span>
+        {subline ? <span className="text-sm text-muted">{subline}</span> : null}
+        <span className="flex-1" />
+        <ButtonLink title="Close this person's card" href={closeHref} variant="ghost" icon={<X className="size-4" />}>
+          Close
+        </ButtonLink>
+      </div>
+      <div className="space-y-5 p-5">
+        {p.rounds.length ? (
+          <div>
+            <SectionLabel>Interviews</SectionLabel>
+            <ul className="space-y-1 text-sm">
+              {p.rounds.map((r) => (
+                <li key={r.roundId}>
+                  <Link href={`/jobs/${r.roleId}/interview/${r.roundId}`} className={linkClass}>
+                    {r.name}
+                  </Link>{" "}
+                  <span className="text-muted">
+                    · {formatDate(r.date, true)} ·{" "}
+                    <Link href={`/jobs/${r.roleId}`} className="hover:text-accent-text hover:underline">
+                      {r.roleTitle}
+                    </Link>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {p.questionsAsked ? (
+          <p className="text-sm">
+            <Link href={`/questions?interviewer=${encodeURIComponent(p.id)}`} className="font-semibold text-accent-text underline">
+              {p.questionsAsked === 1 ? "1 question" : `${p.questionsAsked} questions`} they asked, in the Question bank
+            </Link>
+          </p>
+        ) : null}
+
+        <form action={updatePersonAction.bind(null, companyId, p.id)} className="space-y-4">
+          <PersonFields
+            rolesListId={ROLES_LIST_ID}
+            defaults={{ name: p.name, title: p.title, interviewRole: p.interviewRole, team: p.team, linkedinUrl: p.linkedinUrl, notes: p.notes }}
+          />
+          <SubmitButton title="Save this person's details" icon={<Save />} variant="secondary" pending="Saving…">
+            Save person
+          </SubmitButton>
+        </form>
+
+        <div className="rounded-lg border border-line p-3">
+          <p className="flex items-center gap-2 text-sm font-bold text-ink">
+            <IdCard className="size-4 text-accent-text" aria-hidden />
+            LinkedIn summary
+            {p.linkedinUrl ? (
+              <a href={p.linkedinUrl} target="_blank" rel="noopener noreferrer nofollow" className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-accent-text underline">
+                <ExternalLink className="size-3.5" aria-hidden />
+                Open profile
+              </a>
+            ) : null}
+          </p>
+          {p.profile ? (
+            <div className="mt-2 space-y-2 text-sm">
+              <p className="font-semibold text-ink">{p.profile.headline}</p>
+              <p className="text-muted">{p.profile.summary}</p>
+              {p.profile.roles.length ? (
+                <ul className="list-disc pl-5 text-muted">
+                  {p.profile.roles.slice(0, 5).map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ul>
+              ) : null}
+              <form action={removePersonProfileAction.bind(null, companyId, p.id)}>
+                <SubmitButton title="Remove the summary read from their LinkedIn PDF" variant="danger" icon={<Trash2 />} pending="Removing…">
+                  Remove summary
+                </SubmitButton>
+              </form>
+            </div>
+          ) : (
+            <p className="mt-1 text-xs text-muted">
+              On their LinkedIn profile, choose More, then Save to PDF, and upload it here. Claude reads it into a short summary with contact
+              details removed first; the PDF is not kept.
+            </p>
+          )}
+          <form action={importPersonProfileAction.bind(null, companyId, p.id)} className="mt-3 flex flex-wrap items-center gap-3">
+            <input name="pdf" type="file" accept=".pdf,application/pdf" required className="text-sm" aria-label={`LinkedIn PDF for ${p.name}`} />
+            <SubmitButton title="Read their LinkedIn Save to PDF file into a short summary (uses your API key)" variant="secondary" icon={<FileUp />} pending="Reading…">
+              {p.profile ? "Replace from PDF" : "Read PDF"}
+            </SubmitButton>
+          </form>
+        </div>
+
+        <div className="flex flex-wrap items-end gap-4 border-t border-line pt-4">
+          {others.length ? (
+            <form action={mergePersonAction.bind(null, companyId, p.id)} className="flex flex-wrap items-end gap-2">
+              <label className="block text-sm">
+                <span className="font-bold text-ink">Same person as</span>
+                <select name="into" required defaultValue="" className={`mt-1.5 block ${selectClass}`}>
+                  <option value="" disabled>
+                    Choose…
+                  </option>
+                  {others.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <SubmitButton title="Merge this person into the existing one and keep their interviews" variant="secondary" icon={<GitMerge />} pending="Merging…">
+                Merge into them
+              </SubmitButton>
+            </form>
+          ) : null}
+          <details className="ml-auto">
+            <summary title="Remove this person from the company, after a check" className="cursor-pointer list-none text-sm font-semibold text-danger [&::-webkit-details-marker]:hidden">
+              <span className="inline-flex items-center gap-1">
+                <Trash2 className="size-4" aria-hidden />
+                Remove {p.name}
+              </span>
+            </summary>
+            <form action={deletePersonAction.bind(null, companyId, p.id)} className="mt-2 max-w-xs space-y-2">
+              <p className="text-xs text-muted">They leave every interview they were in; questions they asked keep their text but lose &ldquo;Asked by&rdquo;.</p>
+              <SubmitButton title="Remove this person from the company" variant="danger" icon={<Trash2 />} pending="Removing…">
+                Yes, remove
+              </SubmitButton>
+            </form>
+          </details>
+        </div>
+      </div>
+    </section>
+  );
+}

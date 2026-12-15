@@ -1,0 +1,308 @@
+import { SortableTable } from "@/components/sortable-table";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowRight, CornerDownRight, Flag, Presentation, RefreshCw, SkipForward } from "lucide-react";
+import { finishMockAction, rerecordMockAction, skipMockAction, submitMockAnswerAction } from "../actions";
+import { Recorder } from "@/app/practice/recorder";
+import { SubmitButton } from "@/components/submit-button";
+import {
+  Banner,
+  ButtonLink,
+  Card,
+  CATEGORY_LABELS,
+  CATEGORY_TONES,
+  Chip,
+  METHODOLOGY_HINTS,
+  METHODOLOGY_LABELS,
+  PageHeader,
+  SectionLabel,
+  } from "@/components/ui";
+import { appConfig, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
+import { getAttemptView } from "@/lib/services/practice";
+import { deliverySummary, ensureMockTurn, getMock, type ConversationTurn, type MockView } from "@/lib/services/mock";
+import { getPickedSpeechModel, getPracticeTimer } from "@/lib/services/settings";
+import { transcriberStatus } from "@/lib/speech/adapter";
+
+export default async function MockSessionPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ sessionId: string }>;
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { sessionId } = await params;
+  const { error } = await searchParams;
+  const ctx = await requireUnlocked();
+  const { db } = ctx.database;
+  const mock = getMock(db, sessionId);
+  if (!mock) notFound();
+  const hasKey = (await claudeStatus()).keySource !== null;
+  const forLabel = mock.role ? (mock.role.company ? `${mock.role.title} at ${mock.role.company}` : mock.role.title) : "Any role";
+
+  if (mock.debrief || mock.endedAt) return <Debrief mock={mock} error={error ?? null} hasKey={hasKey} forLabel={forLabel} />;
+
+  const turn = ensureMockTurn(db, sessionId);
+  const finishForm = (label: string, variant: "primary" | "secondary") => (
+    <form action={finishMockAction.bind(null, sessionId)}>
+      <SubmitButton title="Score every answer and write the debrief (uses your API key)" icon={<Flag />} variant={variant} disabled={!hasKey} pending="Scoring every answer and writing the debrief… (a few minutes)">
+        {label}
+      </SubmitButton>
+    </form>
+  );
+
+  if (turn.kind === "finished") {
+    return (
+      <>
+        <PageHeader title="That's the end of the interview" eyebrow={`Mock interview · ${forLabel}`}>
+          Every answer is scored against its rubric, then the debrief reads the whole conversation. This takes a few minutes.
+        </PageHeader>
+        {error ? <Banner tone="error">{friendlyError(error)}</Banner> : null}
+        {!hasKey ? (
+          <Banner tone="warn">
+            The debrief needs a Claude API key. <Link href="/settings" className="font-bold underline">Add it in Settings</Link>, then come back.
+          </Banner>
+        ) : null}
+        <div className="mb-10">{finishForm("Score my answers and debrief me", "primary")}</div>
+        <Transcript turns={mock.turns} />
+      </>
+    );
+  }
+
+  const view = getAttemptView(db, turn.attemptId);
+  if (!view) notFound();
+  const { attempt, question } = view;
+  const isFollowUp = attempt.followUpOfAttemptId !== null;
+  const mainsAsked = mock.turns.filter((t) => !t.isFollowUp && t.status !== "pending").length;
+  const position = isFollowUp ? mainsAsked : mainsAsked + 1;
+  const config = appConfig();
+  const speech = await transcriberStatus(config.speech, getPickedSpeechModel(db));
+  const timer = getPracticeTimer(db);
+
+  return (
+    <>
+      <PageHeader
+        title={question.text}
+        eyebrow={`Mock interview · ${forLabel} · question ${Math.min(position, mock.plannedQuestions)} of ${mock.plannedQuestions}`}
+      >
+        <span className="flex flex-wrap items-center gap-2">
+          {isFollowUp ? <Chip tone="product">Follow-up</Chip> : <Chip tone={CATEGORY_TONES[question.category]}>{CATEGORY_LABELS[question.category]}</Chip>}
+          <span>{METHODOLOGY_LABELS[mock.methodology]}</span>
+        </span>
+      </PageHeader>
+      {error ? <Banner tone="error">{friendlyError(error)}</Banner> : null}
+      <ProgressDots planned={mock.plannedQuestions} done={mainsAsked} />
+      <p className="mb-6 text-sm text-muted">
+        {isFollowUp
+          ? "The interviewer is probing your last answer. Keep it short and specific."
+          : METHODOLOGY_HINTS[mock.methodology]}
+      </p>
+
+      <Recorder
+        warnSeconds={timer.warnSeconds}
+        limitSeconds={timer.limitSeconds}
+        key={attempt.id}
+        attemptId={attempt.id}
+        questionText={question.text}
+        initialTranscript={attempt.transcript}
+        initialSource={attempt.transcriptSource}
+        hasAudio={attempt.audioFileId !== null}
+        transcriberReady={speech.ready}
+        canScore
+        needsClaude={false}
+        submitLabel="Save and continue"
+        submitPending={hasKey && !isFollowUp ? "Saving… the interviewer is thinking" : "Saving…"}
+        submitIcon={<ArrowRight />}
+        scoreAction={submitMockAnswerAction.bind(null, sessionId, attempt.id)}
+        rerecordAction={rerecordMockAction.bind(null, sessionId, attempt.id)}
+      />
+
+      <div className="mt-6 flex flex-wrap items-center gap-4">
+        <form action={skipMockAction.bind(null, sessionId, attempt.id)}>
+          <SubmitButton title="Move on without answering this question" variant="ghost" icon={<SkipForward />} pending="Skipping…">
+            Skip this question
+          </SubmitButton>
+        </form>
+        {mainsAsked > 0 ? finishForm("End early and debrief", "secondary") : null}
+      </div>
+    </>
+  );
+}
+
+function ProgressDots({ planned, done }: { planned: number; done: number }) {
+  return (
+    <ol aria-label={`${done} of ${planned} questions done`} className="mb-4 flex gap-1.5">
+      {Array.from({ length: planned }, (_, i) => (
+        <li key={i} className={`h-1.5 w-10 rounded-full ${i < done ? "bg-accent" : i === done ? "bg-teal" : "bg-line-2"}`} />
+      ))}
+    </ol>
+  );
+}
+
+const SHOWN_LABELS = { strong: "Shown", partial: "Partly shown", missing: "Not shown" } as const;
+const SHOWN_TONES = { strong: "people", partial: "product", missing: "danger" } as const;
+
+function Debrief({ mock, error, hasKey, forLabel }: { mock: MockView; error: string | null; hasKey: boolean; forLabel: string }) {
+  const d = mock.debrief;
+  const delivery = deliverySummary(mock.turns);
+  const uncalibrated = mock.turns.some((t) => t.calibrated === false);
+  const aliasOf = new Map(mock.turns.map((t, i) => [t.attemptId, i + 1]));
+  const pausesMeasured = delivery.longPausesPerAnswer !== null;
+
+  return (
+    <>
+      <PageHeader title="Debrief" eyebrow={`Mock interview · ${forLabel} · ${METHODOLOGY_LABELS[mock.methodology]}`}>
+        {d?.model ? `Written by ${d.model}.` : null}
+      </PageHeader>
+      {error ? <Banner tone="error">{friendlyError(error)}</Banner> : null}
+      {d && d.unscored.length ? (
+        <Banner tone="warn">
+          <span className="flex flex-wrap items-center gap-3">
+            {d.unscored.length === 1 ? "One answer" : `${d.unscored.length} answers`} could not be scored, so the debrief left them out.
+            <form action={finishMockAction.bind(null, mock.id)}>
+              <SubmitButton title="Answer this question again" variant="secondary" icon={<RefreshCw />} disabled={!hasKey} pending="Scoring…">Try again</SubmitButton>
+            </form>
+          </span>
+        </Banner>
+      ) : null}
+      {!d ? <Banner tone="info">This interview ended without a debrief.</Banner> : null}
+
+      {d ? (
+        <section className="mb-8 grid gap-6 lg:grid-cols-[220px_1fr]">
+          <div className="rounded-xl border border-line bg-surface p-6 text-center">
+            <SectionLabel>Overall</SectionLabel>
+            <div className="text-5xl font-extrabold text-ink">{d.overall ?? "–"}</div>
+            <div className="text-sm text-muted">out of 100, mean of answers</div>
+            {uncalibrated ? (
+              <div className="mt-3">
+                <Chip tone="product">Uncalibrated</Chip>
+                <p className="mt-1 text-xs text-muted">No agreement check has passed for this rubric and model yet.</p>
+              </div>
+            ) : null}
+          </div>
+          <Card title="How it would land">
+            <p className="text-sm leading-relaxed">{d.impression}</p>
+          </Card>
+        </section>
+      ) : null}
+
+      {d ? (
+        <section className="mb-8 grid gap-6 md:grid-cols-2">
+          <Card title="Fix next time">
+            <ol className="list-decimal space-y-2 pl-5 text-sm">
+              {d.fixes.map((f) => <li key={f}>{f}</li>)}
+            </ol>
+          </Card>
+          <Card title="Keep doing">
+            <ul className="list-disc space-y-2 pl-5 text-sm">
+              {d.strengths.map((s) => <li key={s}>{s}</li>)}
+            </ul>
+          </Card>
+        </section>
+      ) : null}
+
+      {d && d.competencies.length ? (
+        <section className="mb-8">
+          <h2 className="mb-3 text-lg font-bold text-ink">Competencies</h2>
+          <SortableTable
+            id="comp"
+            caption="Competencies in this interview"
+            columns={[
+              { key: "name", label: "Competency", tdClassName: "font-bold text-ink" },
+              { key: "shown", label: "In this interview" },
+              { key: "answers", label: "Answers" },
+              { key: "note", label: "Note", tdClassName: "text-muted" },
+            ]}
+            rows={d.competencies.map((c) => ({
+              key: c.name,
+              sort: { name: c.name, shown: ["strong", "partial", "missing"].indexOf(c.shown), answers: c.attemptIds.length || null, note: c.note || null },
+              cells: {
+                name: c.name,
+                shown: <Chip tone={SHOWN_TONES[c.shown]}>{SHOWN_LABELS[c.shown]}</Chip>,
+                answers: c.attemptIds.map((id) => `A${aliasOf.get(id) ?? "?"}`).join(", ") || "–",
+                note: c.note,
+              },
+            }))}
+          />
+        </section>
+      ) : null}
+
+      <section className="mb-8">
+        <h2 className="mb-3 text-lg font-bold text-ink">Delivery</h2>
+        {delivery.spokenAnswers === 0 ? (
+          <p className="text-sm text-muted">No spoken answers with timings, so there are no delivery figures.</p>
+        ) : (
+          <>
+            <dl className="grid gap-3 sm:grid-cols-4">
+              <Stat label="Speaking time" value={delivery.totalSeconds !== null ? `${Math.floor(delivery.totalSeconds / 60)}:${String(delivery.totalSeconds % 60).padStart(2, "0")}` : "–"} />
+              <Stat label="Words per minute" value={delivery.wordsPerMinute ?? "–"} />
+              <Stat label="Fillers per minute" value={delivery.fillersPerMinute ?? "not counted"} />
+              <Stat label="Long pauses per answer" value={pausesMeasured ? delivery.longPausesPerAnswer ?? "–" : "not measured"} />
+            </dl>
+            <p className="mt-2 text-xs text-muted">
+              From {delivery.spokenAnswers} spoken {delivery.spokenAnswers === 1 ? "answer" : "answers"}
+              {delivery.transcribers.length ? `, transcribed by ${delivery.transcribers.join(", ")}` : ""}. Parakeet times every
+              word; Whisper only times sentences, so it counts pauses between sentences; Qwen3-ASR gives no timings, so pauses
+              are not measured. Every model undercounts fillers.
+            </p>
+          </>
+        )}
+      </section>
+
+      <Transcript turns={mock.turns} links />
+
+      <div className="mt-8">
+        <ButtonLink title="Start a new mock interview" href="/mock" icon={<Presentation />}>Start another mock interview</ButtonLink>
+      </div>
+    </>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="rounded-lg border border-line bg-surface p-4">
+      <dt className="text-xs font-bold uppercase tracking-wide text-muted">{label}</dt>
+      <dd className="mt-1 text-2xl font-extrabold text-ink">{value}</dd>
+    </div>
+  );
+}
+
+function Transcript({ turns, links = false }: { turns: readonly ConversationTurn[]; links?: boolean }) {
+  if (turns.length === 0) return null;
+  return (
+    <section>
+      <h2 className="mb-3 text-lg font-bold text-ink">The conversation</h2>
+      <ol className="space-y-3">
+        {turns.map((t, i) => (
+          <li key={t.attemptId} className={`rounded-xl border border-line bg-surface p-4 ${t.isFollowUp ? "ml-8" : ""}`}>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="font-bold text-muted">A{i + 1}</span>
+              {t.isFollowUp ? <CornerDownRight className="size-4 text-muted" aria-label="Follow-up" /> : null}
+              {links && t.status === "scored" ? (
+                <Link href={`/practice/attempts/${t.attemptId}`} className="font-semibold text-ink hover:text-accent-text hover:underline">
+                  {t.question}
+                </Link>
+              ) : (
+                <span className="font-semibold text-ink">{t.question}</span>
+              )}
+              <span className="ml-auto">
+                {t.status === "scored" ? (
+                  <Chip tone="process">{`${t.overallScore ?? "?"} / 100`}</Chip>
+                ) : t.status === "skipped" ? (
+                  <Chip>Skipped</Chip>
+                ) : t.status === "answered" ? (
+                  <Chip>Answered</Chip>
+                ) : null}
+              </span>
+            </div>
+            {t.transcript && t.status !== "skipped" ? (
+              <details className="mt-2">
+                <summary className="cursor-pointer text-xs font-bold text-accent-text">Your answer</summary>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{t.transcript}</p>
+              </details>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

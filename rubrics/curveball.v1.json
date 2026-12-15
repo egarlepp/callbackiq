@@ -1,0 +1,75 @@
+{
+  "id": "curveball",
+  "version": 1,
+  "category": "curveball",
+  "description": "Unexpected or unusual questions testing composure and reasoning.",
+  "target": {
+    "durationSeconds": {
+      "min": 30,
+      "max": 120
+    },
+    "wordsPerMinute": {
+      "min": 120,
+      "max": 170
+    },
+    "maxFillersPerMinute": 4
+  },
+  "dimensions": [
+    {
+      "key": "relevance",
+      "name": "Relevance",
+      "anchors": {
+        "1": "Does not answer the question asked.",
+        "3": "Answers the question, but only after a long lead-in or partly.",
+        "5": "Answers the exact question asked within the first 15 seconds."
+      },
+      "weight": 0.2
+    },
+    {
+      "key": "composure",
+      "name": "Composure",
+      "weight": 0.25,
+      "anchors": {
+        "1": "Freezes, deflects or refuses to engage.",
+        "3": "Engages after a hesitant start.",
+        "5": "Engages calmly, buying thinking time gracefully if needed."
+      }
+    },
+    {
+      "key": "reasoning",
+      "name": "Reasoning",
+      "weight": 0.3,
+      "anchors": {
+        "1": "No visible reasoning.",
+        "3": "Some reasoning, with gaps.",
+        "5": "Thinks aloud clearly and reaches a defensible answer."
+      }
+    },
+    {
+      "key": "structure",
+      "name": "Structure",
+      "weight": 0.1,
+      "anchors": {
+        "1": "Rambles.",
+        "3": "Some structure.",
+        "5": "Brief, ordered answer."
+      }
+    },
+    {
+      "key": "delivery",
+      "name": "Delivery",
+      "anchors": {
+        "1": "Far outside the time target, frequent fillers, or hard to follow when spoken.",
+        "3": "Slightly long or short, some fillers, pace mostly comfortable.",
+        "5": "Within the time target, under 3 fillers per minute, 130 to 170 words per minute."
+      },
+      "weight": 0.15
+    }
+  ],
+  "redFlags": [
+    "Blames others for a failure",
+    "Does not answer the question asked",
+    "Shares confidential information from a past employer",
+    "Speaks negatively about a past employer or colleague"
+  ]
+}

@@ -1,0 +1,976 @@
+# CallbackIQ setup and usage guide
+
+This guide takes you from a fresh Windows PC to a full practice routine: install, first run, the
+recommended working order, and what each feature costs and sends. It is written for Windows
+(PowerShell); macOS and Linux differ only in the install commands.
+
+The app also has a short, live version of the working order at **Guide** (`/guide`), which ticks
+off each step from your own data. This file is the full reference.
+
+> **Status.** Every feature below is built and covered by automated tests, using synthetic data
+> and a stand-in for the Claude API. None of it has yet been run end to end against the real
+> Claude API or a real local transcription on a user's PC. Part 2 ends with a short check that
+> does exactly that, so do it before relying on scores.
+
+**Contents**
+
+1. [Install](#part-1-install)
+2. [First run and checks](#part-2-first-run-and-checks)
+3. [The working order](#part-3-the-working-order)
+4. [Keeping it running](#part-4-keeping-it-running)
+5. [Costs and privacy](#part-5-costs-and-privacy)
+6. [Troubleshooting](#part-6-troubleshooting)
+
+---
+
+## Part 1. Install
+
+### 1.1 Prerequisites
+
+| Tool | Why | Install (PowerShell) | Check |
+| --- | --- | --- | --- |
+| Node.js 22 or newer | Runs the app | `winget install OpenJS.NodeJS.LTS` | `node -v` |
+| Git | Download and update the app | `winget install Git.Git` | `git --version` |
+| ffmpeg | Converts recordings for local transcription | `winget install Gyan.FFmpeg` | `ffmpeg -version` |
+| Chrome or Edge | The app runs in your browser; microphone and read-aloud | Usually already installed | |
+| Handy (optional) | Downloads the local speech models CallbackIQ reuses | [Handy releases](https://github.com/cjpais/Handy/releases) | Handy, Settings, Models |
+| gitleaks (optional) | Lets the pre-commit hook scan for secrets if you change code | [gitleaks install options](https://github.com/gitleaks/gitleaks#installing) | `gitleaks version` |
+
+Close and reopen PowerShell after installing, so the new programs are on your PATH.
+
+You also need a Claude API key from the [Claude Console](https://console.anthropic.com/settings/keys).
+A Claude Pro or Max chat subscription is not an API key, but some plans include monthly API credits
+you can claim into a Console organization; check claude.ai, Settings, Billing.
+
+### 1.2 Download and install
+
+Pick a folder for the app (the examples use `C:\Apps`; any folder works).
+
+```powershell
+cd C:\Apps
+git clone https://github.com/egarlepp/callbackiq.git
+cd callbackiq
+npm ci
+```
+
+`npm ci` installs the exact versions the app was tested with (from `package-lock.json`). It
+downloads prebuilt binaries for the encrypted database, the password hashing and the speech
+engine, so nothing needs compiling. It also turns on the repository's pre-commit hook.
+
+Optional settings go in `.env.local` (copy `.env.example`; every line is optional):
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+| Setting | Default | Use it to |
+| --- | --- | --- |
+| `CALLBACKIQ_DATA_DIR` | `./data` | Keep your encrypted data somewhere else, for example a synced folder |
+| `CALLBACKIQ_IDLE_LOCK_MINUTES` | `30` | Change the auto-lock (1 to 1440 minutes) |
+| `CLAUDE_MODEL` | `claude-opus-5-5` | Set the model (the Settings page is easier) |
+| `ANTHROPIC_API_KEY` | none | Supply the key from a file instead of the vault (the Settings key wins) |
+| `SPEECH_MODEL_DIRS` | none | Extra folders with speech models, separated by `;` on Windows |
+| `FFMPEG_PATH` | `ffmpeg` | Point at ffmpeg if it is not on your PATH |
+
+### 1.3 Start the app
+
+```powershell
+npm run dev
+```
+
+Open <http://127.0.0.1:3000> in Chrome or Edge. The app only listens on this computer; nothing
+on your network can reach it. Leave the PowerShell window open while you use the app; press
+`Ctrl+C` there to stop it.
+
+**Install checklist**
+
+- [ ] `node -v` shows 22 or newer, `git --version` and `ffmpeg -version` both answer
+- [ ] `npm ci` finished without errors
+- [ ] <http://127.0.0.1:3000> shows the CallbackIQ setup screen
+
+---
+
+## Part 2. First run and checks
+
+### 2.1 Create the vault
+
+The first screen asks for a passphrase (at least 12 characters), then shows a **recovery key** once.
+
+- Save the recovery key somewhere outside this PC, such as a password manager. It is never shown
+  again and never stored in plain text.
+- On later starts the app asks for the passphrase. **Use the recovery key instead** on the unlock
+  screen gets you in if you forget it.
+- If you lose both, your data cannot be recovered. That is the point of the encryption.
+- The app locks after 30 minutes without activity, and whenever the server restarts. **Lock** in
+  the header locks it straight away. Locking closes the database and wipes the keys from memory.
+
+There is not yet a screen for changing your passphrase. The vault supports it internally; ask for
+it to be added if you need it.
+
+### 2.2 Add your Claude API key
+
+Open the menu under your photo at the top right, then **Settings**, **Claude API**.
+
+1. Paste your key and choose a model. **Claude Opus 5.5** gives the best feedback; **Sonnet 5.5**
+   is faster and cheaper; **Haiku 5.5** is for quick drafts.
+2. Save. The app checks the key with Claude before storing it (the check costs nothing), then keeps
+   it encrypted in the vault.
+3. The page also lists exactly what is sent to Claude, and when.
+
+In the [Claude Console](https://console.anthropic.com/settings/limits), set a monthly spend limit
+before you start, so a mistake cannot run up a bill.
+
+### 2.3 Choose a speech model
+
+Go to **Settings**, **Speech model**. The page lists the model files already on this PC:
+
+- models Handy downloaded (its models folder and the shared Hugging Face cache),
+- anything in `data\models\`, and folders in `SPEECH_MODEL_DIRS`.
+
+Leave it on **Automatic** unless you have a reason not to. Automatic picks, in order: the smallest
+Parakeet model, a Whisper "small" model, any Whisper, Qwen3-ASR, then anything else it found.
+
+| Model family | Good for | Delivery figures |
+| --- | --- | --- |
+| Parakeet (preferred) | Fast, accurate English on a CPU | Pace, fillers and long pauses |
+| Whisper | Widely used, many sizes | Pace and fillers; pauses only between sentences |
+| Qwen3-ASR | Accurate, 30 languages | Pace and fillers; no pause figures |
+
+No model at all still works: the transcript then comes from the browser's live captions, which
+Chrome sends to Google (Edge sends it to Microsoft). Filler words are not counted in that mode.
+You can always correct the transcript before it is scored.
+
+Check transcription works on this PC with any short recording of your own voice (a phone voice
+memo is fine). From the app folder:
+
+```powershell
+npm run speech:smoke -- --audio C:\path\to\test-answer.m4a
+```
+
+It lists every model it found, then transcribes the file with the automatic choice and prints the
+text and timing. Add `--model <path>` to try a specific model.
+
+### 2.4 Optional: rehearse with sample data first
+
+The repository ships a fictional candidate (Sam Rivera) and a fictional company (Fernbrook
+Logistics) in `fixtures/`. To try every screen without mixing sample data into your real vault,
+run a second, separate copy with its own data folder and port:
+
+```powershell
+$env:CALLBACKIQ_DATA_DIR = ".\data-sample"; npm run dev -- -p 3001
+```
+
+Open <http://127.0.0.1:3001>, create a throwaway vault, and import
+`fixtures\transcripts\fernbrook-hiring-manager.md`, `fixtures\cv.md`,
+`fixtures\job-description.md` and `fixtures\answers-playbook.md`. These calls use your Claude API
+key, so they cost a little. Delete the `data-sample` folder when you are done; it is git-ignored.
+
+### 2.5 First live check
+
+Nothing has been verified against the real Claude API and real transcription on a user's PC yet.
+Before you rely on any score, run this once (about 10 minutes, a few cents):
+
+1. Import one short transcript and run **Extract questions**. Questions should appear for review.
+2. On **Practice out loud**, answer one question aloud. The transcript should appear within a few
+   seconds and read like what you said.
+3. Score it. You should get a 0 to 100 score, Good, Bad and Ugly feedback, and a suggested answer.
+4. If any step fails, note the error text in the app and in the PowerShell window, and see
+   [Troubleshooting](#part-6-troubleshooting).
+
+### 2.6 Optional: connect your calendar
+
+CallbackIQ can read the Google or Outlook calendar your interview invites land in, list the
+events that look like interviews, and let you add each one to a job in two clicks. It reads a
+**private calendar link** (an ICS feed): there is no sign-in inside the app, and it can only read,
+never change, your calendar. Do this once per calendar.
+
+**Google Calendar** (on a computer; the phone app does not have this setting)
+
+1. Open Google Calendar. At the top right, click the gear icon, then **Settings**.
+2. On the left, under **Settings for my calendars**, click the calendar your invites land in.
+3. Click **Integrate calendar**.
+4. Under **Secret address in iCal format**, copy the link (it ends in `basic.ics`). Use the
+   *secret* address, not the public one.
+5. In CallbackIQ, open **Settings, Calendars**, paste it, name it (for example Gmail), and click
+   **Connect calendar**.
+
+On a work or school Google account, if there is no secret address, your administrator has turned
+it off.
+
+**Outlook** (Outlook.com, or Microsoft 365 for work)
+
+1. Open Outlook on the web (outlook.com, or outlook.office.com for a work account) and go to
+   Calendar. Do this on the web even if you normally use the Outlook app; it is the same calendar.
+2. Click the gear icon for **Settings**, then **Calendar**, then **Shared calendars**.
+3. Under **Publish a calendar**, pick your calendar and choose **Can view all details**.
+4. Click **Publish**. Copy the **ICS** link, not the HTML one.
+5. Paste it in **Settings, Calendars** in CallbackIQ, name it (for example Outlook), and click
+   **Connect calendar**.
+
+In the older Outlook on the web, the same setting is under **Shared calendars, Calendar
+publishing**.
+
+**Using it.** **Jobs, Calendar invites** (or **Pick from my calendar** under the Home calendar)
+lists events that look like interviews, coming up and from the past four weeks (under
+**Earlier**, so you can add an interview that already happened): their titles mention an interview, screen,
+panel and similar, they were sent through a hiring tool such as Greenhouse or Lever, or they match
+a job you already have. **Show other events** lists the rest. For each one, CallbackIQ
+suggests a job from the company name, a known interviewer or an invitee's email domain, but nothing
+is added until you choose the job (or **New job**) and click **Add to job**. The time is shown and
+stored in your local time, with the event's own time zone alongside when it differs. Invitees
+pre-fill the interviewers (without you), and a Zoom, Teams, Meet or Webex link becomes a **Join
+meeting** link on the interview.
+
+**Booking a planned round from an invite.** On a job's page, open a round under **Rounds** that is
+not booked yet and click **Book it**. **Pick from my calendar** lists invites not yet on any job,
+with the ones that look like this job first (a known person, the company's email domain or its
+name). Pick one: the round takes the invite's date and time, and its invitees fill in the
+interviewers, with their role when they are already one of the company's people. Edit them if
+needed and click **Book from this invite**. The invite is then followed like one added from
+Calendar invites. If no calendar is connected, Book it links to **Settings, Calendars**; you can
+always type the date and time instead.
+
+**Possible interviews on Home.** Calendars are read when you unlock, when you open Home and they
+were last read more than 10 minutes ago, and when you click the Refresh button on the Home
+calendar. The invites that look like interviews are kept (encrypted) between reads, so they show
+as soon as you unlock.
+
+**Possible interviews on Home.** Days on the Home calendar with an invite that looks like an
+interview, or matches one of your jobs, and is not on a job yet get a dotted circle. Hover the day
+to see the invites; click it to open Calendar invites and add one to a job.
+
+**When an invite changes.** Calendars are read when you unlock and when you click **Refresh**. If
+an interview you added moves, its date and time follow the invite and it is flagged ("Moved from
+... to ...") on the job's page, on Calendar invites and under the Home calendar until you click
+**Got it**. If it is cancelled, or disappears from the calendar before it happens, it is flagged
+but kept: delete it on the job's page if it is not happening, or click **Stop following the
+invite**. You can still add and edit interviews by hand; removing a calendar keeps the interviews
+you added from it.
+
+**Good to know**
+
+- **Changes can lag.** Google and Microsoft update these links on their own schedule, so a
+  just-booked or moved interview can take a while, sometimes hours, to appear. Add it by hand if
+  you can't wait.
+- **Pick "Can view all details" in Outlook.** "Can view when I'm busy" (availability only) or
+  titles-only publishing hides the details needed to spot interviews and suggest the job.
+- **Work accounts may block publishing.** If Outlook offers only busy times, or no Publish option,
+  your organization limits it. Use a personal Outlook.com or Gmail calendar for interview invites,
+  or ask IT.
+- **Outlook feeds may not list people.** Microsoft's published calendar links currently leave out
+  who is invited (others have reported this since mid-2026), so interviewers are not filled in for
+  Outlook events; type them in the Interviewers box. Google feeds do list invitees; when one is
+  given only as an address, the name is made from it (jane.doe@… becomes Jane Doe).
+- **Recurring meetings are skipped.** Interviews are one-off events; series such as stand-ups are
+  left out.
+- **The link works like a password.** Anyone who has it can read that whole calendar. CallbackIQ
+  stores it encrypted in the vault (like the API key), accepts only `https://` (or `webcal://`)
+  links, and fetches it straight from your PC. If it leaks, reset it: in Google, click **Reset**
+  next to the secret address on the same **Integrate calendar** page; in Outlook, **Unpublish**
+  and publish again. Then remove the calendar in CallbackIQ and connect the new link.
+- **Privacy.** Events that look like interviews or meetings about one of your jobs are kept,
+  encrypted, between reads so Home can show them after you unlock; each read replaces them, and
+  removing a calendar forgets them. Every other event is held in memory only and dropped at the
+  next read or when the app locks. For events you add, CallbackIQ keeps the interview (name, date, time,
+  interviewers), the event's title, time and meeting link, so it can spot changes. Nothing from
+  your calendar is sent to Claude.
+
+**First-run checklist**
+
+- [ ] Vault created and recovery key stored off this PC
+- [ ] Claude key saved in Settings and a Console spend limit set
+- [ ] Speech model page shows a model in use, and `npm run speech:smoke` prints a sensible transcript
+- [ ] First live check passed: extraction, one spoken answer, one score
+- [ ] Optional: calendar connected in Settings, Calendars, and an interview added from Calendar invites
+
+---
+
+## Part 3. The working order
+
+The header groups pages in the order you work: **Jobs** (companies, jobs, job descriptions,
+calendar invites), **Interviews** (before the call: cheat sheets and questions to ask; after it:
+import a transcript, thank-you notes, lessons learned), **Questions**, **Practice** (including
+**My best answers**), then **Insights** (see how it is going). Your photo at the top right opens a
+menu with **Profile**, **Settings** and **Guide**. The **Setup** card on Home and the **Guide**
+page show what is still missing.
+
+Everything starts from the job: add it first, and the rest of the work for that job collects on
+its page.
+
+**Claude works in the background.** Buttons that send Claude off to work (research briefs, cheat
+sheets, extraction, debrief fill-in, thank-you notes and the like) return at once. A **running**
+chip in the header shows what is going, and a notice in the bottom right corner says when each run
+is done or why it failed. You can use the rest of the app meanwhile. Locking the app stops a run
+that is still going; start it again after you unlock. Practice scoring, mock interview follow-ups
+and the Settings connection test still wait on the page.
+
+### Step 1. Add the job, then its interviews
+
+**Jobs, Jobs, Add a job**. Choose the company from your list (or pick **Add a new company** at
+the bottom and type its name), enter the role title, and optionally the company link,
+the role link (the job posting), the work arrangement (Onsite, Remote or Hybrid), pay, pipeline
+stage, **About the job** (your summary) and **What's in it for me** (why you want it). Optionally
+add the job description and the cover letter you sent (paste, or `.txt`, `.md`, `.docx`, `.pdf`).
+On the job's page, open **Artifacts** (Documents part) and pick the **CV sent for this job** from your CVs on
+Profile, so you reread the right one before each interview. The prep checklist has a step for it
+("Pick the CV you sent for this job", a week before the interview) that ticks itself once a CV is
+picked.
+
+Then add the interviews on the job's page as they are booked, or use **Add an interview** under the
+calendar on Home, which asks which job it is for. Once a calendar is connected you can also pick the
+invite on **Jobs, Calendar invites** (see [2.6](#26-optional-connect-your-calendar)).
+
+Everywhere you add content (Import for transcripts, notes and recordings, Targeting for a job
+description) there is a **Job** picker with an **Add job** button beside it. Adding
+a job there opens a small window and keeps everything you already entered on the page. Picking the
+job also sets its company.
+
+- **Home** puts your week first. **This week**, on the left of the banner, lists interviews in
+  the next seven days across all jobs with how much prep is done, plus what to catch up on:
+  prep steps overdue or to do now, debriefs not written and thank-yous not drafted. **Next week** shows the
+  dates of the following interviews, one chip per day. The **Setup** card lists only the steps
+  still to do and disappears once setup is complete.
+- **Company icon and color.** When you add a job (or later, under **Edit details** on its page),
+  pick an icon for the space the company is in (software, healthcare, finance and more) and a
+  color. They show in This week, Next week, the calendar, Your jobs and the job page.
+- The interview shows on the **calendar** at the top right of Home, with your next interviews
+  listed under it. Click a date with an interview to open the job; click an empty date to add an
+  interview on that date.
+- Each job is a **job project**: its page lists every interview round (add later rounds such as
+  hiring manager, panel and onsite to the same job, and reschedule them there), its documents,
+  and links to what you have done for it: questions asked for that role, transcripts, targeting,
+  company research and mock interviews.
+- **Stage** (Applied, Screen, Onsite, Offer, Closed) and **outcome** (Accepted, Declined, Not
+  selected, Withdrew) keep **Jobs, Jobs** as a history of every job you interviewed for.
+- Pay, the job description, the cover letter and the CV are encrypted on this PC. Pay, the cover
+  letter, the CV picked for the job and What's in it for me are never sent with the job. About the job is included in the job's
+  **What Claude sees** brief, and you can turn it off there. Any other file (an offer letter, a recruiter email) can be added on the
+  job's page too.
+- **The job's page.** Metric cards across the top show the next interview, how many interviews,
+  prep done, questions asked and your practice score for this job. Interviews are a table, one row
+  per round; give each interviewer a role (Recruiter, Hiring manager, Cross-functional leader, Peer,
+  Direct report, or type your own, which is then offered on every job). The prep checklist sits
+  under **Status** in the left column; **About this job**, **Interviews** and **Artifacts** (documents and cheat sheets) are in
+  the middle; links, **What Claude sees** and the **Job calendar** are on the right. About this
+  job, Documents and What Claude sees start collapsed; click a title to open it. **Home** lists
+  every open job with its next and last interview.
+- **Rounds: the hiring process.** A strip across the top of the job's page shows every step it
+  takes to get the job, from the first call to the offer, booked or not: **Done**, **Scheduled**,
+  **To schedule** or **Skipped**. Click a round to open its card: who it is with, when, what that
+  kind of round usually tests, how many bank questions are tagged for it, its prep, and links to
+  its interview page, cheat sheet and debrief. To sketch the process before you know dates or
+  people, type each round's name in the box at the top of Rounds and press Enter, one after
+  another; suggestions come from a catalog of 41 kinds in five groups (Screens, Interviews, Panels
+  and groups, Show your work, Closing; **SE favorites** shows demos, discovery role plays,
+  presentations and 30/60/90 plans), and a name not in the catalog is kept as typed. **Add several
+  at once** takes one round per line; the **Common** chips and **Browse all 41 kinds** add a kind in
+  one click; **Add a round with all the details** opens the full form. Only the name is needed:
+  who, when, format and notes go under **Edit this round** whenever you learn them, and **Mark as
+  done** moves you past a round with no date or people (**Not done after all** undoes it). **Who**
+  lists the people at the job's company (pick several for a panel); a name that is not there can be
+  added to the company as a new person from the same box, or kept as just a name on that round. A round
+  you have not booked has **Book it** (date, time, interviewers), which adds it to Interviews with its own
+  interview page; an interview added any other way gets a round of its own. **Ask Claude to read
+  the process** reads the job's transcripts, notes, your debriefs' next steps and any email you
+  paste, and lists the rounds they mention, each with the words it came from; a round no document
+  mentions is marked as Claude's guess and left unticked. Nothing is added until you press **Add
+  what is ticked**. The same catalog is the **Asked in** list on questions.
+- **The job's audit trail.** The **Job calendar** shows interviews, meetings you add, each stage or
+  outcome change, and what you did on the job: prep steps ticked, transcripts attached, best answers
+  drafted, interviews added, edited or moved by a calendar invite. **Full audit** lists all of it
+  with filters, and **Export CSV** downloads it. Only meetings can be removed. The trail names what
+  happened, never the content: no notes, answers, pay or cover letter text. Activity from before
+  v0.21.0 is not in it.
+- **Transcripts on each interview.** Open **Attach a transcript** under an interview to add its
+  transcript or your notes. It is filed with that interview's job, date and interviewers; run
+  **Extract questions** and review them as for any import. The interview then lists each question,
+  who asked it and their role, your answer and its best answer. **Draft best answers** writes a
+  draft for each one from your verified facts only (check and verify them in the Library), and
+  **Suggest prep questions** proposes what the next round may ask; tick the ones to add to your bank.
+  Interviews are numbered in date order and collapsed: click the number to open one, and click a
+  column header to sort. **Transcript and questions** starts collapsed too; click it to open. In **Write your debrief**,
+  **Fill in from the transcript** has Claude read the transcript and fill in *What they asked and
+  what you discussed* as a short synopsis (one line per topic) plus any next steps they mentioned.
+  It stays a draft until you check it and press **Save debrief**.
+- **Prep checklist.** The job's page counts down to the next interview with dated steps: analyze the
+  job description and read a company brief a week out, practice and pick your stories, a mock
+  interview three days out, the cheat sheet and questions to ask two days out, logistics, then the
+  debrief and thank-you notes. Steps the app can see (an analysis, a brief, practice or a mock for
+  the role in the 30 days before, a cheat sheet for the interview or its round, a debrief) tick
+  themselves; tick the rest by hand, and add your own. The card names the round it is for; use its
+  arrows to look back at earlier rounds' prep or ahead to later ones (a round not booked yet has no
+  checklist until it has a date). Open steps come first and completed ones fold away at the bottom.
+  A step whose date has passed shows as **Do now**; it only turns **Overdue** once the interview is
+  less than 24 hours away, since invites often arrive a day or two ahead. Debrief and thank-you
+  notes are overdue once their own date passes.
+- **What Claude sees.** Each job has a short brief, at most 8,000 characters (about 2,000 tokens), that is sent
+  with that job's Claude calls and no other job's: the role and next interview, the job
+  description's competencies, the "what this means for your interview" points from the company
+  brief, your debriefs, and your own notes for Claude. Every line is marked with where it came from
+  (job, job description, web research, you). Read it on the job's page, turn sections off, and
+  write your notes there. It shapes relevance and emphasis only: suggested answers still cite your
+  verified facts and nothing else, so nothing in the brief becomes a claim about you.
+- If the same role at the same company already exists, from an earlier import or job description,
+  the interview is added to it rather than starting a second job.
+
+### Step 2. Import your interviews
+
+**Interviews, Import a transcript.** Paste text or upload `.txt`, `.md`, `.docx` or `.pdf`: transcripts, your
+own notes after an interview, or rough bullet points. Add the company, role and interviewer when you
+know them; questions are tagged with them.
+
+- The file is encrypted on disk as soon as it arrives. Nothing is sent anywhere yet.
+- **Extract questions** sends the text to Claude, which returns each question, who asked it, and
+  your answer.
+- **Review** before anything reaches your bank: untick anything you were not asked and fix wording.
+  A question worded like one you already have shows up to three look-alikes, with how alike each
+  is: merge it into one of them or keep it as a new question.
+- **Recorded interviews** (also on Import): upload a whole interview recording (`.m4a`, `.mp3`,
+  `.wav`, `.webm`, `.ogg`, `.flac`). It is encrypted, transcribed on this PC, split into paragraphs
+  at long pauses, then goes through the same extraction and review. Only import recordings everyone
+  in them agreed to; the form asks you to confirm.
+- **Questions, Imported sources** lists everything imported and any source still waiting for review.
+
+### Step 3. Build your profile
+
+**Profile** (your photo at the top right). Upload your CV (`.docx`, `.pdf`, `.md`, `.txt`), then use
+**Import from LinkedIn**.
+
+- **Extract facts** sends the CV text to Claude, which returns facts such as
+  "Cut invoice disputes by 28% in two quarters."
+- **Import from LinkedIn** takes either file LinkedIn gives you:
+  - **Data export ZIP** (recommended). On linkedin.com: Me, Settings & Privacy, Data privacy,
+    Get a copy of your data (some accounts show Download your data). Pick the specific data
+    option, tick the profile items, and request the archive; LinkedIn emails a link, usually
+    within minutes. The ZIP is read on this computer and only its profile files are opened
+    (profile, positions, education, skills, certifications, languages, honors, projects,
+    volunteering, recommendations received). Messages, connections and ads data are skipped and
+    never stored. Roles, degrees, certificates and skills become one fact each. Job descriptions
+    and your About section are split into facts by Claude if you tick the box, or line by line
+    on this computer if you don't.
+  - **Profile PDF.** In a browser: Me, View Profile, More, Save to PDF. Its text goes to Claude
+    (email addresses, phone numbers and links are removed first). It has no recommendations.
+  - Everything arrives **unverified** and marked with where it came from. Facts already in your
+    profile word for word are skipped, so importing again does not double them.
+  - **Recommendations** are kept as quotes with the author's name ("Jordan Avery, VP Operations
+    at Halcyon Freight wrote ..."), never as claims in your own voice. Hidden ones are skipped.
+- **GitHub and portfolio.** Add your GitHub user name and a portfolio address with **Edit profile**
+  (it opens inside the Profile card). Then, in **Import from GitHub and portfolio**, press **Read
+  GitHub** or **Read portfolio**. GitHub is read through its public API with no sign-in (your
+  profile, the repositories you own, the READMEs of the top four by stars); the portfolio is the one
+  page you saved, links on it are not followed. The text is saved under Imports and sent to Claude,
+  which pulls out facts. They arrive unverified, like a CV's. Pages drawn only by JavaScript have
+  little text to read.
+- **Similar facts.** Every import that adds facts (CV, LinkedIn, playbook proof points) compares
+  each one with the facts you have, on this computer. One that looks like a fact you have is
+  added but shown next to it under **Similar facts to decide**: **Keep mine** drops the new one,
+  **Use the new wording** rewrites yours (it keeps its verified mark; answers that cite it are
+  flagged for a re-read), **Keep both** clears the flag. Until you choose, the new fact can't be
+  verified, alone or in bulk. **Check for similar facts** looks through facts saved before, so
+  repeats from earlier imports can be cleaned up the same way; answers citing a fact you drop
+  move to the one you keep. That check matches shared words on this computer. **Ask Claude too**
+  also finds the same claim worded differently ("Built the team from scratch" and "Hired the first
+  fourteen engineers"): it sends the type and text of your facts to the Claude API in one request,
+  and each repeat waits under Similar facts with Claude's reason. Nothing changes until you decide.
+- **Add a fact yourself** shows facts you already have that look like what you are typing, before
+  you add it: add it anyway, or put your new wording on the fact you have.
+- **Verify** each fact, or tick several (or a whole group) and use **Verify selected** once you
+  have read them. **Delete selected** removes the ones you don't want, such as old skills. Edit
+  any fact that is not quite right first.
+- Suggested answers may only cite verified facts. Anything else is marked as a gap, so the more you
+  verify, the more useful the feedback.
+- **Your CVs.** Keep one CV or several (say one for enterprise roles and one for leadership
+  roles): give each a name when you upload it, or **Rename** it later. Each CV shows its file,
+  its facts and the jobs you sent it for, with **Download**, **Rename**, **Replace with a newer
+  version** and **Delete**. Uploading the exact same file twice is refused.
+- **Replacing a CV** keeps its name, moves the jobs that used it to the new file and deletes the
+  old file. You choose what happens to the old CV's facts: keep the verified ones and delete the
+  unverified ones (the default), keep them all, or delete them all. Tick **Extract facts from the
+  new CV now** to send the new text to Claude at once; facts you already have word for word are
+  skipped and look-alikes wait under Similar facts.
+- **Delete** on any import (CV, LinkedIn, playbook) asks the same question about its facts before
+  deleting. Deleting a playbook keeps the questions, answers and lessons it added in your bank.
+  Answers that cite a deleted fact are flagged for review.
+
+### Step 4. Tidy the question bank
+
+**Questions.** Every question in your bank, as cards or a table, with filters for category,
+company, role and interviewer, and a search box. Each row shows your best score and whether the
+question is new, due for review or practiced; **Practice** next to a question starts a session on
+just that one. A question's category decides which rubric scores it, so set it carefully during
+review in Step 2.
+
+The table shows the **Company** and **Job** each question was asked for (the job links to its
+page) and the **Round**: the interview on the job page it came from, numbered as in that job's
+Interviews table. Round is only known when the transcript was attached to an interview; a
+question merged across several interviews lists each one. **Asked in** (the chips under a
+question) is different: the kinds of round you or a playbook tagged it with.
+
+**Tag many at once.** Tick questions (or **Select all** for everything the filters show), press
+**Tag selected**, then set a theme, add, remove or replace **Asked in** rounds, and optionally
+change the type. **Where it was asked** sets the job (pick a company first to narrow the list),
+the round (that job's interviews) and who asked, from a list showing each interviewer's title and
+part in the process, or someone new with their title. **Add** keeps what each question already
+has; **Replace** makes this the only place it was asked and removes earlier links to transcripts
+(the transcripts stay). You can tag a company without a job, or add a new company from the
+**Company** list. **Region** (Global, NAM with East/Central/West and their north and south halves, LATAM, EMEA, APAC, or your own; filtering on NAM or NAM East also finds the regions under it) and **Prep status**
+(To do, Working on it, Ready, Skip) can be set the same way. Prep is yours to set; **Status** is
+still worked out from your practice. You confirm before anything is saved.
+
+**Answers.** The **Answers** column says what each question has: how many answers you gave
+(from interview transcripts and practice), whether you have a best answer (draft or verified) and
+whether Claude wrote an AI answer, with its gap count. **Answers** under a question opens them all;
+**Show answers** at the top opens every question's at once.
+
+**AI answers.** Tick questions (or none, to use the whole list) and press **AI answers**. Pick the
+ticked questions or every question in the list, Classic STAR or Demo, and whether to skip questions
+that already have an AI answer. The panel shows how many answers it will write, the expected cost
+at list price (from your recent answer runs once there are some, otherwise a typical answer) and
+roughly how long it takes, before anything is sent. Claude writes each answer in your voice from
+your **verified facts**, your own newest answer to the question and the question's job brief.
+Unverified facts, including those just extracted from your CV, are never used: verify them on
+Profile first. Every claim cites a fact or is outlined as a gap for you to fill. The run happens
+in the background, three questions at a time, and each answer is saved as it lands; locking the
+app stops it, and running it again with Skip ticked finishes the rest. **Save to My best answers**
+copies an AI answer into the library as a draft to edit and verify there; it never replaces a
+verified best answer.
+
+**Sorting.** Click any column header in a list table, here or elsewhere in the app, to sort by
+it; click again to reverse and a third time to go back to the page's own order. The sort is kept
+in the page address, so a reload or the Filter button keeps it.
+
+### Step 5. Target a job
+
+**Jobs, Job descriptions**, or **Targeting** on a job's page. A job description added with the job is
+already there; you can also add one here (paste, or `.txt`, `.md`, `.docx`, `.pdf`) for a company
+and role. Then **Analyze**.
+
+- Claude reads it, with your bank's question wording (not your answers), and returns the
+  competencies it tests, how relevant each bank question is, and up to ten predicted questions you
+  have not been asked yet. Those join your bank, marked as predicted.
+- The coverage table shows, per competency, how many questions test it, how many you have
+  practiced, your rolling score, and how many have a verified best answer.
+- **Start targeted practice** draws only questions rated for that role, and scores with its
+  competencies in mind.
+
+### Step 6. Set up the company and research it
+
+**Jobs, Companies** lists every company, with its jobs, how many people you have there, and the
+date of its last research brief. Click a company to open its page:
+
+- **Jobs**: every role at the company (a company can have several), with its stage and next
+  interview. **Add a job here** opens Add a job with the company already chosen.
+- **People**: everyone you meet there, grouped by their role in the hiring process (recruiter
+  first). Add a person with their title, team, role in the process, LinkedIn link and notes. Open
+  a person to edit them, read their LinkedIn **Save to PDF** into a short summary (the PDF is not
+  kept), see the interviews they were in, and open the questions they asked. If the same person
+  was added twice under slightly different names, use **Same person as** and **Merge into them**:
+  their interviews and questions move to the one you keep. Interviewers you name on a job or that a
+  transcript finds are added here too, and the company's people are suggested by name when you add
+  interviewers to a job.
+- **About the company**: edit the name, website, icon and color, and your notes.
+- **Research brief**: ask Claude for a brief (and optionally pick the role it is for).
+
+Adding a company or a person you already have under a similar name (case, punctuation and endings
+such as Inc. are ignored) points to the existing one first, so nothing is added twice.
+
+For the research brief:
+
+- Claude searches the web (up to 5 searches) and writes a brief with every source listed.
+- Only the company name and role title are sent; nothing from your transcripts, CV or answers.
+- Check anything important against its sources. Your own notes on the company are stored encrypted
+  and never sent.
+
+#### Cheat sheet for each interview
+
+**Job page, Artifacts card, Cheat sheets, Build one** (or Build cheat sheet beside an upcoming interview).
+Each sheet is stored with its interview, listed on its job, and gathered on **Interviews, Cheat
+sheets**, which also lists upcoming interviews that don't have one yet. Use **Show by** there to list
+sheets by date (Upcoming, then Past meetings), by Company, by Role (job) or by Round (kind of round,
+such as Recruiter screen). Once a job is closed, or its offer is answered, its sheets move with it to
+**Closed jobs** at the bottom of the page. To keep a sheet you already
+have (an earlier meeting, or one you built), use **Attach a sheet you already have** on either page and
+tie it to the job, the company, one of the job's rounds (even one with no interview booked yet) or one of
+its interviews (an interview's sheet shows under that interview's round too; a sheet tied to a job can be
+moved onto one of its interviews later). Click a round in **Rounds** to see its artifacts: cheat sheets
+and the transcripts from its interview; the file itself is kept, encrypted,
+under Original file (HTML with scripts switched off). One page per interview: your
+20-second intro, company snapshot and news, what they sell, terms, who you're meeting and how to
+read them, knockout risks, a check of what you said in earlier rounds, expected questions,
+questions to ask, industry basics and a first-90-days plan. It prints on one landscape page (Print or save as PDF).
+
+- **Who you're meeting:** on each interviewer's LinkedIn profile choose More, then Save to PDF, and
+  upload it. Email, phone and links are removed before Claude reads it. Only a short work-history
+  summary is kept, never the PDF. A PDF under another name is refused.
+- **Three ways to make the sheet, picked each time:**
+  - *Generate:* Claude searches the web (up to 12 searches) for the company, the interviewers (by
+    name and public role) and what their team owns, plus the role's posted pay range and the
+    company's public hiring process, then writes the sheet from your verified facts. Company research
+    is reused for 7 days; a round with a new interviewer adds a short search (up to 4) on that
+    person and their team.
+  - *Prompt pack for claude.ai:* copy the prompt into claude.ai, then paste the reply (or upload the
+    HTML or PDF it made) back. This also imports cheat sheets you made before.
+  - *From what's in the app:* no web search; uses the company research already saved.
+- **Add sections:** on Generate and on From what's in the app, tick what this sheet should also
+  have: **Industry terms**, **Company language** (their product names, phrases and values wording),
+  **Compliance and regulation**, **Their customers**, **Their tech stack**, **Numbers to know**
+  (their public figures next to your verified ones) and **Competitors**. **Your own section** takes
+  a title and a line on what you want in it, such as "Partner ecosystem: their main resellers and
+  how they sell with them". The choice is kept with the sheet, so building again offers the same
+  ticks, and a section you add stays even on an interviewer sheet that would leave it off.
+  - With Generate, research is asked to cover what you added (two more searches per section, up to
+    six). When saved research is reused and never covered a section, a short search (up to six)
+    runs for the missing ones only.
+  - A section research finds nothing for is left off, and the page says "Nothing found for" with
+    its name, instead of being filled with guesses. The same rules apply as elsewhere: a company
+    figure needs a source, and a "Yours" line in Numbers to know needs a verified fact.
+  - Your own section's title and request go to Claude as you typed them, so keep pay and contact
+    details out. Its lines follow the company rules but have no checks of their own.
+  - Each added section makes the page longer. The sheet warns when it runs past one printed page.
+  - The prompt pack asks for the sections already added to the sheet.
+- **Two pages, picked by the round:** a first screen gets the **company sheet** (snapshot, news,
+  what they sell, terms, industry basics). From the hiring manager on, the sheet becomes an
+  **interviewer sheet**, like one built by hand: the title carries the interviewer's name, **Who
+  they are** in labeled rows (Now, Before, Education) from their LinkedIn PDF, **How to read them**,
+  **What their team likely owns** (from job posts and team pages, marked as inferred), up to five
+  **story cards** told for this interviewer, and only a short company block (four snapshot lines,
+  four news items). The round's kind in **Rounds** decides; a "Round 2 of 5" tag is added for you.
+- **Story cards** use your verified facts and best answers only. A story the round needs that no
+  fact gives prints as a card to fill in ("prepare a story: ..."). Expected questions then point at
+  "Story 2" instead of repeating it.
+- **One page:** Claude is held to about 1,150 words, each page has its own line limits, and columns
+  are evened out. If a sheet still runs long, the list above it says so.
+- **No company research:** a sheet is never printed with silently empty company sections. If the
+  search finds nothing, or From what's in the app has nothing saved, the page says **No company
+  research. Run Generate, or add a research brief.** with a button to run the research. The rest of
+  the sheet still spreads over three columns.
+- **How to read them:** up to three lines on what each interviewer's background suggests they will
+  test and what they are likely not expert in, from their LinkedIn PDF plus the research. Tagged
+  "inferred" unless a source backs it. Needs at least one uploaded profile. Common ground and this
+  read use professional overlap only, never politics, religion, family, health or age.
+- **Web findings about an interviewer:** a line that rests on a web finding their LinkedIn PDF does
+  not back (an earlier employer, a school or a title must match) is tagged "unconfirmed": it may be
+  about someone with the same name.
+- **Check what you said:** figures or claims from this job's earlier interviews (their transcripts
+  and your debriefs) that conflict with a verified fact ("The transcript has 57%; the verified
+  figure is 58%"), and claims no verified fact supports. Speech-to-text can mishear a number, so
+  check the recording before you correct yourself. Elsewhere on the sheet the verified figure is
+  always the one printed.
+- **First 90 days:** for a hiring-manager round or later, a band with days 1-30, 31-60, 61-90 and
+  the metrics you would report. For a case study or another show-your-work round it becomes
+  **Likely prompt and structure**. First screens and offer steps get neither. The app decides from
+  the round's kind in **Rounds**.
+- **Expected questions** name the verified story each answer uses. A core competency with no
+  fitting story prints as "fill in: prepare a story: ..." instead of leaning on a weaker one.
+- **The intro** is at most 55 words and two numbers, so it can be said in 20 seconds. A generated
+  intro is cut at a sentence end; one you wrote or imported is never cut, only flagged.
+- **Lines to check:** after each build one small Claude check, plus checks the app runs itself,
+  list above the sheet any figure about you that no cited fact gives (also when reworded, such as
+  "nearly 60%"), personal topics used as common ground, and an intro that runs long. Nothing is
+  rewritten for you.
+- **Second logistics line:** how the round is held and for how long, the company's office, and the
+  posted pay range when research found one on the company's own job post. It comes from the app's
+  records and is never sent to Claude. Your own pay notes never appear.
+- **Marks:** a gray "fill in" tag is a claim about you with no verified fact behind it. On imported
+  sheets, "not from a verified fact" and "no source" mark lines to check. Generated sheets leave out
+  company figures that have no source. Small numbers point to the sources in the footer.
+- **Save parts into the app:** expected questions into your bank, answer outlines into the Library
+  as drafts, questions to ask into the interview's notes, sourced company lines into the company's notes.
+  An expected question worded like one in your bank lists the look-alikes: file it under one of them
+  or add it as a new question.
+
+#### Questions to ask them
+
+**Interviews, Questions to ask** keeps the questions you ask the interviewer, apart from the
+Question bank. Tag each one by when in the process to ask it (Recruiter screen, Final round and
+so on), who to ask (a role such as Hiring manager, or a title such as VP Sales), the company or
+any company, and the kind of job, and add a note on what you are listening for. Filter, sort, and
+tag or delete many at once.
+
+- **Start with 18 starter questions** gives you general questions that suit any job; edit,
+  retag or delete them freely.
+- **Import from cheat sheets** lists the questions to ask on your saved sheets, with look-alikes
+  of ones you have pointed out first; tick the ones to keep and **Import ticked questions**.
+- Questions on an interview that are not in the library can be saved to it from the interview
+  page, tagged with the company, the interview and the interviewers' roles.
+- Everything here runs on this computer; nothing is sent to Claude.
+
+### Step 7. Practice out loud
+
+**Practice, Practice out loud.** Choose a methodology and, optionally, a category, company, role
+or interviewer.
+
+| Methodology | A strong answer | Use it for |
+| --- | --- | --- |
+| Classic (STAR, default) | Situation, Task, Action, Result, with the Action carrying most of it | Structured behavioral rounds |
+| Demo of you | Headline first (outcome with a number), how you got there, one proof point, at most one check-in, a strong close | Showing what working with you is like |
+
+- The app reads each question aloud. Press **Space** (or **Record answer**) to start and again to
+  stop; after two minutes it tells you to start wrapping up. You can also upload a recording.
+- The recording is encrypted, transcribed on this PC, and shown for you to fix before scoring.
+- You get a 0 to 100 score against the rubric, delivery figures (length, pace, fillers, long
+  pauses), Good, Bad and Ugly feedback, and a suggested answer built only from your verified facts.
+- Retry, skip, or move on. Questions you have not practiced, scored low on, or that are due for
+  review come up more often.
+
+### Step 8. Save your best answers and drill them
+
+**Library.** On a scored answer, **Save as my best answer** puts the suggested answer in your
+library as a draft (one per question per methodology).
+
+- Edit it sentence by sentence and pick the verified fact each claim rests on. An answer can be
+  marked **verified** only when no claim is a gap.
+- If you later edit, unverify or delete a fact, every answer citing it is flagged
+  **Needs re-check**.
+- **Seed from a document** imports answers you already wrote (an interview playbook, for example),
+  keeps your wording, links claims to verified facts, and adds them as drafts after you review them.
+- A playbook saved as a single **.html page** (sections of questions, each with a model answer and,
+  optionally, an outcome-first version) is read on this computer instead, with no Claude call. Each
+  question keeps its theme, the rounds it came up in and its coaching notes. The answer becomes a
+  Classic draft and the outcome-first version a Demo draft. Nothing is linked to a fact yet, so every
+  claim is a gap until you link one. Importing a newer copy matches the questions you already have.
+  A question worded like one in your bank, but not the same, lists the look-alikes: file the answer
+  under one of them or add it as a new question.
+  The **Question bank** can then be filtered by **Theme**, **Asked in**, **Needs my detail** and
+  **Tailor per company**, and Practice can be started for one theme or round.
+- The playbook's other panels are offered on the same review screen: **proof points** become
+  unverified facts on your Profile, **answer upgrades** attach to their question (shown in Practice,
+  Drill and on the answer page), and **lessons learned** go to Interviews, Lessons learned and show on
+  every job page. Each item can be left out on its own, and anything like what you already have is
+  pointed out first: a proof point like one of your facts (word-for-word repeats are skipped, look-alikes
+  wait under Similar facts on your Profile), a lesson like one of yours (keep yours, use the new one
+  instead, or keep both), and an upgrade that would replace the one a question has. After saving, **Link my facts** asks Claude which verified facts back each imported
+  sentence. It never changes the wording.
+- **Settings, Practice timer** sets when the recording clock turns amber and red (60 and 90 seconds
+  by default). **Random question** on the Question bank practices one question from the current list.
+
+**Practice, Drill** is a flashcard drill: see the question, answer aloud, reveal your best answer,
+rate yourself. Misses come back in ten minutes; answers you know are spaced further apart. It can be
+limited to one targeted role.
+
+### Step 9. Run a mock interview
+
+**Practice, Mock interview.** A full interview of 5 to 8 questions (6 by default) in a realistic
+order: a motivation opener, core questions across the role's competencies, a curveball, and a
+closing question.
+
+- After an answer, Claude may ask one short follow-up, up to 3 per interview.
+- Scoring happens once, at the end, followed by a debrief: how it would land, three fixes, what to
+  keep doing, and which competencies the interview showed.
+- It needs at least three questions in your bank (for the chosen role, if you pick one).
+
+### The interview page: before, during and after the call
+
+Each interview has its own page: **Interview page** in the job's Interviews table, on its cheat
+sheet, or click the interview on Home. It has three tabs.
+
+- **Before the call**: your prep steps on a timeline with the call in its place; a **run of show**
+  that splits the call into parts with what to land in each (suggested from the interview's name,
+  **Edit the plan** to change it); likely questions as cards (from earlier interviews for this job,
+  the cheat sheet and the job description) that turn over to your best answer; who you're meeting
+  and your questions to ask. Questions from your **Questions to ask** library that fit this
+  interview are suggested, ranked by company, interview, who you are meeting and the job, each
+  with the reason it fits; tick them to add them to the interview's list.
+- **Live**: a timer that follows the run of show, your 20-second intro, proof points, knockout
+  risks, a story finder over the likely questions, questions to tick off, and notes that save as
+  you type. **Open live view** opens it in its own window for a second screen. Keys: Space starts or
+  pauses the timer, / finds a story, N jumps to notes.
+- **After the call**: your live notes, the debrief and thank-you notes, and the transcript. Tick
+  the questions you asked and note what they said; the answers show in the Questions to ask
+  library, and a question already asked at this job is marked when you prepare the next round.
+- **Read as dossier** shows the same interview as one long read, interviewer first, ready to print.
+  The one-page cheat sheet is still the thing to print for the call itself.
+
+### Step 10. Debrief after each interview
+
+**Jobs, Jobs**, then the job. Once an interview's date arrives, **Write your debrief** opens
+under it: how it went, what they asked and what you discussed, what went well, what to do better,
+and next steps.
+
+- **Fill in from the transcript** (once a transcript or notes are attached) has Claude write what
+  they asked grouped by topic, a heading with a few points under it, plus what went well and what
+  to do better, each tied to a moment in the call. Empty boxes take Claude's text as a draft; a box
+  you already wrote keeps your words and shows Claude's version beside it to use, add below yours,
+  or dismiss. Nothing is kept until you **Save debrief**.
+- Tick **Also import what they asked as interview notes** to send the topics to Sources, tagged
+  with the company, role and interviewers, ready to extract questions into your bank.
+- **Thank-you notes** sit under each interview. **Draft with Claude** writes one short note per
+  interviewer from your debrief and the job's brief; **Write my own** adds blank ones. Claude only
+  refers to topics in your notes and leaves [placeholders] for anything it does not know. Copy each
+  into your own mail and **Mark as sent**; the app sends nothing. Drafting again rewrites only notes
+  not yet marked sent.
+- **Interviews, Thank-you notes** lists every note in one sortable table: company, job, interview
+  number and date, who it is for with their title, subject and status.
+- Debriefs feed the job's brief, so the next round's suggested answers and mock interviews take
+  them into account.
+
+### Step 11. Check coverage and progress
+
+- **Insights, Story map** lays your verified best answers against a role's competencies. Answers
+  that cite the same achievement count as one story. It shows competencies with no story and stories
+  carrying too much on their own. Worked out on this PC; nothing is sent.
+- **Insights, Progress** shows weekly score, pace, fillers, long pauses and answer length, with the
+  rubric's targets shaded.
+
+### Step 12. Calibrate the scorer (optional)
+
+**Insights, Grading.** Scores read **Uncalibrated** until this is done. Nothing is blocked by it.
+
+1. Grade your own answers from 1 to 5 on each rubric dimension: at least 10, ideally about 15.
+   Classic and Demo are graded separately (switch at the top of the page).
+2. **Run the agreement check.** The app scores the same answers and checks it lands within one
+   point of you on at least 80% of them.
+3. If it passes, scores from that methodology, rubric version and model drop the Uncalibrated
+   label. If you change the model in Settings, the check applies to the old model only; run it again.
+
+**A good weekly rhythm**
+
+- [ ] After each real interview: import notes or the recording the same day, review the questions
+- [ ] When a new role comes up: target the job description, read the company brief
+- [ ] Most days: 15 minutes of Practice out loud or Drill on the targeted role
+- [ ] Before the interview: one mock interview, then fix the weakest story on the Story map
+
+---
+
+## Part 4. Keeping it running
+
+### Starting it each day
+
+```powershell
+cd C:\Apps\callbackiq
+npm run dev
+```
+
+Then open <http://127.0.0.1:3000> and unlock.
+
+### Updating
+
+Stop the app (`Ctrl+C`), then:
+
+```powershell
+git pull
+npm ci
+npm run dev
+```
+
+Run `npm ci` every time; it reinstalls exactly what the new version needs. Database changes
+(migrations) apply automatically the next time you unlock. If you are several versions behind,
+download a backup first (below). The version badge next to the app name in the header opens
+**What's new**, which lists what each version added.
+
+### Backing up
+
+Open **Settings > Backup and export** and press **Download backup**. You get one
+`.ciqbackup` file with everything: the database, imported documents and recordings, and your
+Claude API and calendar settings. It stays encrypted, so it is safe to copy to a USB drive or
+cloud storage. It opens only with the passphrase you use now, or your recovery key; if you change
+your passphrase later, older backups still need the old one. Speech models are not included.
+
+**Moving to another computer.** Install CallbackIQ there, start it, and on the setup screen choose
+**Restore from a backup**. Pick the file, enter the backup's passphrase or recovery key, and the
+app unlocks with your data. A backup from an older app version is updated as it is restored; one
+from a newer version asks you to update the app first.
+
+**Restoring over existing data** is in the same Settings section. You type REPLACE to confirm, and
+the data that was there is moved to `data\pre-restore-<date>\` rather than deleted.
+
+**Questions and answers outside the app.** The same page exports your question bank with your
+best answers (and practice answers if you like) as Markdown, CSV or JSON. That file is not
+encrypted, so keep it somewhere private.
+
+**Upkeep checklist**
+
+- [ ] Pull updates with `git pull` and `npm ci`, then restart
+- [ ] Download a backup weekly while you are interviewing
+- [ ] Keep the recovery key somewhere you will still have if this PC dies
+
+---
+
+## Part 5. Costs and privacy
+
+### What it costs
+
+The app is free. The only running cost is your Claude API usage, billed to your Console
+organization at [Anthropic's API prices](https://www.anthropic.com/pricing#api).
+
+| Action | Sends to Claude | Relative cost |
+| --- | --- | --- |
+| Extract questions | The transcript or notes text | Medium, once per source |
+| Extract facts | Your CV or LinkedIn profile PDF text | Medium, once per document |
+| Import a LinkedIn ZIP, with the Claude box ticked | Your job descriptions and About section only | Small, once per import |
+| Score a practice answer, with a suggested answer | Question, your transcript, delivery figures, verified facts | Small, every answer: your main cost |
+| Analyze a job description | The job description and your bank's question wording | Medium, once per role |
+| Seed the library from a document | The document, verified facts, question wording (a playbook .html page sends nothing) | Medium, once |
+| Link my facts (after a playbook import) | The imported answers' sentences and your verified facts | Small, about one request per 8 answers |
+| Ask Claude too (Similar facts on Profile) | The type and text of your profile facts | Small, one request |
+| Mock interview | Each answer to decide on a follow-up, then everything for the debrief | Larger, per interview |
+| Company brief | Company name and role title; up to 5 web searches | About $0.05 for searches plus tokens |
+| Cheat sheet, Generate | Company name, role title, round name, each interviewer's name, title and current public role and any sections you added (with your own section's title and request) for up to 12 web searches, up to 6 more for added sections; then the job's brief, the interview and its stage, interviewer profiles, verified facts, verified best answers, what you said in this job's earlier interviews (pay talk removed) and the research; then the finished lines about you for a small check | About $1.20 to $1.70 the first time, about $0.40 when research is reused, about $0.60 when only a new interviewer is searched |
+| Cheat sheet, From what's in the app | The same, without web searches | About $0.35 to $0.45 |
+| Read GitHub or Read portfolio (Profile) | The text read from your public GitHub profile or portfolio page | Small to medium, once per import |
+| Interviewer LinkedIn PDF | The profile text with email, phone and links removed | A few cents |
+| Prompt pack | Nothing from the app: you paste it into claude.ai yourself | No API cost |
+| Agreement check | The answers you graded, scored again | Medium, each run |
+| Thank-you drafts | The job's brief, the interview name and date, interviewer names, your debrief notes | Small, per interview |
+| Debrief, Fill in from the transcript | The interview's name, its interviewers and its transcript or notes | Small to medium, per interview |
+| Rounds, Ask Claude to read the process | The job's rounds, its transcripts and notes, your debriefs' next steps and any text you paste | Small to medium, per read |
+| Suggest prep questions | The job's brief, the round's name, interviewers' roles and the questions asked (not your answers) | Small, per interview |
+| Draft best answers (on an interview) | Each question, your answer and your verified facts | Small, per question |
+| Cheat sheet import of a PDF or plain text | The sheet's text, to sort it into sections | A few cents |
+
+When a practice session, mock interview or thank-you draft is for a job, that job's brief (see
+Step 1, "What Claude sees") goes with it. Scoring itself never gets the brief, so scores stay
+comparable across jobs and with your agreement check.
+
+To spend less, switch to Sonnet 5.5 in Settings for everyday practice.
+
+**Settings, Claude usage** shows this month's and all-time estimated cost, the average per run,
+tokens, and a **By feature** table of what the money went on. Every run is listed with its time,
+feature, job, model, tokens, web searches, duration and estimated cost; filter by month and
+feature, and **Export CSV**. Set an optional monthly warning amount and the page tells you at 80%
+and when the month's estimate reaches it; nothing is blocked. The log keeps counts only, never
+what you or Claude wrote. Costs are estimates at Anthropic's list prices when each run happened;
+plan credits or discounts change what you are billed, so your actual bill is on the
+[Console usage page](https://console.anthropic.com/usage).
+
+### What leaves your PC
+
+- **Stays on your PC, encrypted:** the database, every uploaded file and recording, your notes,
+  briefs, cheat sheets, job details (pay, cover letters, interview dates), the Claude usage log,
+  the API key and calendar links. Audio is never sent anywhere when a local speech model is set up.
+- **Sent to Claude, only when you press the button for it:** the text listed in the table above.
+  Anthropic handles it under its API data-retention policy. [SECURITY.md](../SECURITY.md#what-is-sent-to-claude)
+  lists every Claude call and marks which are optional.
+- **Prompt packs** for cheat sheets are not sent by the app: you paste them into claude.ai, where
+  your claude.ai account's terms apply.
+- **Questions and answers export** (Settings, Backup and export) writes a file that is **not
+  encrypted**. Keep it somewhere private and delete it when you no longer need it.
+- **Web searches** for company briefs run on Anthropic's side; the search provider sees the queries.
+- **Calendar feeds** (only if you connect one): your PC downloads each calendar from Google or
+  Microsoft when you unlock and when you click Refresh. Nothing from a calendar goes to Claude.
+- **Browser captions** (only when no local speech model is set up): Chrome sends the audio to
+  Google, Edge to Microsoft.
+
+See [SECURITY.md](../SECURITY.md) for the encryption design and its known limits.
+
+---
+
+## Part 6. Troubleshooting
+
+| Symptom | Likely cause | Fix |
+| --- | --- | --- |
+| `npm ci` tries to compile and fails | No prebuilt binary for your Node version | Install Node LTS (`winget install OpenJS.NodeJS.LTS`), then run `npm ci` again |
+| `npm ci` fails with EPERM or EBUSY | The app (or an editor) still has files open | Stop the app with `Ctrl+C`, close other terminals in the folder, run `npm ci` again |
+| Errors right after `git pull` | Dependencies not updated | Stop the app, run `npm ci`, start it again |
+| Port 3000 is in use | Another copy is running | Stop it, or run `npm run dev -- -p 3001` |
+| Back at the unlock screen | Auto-lock after idle time, or the server restarted | Unlock again; adjust `CALLBACKIQ_IDLE_LOCK_MINUTES` |
+| "Claude API key missing" on Home | No key in Settings or `.env.local` | Add it under Settings, Claude API |
+| Key check fails | Key revoked, no credits, or a typo | Check the key and billing in the Claude Console |
+| Speech page finds no models | Handy has not downloaded one, or a custom folder | Download Parakeet in Handy (Settings, Models), or put a model in `data\models\` |
+| Transcription fails with an ffmpeg error | ffmpeg not on PATH | `winget install Gyan.FFmpeg`, reopen PowerShell, or set `FFMPEG_PATH` |
+| "Microphone access was refused" | Browser permission | Click the lock icon in the address bar, allow the microphone, reload |
+| Transcript is blank or nonsense | Wrong input device or a quiet recording | Check the Windows default microphone; run `npm run speech:smoke` on a known recording |
+| Mock interview will not start | Fewer than three questions for that choice | Import more, or pick "Any role" |
+| Calendar shows "refused the link" or "does not exist" | The link was reset or unpublished, or your organization blocks publishing | Copy the link again (Settings, Calendars has the steps), remove the old calendar and connect the new link |
+| Calendar connected but no interviews listed | Outlook published with busy times only, the invite has not reached the feed yet, or it does not look like an interview | Republish with **Can view all details**; wait and click Refresh; or click **Show other events** |
+| Scores say Uncalibrated | No agreement check has passed for this methodology, rubric and model | Optional: see Step 12 |

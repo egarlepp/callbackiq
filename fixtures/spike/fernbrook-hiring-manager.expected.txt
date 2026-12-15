@@ -1,0 +1,9 @@
+# Fictional example of an expected-questions list for spike:extract.
+# One question per line, as you remember it being asked.
+Walk me through your current role and what you own day to day
+Tell me about a time you had to get several teams to agree on a decision they disagreed about
+How did you decide which region went first and what data did you use
+How would you set up an operating cadence for six product teams that each plan differently
+Roughly how many refrigerated trailers cross the Rockies on a winter weekday
+Why Fernbrook, and why now
+What questions do you have for me

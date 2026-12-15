@@ -1,0 +1,64 @@
+{
+  "name": "callbackiq",
+  "version": "0.73.0",
+  "private": true,
+  "description": "Local, encrypted interview-practice app: extract questions from transcripts, practise out loud, get rubric-based feedback.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev -H 127.0.0.1",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "spike:extract": "tsx scripts/spike-extract.ts",
+    "spike:score": "tsx scripts/spike-score.ts",
+    "spike:whisper": "tsx scripts/spike-whisper.ts",
+    "speech:smoke": "tsx scripts/speech-smoke.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.10.0",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@node-rs/argon2": "^2.2.2",
+    "better-sqlite3": "npm:better-sqlite3-multiple-ciphers@^13.2.0",
+    "drizzle-orm": "^0.45.4",
+    "fflate": "^0.8.3",
+    "ical.js": "^2.2.1",
+    "lucide-react": "^1.89.0",
+    "mammoth": "^1.13.0",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "transcribe-cpp": "^0.6.0",
+    "unpdf": "^2.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10.15.0",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.73.0",
+    "vitest": "^5.1.1"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.0"
+    }
+  }
+}

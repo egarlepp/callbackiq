@@ -1,0 +1,134 @@
+"use server";
+
+import { redirect } from "@/lib/app/fresh-redirect";
+import { claudeClient, friendlyError, requireUnlocked, rubrics } from "@/lib/app/server";
+import { PREP_STATUSES, QUESTION_CATEGORIES } from "@/lib/db/schema";
+import { listQuestions } from "@/lib/services/bank";
+import { bankWithProgress, pickRandomQuestion } from "@/lib/services/overview";
+import {
+  endSession,
+  rerecordAttempt,
+  retryQuestion,
+  scorePracticeAttempt,
+  sessionFiltersSchema,
+  skipAttempt,
+  startSession,
+} from "@/lib/services/practice";
+
+const str = (form: FormData, key: string): string => {
+  const v = form.get(key);
+  return typeof v === "string" ? v : "";
+};
+const withError = (path: string, err: unknown) => `${path}?error=${encodeURIComponent(friendlyError(err))}`;
+
+export async function startPracticeAction(form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const filters = sessionFiltersSchema.safeParse({
+    category: str(form, "category") || undefined,
+    companyId: str(form, "company") || undefined,
+    roleId: str(form, "role") || undefined,
+    interviewerId: str(form, "interviewer") || undefined,
+    questionId: str(form, "question") || undefined,
+    theme: str(form, "theme") || undefined,
+    askedIn: str(form, "round") || undefined,
+  });
+  let id: string;
+  try {
+    id = startSession(ctx.database.db, {
+      methodology: str(form, "methodology") === "demo" ? "demo" : "classic",
+      filters: filters.success ? filters.data : {},
+    });
+  } catch (err) {
+    redirect(withError("/practice", err));
+  }
+  redirect(`/practice/${id}`);
+}
+
+export async function skipAction(sessionId: string, attemptId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    await skipAttempt(ctx, attemptId);
+  } catch (err) {
+    redirect(withError(`/practice/${sessionId}`, err));
+  }
+  redirect(`/practice/${sessionId}`);
+}
+
+export async function rerecordAction(sessionId: string, attemptId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    await rerecordAttempt(ctx, attemptId);
+  } catch (err) {
+    redirect(withError(`/practice/${sessionId}`, err));
+  }
+  redirect(`/practice/${sessionId}`);
+}
+
+export async function scoreAction(sessionId: string, attemptId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const client = await claudeClient();
+  if (!client) redirect(`/practice/${sessionId}?error=NO_API_KEY`);
+  let suggestionError: string | null = null;
+  try {
+    ({ suggestionError } = await scorePracticeAttempt(ctx, client, rubrics(), attemptId, str(form, "transcript")));
+  } catch (err) {
+    redirect(withError(`/practice/${sessionId}`, err));
+  }
+  redirect(`/practice/attempts/${attemptId}${suggestionError ? `?suggestion=${encodeURIComponent(suggestionError)}` : ""}`);
+}
+
+export async function retryAction(sessionId: string, attemptId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    retryQuestion(ctx.database.db, attemptId);
+  } catch (err) {
+    redirect(withError(`/practice/attempts/${attemptId}`, err));
+  }
+  redirect(`/practice/${sessionId}`);
+}
+
+export async function endSessionAction(sessionId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    endSession(ctx.database.db, sessionId);
+  } catch (err) {
+    redirect(withError("/practice", err));
+  }
+  redirect(`/practice?ended=${sessionId}`);
+}
+
+/**
+ * The Question bank's Random question button: one question from the rows the
+ * bank's filters show, never practiced first, then due for review.
+ */
+export async function randomQuestionAction(form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const { db } = ctx.database;
+  const category = QUESTION_CATEGORIES.find((c) => c === str(form, "category"));
+  const rows = bankWithProgress(
+    db,
+    listQuestions(db, {
+      category,
+      companyId: str(form, "company") || undefined,
+      roleId: str(form, "role") || undefined,
+      interviewerId: str(form, "interviewer") || undefined,
+      search: str(form, "q") || undefined,
+      theme: str(form, "theme") || undefined,
+      askedIn: str(form, "round") || undefined,
+      region: str(form, "region") || undefined,
+      prep: str(form, "prep") === "none" ? "none" : PREP_STATUSES.find((p) => p === str(form, "prep")),
+      needsDetail: str(form, "detail") === "1",
+      tailor: str(form, "tailor") === "1",
+    }),
+  );
+  const status = str(form, "status");
+  const pick = pickRandomQuestion(status ? rows.filter((r) => r.progress.status === status) : rows);
+  if (!pick) redirect("/questions?error=" + encodeURIComponent("No questions match these filters."));
+  let id: string;
+  try {
+    id = startSession(db, { methodology: str(form, "methodology") === "demo" ? "demo" : "classic", filters: { questionId: pick.id } });
+  } catch (err) {
+    redirect(withError("/questions", err));
+  }
+  redirect(`/practice/${id}`);
+}

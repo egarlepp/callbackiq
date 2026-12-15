@@ -1,0 +1,7 @@
+# Fictional example of an expected-questions list for spike:extract.
+Tell me about a build versus buy decision you owned
+What would have made you choose to build instead
+Tell me about a time a launch you were responsible for went wrong and what you changed afterwards
+How do you handle an engineer who keeps missing review deadlines
+If we gave you one metric to move in your first 90 days, which would you pick and why
+How many refrigerated trucks are on the road in the state right now

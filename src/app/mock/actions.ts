@@ -1,0 +1,72 @@
+"use server";
+
+import { startBackgroundRun } from "@/lib/app/background-runs";
+import { redirect } from "@/lib/app/fresh-redirect";
+import { claudeClient, friendlyError, requireUnlocked, rubrics } from "@/lib/app/server";
+import { finishMock, startMock, submitMockAnswer, skipMockTurn } from "@/lib/services/mock";
+import { rerecordAttempt } from "@/lib/services/practice";
+
+const str = (form: FormData, key: string): string => {
+  const v = form.get(key);
+  return typeof v === "string" ? v : "";
+};
+const withError = (path: string, err: unknown) => `${path}?error=${encodeURIComponent(friendlyError(err))}`;
+
+export async function startMockAction(form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  let id: string;
+  try {
+    id = startMock(ctx.database.db, {
+      methodology: str(form, "methodology") === "demo" ? "demo" : "classic",
+      length: Number(str(form, "length") || 6),
+      targetRoleId: str(form, "role") || undefined,
+      followUps: str(form, "followUps") === "on",
+    });
+  } catch (err) {
+    redirect(withError("/mock", err));
+  }
+  redirect(`/mock/${id}`);
+}
+
+export async function submitMockAnswerAction(sessionId: string, attemptId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    // No key simply means no follow-ups; the interview carries on.
+    await submitMockAnswer(ctx, await claudeClient(), attemptId, str(form, "transcript"));
+  } catch (err) {
+    redirect(withError(`/mock/${sessionId}`, err));
+  }
+  redirect(`/mock/${sessionId}`);
+}
+
+export async function skipMockAction(sessionId: string, attemptId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    await skipMockTurn(ctx, attemptId);
+  } catch (err) {
+    redirect(withError(`/mock/${sessionId}`, err));
+  }
+  redirect(`/mock/${sessionId}`);
+}
+
+export async function rerecordMockAction(sessionId: string, attemptId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    await rerecordAttempt(ctx, attemptId);
+  } catch (err) {
+    redirect(withError(`/mock/${sessionId}`, err));
+  }
+  redirect(`/mock/${sessionId}`);
+}
+
+export async function finishMockAction(sessionId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  const client = await claudeClient();
+  const href = `/mock/${sessionId}`;
+  if (!client) redirect(`${href}?error=NO_API_KEY`);
+  startBackgroundRun(ctx, { feature: "mock-debrief", key: `mock-debrief:${sessionId}`, label: "Mock interview debrief", href }, async () => {
+    await finishMock(ctx, client, rubrics(), sessionId);
+    return { message: "Your mock interview is scored and the debrief is written." };
+  });
+  redirect(href);
+}

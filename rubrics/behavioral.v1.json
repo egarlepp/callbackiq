@@ -1,0 +1,85 @@
+{
+  "id": "behavioral",
+  "version": 1,
+  "category": "behavioral",
+  "description": "Questions about past behavior: 'Tell me about a time when...'",
+  "target": {
+    "durationSeconds": {
+      "min": 90,
+      "max": 150
+    },
+    "wordsPerMinute": {
+      "min": 130,
+      "max": 170
+    },
+    "maxFillersPerMinute": 3
+  },
+  "dimensions": [
+    {
+      "key": "relevance",
+      "name": "Relevance",
+      "anchors": {
+        "1": "Does not answer the question asked.",
+        "3": "Answers the question, but only after a long lead-in or partly.",
+        "5": "Answers the exact question asked within the first 15 seconds."
+      },
+      "weight": 0.15
+    },
+    {
+      "key": "structure",
+      "name": "Structure",
+      "anchors": {
+        "1": "No discernible structure; events out of order.",
+        "3": "Recognizable Situation, Task, Action, Result, but unbalanced (for example a long setup).",
+        "5": "Clear Situation, Task, Action, Result, with Action at least 40% of the answer."
+      },
+      "weight": 0.2
+    },
+    {
+      "key": "specificity",
+      "name": "Specificity and evidence",
+      "anchors": {
+        "1": "Generic or hypothetical; no concrete example.",
+        "3": "A real example, but vague on timeframe, scope or the candidate's own role.",
+        "5": "Named project, timeframe and scope, with the candidate's own actions ('I', not 'we')."
+      },
+      "weight": 0.2
+    },
+    {
+      "key": "impact",
+      "name": "Impact and metrics",
+      "anchors": {
+        "1": "No outcome stated.",
+        "3": "Outcome stated qualitatively.",
+        "5": "Quantified result plus what was learned or changed afterwards."
+      },
+      "weight": 0.2
+    },
+    {
+      "key": "role_fit",
+      "name": "Role fit",
+      "anchors": {
+        "1": "No link to the role or its competencies.",
+        "3": "Implicit link to a competency in the job description.",
+        "5": "Explicitly connects the example to a competency the role needs."
+      },
+      "weight": 0.15
+    },
+    {
+      "key": "delivery",
+      "name": "Delivery",
+      "anchors": {
+        "1": "Far outside the time target, frequent fillers, or hard to follow when spoken.",
+        "3": "Slightly long or short, some fillers, pace mostly comfortable.",
+        "5": "Within the time target, under 3 fillers per minute, 130 to 170 words per minute."
+      },
+      "weight": 0.1
+    }
+  ],
+  "redFlags": [
+    "Blames others for a failure",
+    "Does not answer the question asked",
+    "Shares confidential information from a past employer",
+    "Speaks negatively about a past employer or colleague"
+  ]
+}

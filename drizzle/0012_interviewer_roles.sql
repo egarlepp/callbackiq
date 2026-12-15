@@ -1,0 +1,1 @@
+ALTER TABLE `interviewers` ADD `interview_role` text;

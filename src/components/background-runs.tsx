@@ -1,0 +1,198 @@
+"use client";
+
+import { CheckCircle2, ExternalLink, LoaderCircle, X, XCircle } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { agoLabel, newlyFinished, pathOf, shouldRefresh, splitRuns, type RunNotice } from "@/lib/app/run-notices";
+
+/*
+ * Background Claude runs in the header. Polls /api/runs (every 2 s while
+ * something runs, every 5 s otherwise; the endpoint never counts as activity,
+ * so auto-lock still works). Shows:
+ * - a chip with how many runs are going, opening a list with links;
+ * - on the run's own page, a card saying Claude is working and it is safe to leave;
+ * - when a run ends, a done or failed notice until it is opened or dismissed,
+ *   and a refresh of the page it belongs to if that page is open.
+ */
+
+const FAST_MS = 2_000;
+const SLOW_MS = 5_000;
+/** At most this many finished notices are stacked; the rest wait their turn. */
+const MAX_NOTICES = 3;
+
+async function fetchRuns(): Promise<RunNotice[] | null> {
+  try {
+    const res = await fetch("/api/runs", { cache: "no-store" });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { locked: boolean; runs: RunNotice[] };
+    return body.locked ? [] : body.runs;
+  } catch {
+    return null;
+  }
+}
+
+function markSeen(ids: string[]): void {
+  if (ids.length === 0) return;
+  void fetch("/api/runs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seen: ids }) }).catch(() => undefined);
+}
+
+function useBackgroundRuns() {
+  const [runs, setRuns] = useState<RunNotice[]>([]);
+  const [now, setNow] = useState(() => Date.now());
+  const pathname = usePathname();
+  const router = useRouter();
+  const prev = useRef<RunNotice[]>([]);
+  const pathRef = useRef(pathname);
+  pathRef.current = pathname;
+
+  const poll = useCallback(async () => {
+    const next = await fetchRuns();
+    if (!next) return;
+    if (shouldRefresh(pathRef.current, newlyFinished(prev.current, next))) router.refresh();
+    prev.current = next;
+    setRuns(next);
+    setNow(Date.now());
+  }, [router]);
+
+  const anyRunning = runs.some((r) => r.status === "running");
+  useEffect(() => {
+    void poll();
+    const t = setInterval(() => void poll(), anyRunning ? FAST_MS : SLOW_MS);
+    return () => clearInterval(t);
+  }, [poll, anyRunning, pathname]);
+
+  const dismiss = useCallback((ids: string[]) => {
+    markSeen(ids);
+    setRuns((rs) => rs.filter((r) => r.status === "running" || !ids.includes(r.id)));
+    prev.current = prev.current.filter((r) => r.status === "running" || !ids.includes(r.id));
+  }, []);
+
+  return { runs, now, pathname, dismiss };
+}
+
+/** The header chip plus the floating cards. Render once, inside the unlocked header. */
+export function BackgroundRuns() {
+  const { runs, now, pathname, dismiss } = useBackgroundRuns();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement | null>(null);
+  const { running, finished } = splitRuns(runs);
+  const here = running.filter((r) => pathOf(r.href) === pathname);
+  const notices = finished.slice(0, MAX_NOTICES);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  useEffect(() => setOpen(false), [pathname]);
+
+  return (
+    <>
+      {running.length ? (
+        <div ref={box} className="relative">
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            title={`Claude is working on ${running.length} ${running.length === 1 ? "thing" : "things"} in the background. Click to see what.`}
+            className="flex h-9 items-center gap-1.5 rounded-full border border-teal/50 bg-navy-line px-3 text-sm font-semibold text-teal hover:text-white"
+          >
+            <LoaderCircle className="size-4 animate-spin" aria-hidden />
+            {running.length} running
+          </button>
+          {open ? (
+            <div className="absolute right-0 z-50 mt-2 w-80 rounded-lg border border-line bg-surface p-2 text-text shadow-lg">
+              <p className="px-2 pt-1 pb-2 text-xs text-muted">Claude keeps working if you leave the page. You get a notice when each one ends.</p>
+              <ul className="space-y-1">
+                {running.map((r) => (
+                  <li key={r.id}>
+                    <Link href={r.href} title={`Go to the page for ${r.label}`} className="flex items-start gap-2 rounded-md px-2 py-2 hover:bg-surface-2">
+                      <LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin text-accent-text" aria-hidden />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-ink">{r.label}</span>
+                        <span className="block text-xs text-muted">Started {agoLabel(r.startedAt, now)}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {here.length || notices.length ? (
+        <div className="fixed right-4 bottom-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 text-text" aria-live="polite">
+          {here.map((r) => (
+            <div key={r.id} role="status" className="flex items-start gap-3 rounded-lg border border-line bg-surface p-3 shadow-lg">
+              <LoaderCircle className="mt-0.5 size-5 shrink-0 animate-spin text-accent-text" aria-hidden />
+              <div className="min-w-0 text-sm">
+                <p className="font-bold text-ink">{r.label}</p>
+                <p className="text-muted">
+                  Claude is working, started {agoLabel(r.startedAt, now)}. You can leave this page: the result is saved and you get a notice when it
+                  is done.
+                </p>
+              </div>
+            </div>
+          ))}
+          {notices.map((r) => {
+            const ok = r.status === "done";
+            const to = r.resultHref ?? r.href;
+            return (
+              <div key={r.id} role={ok ? "status" : "alert"} className={`flex items-start gap-3 rounded-lg border p-3 shadow-lg ${ok ? "border-people/40 bg-surface" : "border-danger/40 bg-surface"}`}>
+                {ok ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-people" aria-hidden /> : <XCircle className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden />}
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="font-bold text-ink">
+                    {r.label} {ok ? "is done" : "failed"}
+                  </p>
+                  {r.message ? <p className="text-muted">{r.message}</p> : null}
+                  <div className="mt-2 flex items-center gap-3">
+                    <Link
+                      href={to}
+                      onClick={() => dismiss([r.id])}
+                      title={ok ? "Open the result and dismiss this notice" : "Open the page to try again, and dismiss this notice"}
+                      className="inline-flex items-center gap-1 font-bold text-accent-text underline"
+                    >
+                      <ExternalLink className="size-4" aria-hidden />
+                      Open
+                    </Link>
+                    <span className="text-xs text-muted">{r.finishedAt ? agoLabel(r.finishedAt, now) : ""}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => dismiss([r.id])}
+                  title="Dismiss this notice"
+                  aria-label="Dismiss"
+                  className="rounded-md p-1 text-muted hover:bg-surface-2 hover:text-ink"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+            );
+          })}
+          {finished.length > MAX_NOTICES ? (
+            <button
+              type="button"
+              onClick={() => dismiss(finished.map((r) => r.id))}
+              title="Dismiss every finished notice"
+              className="flex items-center justify-center gap-1.5 self-end rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-muted shadow hover:text-ink"
+            >
+              <X className="size-3.5" aria-hidden />
+              {finished.length - MAX_NOTICES} more finished. Dismiss all
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </>
+  );
+}

@@ -1,0 +1,65 @@
+import {
+  BrainCircuit,
+  Briefcase,
+  Building2,
+  Code,
+  Crown,
+  Eye,
+  FileText,
+  Flag,
+  Gift,
+  Handshake,
+  Kanban,
+  Layers,
+  Map as MapIcon,
+  MessagesSquare,
+  PenLine,
+  Phone,
+  Presentation,
+  Search,
+  ShieldCheck,
+  Signature,
+  Star,
+  User,
+  Users,
+  UtensilsCrossed,
+  Video,
+  CircleDot,
+  type LucideIcon,
+} from "lucide-react";
+import type { RoundIcon } from "@/lib/jobs/round-catalog";
+
+const ICONS: Record<RoundIcon, LucideIcon> = {
+  phone: Phone,
+  user: User,
+  users: Users,
+  briefcase: Briefcase,
+  video: Video,
+  brain: BrainCircuit,
+  layers: Layers,
+  building: Building2,
+  crown: Crown,
+  star: Star,
+  code: Code,
+  chat: MessagesSquare,
+  table: CircleDot,
+  meal: UtensilsCrossed,
+  presentation: Presentation,
+  search: Search,
+  file: FileText,
+  map: MapIcon,
+  kanban: Kanban,
+  pen: PenLine,
+  shield: ShieldCheck,
+  eye: Eye,
+  gift: Gift,
+  handshake: Handshake,
+  signature: Signature,
+  flag: Flag,
+};
+
+/** The icon for a round kind; a plain dot for a kind the user named themselves. */
+export function RoundKindIcon({ icon, className = "" }: { icon: RoundIcon | null | undefined; className?: string }) {
+  const Icon = icon ? ICONS[icon] : CircleDot;
+  return <Icon className={className} aria-hidden />;
+}

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fictional SE Leader Playbook</title>
+</head>
+<body>
+<!-- Synthetic test fixture: a fictional candidate at fictional companies. Not real interview material. -->
+<div class="wrap"><h1>Fictional SE Leader Playbook</h1><div id="sections"></div></div>
+<script>
+{
+const DATA = {
+sections: [
+{id:`fit`, title:`Motivation and fit`, lead:`Have a crisp thesis ready.`, qs:[
+ {id:`about`, q:`Tell me about yourself.`, src:`Every round`,
+  a:`"I build solutions engineering teams that win technical deals. At Halcyon Freight I grew the team from 6 to 14 engineers. [Tailor: one line on why this company.]" Stop at 60 seconds.`,
+  art:{lead:`"I build SE teams that win: technical win rate rose from 41% to 55% at Halcyon Freight."`,
+   proof:`"I grew the team from 6 to 14 engineers and cut ramp from 8 to 5 months."`,
+   land:`"[Tailor: one line on why this company.]" Skip the early-career history unless they ask.`}},
+ {id:`why-company`, isNew:true, q:`Why this company, and why this role now?`, src:`Executive and sales rounds`,
+  a:`"Three reasons: [the product], [the team has to scale], and [the next chapter]." Keep it to three specifics.`},
+ {id:`questions-for-me`, q:`What questions do you have for me?`, src:`Every interviewer`,
+  a:`Always have three, picked for the person. Ask what success looks like at 12 months.`}
+]},
+{id:`lead`, title:`Leadership and hiring`, lead:`Show how you build a team.`, qs:[
+ {id:`not-working`, q:`How do you know when someone isn't working out?`, src:`Leadership round`,
+  a:`"I look at three signals over a quarter: deal reviews, customer feedback and peer feedback. At Orchard Robotics I coached [Your detail: how many] engineers back on track."`},
+ {id:`first-90`, q:`What would you prioritize in your first 30, 60 and 90 days?`, src:`Final round`,
+  a:`"Listen first, then fix one thing that hurts every deal, then set the bar." Name the one thing.`}
+]},
+{id:`stories`, title:`Stories to tell`, lead:`One story, told well.`, qs:[
+ {id:`lost-deal`, q:`Tell me about a deal you lost, where the lesson became a rule.`, src:`Behavioral`,
+  steps:[[`The deal`,`"We ran a six-week trial for a regional bank and met every success criterion."`,`Deal size and the product`],
+   [`My part`,`"I own that one. I let the trial start without a business case."`,`Say "I," not "the rep"`],
+   [`The lesson`,`"A technical win does not create budget."`,`Keep it to one sentence, then pause`],
+   [`The rule`,`"So every trial now needs a named economic buyer."`],
+   [`The result`,`"Trial win rate rose from [Your detail: X%] to [Your detail: Y%]."`,`Stop here unless they ask for more`],
+   [`Why it matters here`,`"[Callback: tie it to their own loss reasons.]"`]],
+  art:{story:true, head:`"The rule that lifted our trial win rate came from a deal I lost."`,
+   check:`"I can walk through the rule, or what it changed. Which is more useful?"`,
+   circle:`"Fewer trials, better ones."`}}
+]}
+],
+lessons:[[`Technical depth decides close calls.`,`Install a free tool in the home lab before final rounds.`],
+ [`Lock your numbers.`,`Pick one figure for each count and use it every time.`]],
+proof:[[`Team growth`,`6 to 14 engineers at Halcyon Freight`,1],
+ [`Recognition`,`Named field leader of the year at Orchard Robotics`]],
+upgrades:[[`Tell me about yourself`,`Every round`,`Ran past three minutes with early-career history`,`Lead with the win rate, then the team growth, and stop at 60 seconds`],
+ [`Have you used our product?`,`SE team panel`,`"Not at all"`,`"No hands-on time yet, but I've read the latest release notes and two things stood out."`]]
+};
+
+// Progress keys and page code follow the data block in the real page.
+const KEY='fictional-playbook';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('sections').textContent=DATA.sections.length+' sections';
+}
+</script>
+</body>
+</html>

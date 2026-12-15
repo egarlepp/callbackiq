@@ -1,0 +1,183 @@
+# Security
+
+CallbackIQ stores interview transcripts, CVs and recordings, so it encrypts
+everything at rest. This document describes the design and its limits.
+
+## Key hierarchy
+
+```
+passphrase ──Argon2id (64 MiB, 3 passes)──► passphrase key ─┐
+                                                            ├─ wraps (AES-256-GCM) ─► master key (random 256-bit)
+recovery key (160-bit, shown once) ──HKDF──► recovery key ──┘
+master key ──HKDF "callbackiq/db/v1"────► SQLCipher database key
+master key ──HKDF "callbackiq/files/v1"─► file-encryption key
+```
+
+- The master key is random and never derived from the passphrase, so changing
+  the passphrase or the recovery key only re-wraps it. Data is not re-encrypted.
+- Keys exist only in memory while unlocked. The app locks after 30 minutes idle
+  (configurable) and on restart; locking wipes the key buffers and closes the database.
+- The recovery key is shown once at setup and never stored. It is the only way
+  back in if you forget your passphrase.
+
+## What is encrypted
+
+| Data | Protection |
+| --- | --- |
+| Database (`data/callbackiq.db`, its WAL file) | SQLCipher, full-file encryption with the derived key |
+| Uploaded files and recordings (`data/files/*.enc`) | Chunked AES-256-GCM; chunk order and truncation are authenticated |
+| Practice recordings | Encrypted the moment they arrive, before transcription. A discarded or skipped take's audio is deleted |
+| Original file names and types | Stored only inside the encrypted database |
+| `data/keyfile.json` | Contains only wrapped keys, salts and a one-way key check |
+| Claude API key, calendar feed links and kept calendar invites (`data/settings/*.json`) | AES-256-GCM under a subkey of the file-encryption key; unreadable while locked |
+| Cheat sheets, interviewer profiles, debriefs, thank-you notes, company research | Rows in the encrypted database. An imported cheat sheet's original file is kept as an encrypted file and shown in a sandboxed frame with scripts off |
+| Profile photo | Checked by its first bytes (PNG, JPEG or WebP, 20 MB at most), then turned upright, cropped square and scaled to 512 px locally with sharp; the stored copy has no metadata (no GPS, camera or date). Stored as an encrypted file, served decrypted only to the app's own pages with no caching. Never sent to Claude |
+| Claude usage log | Rows in the encrypted database. Counts only (feature, model, tokens, searches, duration, estimated cost), never prompts or replies |
+| Backups (`*.ciqbackup`, Settings > Backup and export) | A tar of the files above exactly as stored, so still encrypted; the database is a `VACUUM INTO` snapshot under the same SQLCipher key. Opens only with the passphrase in use when it was made, or the recovery key. A plain-JSON header and manifest list the app version, date, entry names, sizes and SHA-256 hashes |
+
+## Backup and restore
+
+- **Consistent snapshot.** The database is copied with `VACUUM INTO`, which reads
+  one transaction-consistent snapshot (WAL included) while the app keeps running.
+  Files are append-only (written to a temp name, then renamed), so copying them
+  after the snapshot cannot miss anything the snapshot refers to.
+- **Restore checks before it changes anything.** The upload is unpacked into
+  `data/tmp/restore-<id>/` against an allow-list of names (no paths outside it),
+  and every entry is checked against the manifest's size and SHA-256. Then the
+  passphrase or recovery key must unwrap the backup's master key, the database
+  must open with the derived key and pass `quick_check`, and a backup from a
+  newer app version (unknown migrations) is refused. Older backups are migrated
+  in staging first.
+- **Replacing data.** An install that already has data must be unlocked, and the
+  user types REPLACE. A locked install cannot be replaced from the app. The old
+  data is moved to `data/pre-restore-<date>/`, never deleted, and put back if the
+  restored data fails to open.
+- **After a restore** the install opens with the backup's passphrase and recovery
+  key, because the key file comes from the backup.
+- Speech models and `data/tmp/` are not backed up.
+
+## Known limits
+
+- **Questions and answers export.** Settings > Backup and export can save your
+  questions, where they were asked, library answers and (optionally) practice
+  transcripts and scores as Markdown, CSV or JSON. That file is **not
+  encrypted**; the app asks for a confirm tick before making it. It never
+  includes facts, notes, pay, files or audio. CSV cells that start with `=`,
+  `+`, `-` or `@` are prefixed with `'` so spreadsheets do not run them.
+
+- **Temporary plaintext.** ffmpeg and the speech engine need unencrypted audio. It is
+  written to `data/tmp/` (owner-only), together with their intermediate WAV and
+  JSON files, deleted as soon as the tool finishes (also when it fails), and the
+  folder is emptied on every unlock in case of a crash.
+- **Browser audio.** The recording is held in browser memory until it is
+  uploaded to the local server at 127.0.0.1. The upload endpoint refuses
+  cross-site requests.
+- **Claude API.** Text sent to Claude is encrypted in transit but readable by
+  Anthropic under its API data-retention policy. Local encryption does not
+  change that. Every call is listed under
+  [What is sent to Claude](#what-is-sent-to-claude). Each happens only when you
+  press the button for it. Audio is never sent.
+- **Web search.** A company brief sends only the company name and, if you
+  pick one, the role title. The research step of a generated cheat sheet also
+  sends the round's name and each interviewer's name, title and current public
+  role, never their contact details. A web finding about an interviewer that
+  their uploaded LinkedIn PDF does not back is marked unconfirmed, since it may
+  be about a namesake. Claude runs up to 5 (brief) or 12 (cheat sheet, plus up
+  to 4 for a new interviewer) web searches on
+  Anthropic's side, so the search provider sees those queries. Nothing from your
+  transcripts, answers, CV or profile is sent. The brief and its source links
+  are stored encrypted; links are rendered as plain `http(s)` links only.
+- **Browser speech recognition.** Live captions in Chrome are processed by
+  Google (in Edge, by Microsoft). They are a preview only; the transcript that
+  is scored comes from the local speech model. Captions are off by default when
+  a local model is set up. Without one, captions become the transcript, so they are on by default; turn
+  them off and type the answer instead if you prefer.
+- **Calendar feeds.** A private calendar link (Google's secret iCal address,
+  Outlook's published ICS link) lets anyone holding it read that calendar, so
+  it is stored sealed like the API key and never logged or shown in errors.
+  Only `https` links are fetched (`webcal` is read as `https`); every address
+  the host resolves to must be public, checked at connect time and again on
+  each of at most three redirects; the download is capped at 10 MB and 20
+  seconds, and the feed is parsed as untrusted input. Events that look like
+  interviews or meetings about one of your jobs (interview words, a hiring
+  tool, a known person, the company's email domain or name), from the past
+  four weeks to six months ahead, are kept sealed in
+  `data/settings/calendar-events.json` (same AES-256-GCM scheme, its own
+  subkey) so Home can show them right after unlock; the file is replaced on
+  every read, so cancelled or removed invites drop out, and a calendar's
+  entries go when you remove it. Every other event stays in memory only and
+  is dropped on the next read or on lock. Nothing from a calendar is sent to
+  Claude.
+- **GitHub and portfolio.** Only when you press Read GitHub or Read portfolio
+  on Profile. GitHub is read through its public API with no sign-in (at most 7
+  requests); the portfolio is the one page at the address you saved, links on
+  it are not followed. Only `http(s)` addresses on ports 80, 443, 8080 or 8443,
+  with no user name or password, are fetched; every address the host resolves
+  to must be public, checked at connect time (the calendar reader's check) and
+  again on each of at most three redirects; 15 seconds and 2 MB at most. The
+  page text is treated as untrusted data in the prompt, the snapshot is stored
+  encrypted under Imports, and every fact lands unverified.
+- **Interviewers' data.** An interviewer's LinkedIn PDF is a third party's
+  personal data. Email addresses, phone numbers and links are removed before
+  the text is sent; Claude is told to keep work history only; the summary is
+  capped and the PDF itself is never stored. A PDF whose name does not match
+  the interviewer is refused, and a profile can be removed at any time.
+- **Imported HTML.** Playbooks and cheat sheets saved as HTML are parsed for
+  their text. The original is shown only in a sandboxed frame with scripts
+  switched off.
+- **Prompt packs.** The cheat sheet prompt pack contains your job details and
+  verified facts. It is not sent by the app: you paste it into claude.ai, where
+  your claude.ai account's terms apply.
+- **Memory.** Key buffers are wiped on lock, but JavaScript may keep copies the
+  app cannot reach. Anything running as your user while the app is unlocked
+  could read its memory.
+- **Logs.** The app never logs transcripts, answers, profile facts or keys.
+
+## What is sent to Claude
+
+Every Claude call names one of the features in `src/lib/ai/features.ts`, and
+the same names appear on Settings, Claude usage. When a call is for a job, that
+job's short brief (What Claude sees, on the job page, which you can read, edit
+and switch off by section) goes with it. Answer scoring never gets the brief.
+Pay, cover letters, the CV picked for a job, calendar data and the card at the
+top of your Profile (photo, name, headline, location, regions, About me and
+the GitHub and portfolio links themselves) are never sent. (A CV's text goes to Claude only through Extract facts on Profile.)
+
+| Feature | Sent | Optional? |
+| --- | --- | --- |
+| Question extraction | The transcript or notes text | Needed to fill the bank from a transcript |
+| Answer extraction (seed the library) | The answers document, your verified facts, your bank's question wording. A playbook `.html` page is read locally and sends nothing | Yes |
+| Profile facts | CV text, or LinkedIn profile PDF text with contact details removed. For a LinkedIn ZIP, only job descriptions and About, and only if you tick the box | ZIP split is optional |
+| Fact linking (Link my facts) | Imported answer sentences and your verified facts | Yes |
+| Similar facts check (Ask Claude too) | The type and text of your profile facts | Yes |
+| Answer scoring | The question, your transcript, delivery figures | Needed to score |
+| Suggested answer, Draft best answers | The question, your answer, your verified facts (never unverified ones) | Comes with scoring; drafting on an interview is optional |
+| Question bank AI answers | Each picked question, your newest answer to it (interview transcript or practice), your verified facts (never unverified ones) and the job brief of the job it was last asked for | Yes, only when you press Write on the AI answers panel |
+| Job targeting | The job description and your bank's question wording, not your answers | Yes |
+| Company research | Company name and role title; web searches. Nothing else is sent; the brief and the HQ it found come back | Yes |
+| Mock interview follow-up and debrief | Each answer and question; at the end the interview's questions, answers, scores and the role's competencies. No profile facts | Yes |
+| Prep questions | The job brief, the round's name, interviewers' roles and the questions asked, not your answers | Yes |
+| Debrief fill-in | The round's name, its interviewers and its transcript or notes. Not the job brief | Yes |
+| Hiring process read | The job's title and company, its rounds (names, kinds, who, done or not), its transcripts and notes, the next steps in your debriefs, and any text you paste. Not pay, the cover letter or What's in it for me | Yes |
+| Thank-you note | The job brief, the round, interviewer names, your debrief notes | Yes |
+| GitHub and portfolio facts | The text read from your public GitHub profile (profile, repositories you own, top four READMEs) or the one portfolio page you saved. The prompt marks it as untrusted page content; facts land unverified | Yes |
+| Interviewer profile | The interviewer's LinkedIn PDF text with contact details removed | Yes |
+| Cheat sheet research and build | For the searches: company name, role title, round name and each interviewer's name, title and current public role, plus the sections you added and, for a section of your own, its title and what you typed you want in it. For the build: the same added sections and request, the job brief, the interview and its place in the hiring steps, interviewer summaries, verified facts, verified best answers, your answers from this job's earlier interview transcripts (sentences about pay removed) and the research, without the posted pay range | Yes |
+| Cheat sheet check | The finished sheet's lines about you and about the interviewers, with the verified facts each line cites | Yes |
+| Cheat sheet import | The text of a sheet that is not already structured (a PDF, for example) | Yes |
+
+Not sent at all: questions-to-ask suggestions, story map, progress, look-alike
+checks (other than Ask Claude too), playbook HTML import, LinkedIn ZIP reading,
+backups and exports. These run on your computer.
+
+## Keeping the repository clean
+
+- `data/`, `.env*`, recordings, archives and recovery keys are git-ignored.
+- The pre-commit hook (`.githooks/pre-commit`) blocks those paths even when
+  forced, and runs gitleaks if installed.
+- CI scans the full git history with gitleaks on every push.
+
+## Reporting a vulnerability
+
+Please open a private security advisory on the GitHub repository rather than a
+public issue.

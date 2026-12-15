@@ -1,0 +1,156 @@
+"use server";
+
+import { redirect } from "@/lib/app/fresh-redirect";
+import { friendlyError, requireUnlocked } from "@/lib/app/server";
+import { formatTime } from "@/lib/jobs/calendar";
+import { MAX_SEGMENTS } from "@/lib/jobs/run-of-show";
+import { logRoundActivity } from "@/lib/services/job-activity";
+import { addPrepStep, deletePrepStep, roundPrep, setPrepDone } from "@/lib/services/job-prep";
+import { addAskToInterview, saveAskedBack, saveInterviewAsksToLibrary } from "@/lib/services/ask-library";
+import { interviewPage, saveAskQuestions, saveLiveNotes, saveRunOfShow } from "@/lib/services/interview-page";
+import type { SaveNotesResult } from "@/components/interview/live-cockpit";
+
+/*
+ * Server actions for the interview page. Notes and questions are the user's
+ * own words and are never logged or echoed in errors.
+ */
+
+const str = (form: FormData, key: string): string => {
+  const v = form.get(key);
+  return typeof v === "string" ? v : "";
+};
+const pagePath = (roleId: string, roundId: string) => `/jobs/${encodeURIComponent(roleId)}/interview/${encodeURIComponent(roundId)}`;
+const withError = (roleId: string, roundId: string, err: unknown) => `${pagePath(roleId, roundId)}?error=${encodeURIComponent(friendlyError(err))}`;
+
+export async function togglePrepHereAction(roleId: string, roundId: string, stepId: string, done: boolean): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    setPrepDone(ctx.database.db, roundId, stepId, done);
+    const step = roundPrep(ctx.database.db, roundId).find((s) => s.id === stepId);
+    if (step) logRoundActivity(ctx.database.db, roundId, `${done ? "Prep done" : "Prep reopened"}: ${step.title}`);
+  } catch (err) {
+    redirect(withError(roleId, roundId, err));
+  }
+  redirect(`${pagePath(roleId, roundId)}#days`);
+}
+
+export async function addPrepStepHereAction(roleId: string, roundId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    addPrepStep(ctx.database.db, roundId, { title: str(form, "title"), offsetDays: Number(str(form, "offsetDays") || "0") });
+    logRoundActivity(ctx.database.db, roundId, "Added a prep step");
+  } catch (err) {
+    redirect(withError(roleId, roundId, err));
+  }
+  redirect(`${pagePath(roleId, roundId)}#days`);
+}
+
+export async function deletePrepStepHereAction(roleId: string, roundId: string, stepId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  deletePrepStep(ctx.database.db, roundId, stepId);
+  logRoundActivity(ctx.database.db, roundId, "Removed a prep step");
+  redirect(`${pagePath(roleId, roundId)}#days`);
+}
+
+export async function saveRunOfShowAction(roleId: string, roundId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const titles = form.getAll("title").map(String);
+  const minutes = form.getAll("minutes").map(String);
+  const lands = form.getAll("land").map(String);
+  const segments = titles
+    .slice(0, MAX_SEGMENTS)
+    .map((title, i) => ({ title: title.trim(), minutes: minutes[i] ?? "", land: (lands[i] ?? "").trim() }))
+    .filter((s) => s.title);
+  try {
+    saveRunOfShow(ctx.database.db, roleId, roundId, segments);
+    logRoundActivity(ctx.database.db, roundId, "Edited the run of show");
+  } catch (err) {
+    redirect(withError(roleId, roundId, err));
+  }
+  redirect(`${pagePath(roleId, roundId)}?saved=1#run-of-show`);
+}
+
+export async function resetRunOfShowAction(roleId: string, roundId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    saveRunOfShow(ctx.database.db, roleId, roundId, null);
+  } catch (err) {
+    redirect(withError(roleId, roundId, err));
+  }
+  redirect(`${pagePath(roleId, roundId)}#run-of-show`);
+}
+
+export async function saveAskQuestionsAction(roleId: string, roundId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    saveAskQuestions(ctx.database.db, roleId, roundId, str(form, "questions"));
+  } catch (err) {
+    redirect(withError(roleId, roundId, err));
+  }
+  redirect(`${pagePath(roleId, roundId)}?saved=1#ask`);
+}
+
+/** Called from the Live view as the user types; returns instead of redirecting. */
+export async function saveLiveNotesAction(roleId: string, roundId: string, text: string): Promise<SaveNotesResult> {
+  try {
+    const ctx = await requireUnlocked();
+    if (typeof text !== "string") return { ok: false, error: "Not saved." };
+    const now = new Date();
+    saveLiveNotes(ctx.database.db, roleId, roundId, text, now);
+    const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    return { ok: true, at: formatTime(hhmm) ?? hhmm };
+  } catch (err) {
+    return { ok: false, error: `Not saved: ${friendlyError(err)}` };
+  }
+}
+
+const okTo = (roleId: string, roundId: string, message: string, anchor: string, tab?: "after") =>
+  `${pagePath(roleId, roundId)}?${tab ? `tab=${tab}&` : ""}ok=${encodeURIComponent(message)}#${anchor}`;
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Puts the ticked library questions on this interview's list. */
+export async function addAskFromLibraryAction(roleId: string, roundId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  let n = 0;
+  try {
+    const { db } = ctx.database;
+    const current = interviewPage(db, roleId, roundId).askQuestions;
+    n = addAskToInterview(db, roleId, roundId, form.getAll("askId").filter((v): v is string => typeof v === "string"), current);
+  } catch (err) {
+    redirect(`${withError(roleId, roundId, err)}#ask`);
+  }
+  redirect(okTo(roleId, roundId, `Added ${plural(n, "question", "questions")} from your library.`, "ask"));
+}
+
+/** Saves the ticked questions from this interview's list into the library. */
+export async function saveAsksToLibraryAction(roleId: string, roundId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  let n = 0;
+  try {
+    n = saveInterviewAsksToLibrary(ctx.database.db, roleId, roundId, form.getAll("text").filter((v): v is string => typeof v === "string"));
+  } catch (err) {
+    redirect(`${withError(roleId, roundId, err)}#ask`);
+  }
+  redirect(okTo(roleId, roundId, `Saved ${plural(n, "question", "questions")} to your library.`, "ask"));
+}
+
+/** Which questions were asked in the call, and what the interviewer said. */
+export async function saveAskedBackAction(roleId: string, roundId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  let n = 0;
+  try {
+    const questions = form.getAll("question").filter((v): v is string => typeof v === "string");
+    const answers = form.getAll("answer").filter((v): v is string => typeof v === "string");
+    const asked = new Set(form.getAll("asked").filter((v): v is string => typeof v === "string"));
+    n = saveAskedBack(
+      ctx.database.db,
+      roleId,
+      roundId,
+      questions.map((question, i) => ({ question, answer: answers[i] ?? "", asked: asked.has(String(i)) })),
+    );
+    logRoundActivity(ctx.database.db, roundId, "Noted the answers to your questions");
+  } catch (err) {
+    redirect(`${withError(roleId, roundId, err)}&tab=after#asked-back`);
+  }
+  redirect(okTo(roleId, roundId, `Saved: ${plural(n, "question", "questions")} asked.`, "asked-back", "after"));
+}

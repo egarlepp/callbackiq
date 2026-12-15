@@ -1,0 +1,1377 @@
+import { sql } from "drizzle-orm";
+import { blob, index, integer, real, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
+
+/*
+ * Portability: no SQLite-only features (no FTS, no JSON1 queries, no
+ * WITHOUT ROWID), text UUID ids and integer timestamps, so a later move to
+ * Postgres is a driver and migration change, not a rewrite.
+ */
+
+const id = () =>
+  text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID());
+const createdAt = () =>
+  integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch('subsec') * 1000)`);
+const updatedAt = () =>
+  integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .default(sql`(unixepoch('subsec') * 1000)`)
+    .$onUpdateFn(() => new Date());
+
+/** Prep status a user sets on a question by hand, in this order. */
+export const PREP_STATUSES = ["todo", "working", "ready", "skip"] as const;
+export type PrepStatus = (typeof PREP_STATUSES)[number];
+
+export const QUESTION_CATEGORIES = [
+  "behavioral",
+  "technical",
+  "situational",
+  "motivation",
+  "curveball",
+  "closing",
+] as const;
+export type QuestionCategory = (typeof QUESTION_CATEGORIES)[number];
+
+/**
+ * How an answer is structured and scored. "classic" is STAR; "demo" treats the
+ * interview as a live demo of the candidate (headline first, one optional
+ * check-in, a strong close). Both live side by side; classic is the default.
+ */
+export const METHODOLOGIES = ["classic", "demo"] as const;
+export type Methodology = (typeof METHODOLOGIES)[number];
+export const DEFAULT_METHODOLOGY: Methodology = "classic";
+
+/** "answers" is a document of model answers (such as an interview playbook) used to seed the best-answer library. */
+/** "web_profile" is a snapshot of the user's public GitHub profile or portfolio page. */
+export const SOURCE_KINDS = ["cv", "linkedin", "transcript", "notes", "job_description", "answers", "web_profile"] as const;
+/** "audio" is a whole recorded interview, transcribed on this computer before extraction. "html" is an interview playbook page. */
+export const SOURCE_FORMATS = ["markdown", "text", "docx", "pdf", "linkedin_zip", "pasted", "audio", "html"] as const;
+export const INGEST_STATUSES = ["pending", "parsed", "reviewed", "failed"] as const;
+export const FACT_TYPES = ["role", "achievement", "metric", "skill", "education", "other", "recommendation"] as const;
+/** Fact types Claude may return when reading a CV or profile. Recommendations only come from a LinkedIn export, as quotes. */
+export const EXTRACTED_FACT_TYPES = ["role", "achievement", "metric", "skill", "education", "other"] as const;
+export type FactType = (typeof FACT_TYPES)[number];
+export const SESSION_MODES = ["practice", "mock", "import", "flashcard"] as const;
+export type SessionMode = (typeof SESSION_MODES)[number];
+/** "answered" is a mock interview answer that is saved but not scored until the debrief. */
+export const ATTEMPT_STATUSES = ["pending", "answered", "scored", "restarted", "skipped"] as const;
+/**
+ * Where an attempt's transcript came from. "imported" is an answer pulled out of
+ * an interview transcript; "whisper" is any local speech model (the name predates
+ * the model picker and is kept so stored rows stay valid; the attempt's
+ * `transcriber` column says which model); "captions" is the browser's live captions, used only
+ * when no local transcriber is set up; "edited" is any of these after the user changed it.
+ */
+export const TRANSCRIPT_SOURCES = ["imported", "whisper", "captions", "typed", "edited"] as const;
+export type TranscriptSource = (typeof TRANSCRIPT_SOURCES)[number];
+
+export interface JobCompetency {
+  name: string;
+  /** 3 = core to the role, 2 = important, 1 = nice to have. */
+  weight: number;
+  /** The job description's words this competency rests on. */
+  evidence: string;
+}
+
+export interface JobAnalysis {
+  summary: string;
+  competencies: JobCompetency[];
+}
+
+/** Model answers pulled from an "answers" document, held for review before they reach the library. */
+export interface StoredAnswerImport {
+  methodology: Methodology;
+  items: {
+    question: string;
+    /** Bank question the model matched this to, if any. */
+    matchedQuestionId: string | null;
+    category: QuestionCategory;
+    answer: CitedSentence[];
+    /** Playbook imports only: the outcome-first answer, saved to the Demo slot. */
+    demoAnswer?: CitedSentence[] | null;
+    /** Playbook imports only: the playbook section. */
+    theme?: string | null;
+    /** Playbook imports only: kinds of round it came up in. */
+    askedIn?: string[];
+    /** Playbook imports only: coaching notes, one per line. */
+    tip?: string | null;
+  }[];
+  /** "playbook" when read locally from a playbook HTML page; absent when Claude read the document. */
+  reader?: "playbook";
+  /** Playbook imports only: the other panels of the playbook, offered on the review screen. */
+  extras?: {
+    proof: { label: string; text: string }[];
+    lessons: { title: string; text: string }[];
+    upgrades: { question: string; askedIn: string[]; whatHappened: string; stronger: string }[];
+  };
+}
+
+export interface AnswerUpgrade {
+  /** What went wrong when this was answered in a real interview. */
+  whatHappened: string;
+  /** The stronger answer to rehearse. */
+  stronger: string;
+  /** The round it happened in, such as "Technical round". */
+  askedIn: string[];
+}
+
+/** Extraction output as stored for review; mirrors ExtractionResult in ai/extract-questions. */
+export interface StoredExtraction {
+  questions: {
+    question: string;
+    verbatim: string;
+    answer: string;
+    askedBy: string | null;
+    category: QuestionCategory;
+    competencies: string[];
+    followUpOf: number | null;
+    difficulty: number;
+    /** Interviewer turns just before the question; absent on extractions made before it existed. */
+    context?: string;
+  }[];
+  interviewers: { name: string; title: string | null }[];
+}
+
+// ── Files ───────────────────────────────────────────────────────────────────
+
+/** Registry of encrypted files in data/files. The original name exists only here. */
+export const encryptedFiles = sqliteTable("encrypted_files", {
+  id: text("id").primaryKey(),
+  originalName: text("original_name").notNull(),
+  mimeType: text("mime_type").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  sha256: text("sha256").notNull(),
+  createdAt: createdAt(),
+});
+
+// ── Companies, roles, interviewers ──────────────────────────────────────────
+
+/** A question Claude expects in a later round, waiting for the user to accept it. */
+export interface PrepQuestionSuggestion {
+  text: string;
+  category: QuestionCategory;
+  /** One line on why it is likely, tied to what was asked. */
+  why: string;
+}
+
+/** Hiring pipeline stages for a job, in order. */
+export const JOB_STAGES = ["applied", "screen", "onsite", "offer", "closed"] as const;
+export type JobStage = (typeof JOB_STAGES)[number];
+export const JOB_OUTCOMES = ["accepted", "declined", "rejected", "withdrawn"] as const;
+export type JobOutcome = (typeof JOB_OUTCOMES)[number];
+/** Where the job is done. */
+export const WORK_ARRANGEMENTS = ["onsite", "remote", "hybrid"] as const;
+export type WorkArrangement = (typeof WORK_ARRANGEMENTS)[number];
+
+export const companies = sqliteTable(
+  "companies",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    notes: text("notes"),
+    /** The company's website (http or https only). Jobs keep their own copy in roles.company_url. */
+    website: text("website"),
+    /** Headquarters, such as "Austin, Texas, USA": typed by the user, or filled by a research brief while empty. */
+    hq: text("hq"),
+    /** The user's pick from COMPANY_ICONS (the space the company is in); null shows the default. */
+    icon: text("icon"),
+    /** The user's pick from COMPANY_COLORS; null follows the icon's space or the name. */
+    color: text("color"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("companies_name_uq").on(t.name)],
+);
+
+export const roles = sqliteTable(
+  "roles",
+  {
+    id: id(),
+    companyId: text("company_id").references(() => companies.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    jobDescriptionDocId: text("job_description_doc_id").references((): AnySQLiteColumn => sourceDocuments.id, {
+      onDelete: "set null",
+    }),
+    /**
+     * The CV the user sent for this job: one of their CV imports on the Profile
+     * page. Kept for the user to check; never sent to Claude.
+     */
+    cvDocId: text("cv_doc_id").references((): AnySQLiteColumn => sourceDocuments.id, { onDelete: "set null" }),
+    /** Competencies extracted from the job description, editable by the user. */
+    competencies: text("competencies", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    /** The last job-description analysis: weighted competencies with the words they came from. */
+    jdAnalysis: text("jd_analysis", { mode: "json" }).$type<JobAnalysis>(),
+    analyzedAt: integer("analyzed_at", { mode: "timestamp_ms" }),
+    analyzedModel: text("analyzed_model"),
+    /**
+     * Pay as the user wrote it, such as "$180k base + 15% bonus". Free text so
+     * any currency or structure fits. Sensitive: never logged or sent to Claude.
+     */
+    pay: text("pay"),
+    /** Where the job stands in the hiring pipeline. */
+    stage: text("stage", { enum: JOB_STAGES }).notNull().default("applied"),
+    /** How it ended; set when the stage is "closed" (or an offer was answered). */
+    outcome: text("outcome", { enum: JOB_OUTCOMES }),
+    /** The user's own notes for Claude about this job, added to the job brief. */
+    briefNotes: text("brief_notes"),
+    /** Job brief sections the user turned off (keys of JOB_BRIEF_SECTIONS). */
+    briefExcluded: text("brief_excluded", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    /** Onsite, remote or hybrid; null when not known yet. */
+    workArrangement: text("work_arrangement", { enum: WORK_ARRANGEMENTS }),
+    /**
+     * Regions the job covers, such as "EMEA" or "NAM East", from the shared
+     * region list (src/lib/questions/regions.ts). Several allowed. Questions
+     * asked for the job take these when they have none of their own.
+     */
+    regions: text("regions", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    /** The company's website (http or https only). */
+    companyUrl: text("company_url"),
+    /** The job posting (http or https only). */
+    roleUrl: text("role_url"),
+    /** The user's own summary of the job, in their words. Can go in the job brief. */
+    about: text("about"),
+    /**
+     * What the user wants from this job: pay aside, growth, team, mission.
+     * Personal: kept out of the job brief, never sent to Claude.
+     */
+    whatsInItForMe: text("whats_in_it_for_me"),
+    /**
+     * Claude's last read of the hiring process, waiting for the user to add
+     * rounds from it. Nothing in it is part of the plan until the user adds it.
+     */
+    processProposal: text("process_proposal", { mode: "json" }).$type<ProcessProposal>(),
+    processProposalAt: integer("process_proposal_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("roles_company_title_uq").on(t.companyId, t.title)],
+);
+
+// ── Job timeline ────────────────────────────────────────────────────────────
+
+/** What a dated entry on a job's calendar records, besides its interviews. */
+export const JOB_EVENT_KINDS = ["stage", "outcome", "meeting", "activity"] as const;
+export type JobEventKind = (typeof JOB_EVENT_KINDS)[number];
+
+/**
+ * A job's audit trail and its own calendar: each stage or outcome change
+ * (kept when it happens, so the history is not lost when the status is edited
+ * again), meetings that are not interviews (a coffee chat, an offer call), and
+ * "activity": things done on the job, such as a prep step ticked, a transcript
+ * attached or an interview rescheduled. Dates are the user's local calendar
+ * date (YYYY-MM-DD). Titles name what happened, never the content of notes.
+ */
+export const jobEvents = sqliteTable(
+  "job_events",
+  {
+    id: id(),
+    roleId: text("role_id")
+      .notNull()
+      .references(() => roles.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: JOB_EVENT_KINDS }).notNull(),
+    date: text("date").notNull(),
+    /** Optional local time (HH:MM), for meetings. */
+    time: text("time"),
+    /** "Stage: Onsite", "Outcome: Accepted", the meeting's name, or what was done. */
+    title: text("title").notNull(),
+    /** Optional context, such as the interview round an activity belongs to. */
+    detail: text("detail"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("job_events_role_idx").on(t.roleId, t.date)],
+);
+
+// ── Job projects: interview rounds and files ────────────────────────────────
+
+/*
+ * A role is a job project: everything for one job hangs off the role id
+ * (transcripts, tagged questions, targeting, research briefs, practice and
+ * mock sessions). Rounds hold the interview dates shown on the calendar.
+ */
+
+/**
+ * One scheduled interview for a job. Dates are the user's local calendar date
+ * (YYYY-MM-DD) and an optional local time (HH:MM), kept as text so a date
+ * never shifts across time zones.
+ */
+export const interviewRounds = sqliteTable(
+  "interview_rounds",
+  {
+    id: id(),
+    roleId: text("role_id")
+      .notNull()
+      .references(() => roles.id, { onDelete: "cascade" }),
+    /** Such as "Recruiter screen" or "Panel". */
+    name: text("name").notNull(),
+    date: text("date").notNull(),
+    time: text("time"),
+    notes: text("notes"),
+    /** The user's notes after the interview. */
+    debrief: text("debrief", { mode: "json" }).$type<RoundDebrief>(),
+    debriefedAt: integer("debriefed_at", { mode: "timestamp_ms" }),
+    /** Thank-you drafts, one per interviewer; never sent by the app. */
+    thankYou: text("thank_you", { mode: "json" }).$type<ThankYouDraft[]>(),
+    thankYouModel: text("thank_you_model"),
+    thankYouAt: integer("thank_you_at", { mode: "timestamp_ms" }),
+    /**
+     * Questions Claude expects next, suggested from what was asked in this
+     * round. Waiting for the user to pick which ones join the bank.
+     */
+    prepQuestions: text("prep_questions", { mode: "json" }).$type<PrepQuestionSuggestion[]>(),
+    prepQuestionsAt: integer("prep_questions_at", { mode: "timestamp_ms" }),
+    /**
+     * An AI synopsis of the round's transcript, waiting in the debrief form for
+     * the user to check and save. Kept apart from `debrief` so a draft never
+     * counts as a debrief. Cleared when the debrief is saved.
+     */
+    debriefDraft: text("debrief_draft", { mode: "json" }).$type<DebriefDraft>(),
+    /** The user's plan for the call, segment by segment. Null = the default for the round's type. */
+    runOfShow: text("run_of_show", { mode: "json" }).$type<RunOfShowSegment[]>(),
+    /** Questions to ask them, one per line as the user wrote them. Null = taken from the cheat sheet. */
+    askQuestions: text("ask_questions", { mode: "json" }).$type<string[]>(),
+    /** Notes typed during the call on the interview page. The user's own words: unverified. */
+    liveNotes: text("live_notes"),
+    liveNotesAt: integer("live_notes_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("interview_rounds_role_idx").on(t.roleId), index("interview_rounds_date_idx").on(t.date)],
+);
+
+/** "done" is a round you marked done yourself, booked or not. No CHECK constraint, so adding a value needs no migration. */
+export const HIRING_STEP_STATUSES = ["planned", "skipped", "done"] as const;
+export type HiringStepStatus = (typeof HIRING_STEP_STATUSES)[number];
+export const HIRING_STEP_SOURCES = ["mine", "claude", "interview"] as const;
+export type HiringStepSource = (typeof HIRING_STEP_SOURCES)[number];
+
+/**
+ * One step of a job's hiring process, from the first screen to the offer,
+ * booked or not. A booked step links to its interview; whether it is done or
+ * coming up follows that interview's date. Shown as the job page's Rounds.
+ */
+export const hiringSteps = sqliteTable(
+  "hiring_steps",
+  {
+    id: id(),
+    roleId: text("role_id")
+      .notNull()
+      .references(() => roles.id, { onDelete: "cascade" }),
+    /** Order in the process, 0 first. */
+    position: integer("position").notNull(),
+    /** A round catalog key; null for a kind the user named themselves. */
+    kind: text("kind"),
+    name: text("name").notNull(),
+    /** Who it is with, as the user wrote it, such as "Product, CS and RevOps leads". */
+    who: text("who"),
+    format: text("format"),
+    minutes: integer("minutes"),
+    notes: text("notes"),
+    isFinal: integer("is_final", { mode: "boolean" }).notNull().default(false),
+    status: text("status", { enum: HIRING_STEP_STATUSES }).notNull().default("planned"),
+    skipReason: text("skip_reason"),
+    /** The interview this step was booked as. Deleting the interview makes the step unbooked again. */
+    interviewRoundId: text("interview_round_id").references(() => interviewRounds.id, { onDelete: "set null" }),
+    /** Who added it: the user, Claude (approved by the user), or made for an interview added elsewhere. */
+    source: text("source", { enum: HIRING_STEP_SOURCES }).notNull().default("mine"),
+    /** For a step from Claude: the words it was based on, and where they came from. */
+    sourceQuote: text("source_quote"),
+    sourceLabel: text("source_label"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("hiring_steps_role_idx").on(t.roleId, t.position), uniqueIndex("hiring_steps_round_uq").on(t.interviewRoundId)],
+);
+
+/** One round in Claude's read of a hiring process. */
+export interface ProposedStep {
+  /** A round catalog key, or null when none fits. */
+  kind: string | null;
+  name: string;
+  who: string;
+  when: string;
+  format: string | null;
+  /** The words it was based on; empty when Claude guessed. */
+  quote: string;
+  /** Where the quote came from, such as "Round 2 transcript". */
+  source: string;
+  /** True when the quote was found in what Claude read. */
+  quoteFound: boolean;
+  /** The id of an existing step this is, or null when it is new. */
+  matchesStepId: string | null;
+  /** For a new step: the existing step it goes after, or null for the start. */
+  afterStepId: string | null;
+  /** Detail Claude found that the existing step does not have yet. */
+  detail: string;
+}
+
+export interface ProcessProposal {
+  steps: ProposedStep[];
+  /** Titles of what Claude read. */
+  read: string[];
+  model: string;
+}
+
+/** One part of the call on the interview page's run of show. */
+export interface RunOfShowSegment {
+  title: string;
+  minutes: number;
+  /** What to land in this part, in the user's words. */
+  land: string;
+}
+
+/** What the user wrote after an interview. Their own words: unverified, never a source of claims. */
+export interface RoundDebrief {
+  /** 1 (rough) to 5 (great). */
+  rating: number | null;
+  /** What they asked about and what was discussed. */
+  topics: string;
+  wentWell: string;
+  improve: string;
+  nextSteps: string;
+}
+
+export interface DebriefDraft {
+  /** Grouped by topic, as outline text (see src/lib/debrief/outline.ts). Older drafts: one line per topic. */
+  topics: string;
+  /** Claude's read of what went well, as "- " points. Absent in drafts made before v0.35.0. */
+  wentWell?: string;
+  /** Claude's read of what to do better next time, as "- " points. Absent in drafts made before v0.35.0. */
+  improve?: string;
+  /** Next steps the interviewers mentioned, or "". */
+  nextSteps: string;
+}
+
+export interface ThankYouDraft {
+  to: string;
+  subject: string;
+  body: string;
+  /** The interviewer it is for, when known. Notes drafted before v0.35.0 match by name. */
+  interviewerId?: string | null;
+  /** YYYY-MM-DD the user marked it sent from their own mail; null or absent while it is a draft. */
+  sentAt?: string | null;
+}
+
+/**
+ * Prep checklist state for a round. Built-in steps live in code (keyed by
+ * `key`) and only their ticks are stored here; custom steps carry their own
+ * title and day offset and have no key.
+ */
+export const prepItems = sqliteTable(
+  "prep_items",
+  {
+    id: id(),
+    roundId: text("round_id")
+      .notNull()
+      .references(() => interviewRounds.id, { onDelete: "cascade" }),
+    key: text("key"),
+    title: text("title"),
+    /** Days before the interview it is due; negative is after. */
+    offsetDays: integer("offset_days"),
+    doneAt: integer("done_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("prep_items_round_idx").on(t.roundId), uniqueIndex("prep_items_round_key_uq").on(t.roundId, t.key)],
+);
+
+/** Who is interviewing in a round; a panel has several. */
+export const roundInterviewers = sqliteTable(
+  "round_interviewers",
+  {
+    roundId: text("round_id")
+      .notNull()
+      .references(() => interviewRounds.id, { onDelete: "cascade" }),
+    interviewerId: text("interviewer_id")
+      .notNull()
+      .references(() => interviewers.id, { onDelete: "cascade" }),
+  },
+  (t) => [uniqueIndex("round_interviewers_uq").on(t.roundId, t.interviewerId), index("round_interviewers_interviewer_idx").on(t.interviewerId)],
+);
+
+export const CALENDAR_LINK_STATES = ["ok", "cancelled", "missing"] as const;
+export type CalendarLinkState = (typeof CALENDAR_LINK_STATES)[number];
+
+/**
+ * An interview round that came from a calendar feed: which event it is, and
+ * what the event said when last seen, so a reschedule or cancellation can be
+ * spotted and flagged. Only events the user assigned to a job are stored; the
+ * feed link itself never is (it lives sealed in the vault's settings).
+ */
+export const calendarLinks = sqliteTable(
+  "calendar_links",
+  {
+    id: id(),
+    roundId: text("round_id")
+      .notNull()
+      .references(() => interviewRounds.id, { onDelete: "cascade" }),
+    /** The feed it came from (an id in the sealed calendar settings). */
+    feedId: text("feed_id").notNull(),
+    /** The event's iCalendar UID. */
+    uid: text("uid").notNull(),
+    sequence: integer("sequence").notNull().default(0),
+    start: integer("start", { mode: "timestamp_ms" }).notNull(),
+    end: integer("end", { mode: "timestamp_ms" }),
+    allDay: integer("all_day", { mode: "boolean" }).notNull().default(false),
+    summary: text("summary").notNull(),
+    /** Video meeting link from the invite (Zoom, Teams, Meet and similar only). */
+    meetingUrl: text("meeting_url"),
+    /** ok; cancelled (the invite says so); missing (gone from the feed before it happened). */
+    state: text("state", { enum: CALENDAR_LINK_STATES }).notNull().default("ok"),
+    /** What changed, such as "Moved from Tue, Dec 15, 10:00 AM to …". Cleared when the user acknowledges it. */
+    changeNote: text("change_note"),
+    changedAt: integer("changed_at", { mode: "timestamp_ms" }),
+    lastSeenAt: integer("last_seen_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("calendar_links_round_uq").on(t.roundId), uniqueIndex("calendar_links_uid_uq").on(t.uid), index("calendar_links_feed_idx").on(t.feedId)],
+);
+
+export const JOB_FILE_KINDS = ["cover_letter", "case_study", "interview_spec", "other"] as const;
+export type JobFileKind = (typeof JOB_FILE_KINDS)[number];
+
+/**
+ * Files kept with a job project, such as the cover letter sent. The file is
+ * encrypted in the vault; its text, where one could be read, is kept here so it
+ * can be shown without decrypting the file. The job description itself stays a
+ * source document (roles.job_description_doc_id) so targeting keeps working.
+ */
+export const jobFiles = sqliteTable(
+  "job_files",
+  {
+    id: id(),
+    roleId: text("role_id")
+      .notNull()
+      .references(() => roles.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: JOB_FILE_KINDS }).notNull(),
+    title: text("title").notNull(),
+    fileId: text("file_id").references(() => encryptedFiles.id, { onDelete: "set null" }),
+    text: text("text"),
+    /** Optional: the round of the hiring process this file is for (a case study brief, an interview spec). */
+    hiringStepId: text("hiring_step_id").references((): AnySQLiteColumn => hiringSteps.id, { onDelete: "set null" }),
+    /** Optional: the person at the company this file is about or from. */
+    interviewerId: text("interviewer_id").references((): AnySQLiteColumn => interviewers.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("job_files_role_idx").on(t.roleId), index("job_files_step_idx").on(t.hiringStepId)],
+);
+
+export const interviewers = sqliteTable(
+  "interviewers",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    title: text("title"),
+    companyId: text("company_id").references(() => companies.id, { onDelete: "set null" }),
+    /**
+     * Their part in the hiring process, such as "Recruiter" or "Hiring manager".
+     * Free text: the picker offers the built-in roles plus every role used before.
+     */
+    interviewRole: text("interview_role"),
+    /** Their team or department at the company, such as "Solutions Engineering". Used to group people. */
+    team: text("team"),
+    /** Their LinkedIn profile link (http or https only), typed by the user. */
+    linkedinUrl: text("linkedin_url"),
+    styleNotes: text("style_notes"),
+    /**
+     * A short summary of their public LinkedIn profile, read from the "Save to
+     * PDF" file the user uploaded. Someone else's data: only this summary is
+     * kept (never the PDF), it is never a fact about the user, and it is
+     * deleted with the interviewer.
+     */
+    profile: text("profile", { mode: "json" }).$type<InterviewerProfile>(),
+    profileAt: integer("profile_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("interviewers_company_idx").on(t.companyId)],
+);
+
+export interface InterviewerProfile {
+  /** Their LinkedIn headline or current title line. */
+  headline: string;
+  /** Roles, newest first: "Director, Field Engineering at Northwind (2021 to present)". */
+  roles: string[];
+  education: string[];
+  /** Two or three lines on their background, from the profile only. */
+  summary: string;
+}
+
+// ── Source documents and profile facts ──────────────────────────────────────
+
+export const sourceDocuments = sqliteTable(
+  "source_documents",
+  {
+    id: id(),
+    kind: text("kind", { enum: SOURCE_KINDS }).notNull(),
+    format: text("format", { enum: SOURCE_FORMATS }).notNull(),
+    title: text("title").notNull(),
+    fileId: text("file_id").references(() => encryptedFiles.id, { onDelete: "set null" }),
+    parsedText: text("parsed_text"),
+    status: text("status", { enum: INGEST_STATUSES }).notNull().default("pending"),
+    companyId: text("company_id").references(() => companies.id, { onDelete: "set null" }),
+    roleId: text("role_id").references((): AnySQLiteColumn => roles.id, { onDelete: "set null" }),
+    /** The interview round this transcript or note is from, when it was attached to one. */
+    roundId: text("round_id").references((): AnySQLiteColumn => interviewRounds.id, { onDelete: "set null" }),
+    interviewDate: text("interview_date"),
+    /** The user confirmed they may use this transcript (consent to recording). */
+    consentConfirmed: integer("consent_confirmed", { mode: "boolean" }).notNull().default(false),
+    /** Interviewer names the user typed at import, passed to extraction as hints. */
+    interviewerHints: text("interviewer_hints", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    /** Raw extraction output awaiting review. Cleared once the review is saved. */
+    extraction: text("extraction", { mode: "json" }).$type<StoredExtraction>(),
+    /** Model answers awaiting review, for "answers" documents. Cleared once the review is saved. */
+    answerImport: text("answer_import", { mode: "json" }).$type<StoredAnswerImport>(),
+    /** Error code from the last failed step, never message text from the source. */
+    errorCode: text("error_code"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("source_documents_kind_idx").on(t.kind)],
+);
+
+export const facts = sqliteTable(
+  "facts",
+  {
+    id: id(),
+    type: text("type", { enum: FACT_TYPES }).notNull(),
+    text: text("text").notNull(),
+    sourceDocId: text("source_doc_id").references(() => sourceDocuments.id, { onDelete: "set null" }),
+    /** The words in the source this fact came from, shown on the verification screen. */
+    sourceQuote: text("source_quote"),
+    /** Only verified facts may be cited in suggested answers. */
+    verified: integer("verified", { mode: "boolean" }).notNull().default(false),
+    /**
+     * An older fact this one looks like, set by an import or by "Check for
+     * similar facts". The user decides what happens before it can be verified:
+     * keep the older one, take this wording, or keep both.
+     */
+    similarToId: text("similar_to_id").references((): AnySQLiteColumn => facts.id, { onDelete: "set null" }),
+    /** How alike the two are, 0 to 1 (src/lib/services/similar.ts). Null when Claude flagged the pair. */
+    similarScore: real("similar_score"),
+    /** Claude's one-line reason, when the user asked Claude to look for rewordings. */
+    similarNote: text("similar_note"),
+    /** The user chose to keep this fact next to a similar one; checks do not flag it again. */
+    similarKept: integer("similar_kept", { mode: "boolean" }).notNull().default(false),
+    /**
+     * Set when the fact is a proof point, such as "Team scale" from an interview
+     * playbook: the short label shown on its tile on the Profile page.
+     */
+    proofLabel: text("proof_label"),
+    /** The playbook marked this proof point as new. */
+    proofNew: integer("proof_new", { mode: "boolean" }).notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("facts_verified_idx").on(t.verified)],
+);
+
+/**
+ * The user of the app: one row, id "me". Name, headline and the rest show at
+ * the top of the Profile page. The photo is an encrypted file in the vault and
+ * is never sent to Claude.
+ */
+export const userProfile = sqliteTable("user_profile", {
+  id: text("id").primaryKey(),
+  name: text("name"),
+  headline: text("headline"),
+  location: text("location"),
+  /** Regions the user will work in, such as "NAM" or "EMEA". */
+  regions: text("regions", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+  /** The roles the user is going for, in their words. */
+  targetRole: text("target_role"),
+  /** A short pitch in the user's words. */
+  about: text("about"),
+  /** Public GitHub profile, normalized to https://github.com/<user>. */
+  githubUrl: text("github_url"),
+  /** Public portfolio or personal site, http(s) only. */
+  portfolioUrl: text("portfolio_url"),
+  photoFileId: text("photo_file_id").references(() => encryptedFiles.id, { onDelete: "set null" }),
+  updatedAt: updatedAt(),
+});
+
+export const stories = sqliteTable("stories", {
+  id: id(),
+  title: text("title").notNull(),
+  situation: text("situation").notNull(),
+  task: text("task").notNull(),
+  action: text("action").notNull(),
+  result: text("result").notNull(),
+  /** Demo methodology: the one-sentence outcome the story opens with. */
+  headline: text("headline"),
+  factIds: text("fact_ids", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+  competencies: text("competencies", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+// ── Questions ───────────────────────────────────────────────────────────────
+
+export const questions = sqliteTable(
+  "questions",
+  {
+    id: id(),
+    text: text("text").notNull(),
+    /** Points at the canonical question when this one is a near-duplicate wording. */
+    canonicalId: text("canonical_id").references((): AnySQLiteColumn => questions.id, { onDelete: "set null" }),
+    category: text("category", { enum: QUESTION_CATEGORIES }).notNull(),
+    competencies: text("competencies", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    difficulty: integer("difficulty"),
+    /** Float32 sentence embedding, used for duplicate detection. */
+    embedding: blob("embedding", { mode: "buffer" }),
+    /** Not asked in a real interview: predicted from a job description, or imported with a model answer. */
+    isSynthetic: integer("is_synthetic", { mode: "boolean" }).notNull().default(false),
+    /**
+     * A follow-up written during a mock interview, in reply to one answer. It only
+     * makes sense next to that answer, so it is kept out of the question bank.
+     */
+    mockFollowUp: integer("mock_follow_up", { mode: "boolean" }).notNull().default(false),
+    /** A theme from an imported playbook, such as "Motivation and fit". Free text; filterable on the Question bank. */
+    theme: text("theme"),
+    /** Kinds of round this came up in, as a playbook names them, such as "Technical round". */
+    askedIn: text("asked_in", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    /** Regions it applies to, such as "EMEA" or "Global" (see src/lib/questions/regions.ts). Several allowed. */
+    regions: text("regions", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    /**
+     * Where the user is with preparing this question, set by hand (null = not set).
+     * Separate from the practice status, which is worked out from attempts.
+     */
+    prepStatus: text("prep_status", { enum: PREP_STATUSES }),
+    /** Coaching notes kept with the question rather than in an answer, such as "Stop at 60 seconds". */
+    tip: text("tip"),
+    /** An answer that cost you once and the stronger version to rehearse, from a playbook's answer upgrades. */
+    upgrade: text("upgrade", { mode: "json" }).$type<AnswerUpgrade>(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("questions_category_idx").on(t.category), index("questions_canonical_idx").on(t.canonicalId)],
+);
+
+/**
+ * Each time a question was asked: by which interviewer, for which role, in
+ * which document. This is how questions are tagged by role and interviewer;
+ * one question can be asked by several interviewers across roles.
+ */
+export const questionSources = sqliteTable(
+  "question_sources",
+  {
+    id: id(),
+    questionId: text("question_id")
+      .notNull()
+      .references(() => questions.id, { onDelete: "cascade" }),
+    sourceDocId: text("source_doc_id").references(() => sourceDocuments.id, { onDelete: "set null" }),
+    interviewerId: text("interviewer_id").references(() => interviewers.id, { onDelete: "set null" }),
+    roleId: text("role_id").references(() => roles.id, { onDelete: "set null" }),
+    /**
+     * The interview this asking happened in, when the user set it by hand (bulk
+     * tagging in the Question bank). Rows from a transcript leave it empty and
+     * take the round from their source document instead.
+     */
+    roundId: text("round_id").references((): AnySQLiteColumn => interviewRounds.id, { onDelete: "set null" }),
+    /**
+     * The company that asked, when it was set by hand without a job. Rows with
+     * a job take the company from the job instead.
+     */
+    companyId: text("company_id").references((): AnySQLiteColumn => companies.id, { onDelete: "set null" }),
+    /** The question as worded in the source, for the review screen. */
+    verbatimSpan: text("verbatim_span"),
+    /** What the interviewer said just before asking, so callbacks and engagement can be judged. */
+    context: text("context"),
+    /** Links a follow-up to the question that prompted it. */
+    followUpOfId: text("follow_up_of_id").references((): AnySQLiteColumn => questionSources.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("question_sources_question_idx").on(t.questionId),
+    index("question_sources_interviewer_idx").on(t.interviewerId),
+    index("question_sources_role_idx").on(t.roleId),
+    index("question_sources_round_idx").on(t.roundId),
+  ],
+);
+
+// ── Practice ────────────────────────────────────────────────────────────────
+
+/** The questions a mock interview will ask, in order, fixed when it starts. */
+export interface MockPlan {
+  questionIds: string[];
+  /** Most follow-ups the interviewer may ask across the whole mock. */
+  maxFollowUps: number;
+}
+
+/** The end-of-mock debrief, written once every answer is scored. */
+export interface MockDebrief {
+  /** 0-100, the mean of the scored answers. */
+  overall: number | null;
+  /** How an interviewer would likely read the whole conversation. */
+  impression: string;
+  strengths: string[];
+  /** The changes that would most improve the next interview, most important first. */
+  fixes: string[];
+  /** Per role competency: was it shown, and by which answer (attempt id). */
+  competencies: { name: string; shown: "strong" | "partial" | "missing"; attemptIds: string[]; note: string }[];
+  /** Attempts whose scoring failed; the debrief can be re-run for them. */
+  unscored: string[];
+  model: string | null;
+  writtenAt: number;
+}
+
+export const practiceSessions = sqliteTable("practice_sessions", {
+  id: id(),
+  mode: text("mode", { enum: SESSION_MODES }).notNull(),
+  roleId: text("role_id").references(() => roles.id, { onDelete: "set null" }),
+  /** Null means classic. */
+  methodology: text("methodology", { enum: METHODOLOGIES }),
+  filters: text("filters", { mode: "json" }).$type<Record<string, unknown>>().notNull().default(sql`'{}'`),
+  /** Mock interviews only: the planned questions. */
+  plan: text("plan", { mode: "json" }).$type<MockPlan>(),
+  /** Mock interviews only: the debrief, once written. */
+  debrief: text("debrief", { mode: "json" }).$type<MockDebrief>(),
+  startedAt: createdAt(),
+  endedAt: integer("ended_at", { mode: "timestamp_ms" }),
+});
+
+export interface DimensionScore {
+  key: string;
+  score: number;
+  rationale: string;
+}
+
+export const ANSWER_PARTS = ["headline", "how", "proof", "handoff"] as const;
+export type AnswerPart = (typeof ANSWER_PARTS)[number];
+
+export interface CitedSentence {
+  text: string;
+  factIds: string[];
+  gap: string | null;
+  framing: boolean;
+  /** Demo methodology: which part of Headline, How, Proof, Hand-off this sentence belongs to. */
+  part?: AnswerPart;
+}
+
+export const attempts = sqliteTable(
+  "attempts",
+  {
+    id: id(),
+    questionId: text("question_id")
+      .notNull()
+      .references(() => questions.id, { onDelete: "cascade" }),
+    sessionId: text("session_id").references(() => practiceSessions.id, { onDelete: "set null" }),
+    attemptNo: integer("attempt_no").notNull(),
+    audioFileId: text("audio_file_id").references(() => encryptedFiles.id, { onDelete: "set null" }),
+    transcript: text("transcript"),
+    wordTimings: text("word_timings", { mode: "json" }).$type<{ word: string; startMs: number; endMs: number }[]>(),
+    durationSeconds: real("duration_seconds"),
+    wordsPerMinute: real("words_per_minute"),
+    fillerCount: integer("filler_count"),
+    /** Gaps between words longer than two seconds. */
+    longPauses: integer("long_pauses"),
+    transcriptSource: text("transcript_source", { enum: TRANSCRIPT_SOURCES }),
+    /** The speech engine that produced the transcript, e.g. "whisper.cpp ggml-small.en". */
+    transcriber: text("transcriber"),
+    /** Every score records the rubric that produced it, e.g. behavioral v1. */
+    rubricId: text("rubric_id"),
+    rubricVersion: integer("rubric_version"),
+    /** Methodology of the stored score. Null means classic. */
+    methodology: text("methodology", { enum: METHODOLOGIES }),
+    /** The Claude model that produced the score, so calibration can be matched to it. */
+    scoredModel: text("scored_model"),
+    overallScore: integer("overall_score"),
+    dimensionScores: text("dimension_scores", { mode: "json" }).$type<DimensionScore[]>(),
+    good: text("good", { mode: "json" }).$type<string[]>(),
+    bad: text("bad", { mode: "json" }).$type<string[]>(),
+    ugly: text("ugly", { mode: "json" }).$type<string[]>(),
+    improvedAnswer: text("improved_answer", { mode: "json" }).$type<CitedSentence[]>(),
+    status: text("status", { enum: ATTEMPT_STATUSES }).notNull().default("pending"),
+    /** Mock interviews: the answer this follow-up question replied to. */
+    followUpOfAttemptId: text("follow_up_of_attempt_id").references((): AnySQLiteColumn => attempts.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("attempts_question_idx").on(t.questionId), index("attempts_session_idx").on(t.sessionId)],
+);
+
+export const LIBRARY_STATUSES = ["draft", "verified"] as const;
+export type LibraryStatus = (typeof LIBRARY_STATUSES)[number];
+/** "ai": saved from an AI answer in the Question bank. */
+export const LIBRARY_ORIGINS = ["attempt", "imported", "manual", "ai"] as const;
+
+/**
+ * "My best answer" for a question, one per methodology. Every sentence cites
+ * verified facts or carries a gap; only an answer with no gaps can be marked verified.
+ */
+export const answerLibrary = sqliteTable(
+  "answer_library",
+  {
+    id: id(),
+    questionId: text("question_id")
+      .notNull()
+      .references(() => questions.id, { onDelete: "cascade" }),
+    answer: text("answer", { mode: "json" }).$type<CitedSentence[]>().notNull(),
+    /** One best answer per question per methodology, so the two can be compared. */
+    methodology: text("methodology", { enum: METHODOLOGIES }).notNull().default("classic"),
+    status: text("status", { enum: LIBRARY_STATUSES }).notNull().default("draft"),
+    origin: text("origin", { enum: LIBRARY_ORIGINS }).notNull().default("attempt"),
+    promotedFromAttemptId: text("promoted_from_attempt_id").references(() => attempts.id, { onDelete: "set null" }),
+    sourceDocId: text("source_doc_id").references(() => sourceDocuments.id, { onDelete: "set null" }),
+    /** Set when a cited fact changed after the answer was saved. */
+    stale: integer("stale", { mode: "boolean" }).notNull().default(false),
+    verifiedAt: integer("verified_at", { mode: "timestamp_ms" }),
+    lastDrilledAt: integer("last_drilled_at", { mode: "timestamp_ms" }),
+    /** Flashcard drill schedule, a light SM-2. */
+    drillEase: real("drill_ease").notNull().default(2.5),
+    drillDueAt: integer("drill_due_at", { mode: "timestamp_ms" }),
+    drillCount: integer("drill_count").notNull().default(0),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("answer_library_question_method_uq").on(t.questionId, t.methodology)],
+);
+
+/**
+ * An answer Claude wrote for a bank question from the user's verified facts,
+ * their own earlier answer and the question's job, one per question per
+ * methodology. Kept apart from the best-answer library: it is Claude's
+ * suggestion, shown beside the user's own answers, until the user saves it
+ * there as a draft. Every claim cites a verified fact or is a gap.
+ */
+export const aiAnswers = sqliteTable(
+  "ai_answers",
+  {
+    id: id(),
+    questionId: text("question_id")
+      .notNull()
+      .references(() => questions.id, { onDelete: "cascade" }),
+    methodology: text("methodology", { enum: METHODOLOGIES }).notNull().default("classic"),
+    answer: text("answer", { mode: "json" }).$type<CitedSentence[]>().notNull(),
+    /** The job whose brief went with the question, if any. */
+    roleId: text("role_id").references(() => roles.id, { onDelete: "set null" }),
+    /** The user's own answer that went with the question, if any. */
+    basedOnAttemptId: text("based_on_attempt_id").references(() => attempts.id, { onDelete: "set null" }),
+    /** How many verified facts were available when it was written. */
+    factCount: integer("fact_count").notNull().default(0),
+    /** The model that wrote it. */
+    model: text("model"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("ai_answers_question_method_uq").on(t.questionId, t.methodology)],
+);
+
+/**
+ * How relevant each bank question is to a targeted role, from the job
+ * description analysis. Drives the targeted practice picker and coverage.
+ */
+export const roleQuestionTargets = sqliteTable(
+  "role_question_targets",
+  {
+    roleId: text("role_id")
+      .notNull()
+      .references(() => roles.id, { onDelete: "cascade" }),
+    questionId: text("question_id")
+      .notNull()
+      .references(() => questions.id, { onDelete: "cascade" }),
+    /** 3 = tests a core competency, 2 = an important one, 1 = loosely related. */
+    relevance: integer("relevance").notNull(),
+    /** The role's competencies this question tests, by name. */
+    competencies: text("competencies", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    /** The question was written from the job description, not taken from the bank. */
+    predicted: integer("predicted", { mode: "boolean" }).notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("role_question_targets_uq").on(t.roleId, t.questionId), index("role_question_targets_question_idx").on(t.questionId)],
+);
+
+/** Spaced-repetition state that drives the weighted question picker. */
+export const questionStats = sqliteTable("question_stats", {
+  questionId: text("question_id")
+    .primaryKey()
+    .references(() => questions.id, { onDelete: "cascade" }),
+  ease: real("ease").notNull().default(2.5),
+  dueAt: integer("due_at", { mode: "timestamp_ms" }),
+  rollingScore: real("rolling_score"),
+  seenCount: integer("seen_count").notNull().default(0),
+  lastSeenAt: integer("last_seen_at", { mode: "timestamp_ms" }),
+});
+
+export interface BriefSource {
+  title: string;
+  url: string;
+  /** The brief quotes this page, rather than only having found it in a search. */
+  cited: boolean;
+}
+
+/**
+ * A company research brief written by Claude from a web search. Only the
+ * company name and role title are sent; the brief and its sources are kept
+ * here so the search is not repeated until the user asks.
+ */
+export const researchBriefs = sqliteTable(
+  "research_briefs",
+  {
+    id: id(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    /** The role the brief was written for, if one was picked. */
+    roleId: text("role_id").references(() => roles.id, { onDelete: "set null" }),
+    briefMarkdown: text("brief_markdown").notNull(),
+    sources: text("sources", { mode: "json" }).$type<BriefSource[]>().notNull(),
+    model: text("model"),
+    searchCount: integer("search_count"),
+    /** The headquarters the brief's searches found, or null. Offered on the company page, never forced over the user's own. */
+    hq: text("hq"),
+    fetchedAt: createdAt(),
+  },
+  (t) => [index("research_briefs_company_idx").on(t.companyId)],
+);
+
+// ── Grading and scorer calibration ──────────────────────────────────────────
+
+/** The user's own 1-5 grades for an answer, used to check the scorer agrees with them. */
+export const humanGrades = sqliteTable(
+  "human_grades",
+  {
+    id: id(),
+    attemptId: text("attempt_id")
+      .notNull()
+      .references(() => attempts.id, { onDelete: "cascade" }),
+    rubricId: text("rubric_id").notNull(),
+    rubricVersion: integer("rubric_version").notNull(),
+    /** The same answer can be graded once per methodology. */
+    methodology: text("methodology", { enum: METHODOLOGIES }).notNull().default("classic"),
+    grades: text("grades", { mode: "json" }).$type<Record<string, number>>().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("human_grades_attempt_method_uq").on(t.attemptId, t.methodology)],
+);
+
+export interface CalibrationDisagreement {
+  attemptId: string;
+  key: string;
+  human: number;
+  model: number;
+}
+
+/**
+ * Small app-wide preferences, one row per key. Lives in the encrypted
+ * database, so it is only readable while the vault is unlocked.
+ */
+export const appSettings = sqliteTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: updatedAt(),
+});
+
+/** One run of the scorer against the user's grades: the gate before the practice loop. */
+export const calibrationRuns = sqliteTable("calibration_runs", {
+  id: id(),
+  /** Null means classic. Each methodology is calibrated on its own. */
+  methodology: text("methodology", { enum: METHODOLOGIES }),
+  /** Rubric versions the graded answers were scored with, e.g. { "behavioral": 1 }. */
+  rubricVersions: text("rubric_versions", { mode: "json" }).$type<Record<string, number>>(),
+  answerCount: integer("answer_count").notNull(),
+  answerAgreement: real("answer_agreement").notNull(),
+  dimensionAgreement: real("dimension_agreement").notNull(),
+  passed: integer("passed", { mode: "boolean" }).notNull(),
+  perDimension: text("per_dimension", { mode: "json" })
+    .$type<Record<string, { agreement: number; meanDifference: number; count: number }>>()
+    .notNull(),
+  disagreements: text("disagreements", { mode: "json" }).$type<CalibrationDisagreement[]>().notNull(),
+  model: text("model").notNull(),
+  createdAt: createdAt(),
+});
+
+// ── Interview cheat sheets ──────────────────────────────────────────────────
+
+/** How a sheet was made: generated in the app, brought back from claude.ai, or built from the app's data alone. */
+export const CHEAT_SHEET_MODES = ["generate", "prompt_pack", "app_data", "attached"] as const;
+export type CheatSheetMode = (typeof CHEAT_SHEET_MODES)[number];
+
+/**
+ * Why a line is marked on the sheet:
+ * - fill_in: a claim about the user that no verified fact backs; shows what to supply.
+ * - unverified: an imported claim about the user that cites no verified fact.
+ * - unsourced: an imported company figure with no source.
+ * - estimate: a third-party figure, labeled as such.
+ * - unconfirmed: rests on a web finding about an interviewer that their own
+ *   profile does not back, so it may be about a namesake.
+ * - inferred: a read of an interviewer that no web source backs.
+ */
+export const SHEET_FLAGS = ["fill_in", "unverified", "unsourced", "estimate", "unconfirmed", "inferred"] as const;
+export type SheetFlag = (typeof SHEET_FLAGS)[number];
+
+export interface SheetItem {
+  /** A short label, such as "Founded" or a question. Empty when the line has none. */
+  label: string;
+  text: string;
+  /** Verified fact ids the line rests on (claims about the user). */
+  factIds: string[];
+  /** Positions in the sheet's sources list (claims about the company). */
+  sources: number[];
+  flag: SheetFlag | null;
+  /** For fill_in: what the user should supply. */
+  note: string | null;
+}
+
+export interface CheatSheetContent {
+  /** One line: the role and what the interview is. */
+  headline: string;
+  /** Up to four short tags shown under the title. */
+  pills: string[];
+  /** Sections by key (see lib/cheatsheet/model.ts), each a list of lines. */
+  sections: Record<string, SheetItem[]>;
+  /**
+   * What the band's plan section holds, which decides its heading: the first
+   * 90 days, or a case study's likely prompt and structure (see
+   * lib/cheatsheet/stage.ts). Set in code from the round's kind; absent on
+   * sheets made before the section existed and on imported ones.
+   */
+  planKind?: "ninety" | "case";
+  /**
+   * Which page this is: "company" (a first screen: company snapshot, products,
+   * terms, industry) or "interviewer" (hiring manager and later: the person,
+   * their team, your stories, a short company block). Set in code from the
+   * round's kind; absent means "company".
+   */
+  focus?: "company" | "interviewer";
+  /** The interviewer's name when the sheet is about one person, for the title and the "Who … is" heading. Set in code. */
+  person?: string;
+  /**
+   * Catalog sections the user added to this sheet (see lib/cheatsheet/extras.ts),
+   * kept so building again offers the same ones. Absent when none were added.
+   */
+  extras?: string[];
+  /** The user's own section: its heading as typed, and what they asked for in it. */
+  custom?: { title: string; ask: string };
+  /**
+   * What the check after a build found that code cannot see (see
+   * lib/cheatsheet/checks.ts). Shown as warnings; nothing is rewritten.
+   * Dropped when the sheet is edited, since the lines it points at may have moved.
+   */
+  checks?: SheetProblem[];
+}
+
+/** One problem a check found on a sheet line. */
+export interface SheetProblem {
+  /** The section's key and the line's place in it, 0 first. */
+  section: string;
+  index: number;
+  /** number: a figure no cited fact holds. topic: a personal topic used as common ground. intro: too long to say in 20 seconds. length: the sheet will not fit one page. */
+  kind: "number" | "topic" | "intro" | "length";
+  message: string;
+}
+
+export interface SheetSource {
+  title: string;
+  url: string;
+}
+
+/** Cited web research kept with a generated sheet, so later rounds can reuse it. */
+export interface SheetResearch {
+  /**
+   * Cited statements. `scope` is set in code, never by Claude:
+   * - "org": about the interviewers' team or org;
+   * - "person": about one interviewer, named in `person`. Shown as unconfirmed
+   *   unless it matches the profile the user uploaded for them;
+   * - "pay": the role's publicly posted pay range (shown on the sheet's
+   *   logistics line and never passed on to the compose call).
+   * "org" and "person" are researched per round (see `orgKey`). No scope means
+   * the company in general, which every round of the company reuses.
+   */
+  items: { text: string; urls: string[]; scope?: "org" | "person" | "pay"; person?: string }[];
+  sources: SheetSource[];
+  searchCount: number;
+  /**
+   * Which interviewers the "org" and "person" statements were researched for (see
+   * ai/cheat-sheet.ts orgKey). Absent on research saved before org research existed.
+   */
+  orgKey?: string;
+  /**
+   * The added sections this research was asked to cover (see
+   * lib/cheatsheet/extras.ts researchTopics), so a sheet that adds another one
+   * gets a short search for it instead of an empty section.
+   */
+  extras?: string[];
+}
+
+/** One cheat sheet per interview round, whichever way it was made. */
+export const cheatSheets = sqliteTable(
+  "cheat_sheets",
+  {
+    id: id(),
+    /** The interview this sheet is for. Null for a sheet attached to a job or company only. */
+    roundId: text("round_id").references(() => interviewRounds.id, { onDelete: "cascade" }),
+    /** The job: the interview's job, or the job an attached sheet is tied to. */
+    roleId: text("role_id").references(() => roles.id, { onDelete: "cascade" }),
+    /** Set when an attached sheet is tied to a company and no job. */
+    companyId: text("company_id").references(() => companies.id, { onDelete: "cascade" }),
+    /**
+     * A round of the job's hiring process this sheet is attached to directly,
+     * for a round with no interview yet (or a sheet kept beside the
+     * interview's own). An interview's sheet gets its round from the
+     * interview, so this stays null there.
+     */
+    hiringStepId: text("hiring_step_id").references(() => hiringSteps.id, { onDelete: "set null" }),
+    /** An attached sheet's own name, such as "Intro call with the CEO". */
+    title: text("title"),
+    /** When the meeting was, YYYY-MM-DD, for an attached sheet. */
+    meetingDate: text("meeting_date"),
+    /** The file it came from, kept encrypted so it can be viewed as it was. */
+    originalFileId: text("original_file_id").references(() => encryptedFiles.id, { onDelete: "set null" }),
+    mode: text("mode", { enum: CHEAT_SHEET_MODES }).notNull(),
+    content: text("content", { mode: "json" }).$type<CheatSheetContent>().notNull(),
+    sources: text("sources", { mode: "json" }).$type<SheetSource[]>().notNull(),
+    /** The web research behind a generated sheet, reused by the company's later sheets for a week. */
+    research: text("research", { mode: "json" }).$type<SheetResearch>(),
+    researchAt: integer("research_at", { mode: "timestamp_ms" }),
+    /** The version before the last rebuild or import, so one step can be undone. */
+    previous: text("previous", { mode: "json" }).$type<{ mode: CheatSheetMode; content: CheatSheetContent; sources: SheetSource[] }>(),
+    model: text("model"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("cheat_sheets_round_uq").on(t.roundId), index("cheat_sheets_role_idx").on(t.roleId), index("cheat_sheets_company_idx").on(t.companyId), index("cheat_sheets_step_idx").on(t.hiringStepId)],
+);
+
+// ── Lessons learned ─────────────────────────────────────────────────────────
+
+/**
+ * Patterns from past interview loops ("Lead with the outcome"), shown on each
+ * job page while preparing. Written by the user or imported from a playbook.
+ */
+export const lessons = sqliteTable("lessons", {
+  id: id(),
+  title: text("title").notNull(),
+  text: text("text").notNull().default(""),
+  sourceDocId: text("source_doc_id").references(() => sourceDocuments.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+// ── Claude usage ────────────────────────────────────────────────────────────
+
+/**
+ * One row per Claude run (an app action such as scoring an answer), kept as
+ * an audit of API use and its estimated cost. Metadata only: never prompt or
+ * response text. Rows are never edited or deleted by the app.
+ */
+export const claudeUsage = sqliteTable(
+  "claude_usage",
+  {
+    id: id(),
+    createdAt: createdAt(),
+    /** An id from AI_FEATURES (src/lib/ai/features.ts). */
+    feature: text("feature").notNull(),
+    /** The model the app asked for. */
+    model: text("model").notNull(),
+    /** The model that answered; differs after a fallback, null when nothing came back. */
+    servedModel: text("served_model"),
+    /** "ok" or the error code the run ended with, such as RATE_LIMITED. */
+    status: text("status").notNull(),
+    requests: integer("requests").notNull().default(1),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    cacheReadTokens: integer("cache_read_tokens").notNull().default(0),
+    cacheWriteTokens: integer("cache_write_tokens").notNull().default(0),
+    webSearches: integer("web_searches").notNull().default(0),
+    /** Estimated US dollars at list price when the run happened; null when the model had no price. */
+    costUsd: real("cost_usd"),
+    /** PRICE_TABLE_VERSION used for costUsd, so a later price change is visible. */
+    priceVersion: text("price_version").notNull(),
+    durationMs: integer("duration_ms").notNull().default(0),
+    /** The job the run was for, when the action belongs to one. */
+    roleId: text("role_id").references(() => roles.id, { onDelete: "set null" }),
+  },
+  (t) => [index("claude_usage_created_idx").on(t.createdAt), index("claude_usage_feature_idx").on(t.feature)],
+);
+
+// ── Questions to ask ────────────────────────────────────────────────────────
+
+export const ASK_QUESTION_ORIGINS = ["mine", "starter", "cheat_sheet", "interview"] as const;
+export type AskQuestionOrigin = (typeof ASK_QUESTION_ORIGINS)[number];
+
+/**
+ * The user's library of questions to ask the interviewer back. Kept apart
+ * from `questions` (asked of the user). Each tag list narrows where the
+ * question fits; an empty list means it fits any. Only the company is a hard
+ * filter: a question tied to one company is never suggested for another.
+ */
+export const askQuestions = sqliteTable(
+  "ask_questions",
+  {
+    id: id(),
+    text: text("text").notNull(),
+    /** What the user is listening for, or why the question is worth asking. */
+    why: text("why"),
+    /** A topic, such as "The team" or "Success in the role". Free text. */
+    theme: text("theme"),
+    /** Kinds of job it suits, such as "Director of Solutions Engineering". Matched loosely to job titles. */
+    roleTags: text("role_tags", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    /** Null: any company. */
+    companyId: text("company_id").references(() => companies.id, { onDelete: "set null" }),
+    /** Who to ask: interviewer roles or titles, such as "Recruiter" or "VP Sales". */
+    audiences: text("audiences", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    /** When in the process, such as "Recruiter screen" or "Final round". */
+    stages: text("stages", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    origin: text("origin", { enum: ASK_QUESTION_ORIGINS }).notNull().default("mine"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("ask_questions_company_idx").on(t.companyId)],
+);
+
+/**
+ * A question the user asked back in one interview, and what they heard. The
+ * library link is kept when the wording matches a library question; the
+ * question's own wording is stored so the record survives the library item.
+ */
+export const askedBack = sqliteTable(
+  "asked_back",
+  {
+    id: id(),
+    roundId: text("round_id")
+      .notNull()
+      .references(() => interviewRounds.id, { onDelete: "cascade" }),
+    askQuestionId: text("ask_question_id").references(() => askQuestions.id, { onDelete: "set null" }),
+    /** The wording as it stood on the interview's list. */
+    question: text("question").notNull(),
+    /** normalizeText(question), to find the row again from the list. */
+    questionKey: text("question_key").notNull(),
+    /** What they said, in the user's words. Unverified. */
+    answer: text("answer"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("asked_back_round_key_uq").on(t.roundId, t.questionKey), index("asked_back_question_idx").on(t.askQuestionId)],
+);
+
+// ── Background Claude runs ──────────────────────────────────────────────────
+
+export const AI_RUN_STATUSES = ["running", "done", "failed"] as const;
+export type AiRunStatus = (typeof AI_RUN_STATUSES)[number];
+
+/**
+ * One Claude action started from a button and run in the background, so the
+ * user can leave the page while Claude works. Holds what the header and the
+ * notices show: never prompt or response text. Rows still "running" when the
+ * vault unlocks are from a run the lock or a restart cut short.
+ */
+export const aiRuns = sqliteTable(
+  "ai_runs",
+  {
+    id: id(),
+    createdAt: createdAt(),
+    /** An id from AI_FEATURES (src/lib/ai/features.ts). */
+    feature: text("feature").notNull(),
+    /** What the run works on, such as "research-company:<companyId>". One running run per key. */
+    runKey: text("run_key").notNull(),
+    /** Shown in the header and notices, such as "Research brief: Northwind Ledger". */
+    label: text("label").notNull(),
+    /** The page the run belongs to: its banner shows there and Open goes there. */
+    href: text("href").notNull(),
+    status: text("status", { enum: AI_RUN_STATUSES }).notNull().default("running"),
+    /** The outcome in one line once finished: a summary or a friendly error. */
+    message: text("message"),
+    /** Where Open goes once finished, with the page's own result notice. */
+    resultHref: text("result_href"),
+    finishedAt: integer("finished_at", { mode: "timestamp_ms" }),
+    /** When the user dismissed or opened the finished notice. */
+    seenAt: integer("seen_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("ai_runs_status_idx").on(t.status), index("ai_runs_key_idx").on(t.runKey)],
+);

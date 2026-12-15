@@ -1,0 +1,66 @@
+[
+  {
+    "id": "fictional-01",
+    "category": "behavioral",
+    "question": "Tell me about a time you had to get several teams to agree on a decision they disagreed about.",
+    "answer": "At Halcyon Freight we were moving carrier invoicing to a new billing platform. Finance wanted all three regions at once, the carrier team feared disputes, and engineering could only do one region at a time. I pulled dispute volume and manual-invoice counts per region, proposed starting with the region that had the most disputes so we would learn fastest, and got all three leads to agree in one meeting. Disputes fell 28 percent in two quarters. Next time I would bring the carrier team in earlier.",
+    "grades": {
+      "relevance": 5,
+      "structure": 4,
+      "specificity": 4,
+      "impact": 4,
+      "role_fit": 3,
+      "delivery": 4
+    },
+    "roleCompetencies": [
+      "stakeholder management",
+      "data-driven decision making"
+    ]
+  },
+  {
+    "id": "fictional-02",
+    "category": "motivation",
+    "question": "Why Fernbrook, and why now?",
+    "answer": "I think Fernbrook is a great company and I really like logistics, so it seemed like a good fit for my next step.",
+    "grades": {
+      "relevance": 3,
+      "company_specificity": 1,
+      "role_fit": 2,
+      "authenticity": 2,
+      "delivery": 3
+    }
+  },
+  {
+    "id": "fictional-03",
+    "category": "behavioral",
+    "methodology": "demo",
+    "question": "Tell me about a time you had to get several teams to agree on a decision they disagreed about.",
+    "priorTurns": "We merged two regions last year and the teams still argue about priorities.",
+    "answer": "We cut carrier invoice disputes by 28 percent in two quarters by sequencing a billing migration one region at a time. Here's how we got there. Finance wanted all three regions at once, the carrier team feared disputes, and engineering could only take one region. I ranked regions by dispute volume, proposed starting with the worst so we would learn fastest, and got all three leads to agree in one meeting. I can go deeper on how I ran that meeting, or on what we'd change next time. Which is more useful?",
+    "grades": {
+      "relevance": 5,
+      "headline": 5,
+      "specificity": 4,
+      "impact": 4,
+      "engagement": 4
+    },
+    "roleCompetencies": [
+      "stakeholder management",
+      "data-driven decision making"
+    ]
+  },
+  {
+    "id": "fictional-04",
+    "category": "closing",
+    "methodology": "demo",
+    "question": "What questions do you have for me?",
+    "priorTurns": "Our biggest headache right now is that the six product teams miss shared launch dates.",
+    "answer": "Based on what you said about missed launch dates, I'm even more convinced this is the right fit. At Halcyon I cut late launches by a third with a shared readiness review, and I'd like to do the same here. One question: how do you measure launch readiness today?",
+    "grades": {
+      "relevance": 5,
+      "callback": 5,
+      "proof_link": 4,
+      "fit_statement": 4
+    }
+  }
+]

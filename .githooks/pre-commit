@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Blocks commits that would put personal data or secrets into the repo.
+# Installed automatically by `npm install` (it sets core.hooksPath=.githooks).
+set -euo pipefail
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+
+# 1. Paths that must never be committed, even if .gitignore was bypassed with -f.
+blocked_regex='(^|/)data/|\.(db|db-wal|db-shm|sqlite3?|enc|key|pem|m4a|mp3|wav|webm|ogg|flac|vtt|srt|zip)$|recovery.?key|(^|/)\.env($|\.)'
+bad=$(printf '%s\n' "$staged" | grep -E "$blocked_regex" | grep -v -E '(^|/)\.env\.example$' || true)
+if [ -n "$bad" ]; then
+  echo "pre-commit: refusing to commit files that may hold personal data or secrets:" >&2
+  printf '  %s\n' $bad >&2
+  echo "Real data belongs in data/ (git-ignored). Test data belongs in fixtures/ and must be fictional." >&2
+  exit 1
+fi
+
+# 2. Secret scan of the staged changes.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --staged --redact --no-banner --config .gitleaks.toml
+else
+  echo "pre-commit: gitleaks is not installed, so staged changes were not scanned for secrets." >&2
+  echo "Install it (https://github.com/gitleaks/gitleaks#installing). CI runs it on every push regardless." >&2
+fi

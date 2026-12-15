@@ -1,0 +1,147 @@
+import { z } from "zod";
+import type { UnlockedContext } from "../app/runtime";
+import { encryptedFiles, sourceDocuments } from "../db/schema";
+import type { SpeechTranscriber } from "../speech/adapter";
+import type { TimedWord } from "../speech/whisper";
+import { withPlaintextFile, withTempDir } from "../vault/temp";
+import { audioExtension } from "./practice";
+import { resolveJobLink } from "./sources";
+
+/*
+ * Importing a whole recorded interview: the audio is encrypted on arrival,
+ * transcribed on this computer, and the transcript becomes an ordinary
+ * transcript source. Question extraction and the review screen then split it
+ * into questions and answers, as for a typed transcript. Nothing leaves the
+ * computer until the user asks for extraction.
+ */
+
+/** About two hours of compressed speech. */
+export const MAX_RECORDING_BYTES = 300 * 1024 * 1024;
+/** A silence this long starts a new paragraph, which helps extraction tell turns apart. */
+export const TURN_GAP_MS = 1_500;
+
+export type RecordingImportErrorCode = "NO_TRANSCRIBER" | "AUDIO_TYPE" | "AUDIO_EMPTY" | "AUDIO_TOO_LARGE" | "TRANSCRIPTION_FAILED" | "EMPTY_TRANSCRIPT";
+
+const MESSAGES: Record<RecordingImportErrorCode, string> = {
+  NO_TRANSCRIBER: "Importing a recording needs a local speech model. Pick one under Settings, Speech.",
+  AUDIO_TYPE: "Upload an audio file (.m4a, .mp3, .wav, .webm, .ogg or .flac).",
+  AUDIO_EMPTY: "That recording is empty.",
+  AUDIO_TOO_LARGE: "That recording is over 300 MB. Export it at a lower bitrate, or split it in two.",
+  TRANSCRIPTION_FAILED: "Transcription failed. Check that ffmpeg is installed and the speech model in Settings works.",
+  EMPTY_TRANSCRIPT: "No speech was found in that recording.",
+};
+
+export class RecordingImportError extends Error {
+  readonly code: RecordingImportErrorCode;
+  constructor(code: RecordingImportErrorCode, options?: { cause?: unknown }) {
+    super(MESSAGES[code], options);
+    this.name = "RecordingImportError";
+    this.code = code;
+  }
+}
+
+export const recordingMetaSchema = z.object({
+  title: z.string().trim().min(1, "Give the recording a title").max(200),
+  /** The job this recording belongs to; its company comes with it. */
+  roleId: z.string().trim().min(1).max(64).nullable().default(null),
+  company: z.string().trim().max(120).nullable().default(null),
+  role: z.string().trim().max(120).nullable().default(null),
+  interviewDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use the date picker")
+    .nullable(),
+  interviewers: z.array(z.string().trim().min(1).max(120)).max(20),
+  consentConfirmed: z.literal(true, { error: "Confirm the interview was recorded with consent" }),
+});
+export type RecordingMeta = z.input<typeof recordingMetaSchema>;
+
+/**
+ * Joins timed words into text, starting a new paragraph at each long silence.
+ * Without timings (Qwen3-ASR) the engine's own text is used as is.
+ */
+export function paragraphsFromWords(words: readonly TimedWord[], fallback: string, gapMs = TURN_GAP_MS): string {
+  if (words.length === 0) return fallback.trim();
+  const paragraphs: string[][] = [[]];
+  let lastEnd: number | null = null;
+  for (const w of words) {
+    const token = w.word.trim();
+    if (!token) continue;
+    if (lastEnd !== null && w.startMs - lastEnd >= gapMs && (paragraphs.at(-1)?.length ?? 0) > 0) paragraphs.push([]);
+    paragraphs.at(-1)?.push(token);
+    lastEnd = w.endMs;
+  }
+  const text = paragraphs
+    .map((p) => p.join(" ").replace(/\s+([,.!?;:])/g, "$1"))
+    .filter(Boolean)
+    .join("\n\n");
+  return text || fallback.trim();
+}
+
+export interface RecordingInput {
+  audio: Buffer;
+  mimeType: string;
+  fileName: string;
+  meta: RecordingMeta;
+}
+
+export async function importRecording(
+  ctx: UnlockedContext,
+  dataDir: string,
+  transcriber: SpeechTranscriber | null,
+  input: RecordingInput,
+): Promise<{ docId: string; audioSeconds: number }> {
+  if (!transcriber) throw new RecordingImportError("NO_TRANSCRIBER");
+  if (input.audio.length === 0) throw new RecordingImportError("AUDIO_EMPTY");
+  if (input.audio.length > MAX_RECORDING_BYTES) throw new RecordingImportError("AUDIO_TOO_LARGE");
+  const ext = audioExtension(input.mimeType, input.fileName);
+  if (!ext) throw new RecordingImportError("AUDIO_TYPE");
+  const meta = recordingMetaSchema.parse(input.meta);
+
+  const stored = await ctx.files.put(input.audio);
+  try {
+    let run;
+    try {
+      run = await withTempDir(dataDir, (workDir) =>
+        withPlaintextFile(ctx.files, dataDir, stored.id, ext, (plain) => transcriber.transcribe(plain, workDir)),
+      );
+    } catch (cause) {
+      throw new RecordingImportError("TRANSCRIPTION_FAILED", { cause });
+    }
+    const text = paragraphsFromWords(run.words, run.text);
+    if (text.split(/\s+/).filter(Boolean).length < 20) throw new RecordingImportError("EMPTY_TRANSCRIPT");
+    const { db } = ctx.database;
+    const docId = db.transaction((tx) => {
+      tx.insert(encryptedFiles)
+        .values({
+          id: stored.id,
+          originalName: `${meta.title.replace(/[^\w\- ]+/g, "").slice(0, 80) || "recording"}${ext}`,
+          mimeType: input.mimeType.split(";")[0]?.trim() || "application/octet-stream",
+          sizeBytes: stored.sizeBytes,
+          sha256: stored.sha256,
+        })
+        .run();
+      const { companyId, roleId } = resolveJobLink(tx, meta);
+      return tx
+        .insert(sourceDocuments)
+        .values({
+          kind: "transcript",
+          format: "audio",
+          title: meta.title,
+          fileId: stored.id,
+          parsedText: text,
+          status: "pending",
+          companyId,
+          roleId,
+          interviewDate: meta.interviewDate,
+          consentConfirmed: meta.consentConfirmed,
+          interviewerHints: meta.interviewers,
+        })
+        .returning({ id: sourceDocuments.id })
+        .get().id;
+    });
+    return { docId, audioSeconds: run.audioSeconds };
+  } catch (err) {
+    await ctx.files.remove(stored.id);
+    throw err;
+  }
+}

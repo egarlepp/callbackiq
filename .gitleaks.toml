@@ -1,0 +1,21 @@
+# Extends the default gitleaks rules with CallbackIQ-specific ones.
+title = "CallbackIQ gitleaks config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "callbackiq-recovery-key"
+description = "CallbackIQ recovery key (8 groups of 4 Crockford base32 characters)"
+regex = '''\b[0-9A-HJKMNP-TV-Z]{4}(?:-[0-9A-HJKMNP-TV-Z]{4}){7}\b'''
+tags = ["key", "callbackiq"]
+
+[[rules]]
+id = "callbackiq-keyfile"
+description = "Contents of a CallbackIQ key file"
+regex = '''"wrappedByPassphrase"\s*:\s*\{'''
+tags = ["key", "callbackiq"]
+
+[allowlist]
+description = "Test files build key-file shapes and recovery keys at runtime only"
+paths = ['''^tests/''', '''^src/lib/vault/''', '''^\.gitleaks\.toml$''']

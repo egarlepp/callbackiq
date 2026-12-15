@@ -1,0 +1,57 @@
+# ── Personal data: never commit ─────────────────────────────────────────────
+# Everything the app stores (encrypted DB, key file, encrypted files, temp
+# plaintext) lives under data/. It must never reach git, even encrypted.
+/data/
+# Extra data folders, such as a sample-data rehearsal (docs/GUIDE.md)
+/data-*/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.enc
+
+# Recovery keys and anything that looks like one
+*recovery*key*
+*recovery-key*
+*.key
+*.pem
+
+# Raw interview material belongs in data/, not the repo
+/transcripts/
+/recordings/
+*.m4a
+*.mp3
+*.wav
+*.webm
+*.ogg
+*.flac
+*.vtt
+*.srt
+
+# Backups and exports
+/backups/
+*.bak
+*.zip
+*.ciqbackup
+/data/pre-restore-*/
+
+# ── Secrets ─────────────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Build output and tooling ────────────────────────────────────────────────
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+.vscode/
+.idea/
+npm-debug.log*
+
+# Written by `next dev` (Next.js agent rules); not part of the project
+/AGENTS.md

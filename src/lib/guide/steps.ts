@@ -1,0 +1,298 @@
+import { z } from "zod";
+
+/*
+ * The in-app guide (/guide): the recommended order of setup and use, with
+ * each step's state worked out from what is already in the vault. Kept free of
+ * database code so it is easy to test; the page builds the snapshot.
+ * docs/GUIDE.md is the full reference and follows the same order.
+ */
+
+/** Counts the guide needs. Anything unknown (vault locked) is null. */
+export const guideSnapshotSchema = z.object({
+  unlocked: z.boolean(),
+  claudeKey: z.boolean(),
+  speechModel: z.string().nullable(),
+  calendars: z.number().int().nonnegative(),
+  jobs: z.number().int().nonnegative(),
+  upcomingInterviews: z.number().int().nonnegative(),
+  pastInterviews: z.number().int().nonnegative(),
+  debriefedInterviews: z.number().int().nonnegative(),
+  sources: z.number().int().nonnegative(),
+  sourcesWaiting: z.number().int().nonnegative(),
+  questions: z.number().int().nonnegative(),
+  facts: z.number().int().nonnegative(),
+  verifiedFacts: z.number().int().nonnegative(),
+  analyzedRoles: z.number().int().nonnegative(),
+  briefs: z.number().int().nonnegative(),
+  scoredAnswers: z.boolean(),
+  libraryAnswers: z.number().int().nonnegative(),
+  verifiedLibraryAnswers: z.number().int().nonnegative(),
+  finishedMocks: z.number().int().nonnegative(),
+  calibrationPassed: z.boolean(),
+});
+
+export type GuideSnapshot = z.infer<typeof guideSnapshotSchema>;
+
+/** done: finished; todo: not started; warn: started but needs attention; optional: nice to have; anytime: no end state. */
+export type StepState = "done" | "todo" | "warn" | "optional" | "anytime";
+
+export interface GuideStep {
+  id: string;
+  section: "setup" | "use";
+  title: string;
+  href: string;
+  action: string;
+  what: string;
+  tips: readonly string[];
+}
+
+export interface GuideStepView extends GuideStep {
+  state: StepState;
+  /** What is true now, for example "12 of 20 facts verified". */
+  status: string | null;
+}
+
+export const GUIDE_STEPS: readonly GuideStep[] = [
+  {
+    id: "vault",
+    section: "setup",
+    title: "Create the vault",
+    href: "/setup",
+    action: "Set up the vault",
+    what: "Choose a passphrase of at least 12 characters and store the recovery key it shows once, somewhere off this computer.",
+    tips: [
+      "The recovery key is the only way back in if you forget the passphrase.",
+      "The app locks after 30 minutes idle and on every restart. Lock in the header locks it now.",
+    ],
+  },
+  {
+    id: "claude",
+    section: "setup",
+    title: "Add your Claude API key",
+    href: "/settings",
+    action: "Open Claude settings",
+    what: "Paste a key from the Claude Console and pick a model. The key is checked, then stored encrypted in the vault.",
+    tips: [
+      "Opus 5.5 gives the best feedback; Sonnet 5.5 is faster and cheaper for everyday practice.",
+      "Set a monthly spend limit in the Claude Console before you start.",
+    ],
+  },
+  {
+    id: "speech",
+    section: "setup",
+    title: "Choose a speech model",
+    href: "/settings/speech",
+    action: "Open speech settings",
+    what: "Leave it on Automatic: it reuses models Handy downloaded and prefers Parakeet. Answers are then transcribed on this computer.",
+    tips: [
+      "Check it once from the app folder: npm run speech:smoke -- --audio <a recording of you>.",
+      "Without a model, the browser's live captions are used, and Chrome sends that audio to Google.",
+    ],
+  },
+  {
+    id: "calendar",
+    section: "setup",
+    title: "Connect your calendar (optional)",
+    href: "/settings/calendars",
+    action: "Open calendar settings",
+    what: "Paste the private link (ICS) of the Google or Outlook calendar your interview invites land in. CallbackIQ lists the events that look like interviews, and you choose the job each one belongs to.",
+    tips: [
+      "Google: Settings, your calendar, Integrate calendar, Secret address in iCal format. Outlook on the web: Settings, Calendar, Shared calendars, Publish a calendar with Can view all details, then the ICS link.",
+      "The link works like a password: it is stored encrypted, and nothing from your calendar is sent to Claude.",
+      "Feeds can lag by hours, so a just-booked interview may need adding by hand.",
+    ],
+  },
+  {
+    id: "job",
+    section: "use",
+    title: "Add the job, then its interviews",
+    href: "/jobs/new",
+    action: "Add a job",
+    what: "Add each job first: company, role title, links to the company and the posting, onsite, remote or hybrid, pay, what the job is about and what is in it for you, plus the job description and the cover letter you sent. Then add its interviews on the job's page (or Add an interview under the Home calendar). Everything you import or create for that job collects on its page.",
+    tips: [
+      "Wherever you add something (a transcript, notes, a recording, a job description, research), pick the job it is for, or use Add job beside the picker without losing what you entered.",
+      "The job's page shows a prep checklist under Status for the next interview; some steps tick themselves as you do them.",
+      "Give each interviewer a role (Recruiter, Hiring manager, Peer…); a role you type is offered on every job after that.",
+      "Add each later round (hiring manager, panel, onsite) to the same job.",
+      "Read and edit What Claude sees on the job's page: the short brief sent with that job's Claude calls.",
+    ],
+  },
+  {
+    id: "import",
+    section: "use",
+    title: "Import your interviews",
+    href: "/import",
+    action: "Import a transcript",
+    what: "Upload or paste transcripts and notes (or a whole recording), extract the questions, then review them before they join your bank.",
+    tips: [
+      "Add company, role and interviewer: questions are tagged with them.",
+      "Set each question's category during review; it decides which rubric scores it.",
+    ],
+  },
+  {
+    id: "profile",
+    section: "use",
+    title: "Verify your profile facts",
+    href: "/profile",
+    action: "Open your profile",
+    what: "Upload your CV and extract its facts, import from LinkedIn (data export ZIP or profile PDF), then verify them. Suggested answers may only cite verified facts.",
+    tips: [
+      "Edit a fact before you verify it if it is not quite right.",
+      "Bulk verify a whole group once you have read it, or tick the ones you don't want and delete them together.",
+      "LinkedIn ZIP: Me, Settings & Privacy, Data privacy, Get a copy of your data. It is read on this computer. Facts already in your profile word for word are skipped, and ones like a fact you have wait under Similar facts for you to decide.",
+    ],
+  },
+  {
+    id: "targeting",
+    section: "use",
+    title: "Target a job",
+    href: "/targeting",
+    action: "Add a job description",
+    what: "Analyze a job description to get the competencies it tests, how relevant each question is, and up to ten predicted questions.",
+    tips: [
+      "Open it from the job's page: a job description added with the job is already there.",
+      "Start targeted practice from the role's page to drill only what that role asks about.",
+    ],
+  },
+  {
+    id: "research",
+    section: "use",
+    title: "Research the company",
+    href: "/companies",
+    action: "Write a brief",
+    what: "Claude writes a brief with up to 5 web searches and lists every source. Only the company name and role title are sent.",
+    tips: [
+      "Check anything important against its sources.",
+      "Your own notes on the company stay encrypted and are never sent.",
+      "Build a one-page cheat sheet for each interview from the job's page, or attach one you already have. All sheets are under Interviews, Cheat sheets.",
+      "Keep the questions you ask them back under Interviews, Questions to ask; the interview page suggests the ones that fit.",
+    ],
+  },
+  {
+    id: "practice",
+    section: "use",
+    title: "Practice out loud",
+    href: "/practice",
+    action: "Start practicing",
+    what: "Answer aloud under Classic (STAR) or Demo of you. You get a 0 to 100 score, delivery figures, Good, Bad and Ugly feedback, and a suggested answer.",
+    tips: ["Space starts and stops recording.", "Fix the transcript before scoring if the model misheard you."],
+  },
+  {
+    id: "library",
+    section: "use",
+    title: "Save and drill your best answers",
+    href: "/library",
+    action: "Open the library",
+    what: "Save a scored answer as your best, tie each claim to a verified fact, mark it verified, then rehearse with the flashcard drill.",
+    tips: ["Seed from a document brings in answers you already wrote.", "Answers citing a fact you change are flagged Needs re-check."],
+  },
+  {
+    id: "mock",
+    section: "use",
+    title: "Run a mock interview",
+    href: "/mock",
+    action: "Start a mock interview",
+    what: "Five to eight questions in a realistic order, up to three follow-ups, then one score and a debrief.",
+    tips: ["Needs at least three questions in your bank for the role you pick."],
+  },
+  {
+    id: "debrief",
+    section: "use",
+    title: "Debrief after each interview",
+    href: "/jobs",
+    action: "Open your jobs",
+    what: "On the job's page, write what they asked, what went well and what to do better. Claude can then draft a thank-you note per interviewer for you to edit and send yourself.",
+    tips: [
+      "Tick the box to import what they asked as notes, then extract the questions into your bank.",
+      "Debriefs feed the job's brief, so the next round's feedback and mock interviews build on them.",
+      "Every note is listed under Interviews, Thank-you notes. Copy it into your own mail and mark it sent; the app sends nothing.",
+    ],
+  },
+  {
+    id: "insights",
+    section: "use",
+    title: "Check coverage and progress",
+    href: "/stories",
+    action: "Open the story map",
+    what: "The story map shows which competencies your verified answers cover; Progress shows weekly score and delivery trends.",
+    tips: ["Fix the weakest story before a real interview."],
+  },
+  {
+    id: "calibrate",
+    section: "use",
+    title: "Calibrate the scorer (optional)",
+    href: "/grading",
+    action: "Open grading",
+    what: "Grade at least 10 of your answers, then run the agreement check. Until one passes, scores are labeled Uncalibrated.",
+    tips: ["Classic and Demo are graded and checked separately.", "Changing the model means running the check again."],
+  },
+];
+
+function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+/** Each step's state and a one-line status. With the vault locked, only the vault step is known. */
+export function guideProgress(input: GuideSnapshot): GuideStepView[] {
+  const s = guideSnapshotSchema.parse(input);
+  const judge = (id: string): { state: StepState; status: string | null } => {
+    if (!s.unlocked) return id === "vault" ? { state: "todo", status: "Locked or not set up yet" } : { state: "todo", status: null };
+    switch (id) {
+      case "vault":
+        return { state: "done", status: "Unlocked" };
+      case "claude":
+        return s.claudeKey ? { state: "done", status: "Key set" } : { state: "todo", status: "No key yet" };
+      case "speech":
+        return s.speechModel ? { state: "done", status: `Using ${s.speechModel}` } : { state: "warn", status: "Browser captions only" };
+      case "calendar":
+        return s.calendars > 0 ? { state: "done", status: `${plural(s.calendars, "calendar")} connected` } : { state: "optional", status: "Not connected" };
+      case "job":
+        if (s.jobs === 0) return { state: "todo", status: null };
+        return {
+          state: "done",
+          status: s.upcomingInterviews
+            ? `${plural(s.upcomingInterviews, "interview")} coming up`
+            : `${plural(s.jobs, "job")}, no interview coming up`,
+        };
+      case "import":
+        if (s.sources === 0) return { state: "todo", status: null };
+        if (s.sourcesWaiting > 0) return { state: "warn", status: `${plural(s.sourcesWaiting, "source")} waiting for review` };
+        return { state: "done", status: `${plural(s.questions, "question")} from ${plural(s.sources, "source")}` };
+      case "profile":
+        if (s.facts === 0) return { state: "todo", status: null };
+        return {
+          state: s.verifiedFacts === s.facts ? "done" : "warn",
+          status: `${s.verifiedFacts} of ${plural(s.facts, "fact")} verified`,
+        };
+      case "targeting":
+        return s.analyzedRoles > 0 ? { state: "done", status: `${plural(s.analyzedRoles, "role")} analyzed` } : { state: "todo", status: null };
+      case "research":
+        return s.briefs > 0 ? { state: "done", status: `${plural(s.briefs, "company", "companies")} researched` } : { state: "todo", status: null };
+      case "practice":
+        return s.scoredAnswers ? { state: "done", status: "Scored answers on record" } : { state: "todo", status: null };
+      case "library":
+        if (s.libraryAnswers === 0) return { state: "todo", status: null };
+        return {
+          state: s.verifiedLibraryAnswers > 0 ? "done" : "warn",
+          status: `${s.verifiedLibraryAnswers} of ${plural(s.libraryAnswers, "answer")} verified`,
+        };
+      case "mock":
+        return s.finishedMocks > 0 ? { state: "done", status: `${plural(s.finishedMocks, "mock interview")} debriefed` } : { state: "todo", status: null };
+      case "debrief":
+        if (s.pastInterviews === 0) return { state: "todo", status: null };
+        return {
+          state: s.debriefedInterviews >= s.pastInterviews ? "done" : "warn",
+          status: `${s.debriefedInterviews} of ${plural(s.pastInterviews, "interview")} debriefed`,
+        };
+      case "insights":
+        return { state: "anytime", status: null };
+      case "calibrate":
+        return s.calibrationPassed ? { state: "done", status: "Agreement check passed" } : { state: "optional", status: "Scores show as Uncalibrated" };
+      default:
+        return { state: "todo", status: null };
+    }
+  };
+  return GUIDE_STEPS.map((step) => ({ ...step, ...judge(step.id) }));
+}
+
+export const FULL_GUIDE_URL = "https://github.com/egarlepp/callbackiq/blob/main/docs/GUIDE.md";

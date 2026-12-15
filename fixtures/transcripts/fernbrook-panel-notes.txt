@@ -1,0 +1,10 @@
+Fernbrook panel - notes (fictional, for tests)
+Role: Head of Product Operations
+Panel: Daniel Mbeki (Finance Director), Ruth Castellanos (Eng Manager)
+
+Daniel asked about a build vs buy decision I owned - talked through the route optimisation vendor comparison, 4 vendors.
+He followed up: what would have made you choose to build instead?
+Ruth: tell me about a time a launch you were responsible for went wrong. what did you change afterwards
+Ruth also asked how I handle an engineer who keeps missing review deadlines
+Daniel: if we gave you one metric to move in your first 90 days, which would you pick and why
+Then a curveball from Ruth: how many refrigerated trucks do you think are on the road in the state right now

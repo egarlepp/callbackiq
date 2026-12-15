@@ -1,0 +1,85 @@
+{
+  "id": "situational",
+  "version": 1,
+  "category": "situational",
+  "description": "Hypothetical scenarios: 'What would you do if...'",
+  "target": {
+    "durationSeconds": {
+      "min": 60,
+      "max": 150
+    },
+    "wordsPerMinute": {
+      "min": 130,
+      "max": 170
+    },
+    "maxFillersPerMinute": 3
+  },
+  "dimensions": [
+    {
+      "key": "relevance",
+      "name": "Relevance",
+      "anchors": {
+        "1": "Does not answer the question asked.",
+        "3": "Answers the question, but only after a long lead-in or partly.",
+        "5": "Answers the exact question asked within the first 15 seconds."
+      },
+      "weight": 0.15
+    },
+    {
+      "key": "judgment",
+      "name": "Judgment",
+      "weight": 0.25,
+      "anchors": {
+        "1": "Proposes an action that would make things worse.",
+        "3": "Reasonable action, but misses a key risk.",
+        "5": "Sound action that addresses the main risks, with a clear first step."
+      }
+    },
+    {
+      "key": "stakeholders",
+      "name": "Stakeholder awareness",
+      "weight": 0.2,
+      "anchors": {
+        "1": "Ignores who is affected.",
+        "3": "Names stakeholders but not how to involve them.",
+        "5": "Identifies who is affected and how and when to involve them."
+      }
+    },
+    {
+      "key": "structure",
+      "name": "Structure",
+      "weight": 0.15,
+      "anchors": {
+        "1": "Unordered list of ideas.",
+        "3": "Some order, but priorities unclear.",
+        "5": "Clear sequence: assess, decide, act, follow up."
+      }
+    },
+    {
+      "key": "role_fit",
+      "name": "Role fit",
+      "anchors": {
+        "1": "No link to the role or its competencies.",
+        "3": "Implicit link to a competency in the job description.",
+        "5": "Explicitly connects the example to a competency the role needs."
+      },
+      "weight": 0.15
+    },
+    {
+      "key": "delivery",
+      "name": "Delivery",
+      "anchors": {
+        "1": "Far outside the time target, frequent fillers, or hard to follow when spoken.",
+        "3": "Slightly long or short, some fillers, pace mostly comfortable.",
+        "5": "Within the time target, under 3 fillers per minute, 130 to 170 words per minute."
+      },
+      "weight": 0.1
+    }
+  ],
+  "redFlags": [
+    "Blames others for a failure",
+    "Does not answer the question asked",
+    "Shares confidential information from a past employer",
+    "Speaks negatively about a past employer or colleague"
+  ]
+}

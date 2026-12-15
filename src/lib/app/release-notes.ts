@@ -1,0 +1,1474 @@
+/*
+ * The app's version and what each version added. The header badge shows the
+ * newest version and opens this list. package.json "version" must match the
+ * newest entry (a test checks it).
+ *
+ * To ship a new version: add an entry at the top, newest first, and bump
+ * package.json to the same number. Keep the wording plain: these lines are
+ * read in the app, not by developers.
+ */
+
+export interface ReleaseFeatureGroup {
+  /** A short area name, such as "Practice". */
+  area: string;
+  items: readonly string[];
+}
+
+export interface Release {
+  /** Semantic version without the leading "v", such as "0.15.0". */
+  version: string;
+  /** Release date as YYYY-MM-DD. */
+  date: string;
+  /** One line on what the version is about. */
+  summary: string;
+  groups: readonly ReleaseFeatureGroup[];
+}
+
+export const RELEASES: readonly Release[] = [
+  {
+    version: "0.73.0",
+    date: "2026-12-15",
+    summary: "Company research briefs span the full page width, with links to each section and sections that fold.",
+    groups: [
+      {
+        area: "Companies",
+        items: [
+          "The Research brief card now sits under the other cards and stretches across both columns.",
+          "Links at the top jump to each section (What they do, Recent news and the rest) and open it on the way.",
+          "Each section folds and unfolds. Only the first is open to start; Expand all and Collapse all do the whole brief at once. Earlier briefs work the same way.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.72.1",
+    date: "2026-12-15",
+    summary: "Example text in prompts and placeholders now uses fictional figures only, ready for a public repository.",
+    groups: [
+      {
+        area: "Housekeeping",
+        items: [
+          "Example numbers in Claude's instructions, the debrief outline and placeholders are fictional. Nothing changes in how the app works or in your data.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.72.0",
+    date: "2026-12-15",
+    summary: "Question bank shows every answer per question, and Claude can write AI answers for the questions you pick.",
+    groups: [
+      {
+        area: "Question bank",
+        items: [
+          "A new Answers column: how many answers you gave (interviews and practice), whether you have a best answer, and whether there is an AI answer with its gaps.",
+          "Answers under each question opens your own answers (with the transcript, date and score), your best answer and the AI answer. Show answers at the top opens them all.",
+          "AI answers: Claude writes an answer for the ticked questions, or every question in the list, from your verified facts, your own newest answer and the job's brief. Claims no verified fact backs are outlined as gaps, never made up.",
+          "Before it runs you see how many answers it will write, the expected cost and about how long it takes. It runs in the background and saves each answer as it lands; Skip keeps answers already written.",
+          "Save to My best answers copies an AI answer into the library as a draft to check and verify. A verified best answer is never replaced.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.71.0",
+    date: "2026-12-15",
+    summary: "Cheat sheets page: show sheets by Upcoming, Company, Role or Round, and closed jobs take their sheets with them.",
+    groups: [
+      {
+        area: "Cheat sheets",
+        items: [
+          "A \"Show by\" toggle on the Cheat sheets page: Upcoming (by date, as before), Company, Role or Round. Each group has its own sortable table; the pick is kept in the page address.",
+          "Round groups by kind of round, such as Recruiter screen or Hiring manager interview, in hiring order, so you can compare sheets for the same kind of round across jobs.",
+          "When a job is closed, or its offer is accepted or declined, its sheets leave the lists and move to a folded \"Closed jobs\" card at the bottom, grouped by job. A sheet tied only to a company moves there once every job at that company is closed.",
+          "Coming up without a sheet no longer lists interviews of closed jobs.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.70.0",
+    date: "2026-12-14",
+    summary: "Add sections to a cheat sheet: seven to pick from, such as compliance, competitors and their customers, plus one of your own.",
+    groups: [
+      {
+        area: "Cheat sheets",
+        items: [
+          "Generate and From what's in the app now have \"Add sections\": Industry terms, Company language, Compliance and regulation, Their customers, Their tech stack, Numbers to know and Competitors. Tick what this sheet should also have.",
+          "Your own section: give it a title and say what you want in it, and it is researched and written like the others. Your title is printed as you typed it.",
+          "The choice is kept with the sheet, so building again offers the same ticks. A section you add stays even on an interviewer sheet that would normally leave it off, such as Industry terms.",
+          "Research covers what you add. When saved research is reused and never covered a section, a short search runs for the missing ones only.",
+          "A section with nothing found is left off and named on the page, never filled with guesses. Numbers to know holds your figures to your verified facts and theirs to a source.",
+          "The prompt pack for claude.ai asks for the sections added to the sheet, and the editor shows them with their own boxes.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.69.0",
+    date: "2026-12-14",
+    summary: "Generated cheat sheets match a hand-built one: an interviewer sheet from the hiring manager on, with the person, their team, your stories and a 90-day plan, checked against your facts.",
+    groups: [
+      {
+        area: "Cheat sheets",
+        items: [
+          "From the hiring manager on, a generated sheet is now an interviewer sheet, laid out like one built by hand: the interviewer's name in the title, who they are in labeled rows, how to read them, what their team likely owns, up to five story cards told for that person, and only a short company block. First screens keep the company sheet.",
+          "Story cards come from your verified facts only. A story the round needs that no fact gives prints as a card to fill in, and expected questions point at the story that answers them.",
+          "Printing: the sheet keeps its three columns on paper (it could collapse to one long column and spill onto a second page), columns are evened out, long tags wrap, and a sheet too long for one page says so.",
+          "A sheet is never printed with silently empty company sections. When there is no research the page says so, with a button to run it, and the rest of the sheet still fills three columns.",
+          "Research now covers the interviewers (by name and public role), what their team owns and how it is measured, the role's posted pay range and the company's public hiring process. Up to 12 searches, and a short extra search when a later round has a new interviewer.",
+          "A web finding about an interviewer that their LinkedIn PDF does not back is tagged unconfirmed, since it may be about someone with the same name.",
+          "New section, How to read them: what each interviewer's background suggests they will test and what they are likely not expert in. Tagged inferred unless a source backs it.",
+          "Common ground uses professional overlap only: never politics, religion, family, health or age.",
+          "Interviewer roles are no longer cut off mid-word. Profiles you upload from now on keep whole roles; older clipped ones are left off the sheet until you upload the PDF again.",
+          "New section, Check what you said: figures or claims from this job's earlier interviews that conflict with a verified fact, or that no fact supports.",
+          "New band, First 90 days, for hiring-manager rounds and later. For a case study it becomes Likely prompt and structure.",
+          "Expected questions name the verified story each answer uses. With no fitting story, the line asks you to prepare one instead of reusing a weaker story.",
+          "The 20-second intro is held to 55 words and two numbers. Lead with prints as a short list.",
+          "After each build, a list of lines to check: figures about you that no cited fact gives, personal topics, an intro that runs long. Nothing is rewritten for you.",
+          "A second logistics line with the round's format and length, the company's office and the posted pay range when research found one.",
+          "Only the sources a sheet actually cites are printed in its footer.",
+        ],
+      },
+      {
+        area: "Privacy",
+        items: [
+          "New in what goes to Claude for a generated sheet: interviewers' names and public roles for the web search, and your answers from this job's earlier interview transcripts with pay talk removed. Settings and SECURITY.md list both.",
+          "Your pay notes and interviewers' contact details still never leave the app. The posted pay range is shown on the sheet but not passed to the writing step.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.68.1",
+    date: "2026-12-14",
+    summary: "The header bar stays at the top while pages scroll, with the breadcrumb pinned right under it.",
+    groups: [
+      {
+        area: "Navigation",
+        items: [
+          "The navy header bar now stays anchored to the top of the window; only the page below it scrolls.",
+          "Breadcrumbs moved out of the page into a slim strip directly under the header bar, so they read as part of it and stay in view as you scroll. The current page is shown in white.",
+          "Sticky bars (bulk tagging, fact verifying) and the dossier's contents sit just below the pinned header, and section links no longer land underneath it.",
+          "Printing a cheat sheet or dossier is unchanged.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.68.0",
+    date: "2026-12-14",
+    summary: "Clickable breadcrumbs on pages inside a company or job, and back links that name the company.",
+    groups: [
+      {
+        area: "Navigation",
+        items: [
+          "The small label above the title of the interview page is now a breadcrumb: Jobs, then the company, then the job. Click any step to go there.",
+          "The same breadcrumb sits on the job page, the dossier and live views, cheat sheets, the full audit, a job's targeting page, thank-you notes for one interview, an imported source and the company page.",
+          "Back links name the company, such as Back to Acme's job, and the dossier and live views say Back to Interview 2.",
+          "The job page's All jobs and company page links moved into its breadcrumb.",
+          "Top-level pages (Home, Jobs, Questions, Practice, Insights, Settings) keep their plain label: the nav bar already shows where you are.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.67.0",
+    date: "2026-12-14",
+    summary: "Edit your profile right in the Profile card, and add your GitHub and portfolio, which Claude can read for facts.",
+    groups: [
+      {
+        area: "Profile",
+        items: [
+          "Edit profile now opens its fields right under the buttons, inside the Profile card. The separate Edit profile card below the numbers is gone.",
+          "Add your GitHub (just the user name is fine) and a portfolio address. They show on the card as links.",
+          "New Import from GitHub and portfolio card: Read GitHub reads your public profile, the repositories you own and the READMEs of the top four. Read portfolio reads the one page you saved. Claude pulls out facts, which land unverified with look-alikes flagged, like a CV. It runs in the background and only when you press the button.",
+          "Only public pages are read, straight from your computer, with no sign-in. Addresses on your own computer or private network are refused, and the page text is treated as data, never as instructions.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.66.0",
+    date: "2026-12-14",
+    summary: "Claude now works in the background: start a research brief, cheat sheet or import, then go on using the app.",
+    groups: [
+      {
+        area: "Claude",
+        items: [
+          "Buttons that send Claude off to work (research briefs, cheat sheets, question and fact extraction, debrief fill-in, thank-you notes, prep questions, best answers, hiring process reads, LinkedIn profiles, job targeting, mock debriefs) now return at once. Claude keeps working while you move to other pages.",
+          "A \"running\" chip in the header shows how many Claude runs are going. Click it to see what and jump to each page.",
+          "On the page a run belongs to, a card says Claude is working and that you can leave. When the run ends, the page updates by itself.",
+          "When a run ends you get a notice in the bottom right corner: done, with Open to see the result, or failed, with the reason. It stays until you open or dismiss it.",
+          "Clicking the same button again while it runs no longer starts a second, paid run.",
+          "Practice scoring, mock interview follow-ups and the Settings connection test still wait on the page, since you are watching for their answer.",
+          "If you lock the app while Claude is working, that run stops and its notice says so. Start it again after you unlock.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.65.2",
+    date: "2026-12-14",
+    summary: "Possible interviews show on the Home calendar as soon as you open it, without clicking Refresh.",
+    groups: [
+      {
+        area: "Home",
+        items: [
+          "Invites that look like interviews or meetings about one of your jobs are now kept, encrypted, between calendar reads. The dotted circles on the Home calendar (and the invites in Book it and Calendar invites) show right after you unlock.",
+          "Home reads your calendars again by itself when they were last read more than 10 minutes ago, then updates the days. The Refresh button still reads them right away.",
+          "Every read replaces what was kept, so a cancelled or removed invite drops out. Removing a calendar forgets its invites. Other events (a dentist visit, say) are still never written anywhere.",
+          "Browser extensions that tag the page (Grammarly, for one) no longer set off a hydration warning in the dev overlay.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.65.1",
+    date: "2026-12-14",
+    summary: "What Claude sees holds twice as much.",
+    groups: [
+      {
+        area: "Job page",
+        items: [
+          "What Claude sees can now send up to 8,000 characters for a job (about 2,000 tokens), up from 4,000, and your interview debriefs can use up to 2,400 of them, up from 900. Each job call sends a little more, still well under a cent.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.65.0",
+    date: "2026-12-14",
+    summary: "Job page polish: icons in the Job calendar, newest interviews first, case studies and interview specs, a tighter Status card, and a clearer What Claude sees.",
+    groups: [
+      {
+        area: "Job page",
+        items: [
+          "Job calendar: each kind of entry has its own icon in its color (interview, meeting, stage change, outcome, activity), on the days, in the legend and on every item in the list.",
+          "Interviews: the newest interview is at the top by default, and the card shows how many interviews the job has in a pill in its top right corner. Click # or When to flip the order.",
+          "Artifacts: \"What is it?\" now offers Case study and Interview spec. Any file can be aligned to a round and to a person at the company, when you add it or later with \"Align to a round or person\". A file aligned to a round also shows in that round's artifacts.",
+          "Status: Stage and Outcome share one row, Outcome only appears at Offer or Closed (or when one is already set), the hint moved to an info icon next to Stage, and Save is an icon button in the card's title row.",
+          "What Claude sees: the count is now a pill with a bar in the card's header and is measured on exactly what is sent, so it can no longer read 4,103 of 4,000. When something does not fit, each section says how much was left out and why, and you can open it to read the text Claude does not get.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.64.0",
+    date: "2026-12-14",
+    summary: "Prep for each round, with arrows to look back and ahead, open steps first, and overdue only when it is urgent.",
+    groups: [
+      {
+        area: "Job page",
+        items: [
+          "Prep for this job now says which round it is for (\"Round 3\", numbered as in Rounds), with back and forward arrows to see the prep for earlier rounds and later ones. It opens on the next interview.",
+          "A round that is not booked yet shows in the arrows too, with a link to book it. Its checklist starts once it has a date.",
+          "Open steps come first. Completed steps sit at the bottom under Completed, folded until you open it.",
+          "New step: Build the cheat sheet for this interview, due two days before. It ticks itself once the interview, or its round, has a cheat sheet, and Go opens the sheet.",
+        ],
+      },
+      {
+        area: "Overdue",
+        items: [
+          "A prep step only turns overdue once the interview is less than 24 hours away. Before that, a step whose date has passed shows as Do now, so an invite that arrives the day before no longer turns the whole list red.",
+          "Debrief and thank-you notes, after the interview, are still overdue once their own date passes.",
+          "Home's This week uses the same rule: \"2 prep steps overdue, 3 to do now\".",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.63.0",
+    date: "2026-12-14",
+    summary: "A shorter Profile card, red delete buttons everywhere, and hover text on every button.",
+    groups: [
+      {
+        area: "Profile",
+        items: [
+          "The card at the top of Profile is shorter: a smaller photo, with Change photo and Delete photo as small bordered icon buttons under it. It only grows when you have written an About me.",
+          "\"Encrypted in your vault. Never sent to Claude.\" now sits in the top right corner of the card, on the same line as Profile.",
+        ],
+      },
+      {
+        area: "Everywhere",
+        items: [
+          "Every delete is red: trash icons are always red, and Delete and Remove buttons use the red style.",
+          "Every button has hover text that says what it does, including which ones send something to Claude with your API key. Rest the pointer on a button for a moment to see it.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.62.0",
+    date: "2026-12-14",
+    summary: "A Refresh button on the Home calendar reads your calendars again and updates the days.",
+    groups: [
+      {
+        area: "Home",
+        items: [
+          "The Home calendar has a Refresh button at the top right, left of the month arrows. It reads your connected calendars again, then updates the dotted circles for possible interviews and any moved or cancelled interviews, staying on the month you are viewing.",
+          "If a calendar can't be read, a note under the calendar links to Settings, Calendars. The button only shows when a calendar is connected.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.61.0",
+    date: "2026-12-14",
+    summary: "Stage and Outcome on a job show colored icons, and What Claude sees moved to the left column.",
+    groups: [
+      {
+        area: "Job page",
+        items: [
+          "Stage and Outcome in the Status card show the same icon and color as the pills at the top of the page, on the chosen value and on every choice in the list: green for Offer and Accepted, red for Closed and Not selected, muted for Declined, Withdrawn and Not yet. The keyboard still works: arrows to move, Enter to pick, a letter to jump.",
+          "What Claude sees now sits at the bottom of the left column, under Status, Prep and Lessons learned.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.60.0",
+    date: "2026-12-14",
+    summary: "The Home calendar circles days that have a possible interview in your calendar.",
+    groups: [
+      {
+        area: "Home",
+        items: [
+          "Days with a calendar invite that looks like an interview or a meeting about one of your jobs (a known person, the company's email domain or name, or interview words), and is not on a job yet, get a dotted circle on the Home calendar.",
+          "Hover a day to see the invites and which job each one looks like. Clicking a day with no interview booked opens Calendar invites, where you add it to a job.",
+          "The circles show once your calendars are read after you unlock; nothing from your calendar is saved until you add it.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.59.0",
+    date: "2026-12-14",
+    summary: "Interviewer names are a dropdown of the company's people, and picking someone fills in their role.",
+    groups: [
+      {
+        area: "Job page",
+        items: [
+          "Wherever you add interviewers to an interview (Book it, Book from this invite, Add a round with all the details, and the Interviews table), the name box now opens a list of the people at the job's company. Type to narrow it; the list leaves out people already in another row.",
+          "Picking someone fills in their role in the process, such as Hiring manager. You can still change it.",
+          "A name that is not on the list can be added with Add “name” as a new person at the company; it joins the company's People when you save.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.58.0",
+    date: "2026-12-14",
+    summary: "A round's Who box picks from the people at the company, adds new people, or takes just a name.",
+    groups: [
+      {
+        area: "Job page",
+        items: [
+          "Who on a round (Edit this round, or Add a round with all the details) is now a dropdown of the people at the job's company, with their role and title. Type to narrow it, and pick more than one for a panel.",
+          "A name that is not there yet can be added as a new person at the company right from the box, or kept as just a name on that round, such as “Two senior SEs”, without adding anyone.",
+          "People on a round link to their card on the company page. Book it starts with them as the interviewers, and renaming or merging a person on the company page updates the rounds they are on.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.57.0",
+    date: "2026-12-14",
+    summary: "Book a round straight from a calendar invite: pick it, and the date, time and interviewers fill in.",
+    groups: [
+      {
+        area: "Job page",
+        items: [
+          "Book it on a round now starts with Pick from my calendar: upcoming invites from your connected calendars, with the ones that look like this job (a known person, the company's email domain or name) at the top. Other events are one click away.",
+          "Picking an invite books the round at the invite's date and time and brings its invitees in as interviewers, with their role when they are already one of the company's people. You can edit the interviewers and add notes before booking.",
+          "A booked invite is followed like one added from Calendar invites: if it moves, the interview moves and is flagged; if it is cancelled or removed, it is flagged and kept.",
+          "No calendar yet? Book it links to Settings, Calendars to connect one. Typing the date and time still works: it is folded under Or type the date and time when there are invites to pick from.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.56.0",
+    date: "2026-12-14",
+    summary: "Company pages open with a row of numbers, list their jobs in the same table as Home, and show About the company as text until you click Edit.",
+    groups: [
+      {
+        area: "Companies",
+        items: [
+          "A row of numbers at the top of each company page: open jobs (and the furthest stage any has reached), the next interview, interviews done and booked ahead, people (and how many sat on a panel), questions asked there in your Question bank, and how old the research brief is. Each one links to its part of the page.",
+          "Jobs on a company page use the same table as Your jobs on Home: job, region, stage, next and last interview, and rounds, sortable. Closed jobs are listed too.",
+          "About the company shows what you saved (HQ, website, space, notes) as plain text. Click Edit to change it, then Save or Cancel.",
+          "At a glance is gone: its numbers moved into the row at the top.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.55.2",
+    date: "2026-12-14",
+    summary: "Round cards on the job page fit their full names, and adding a round sits behind a + button.",
+    groups: [
+      {
+        area: "Job page",
+        items: [
+          "Each round card in Rounds is as wide as its name, so names show on one line. Cards wrap to a new row only when the window runs out of room.",
+          "The tools for adding rounds are hidden until you press the + button in the Rounds title bar (hover it for “Add a round”). They open under the rounds, folded or not, with the cursor in the name box; press it again to hide them. Clicking a round now only opens that round.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.55.1",
+    date: "2026-12-14",
+    summary: "A tidier header: the light/dark switch moved into your photo menu, Guide and Lock are plain icons side by side, and a job's details fit on one line.",
+    groups: [
+      {
+        area: "Header",
+        items: [
+          "Switch between light and dark mode from the menu under your photo and name. The menu stays open so you see the change at once.",
+          "Guide and Lock are now icon-only buttons with no border, set close together. Hover either one to see its name. Lock works as before.",
+        ],
+      },
+      {
+        area: "Jobs",
+        items: [
+          "On a job's page, the details under the title (status, work arrangement, region, company links, Role and All jobs) now share one line and only wrap when the window is narrow.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.55.0",
+    date: "2026-12-14",
+    summary: "Cheat sheets belong to a round: attach one to a round or an interview, see it in the round's detail, and find it in the new Artifacts card.",
+    groups: [
+      {
+        area: "Cheat sheets",
+        items: [
+          "Attach a sheet to a round of the hiring process, even when no interview is booked for it yet. Attach it to an interview instead and it shows under that interview's round on its own.",
+          "\"Tie it to\" on the job page now lists the job, the company, each round and each interview in one place. On the Cheat sheets page, the second list offers the job's rounds as well as its interviews.",
+          "Every sheet in the list says which round it belongs to, and whether through its interview or attached to the round. The Cheat sheets page has a Round column, and a sheet's own page lets you change its round.",
+        ],
+      },
+      {
+        area: "Jobs",
+        items: [
+          "Click a round in Rounds and its detail shows its artifacts: the interview's cheat sheet, sheets attached to the round, and transcripts or notes from its interview. A paperclip count on the round shows how many there are.",
+          "\"Attach a cheat sheet to this round\" in a round's detail opens the attach form with that round already picked.",
+          "Documents and Cheat sheets are now one card, Artifacts: documents first, as before, then cheat sheets. It folds like the other cards, and links to the CV, documents or cheat sheets open it.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.54.0",
+    date: "2026-12-14",
+    summary: "Jobs have a region, set from the same region list as questions, and the NAM breakdown only appears once NAM is picked.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "A job can have one or more regions, such as EMEA or NAM East. Set it on Add a job, in Edit details on the job page, or with the pencil in any Region cell.",
+          "A Region column on Jobs and on Home's Your jobs table, sortable like the rest. The job page shows the region under its title and in About this job, and company pages show it beside each job.",
+          "Questions asked for a job take its region when they have none of their own: when you set the job's region, when a transcript for the job is imported, and when you tag questions to the job with Region left as is. A region you set on a question is never overwritten.",
+        ],
+      },
+      {
+        area: "Regions",
+        items: [
+          "One region list everywhere: Question bank rows, Tag selected, the Region filter, jobs and Profile.",
+          "NAM East, Central and West only appear once NAM is ticked, and each one's North/South split once it is ticked. Unticking a region unticks what is under it. Remove in Tag selected still shows every region, so you can take off a single sub-region.",
+          "Where a region and one under it are both set, lists show the narrower one (NAM, NAM East shows as NAM East).",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.53.0",
+    date: "2026-12-14",
+    summary: "Companies show their HQ, and a company's People are a sortable table with Add a person tucked behind a button.",
+    groups: [
+      {
+        area: "Companies",
+        items: [
+          "Each company has an HQ. Type it under About the company, or when you add a company. It shows in a new HQ column on the Companies list and beside the company's name on its page.",
+          "A research brief now also notes where the company is headquartered. It fills the HQ only while it is empty; if you typed a different one, About the company offers the brief's answer with a Use it button instead of changing yours.",
+          "People on a company page is now a table you can sort: name, title, role in the process, team, interviews, questions they asked and LinkedIn. Click a name to open their details under the table to edit, merge, remove or add a LinkedIn summary.",
+          "Add a person stays closed until you click the Add a person button at the top of the People card.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.52.0",
+    date: "2026-12-14",
+    summary: "Rounds folds down to just the row of rounds, the job's status pills have colors and icons, and Questions asked counts what you tag on the Questions page.",
+    groups: [
+      {
+        area: "Job page",
+        items: [
+          "Rounds starts folded and shows only the row of rounds. Click a round, or the title, to open its card and the add tools.",
+          "The add tools now sit under the open round's card, above Ask Claude to read the process.",
+          "Rounds read as “1 - Recruiter screen”. Hovering one lifts it a little with a colored border; the arrows between rounds stay visible.",
+          "The status pills under the title have an icon and a color: Closed and Not selected are red, Offer and Accepted are green, Screen and Applied are blue, Onsite is purple, plus Onsite, Remote or Hybrid work.",
+          "Questions asked counts every question tagged to this job, including ones you tag on the Questions page, and the ones tagged to the company with no job picked. Click the card to see them on Questions.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.51.0",
+    date: "2026-12-14",
+    summary: "Home's number strip now has three views: Readiness, Pipeline and Momentum.",
+    groups: [
+      {
+        area: "Home",
+        items: [
+          "The number strip at the bottom of the Home banner now has tabs: Readiness, Pipeline and Momentum. A view with nothing in it gets no tab, and the strip only appears once there is something to show.",
+          "Readiness opens first when an interview is a week away or less, otherwise Momentum. A tab you pick stays picked for the rest of the day.",
+          "Readiness: your next three interviews, each with a ready % from five checks (cheat sheet, interviewer profiles, likely questions practiced, questions to ask, CV for the job) and a link to the next gap to close.",
+          "Pipeline: your jobs by stage with each company's icon. Stages with no jobs are hidden. Each stage shows how long the oldest application has waited, what share of your jobs got that far, or how closed jobs ended, plus the job that has gone quiet longest.",
+          "Momentum: practice over the last two weeks, your average score trend, how much of the question bank you have practiced, and your verified best answers.",
+          "The old tiles (questions, answers graded, average score, verified facts) are gone from Home. Those numbers stay on the Question bank, Grading, Progress and Profile pages.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.50.0",
+    date: "2026-12-14",
+    summary: "A compact Rounds section on the job page: sketch the whole process by name, mark rounds done, fill in the details later. Saved changes now show without a refresh.",
+    groups: [
+      {
+        area: "Job page",
+        items: [
+          "Rounds opens with one box: type a round's name and press Enter, then the next. Suggestions come from the 41 kinds; a name that is not in the list is kept as you typed it.",
+          "Add several at once: one round per line, in order. Common rounds are one click, and Browse all 41 kinds adds a kind with one click too.",
+          "Only the name is needed. Who, when, format, notes and booking are added on each round as you learn them.",
+          "The steps are a compact row that wraps, and a round's card is shorter: the booking form stays folded behind Book it until you need it.",
+          "Mark as done on any round moves you on without a date, people or an interview; Not done after all undoes it.",
+          "Add a round with all the details still opens the full form: catalog, who, format, minutes, notes, final round, where it goes and an optional date.",
+        ],
+      },
+      {
+        area: "Everywhere",
+        items: [
+          "After you add or save something, the page now always shows it. Before, a second add in a row on the same page (such as two rounds) saved but needed a manual refresh to appear.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.49.1",
+    date: "2026-12-14",
+    summary: "The Up next question on Home stays on one line when there is room.",
+    groups: [
+      {
+        area: "Home",
+        items: [
+          "The Up next question under the Home headline now uses the full width up to the calendar, so it fits on one line on a wide window. It wraps to two lines only when the window is narrower; a very long question is cut at two lines with the full text on hover.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.49.0",
+    date: "2026-12-14",
+    summary: "Delete or replace imports, keep several CVs, and pick the CV you sent for each job.",
+    groups: [
+      {
+        area: "Profile",
+        items: [
+          "Delete any import (CV, LinkedIn, playbook). It asks what to do with its facts first: keep the verified ones and delete the rest (the default), keep them all, or delete them all.",
+          "Your CV card now lists every CV you uploaded: its file, facts and the jobs you sent it for, with Download, Rename, Replace with a newer version and Delete.",
+          "Replace with a newer version keeps the CV's name, moves its jobs to the new file and can extract facts from it straight away. Facts you already have word for word are skipped.",
+          "Keep several CVs, each with its own name. Uploading the exact same file twice is refused.",
+        ],
+      },
+      {
+        area: "Jobs",
+        items: [
+          "Pick the CV you sent for a job under Documents on its page, and download it from there before an interview.",
+          "The prep checklist gains \"Pick the CV you sent for this job\", which ticks itself once a CV is picked.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.48.0",
+    date: "2026-12-14",
+    summary: "The faint logo on Home moves to the right.",
+    groups: [
+      {
+        area: "Look",
+        items: ["The faint logo in the Home banner now sits in the bottom-right corner, under the calendar, instead of the bottom left"],
+      },
+    ],
+  },
+  {
+    version: "0.47.0",
+    date: "2026-12-14",
+    summary: "Your profile photo looks sharp and keeps your face in frame.",
+    groups: [
+      {
+        area: "Profile",
+        items: [
+          "A new photo is turned upright, cropped square from the top so your face stays in the circle, and scaled down with a high-quality filter. No more grainy or speckled look.",
+          "The saved copy drops the photo's hidden details (location, camera, date). Photos up to 20 MB are accepted, so phone photos work as they are.",
+          "Re-upload a photo you added before this version to get the sharper look.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.46.0",
+    date: "2026-12-14",
+    summary: "NAM sub-regions on the Question bank.",
+    groups: [
+      {
+        area: "Question bank",
+        items: [
+          "Region now offers NAM East, Central and West, each split into north and south (Northeast, Southeast, North Central, South Central, Northwest, Southwest).",
+          "Filtering on a broader region also finds the ones under it: NAM finds every NAM sub-region, NAM East finds Northeast and Southeast.",
+          "Region checkboxes are laid out as a small tree, one line per NAM group.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.45.0",
+    date: "2026-12-14",
+    summary: "Click what a table names to open it: companies, jobs, interviews and people.",
+    groups: [
+      {
+        area: "Tables",
+        items: [
+          "In list tables, a company, job, interview or person opens its own page when clicked. These links have a dotted underline that turns solid on hover",
+          "Home and Jobs: Company opens the company page, Job opens the job, Next and Last interview open that interview, and Rounds opens the job's interviews",
+          "Question bank: Company, Job, Round and Asked by open the company, job, interview and the person's card",
+          "Cheat sheets, Thank-you notes, Questions to ask, Sources, Mock interviews and Progress link their company, job, interview and people the same way",
+          "Jobs has its own Company column",
+          "On a job's Interviews table, the interview name opens the interview page and each interviewer opens their card on the company page",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.44.0",
+    date: "2026-12-14",
+    summary: "A new logo: a head in profile with circuit traces for thought.",
+    groups: [
+      {
+        area: "Look",
+        items: [
+          "The new logo sits left of the CallbackIQ name in the header, in white with its gray traces",
+          "The browser tab icon is the new logo in white on a navy tile, so it shows on light and dark tabs",
+          "A faint, turned copy of the logo sits in the corner of the Home banner and of your Profile card",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.43.0",
+    date: "2026-12-14",
+    summary: "Menus in working order with icons, and a Profile page built around you.",
+    groups: [
+      {
+        area: "Menus",
+        items: [
+          "Prepare is split in two: Jobs (Companies, Jobs, Job descriptions, Calendar invites) and Interviews (before the call: Cheat sheets, Questions to ask; after it: Import a transcript, Thank-you notes, Lessons learned)",
+          "Questions holds the Question bank and Imported sources. My best answers (was Library) moved into Practice",
+          "Every menu item has an icon on its left, and menus read in the order you work",
+          "Your photo or initials sit at the top right of every page. Its menu opens Profile, Settings and Guide, shows how many facts wait for you, and can lock the vault. Guide also has a book icon of its own",
+          "Renamed: Targeting is Job descriptions, Import is Import a transcript, Sources is Imported sources",
+        ],
+      },
+      {
+        area: "Profile",
+        items: [
+          "A card at the top with your photo, name, headline, location, regions, the roles you are looking for and About me. Edit it with Edit profile",
+          "Add a photo: it is encrypted in your vault like any other file and never sent to Claude",
+          "Six numbers under it: verified facts, facts to verify, proof points, best answers, jobs applied and the average round you have reached per job",
+          "Proof points from your playbook show as tiles, as in the playbook. Show all opens the rest. Proof points imported before this version get their label back from their text",
+          "Career shows your latest role, and Imports your latest import; open either to see the rest",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.42.0",
+    date: "2026-12-14",
+    summary: "Rounds on the job page: every step from first call to offer, planned by you or read from your transcripts by Claude.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "A Rounds strip across the top of each job page shows every step of the hiring process, booked or not: done, scheduled, to schedule or skipped. Click a round to see who it is with, when, what it usually tests, its prep and links to its interview page, cheat sheet and debrief",
+          "Add a round from a catalog of 41 kinds in five groups (Screens, Interviews, Panels and groups, Show your work, Closing), with an SE favorites view for demos, discovery role plays, presentations and 30/60/90 plans. Or type your own",
+          "Book a planned round when you get the invite: it becomes an interview with its own interview page. Interviews you add anywhere else get a round automatically",
+          "Ask Claude to read the process: it reads the job's transcripts, notes and debrief next steps, plus any email you paste, and lists the rounds they mention with the words each came from. Nothing is added until you tick it",
+          "Move rounds earlier or later, mark one as skipped (it stays visible but does not count), or mark the final round",
+          "The Rounds number at the top of the job page now reads done out of planned",
+        ],
+      },
+      {
+        area: "Questions",
+        items: ["The round catalog is now the Asked in list on questions. Tags you already saved stay as they are, and old names such as Team panel count as their catalog kind"],
+      },
+    ],
+  },
+  {
+    version: "0.41.0",
+    date: "2026-12-14",
+    summary: "Companies get their own pages, with their jobs and the people you meet there.",
+    groups: [
+      {
+        area: "Companies",
+        items: [
+          "Company research is now Companies, under Prepare. Each company has a page with its jobs, its people, your notes and the research brief",
+          "Edit a company's name, website, icon and color, and notes on its page. A company with no jobs can be deleted",
+          "Add the people you meet at a company with their title, team, role in the hiring process, LinkedIn link and notes. People are grouped by their role in the process, recruiter first",
+          "Read a person's LinkedIn Save to PDF into a short summary from their card, see every interview they were in, and open the questions they asked",
+          "Two records for the same person (Dana Okafor and Dana J. Okafor)? Merge one into the other and their interviews and questions move with them",
+          "Adding a company or a person you already have under a similar name points to the existing one first",
+        ],
+      },
+      {
+        area: "Jobs",
+        items: [
+          "Add a job now has you choose the company from your list, with Add a new company at the end. The quick Add job box on other pages works the same way",
+          "A typed company name that matches one you have, ignoring case and endings such as Inc., uses that company instead of adding a second one",
+          "When adding interviewers on a job, the company's people are suggested by name, and picking one fills in their role",
+          "The job page links to its company's page",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.40.0",
+    date: "2026-12-14",
+    summary: "Regions and a prep status on questions, and a clearer Tag selected.",
+    groups: [
+      {
+        area: "Questions",
+        items: [
+          "Region: tag a question with one or more of Global, NAM, LATAM, EMEA and APAC (or your own). It has its own column and filter, and can be set on a row or many at once",
+          "Prep: your own status for each question (To do, Working on it, Ready, Skip), with its own column and filter. Status stays worked out from your practice",
+          "Tag selected shows Company, Job, Round and Asked by straight away. Pick a company with or without a job, or add a new company there; Round lists the job's interviews",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.39.2",
+    date: "2026-12-14",
+    summary: "Shorter Lessons learned and Job calendar cards on the job page.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Lessons learned on the job page shows only each lesson's headline. Click a headline to read the rest",
+          "The Job calendar list shows only each entry's title. Click a title to see its type, date and which interview it belongs to",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.39.1",
+    date: "2026-12-14",
+    summary: "The guide, the README and the list of what goes to Claude are up to date.",
+    groups: [
+      {
+        area: "Settings",
+        items: [
+          "What goes to Claude, and when now lists every Claude call the app makes, including cheat sheets, interviewer profiles, debrief fill-in, thank-you drafts and the optional checks",
+        ],
+      },
+      {
+        area: "Guide",
+        items: [
+          "Updating now uses npm ci, and the Guide points to Backup and export and Claude usage",
+          "The full guide (docs/GUIDE.md) covers This week on Home, company icons, Questions to ask, Claude usage and every Claude call's cost",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.39.0",
+    date: "2026-12-13",
+    summary: "A library of questions to ask the interviewer, tagged by when, who, company and job, with what they said back.",
+    groups: [
+      {
+        area: "Questions to ask",
+        items: [
+          "New page under Prepare: your questions to ask the interviewer, kept apart from the Question bank",
+          "Tag each one by when in the process (Recruiter screen, Final round…), who to ask (a role such as Hiring manager, or a title such as VP Sales), the company or any company, and the kind of job. Add a note on what you are listening for",
+          "Filter, sort, and tag or delete many at once",
+          "Start with 18 starter questions written for any job, and import the questions to ask on your saved cheat sheets, with look-alikes pointed out first",
+        ],
+      },
+      {
+        area: "Interview page",
+        items: [
+          "Before the call: questions from your library that fit this interview, ranked by company, interview, who you are meeting and the job, with the reason each fits. Tick them to add them to the interview's list",
+          "Questions on the interview that are not in your library can be saved to it, tagged with the company, the interview and the interviewers' roles",
+          "After the call: tick the questions you asked and note what they said. Answers show in the library, and a question already asked at this job is marked when you prepare the next interview",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.38.0",
+    date: "2026-12-13",
+    summary: "See how much Claude the app uses, what each run costs, and export the log.",
+    groups: [
+      {
+        area: "Claude usage",
+        items: [
+          "New Claude usage page in Settings: this month's and all-time estimated cost, the average per run, and tokens used",
+          "A By feature table shows which parts of the app use the most, such as answer scoring or cheat sheet research, with each one's share of the month",
+          "Every run is listed 10 to a page with its time, feature, job, model, tokens, web searches, how long it took and its estimated cost. Filter by month and feature, and sort by any column",
+          "Export CSV downloads the runs you are looking at. The log keeps counts only, never what you or Claude wrote, and it is kept in the encrypted database and in backups",
+          "Optional monthly warning: pick an amount and the page tells you at 80% and when the month's estimate reaches it. Nothing is blocked",
+          "Costs are estimates at Anthropic's list prices, worked out when each run happened, so a later price change does not rewrite history. Plan credits or discounts change what you are actually billed",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.37.0",
+    date: "2026-12-13",
+    summary: "Every interview gets its own page: before, during and after the call.",
+    groups: [
+      {
+        area: "Interview page",
+        items: [
+          "Open it from the job's Interviews table, the cheat sheet, or the interviews on Home",
+          "Before the call: your prep steps on a timeline with the call in its place, a run of show for the call (suggested from the interview's name, yours to edit), and likely questions as cards that turn over to your best answer",
+          "Who you're meeting, questions to ask (your own list, or the cheat sheet's), and how your answers cover the job description",
+          "Live: a timer that follows the run of show, your 20-second intro, proof points and knockout risks, a story finder, questions to tick off, and notes that save as you type; open it in its own window for a second screen",
+          "After the call: your live notes beside the debrief and thank-you notes, and the transcript",
+          "Read as dossier: the same interview as one long read with the interviewer first, ready to print",
+          "Every card on the page opens and closes from its title, and stays the way you left it on the next interview",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.36.0",
+    date: "2026-12-13",
+    summary: "Look-alike checks for facts you type and cheat sheet questions, and an optional Claude check for repeats worded differently.",
+    groups: [
+      {
+        area: "Profile",
+        items: [
+          "Add a fact yourself shows facts you already have that look like what you are typing, before you add it. Add it anyway, or put your new wording on the fact you have",
+          "Ask Claude too, next to Check for similar facts, finds facts that say the same thing in different words. It sends the type and text of your facts to the Claude API in one request; each repeat it finds waits under Similar facts with Claude's reason, for you to decide",
+        ],
+      },
+      {
+        area: "Cheat sheets",
+        items: [
+          "Save parts into the app shows the bank questions worded like each expected question. File it under one of them or add it as a new question",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.35.0",
+    date: "2026-12-13",
+    summary: "Debriefs that read like notes, Claude's take on how it went, and every thank-you note in one table.",
+    groups: [
+      {
+        area: "Debriefs",
+        items: [
+          "Fill in from the transcript now groups What they asked and what you discussed by topic: a short heading with a few tight points under it, shown as a readable outline with an Edit switch and a box that grows with the text",
+          "Claude also fills in What went well and What to do better next time, each point tied to a moment in the transcript. Edit or replace anything before you save",
+          "Boxes you already wrote keep your words: Claude's version shows beside them to use, add below yours, or dismiss. Nothing is kept until you save the debrief",
+        ],
+      },
+      {
+        area: "Thank-you notes",
+        items: [
+          "New Thank-you notes page under Prepare: every note in one sortable table with company, job, interview number and date, who it is for with their title, subject and status",
+          "Each note stays with its interview. Open, edit and copy it, mark it sent once it has gone from your own mail, or delete it",
+          "Write my own adds a blank note per interviewer. Drafting again with Claude rewrites only notes not yet marked sent, and works from Claude's debrief draft before you save it",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.34.0",
+    date: "2026-12-13",
+    summary: "Imports point out anything like what you already have, so you decide before it is saved or verified.",
+    groups: [
+      {
+        area: "Profile",
+        items: [
+          "CV, LinkedIn and playbook imports compare each fact with the ones you have, on this computer. Word-for-word repeats are skipped; look-alikes are added but shown next to your fact under Similar facts to decide",
+          "For each pair: keep yours, use the new wording (your fact keeps its verified mark and anything citing it), or keep both. Until you choose, the new fact can't be verified, alone or in bulk",
+          "Check for similar facts looks through the facts you saved before, so repeats from earlier imports can be cleaned up the same way. Answers and stories citing a fact you drop move to the one you keep",
+        ],
+      },
+      {
+        area: "Imports",
+        items: [
+          "Transcript review lists up to three bank questions worded like each new one, with how alike they are: merge into one or keep it new",
+          "The playbook review lists look-alike bank questions to file an answer under, shows which proof points are like your facts, lets you keep yours, use the new one or keep both for a lesson like one you have, and says when an answer upgrade would replace the one a question has. Every item can be left out on its own",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.33.0",
+    date: "2026-12-13",
+    summary: "Attach a sheet to a specific interview from anywhere.",
+    groups: [
+      {
+        area: "Cheat sheets",
+        items: [
+          "Attaching from the Cheat sheets page: after you pick a job, you can pick one of its interviews too",
+          "A sheet you already attached to a job can be moved onto one of its interviews (Make it an interview's sheet)",
+          "If that interview already has a sheet, the new one replaces it and you can undo once; the interview lists say which ones already have a sheet",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.32.0",
+    date: "2026-12-13",
+    summary: "Tag where questions were asked, many at once: job, round and interviewer.",
+    groups: [
+      {
+        area: "Questions",
+        items: [
+          "Tag selected now sets where questions were asked: pick a company to narrow the jobs, then the job, the round (that job's interviews, numbered as on its page) and who asked. Add keeps what each question already has; Replace makes it the only place it was asked",
+          "Asked by shows each interviewer's title and part in the process, such as VP Sales · Hiring manager. Someone new can be added with their title from the same panel",
+          "Questions tagged to an interview show in that interview's recap on the job page",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.31.0",
+    date: "2026-12-13",
+    summary: "A fuller Question bank: company, job and round columns, tagging many questions at once, and sorting on every list table.",
+    groups: [
+      {
+        area: "Questions",
+        items: [
+          "The Question bank shows Company, Job and Round columns. Job links to the job page; Round is the interview the question came from, numbered as on that job's Interviews table",
+          "Tick questions, or Select all for what the filters show, then Tag selected to set a theme, add, remove or replace Asked in rounds, or change the type, with a confirm step",
+        ],
+      },
+      {
+        area: "Everywhere",
+        items: [
+          "Click a column header to sort a list table: Questions, Jobs, Home's Your jobs, Cheat sheets, Sources, Company research, Practice and mock sessions, Progress, Grading, Targeting, a job's history and each interview's questions. Click again to reverse, a third time for the usual order",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.30.0",
+    date: "2026-12-13",
+    summary: "Attach cheat sheets you already have, to a job or a company.",
+    groups: [
+      {
+        area: "Cheat sheets",
+        items: [
+          "Attach a sheet you already have (from an earlier meeting, or one you built yourself) from a job's Cheat sheets card or from the Cheat sheets page: upload .html, .pdf, .md, .txt or .json, or paste the text",
+          "Tie it to a job, to a company with no job, or to one of the job's interviews. You can change the name, date and what it's tied to later",
+          "It opens in the same one-page layout as your other sheets, with print, edit and undo, and lines not backed by a verified fact or a source are marked to check",
+          "The file itself is kept, encrypted, and shown as it was under Original file. HTML shows with its scripts switched off",
+          "A file imported for an interview's sheet is kept the same way",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.29.0",
+    date: "2026-12-13",
+    summary: "More from your playbook: proof points, answer upgrades and lessons, fact linking, a practice timer and a random question.",
+    groups: [
+      {
+        area: "Library",
+        items: [
+          "Importing a playbook also offers its proof points (added to your Profile as unverified facts, skipping ones you already have), its answer upgrades and its lessons learned, each with a box to untick",
+          "Link my facts: after a playbook import, Claude reads each imported answer and links every sentence it can to one of your verified facts. Your wording never changes, and anything it can't back stays a gap",
+          "When you import a newer copy of the playbook, you can keep your library answers as they are and only add the extras",
+        ],
+      },
+      {
+        area: "Practice",
+        items: [
+          "Answer upgrades: what happened when a question cost you, and the stronger answer, shown in Practice, in the Drill once you reveal your answer, and on the answer's page",
+          "The recording clock turns amber at 60 seconds and red at 90. Change both in Settings, Practice timer. Applies to Mock interviews too",
+          "Random question on the Question bank: practice one question from the list you are looking at, never practiced first, then ones due for review",
+        ],
+      },
+      {
+        area: "Question bank",
+        items: [
+          "Any question can now have a theme and the rounds it came up in, whether it came from a transcript, a playbook or a cheat sheet: open \"Add a theme and rounds\" under the question",
+          "Themes you have used are offered as you type; common rounds are offered as boxes to tick, and any you type are added to the list",
+        ],
+      },
+      {
+        area: "Jobs",
+        items: ["Lessons learned: one list for all jobs, under Prepare, shown on every job page while you prepare. Add, edit or delete them any time"],
+      },
+    ],
+  },
+  {
+    version: "0.28.0",
+    date: "2026-12-13",
+    summary: "Cheat sheets get their own page, and every job lists its sheets.",
+    groups: [
+      {
+        area: "Cheat sheets",
+        items: [
+          "New Cheat sheets page under Prepare: every sheet across your jobs, plus the upcoming interviews that don't have one yet",
+          "Each job page has a Cheat sheets card with one line per interview: open its sheet or build one",
+          "Upcoming interviews in the Interviews table now link straight to Build cheat sheet or Cheat sheet ready",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.27.0",
+    date: "2026-12-13",
+    summary: "Back up everything, restore on another computer, and export your questions and answers.",
+    groups: [
+      {
+        area: "Settings",
+        items: [
+          "Backup and export: a new Settings section",
+          "Download backup: one file with your whole install (jobs, questions, answers, facts, scores, documents, recordings, Claude and calendar settings). It stays encrypted and opens only with your passphrase or recovery key",
+          "Restore from a backup: on a new computer, choose Restore from a backup on the setup screen. On an install that already has data, restore from Settings; you type REPLACE to confirm and the old data is moved aside, not deleted",
+          "Backups from an older app version are updated as they are restored; a backup from a newer version asks you to update the app first",
+          "Export questions and answers as Markdown, CSV or JSON, with your best answers and, if you like, your practice answers and scores. This file is not encrypted, so the app asks you to confirm first",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.26.0",
+    date: "2026-12-13",
+    summary: "Import an interview playbook saved as an HTML page, and filter the Question bank by theme and round.",
+    groups: [
+      {
+        area: "Library",
+        items: [
+          "Seed the library now takes an interview playbook saved as an .html page. It is read on this computer, never sent to Claude, and goes straight to the review screen",
+          "Each question brings its answer as a Classic draft, and its outcome-first version, where the playbook has one, as a Demo draft",
+          "Nothing arrives linked to a verified fact, so every claim shows as a gap until you link one. \"[Your detail: …]\" and \"[Tailor: …]\" placeholders show as gaps that say what to fill in",
+          "Importing a newer copy of the playbook matches the questions you already have instead of adding them again, and never replaces a verified answer unless you tick it",
+        ],
+      },
+      {
+        area: "Question bank",
+        items: [
+          "New filters: Theme (the playbook's sections), Asked in (the kind of round), Needs my detail and Tailor per company",
+          "Search now looks in your library answers as well as the questions",
+          "Practice can be started for one theme or one kind of round, and shows the playbook's coaching notes for the question",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.25.0",
+    date: "2026-12-13",
+    summary: "A one-page cheat sheet for every interview, and interviewers' LinkedIn profiles.",
+    groups: [
+      {
+        area: "Cheat sheets",
+        items: [
+          "Each interview on a job page has a cheat sheet: your 20-second intro, company snapshot and news, what they sell, terms, knockout risks, expected questions, questions to ask and industry basics, on one page that prints in landscape",
+          "Three ways to make one, picked each time: Generate (Claude researches the web, then writes it), a prompt pack you paste into claude.ai and bring the reply back, or From what's in the app with no web search",
+          "Claims about you rest on your verified facts. Anything else shows a gray \"fill in\" tag with what to add. Company figures without a source are left out of generated sheets, and marked on imported ones",
+          "Import also takes cheat sheets you made before, as HTML, PDF, Markdown or text. HTML is read for its text only, never shown as a web page",
+          "Research is reused for the same company for a week, so later rounds cost less. Edit any line, undo the last change, and print or save as PDF",
+          "Save parts into the app: expected questions into your bank, answer outlines into the Library as drafts, questions to ask into the interview's notes, sourced company lines into its research notes",
+        ],
+      },
+      {
+        area: "Interviewers",
+        items: [
+          "Upload an interviewer's LinkedIn Save to PDF on the cheat sheet page. Email, phone and links are removed before Claude reads it, and only a short work-history summary is kept, never the PDF",
+          "A PDF under another person's name is refused, and you can remove a profile at any time",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.24.0",
+    date: "2026-12-12",
+    summary: "Import from LinkedIn on the Profile page.",
+    groups: [
+      {
+        area: "Profile",
+        items: [
+          "Import from LinkedIn: a button on the Profile page takes your LinkedIn data export ZIP or your profile PDF (Save to PDF), with steps for getting either file",
+          "The ZIP is read on this computer and only its profile files are opened; messages, connections and ads data are skipped and never stored. Roles, degrees, certificates, skills and languages become one fact each",
+          "Job descriptions and your About section are split into facts by Claude if you tick the box, or line by line without it. The PDF is read by Claude with email, phone and links removed first",
+          "Imported facts arrive unverified, and facts already in your profile are skipped even when worded differently, so importing again does not double anything",
+          "Recommendations you have received are kept as quotes with the author's name, as a new Recommendation fact type, never as claims in your own voice",
+          "Delete selected: tick facts you don't want and delete them together, with a confirm step",
+          "The CV upload now takes CVs only; LinkedIn files go through Import from LinkedIn",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.23.0",
+    date: "2026-12-12",
+    summary: "This week on Home, and an icon and color for each company.",
+    groups: [
+      {
+        area: "Home",
+        items: [
+          "This week, on the left of the banner: interviews in the next seven days across all your jobs, with how much prep is done, plus what to catch up on: overdue prep, debriefs not written and thank-yous not drafted",
+          "Next week, under it: the dates of your interviews, one chip per day",
+          "The Setup card lists only the steps still to do, and goes away once setup is complete. The full list stays in Prepare > Guide",
+        ],
+      },
+      {
+        area: "Jobs",
+        items: [
+          "Pick an icon for the space a company is in (software, healthcare, finance and more) and a color when you add a job, in the Add job dialog, or later under Edit details on the job page",
+          "Company icons show in This week, Next week, the calendar (each interview day takes the company's color), Your jobs and the job page",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.22.2",
+    date: "2026-12-12",
+    summary: "Company comes first in Your jobs on Home.",
+    groups: [
+      {
+        area: "Home",
+        items: ["Your jobs: Company is now the first column. The job's title links to its page, with Onsite, Remote or Hybrid under it"],
+      },
+    ],
+  },
+  {
+    version: "0.22.1",
+    date: "2026-12-12",
+    summary: "Home card icons, and rounds counted from your transcripts.",
+    groups: [
+      {
+        area: "Home",
+        items: [
+          "Every card on Home has an icon to the left of its title, like the job page",
+          "Your jobs: Rounds now also counts rounds found in the job's transcripts and notes, shown as \"1 from a transcript\" under the number. A transcript attached to an interview, or dated the same day as one, is not counted twice",
+        ],
+      },
+      {
+        area: "Jobs",
+        items: ["The job page's Interviews card is now Rounds and uses the same count as Home"],
+      },
+    ],
+  },
+  {
+    version: "0.22.0",
+    date: "2026-12-11",
+    summary: "Claude fills in your debrief from the interview's transcript.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Fill in from the transcript: Claude reads the interview's transcript and fills in What they asked and what you discussed as a short synopsis, one line per topic, plus any next steps they mentioned. Check it and save the debrief",
+          "Interviews table: each interview is numbered and collapsed; open one to see its transcript, questions, debrief and edit options",
+          "Sort the Interviews table by any column (number, when, interview, interviewers, status)",
+          "Transcript and questions start collapsed inside an interview; click to open",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.21.0",
+    date: "2026-12-11",
+    summary: "Each job keeps an audit trail of what changed and what you did.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "The job calendar now also shows what you did: prep steps ticked, transcripts attached, questions saved, best answers drafted, interviews added, edited or moved by a calendar invite",
+          "Full audit: every entry for the job with filters (interviews, meetings, stage and outcome, activity), and Export CSV",
+          "Only meetings can be removed from the calendar, and removing one is noted in the audit",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.20.0",
+    date: "2026-12-11",
+    summary: "The job page is the centerpiece, and Home lists the jobs you are going for.",
+    groups: [
+      {
+        area: "Home",
+        items: ["Your jobs: every open job with its stage, next interview and last interview"],
+      },
+      {
+        area: "Jobs",
+        items: [
+          "Metric cards at the top of each job: next interview, interviews, prep done, questions asked and your practice score for the job",
+          "Interviews are a table, one row per round",
+          "Each interviewer has a role (Recruiter, Hiring manager, Cross-functional leader, Peer, Direct report); type a new role and it is offered on every job",
+          "Three columns: Status and the prep checklist on the left; About this job, Interviews and Documents in the middle; links, What Claude sees and a job calendar on the right",
+          "About this job, Documents and What Claude sees start collapsed; every card has an icon beside its title",
+          "The job calendar shows interviews, other meetings you add, and the days the stage or outcome changed",
+        ],
+      },
+      {
+        area: "Interview transcripts",
+        items: [
+          "Attach a transcript or your notes to each interview; questions are extracted and reviewed as before, then listed on that interview with who asked them, their role and your answer",
+          "Draft best answers for that interview's questions, from your verified facts only, saved as drafts in the Library",
+          "Suggest prep questions for the next round; tick the ones to add to your bank for this job",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.19.0",
+    date: "2026-12-11",
+    summary: "The job is the center: pick the job wherever you add something, and add a job without an interview date.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Import (transcripts, notes and recordings), Targeting and Company research now ask which job it is for; picking the job sets its company too",
+          "An Add job button sits beside every job picker and keeps what you already entered on the page",
+          "Adding a job no longer asks for the interview date; add interviews on the job's page as they are booked",
+          "New job details: work arrangement (Onsite, Remote, Hybrid), company link, role link, About the job, and What's in it for me",
+        ],
+      },
+      {
+        area: "Calendar",
+        items: ["Add an interview under the Home calendar asks which job it is for, or lets you add the job first"],
+      },
+      {
+        area: "Claude",
+        items: [
+          "About the job and the work arrangement can go in the job's What Claude sees brief (you can turn them off); What's in it for me is never sent",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.18.2",
+    date: "2026-12-11",
+    summary: "Calendar invites fill in people listed only by email address.",
+    groups: [
+      {
+        area: "Calendar",
+        items: [
+          "Invitees listed only by email address (common in Google Calendar feeds) now fill in the interviewers, as \"Jane Doe\" from jane.doe@…",
+          "Rooms, group calendars and no-reply senders are left out",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.18.1",
+    date: "2026-12-11",
+    summary: "Calendar invites also shows the past four weeks.",
+    groups: [
+      {
+        area: "Calendar",
+        items: ["Calendar invites now lists interviews from the past four weeks under Earlier, so you can add ones that already happened"],
+      },
+    ],
+  },
+  {
+    version: "0.18.0",
+    date: "2026-12-11",
+    summary: "Add interviews straight from your Google or Outlook calendar.",
+    groups: [
+      {
+        area: "Calendar",
+        items: [
+          "Connect a Google or Outlook calendar in Settings, Calendars by pasting its private link; the steps for each are on that page",
+          "Calendar invites lists upcoming events that look like interviews and suggests the job for each; nothing is added until you pick the job",
+          "Invitees fill in the interviewers, the time is shown in your local time, and a Zoom, Teams or Meet link becomes a Join meeting link",
+          "If an invite moves, the interview moves with it and is flagged; a cancelled or vanished invite is flagged and kept for you to decide",
+          "The calendar link is stored encrypted, calendars are read only on unlock and Refresh, and nothing from your calendar is sent to Claude",
+        ],
+      },
+      {
+        area: "Guide",
+        items: ["A new optional setup step: connect your calendar"],
+      },
+    ],
+  },
+  {
+    version: "0.17.0",
+    date: "2026-12-11",
+    summary: "Prep countdowns, debriefs with thank-you drafts, and a per-job brief for Claude.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "A prep countdown for the next interview, with dated steps; some tick themselves as you do them, and you can add your own",
+          "A debrief after each interview, which can also send what they asked to your sources for question extraction",
+          "Thank-you note drafts, one per interviewer, written from your debrief for you to edit and send yourself",
+        ],
+      },
+      {
+        area: "Claude",
+        items: [
+          "What Claude sees: a short brief per job, marked line by line with where it came from, that you can read, trim and add notes to",
+          "Suggested answers, mock interview follow-ups and debriefs use the selected job's brief; claims about you still cite only your verified facts",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.16.0",
+    date: "2026-12-11",
+    summary: "Jobs and an interview calendar: start each job from its interview date.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Add a job from its interview date: company, role title, interviewer, pay, job description and the cover letter you sent",
+          "Each job has its own page with every interview round, its documents, and links to its questions, transcripts, targeting, research and mock interviews",
+          "Track each job's stage (Applied, Screen, Onsite, Offer, Closed) and outcome; the Jobs page keeps your history",
+          "Pay, cover letters and other job files are encrypted on this computer and never sent to Claude",
+        ],
+      },
+      {
+        area: "Home",
+        items: ["A calendar at the top right shows your interview dates and the next interviews coming up"],
+      },
+      {
+        area: "Guide",
+        items: ["The working order now starts with adding the job and its interview date"],
+      },
+    ],
+  },
+  {
+    version: "0.15.1",
+    date: "2026-12-11",
+    summary: "A cleaner header and pages that use the whole window.",
+    groups: [
+      {
+        area: "Layout",
+        items: [
+          "Pages now stretch to the width of the browser window, lined up on the left",
+          "Simpler header bar without the circuit lines; the home banner keeps them",
+          "Larger CallbackIQ name, with the version in small text at its lower right",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.15.0",
+    date: "2026-12-11",
+    summary: "The first numbered version. Everything built so far, in one place.",
+    groups: [
+      {
+        area: "Security",
+        items: [
+          "Passphrase unlock on startup, with a one-time recovery key",
+          "Database and files encrypted at rest; the app locks itself after 30 idle minutes",
+          "Claude API key stored in the encrypted vault from Settings",
+        ],
+      },
+      {
+        area: "Prepare",
+        items: [
+          "Import transcripts and notes as Markdown, text, Word or PDF, then review the extracted questions",
+          "Import recorded interviews and transcribe them on your machine",
+          "Profile facts from your CV and LinkedIn export, grouped by type, with bulk verify",
+          "Job-description targeting that maps each role to the competencies it asks for",
+          "Company research briefs for the companies you are meeting",
+        ],
+      },
+      {
+        area: "Practice",
+        items: [
+          "Question bank tagged by role and interviewer, with search and filters",
+          "Practice out loud: answer by voice or typing and get rubric-based feedback straight away",
+          "Two methodologies side by side: Classic (STAR) and Demo of you",
+          "Mock interviews with follow-up questions and a debrief",
+          "Best-answer library seeded from your playbook, with flashcard drills",
+          "Local speech models: Parakeet, Whisper or Qwen3-ASR, picked automatically or by you",
+        ],
+      },
+      {
+        area: "Insights",
+        items: [
+          "Progress: score and delivery trends over time",
+          "Story map: which of your stories cover which competency",
+          "Grading screen to grade answers yourself and check the scorer agrees",
+        ],
+      },
+      {
+        area: "Look and feel",
+        items: [
+          "Navy header with grouped menus and an animated circuit graphic",
+          "Light and dark mode, Plus Jakarta Sans throughout",
+          "This version badge: click it to see what each version added",
+        ],
+      },
+    ],
+  },
+];
+
+const SEMVER = /^\d+\.\d+\.\d+$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function compareVersions(a: string, b: string): number {
+  const pa = a.split(".").map(Number);
+  const pb = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+/**
+ * Problems with a release list: bad version or date formats, empty groups,
+ * duplicate versions, or entries out of order (newest must come first).
+ * Returns an empty array when the list is valid.
+ */
+export function releaseProblems(releases: readonly Release[]): string[] {
+  const problems: string[] = [];
+  if (releases.length === 0) problems.push("There must be at least one release.");
+  const seen = new Set<string>();
+  releases.forEach((r, i) => {
+    if (!SEMVER.test(r.version)) problems.push(`Release ${i}: version "${r.version}" is not MAJOR.MINOR.PATCH.`);
+    if (!ISO_DATE.test(r.date) || Number.isNaN(Date.parse(r.date)))
+      problems.push(`Release ${r.version}: date "${r.date}" is not YYYY-MM-DD.`);
+    if (seen.has(r.version)) problems.push(`Release ${r.version} is listed twice.`);
+    seen.add(r.version);
+    if (r.summary.trim() === "") problems.push(`Release ${r.version} has no summary.`);
+    if (r.groups.length === 0) problems.push(`Release ${r.version} has no features.`);
+    for (const g of r.groups) {
+      if (g.area.trim() === "" || g.items.length === 0 || g.items.some((t) => t.trim() === ""))
+        problems.push(`Release ${r.version}: group "${g.area}" is empty or has a blank line.`);
+    }
+    const next = releases[i + 1];
+    if (next && SEMVER.test(r.version) && SEMVER.test(next.version) && compareVersions(r.version, next.version) <= 0)
+      problems.push(`Release ${r.version} must be newer than ${next.version}, which follows it.`);
+  });
+  return problems;
+}
+
+/** The version the app is running, from the newest release entry. */
+export const APP_VERSION: string = RELEASES[0]?.version ?? "0.0.0";
+
+/** "Dec 11, 2026" for a YYYY-MM-DD date, fixed to UTC so server and browser agree. */
+export function formatReleaseDate(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}

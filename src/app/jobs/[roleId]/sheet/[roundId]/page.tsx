@@ -1,0 +1,451 @@
+import { ArrowLeft, CalendarDays, ClipboardCheck, ClipboardList, FileUp, Globe, Database, Pencil, Sparkles, Trash2, Undo2, UserSearch, Users } from "lucide-react";
+import Link from "next/link";
+import { backToJobLabel, jobCrumbs } from "@/lib/links";
+import { notFound } from "next/navigation";
+import { CopyButton } from "@/components/copy-button";
+import { SubmitButton } from "@/components/submit-button";
+import { Banner, Button, Card, CollapsibleCard, Field, inputClass, PageHeader, selectClass } from "@/components/ui";
+import { similarityLabel } from "@/lib/services/similar";
+import { claudeStatus, requireUnlocked } from "@/lib/app/server";
+import { emptyExtras, normalizeExtras, type SheetExtras } from "@/lib/cheatsheet/extras";
+import { FLAG_LABELS, MODE_LABELS } from "@/lib/cheatsheet/model";
+import { PROBLEM_LABELS, problemPlace } from "@/lib/cheatsheet/checks";
+import { promptPackText } from "@/lib/cheatsheet/prompt";
+import { formatDate, formatTime } from "@/lib/jobs/calendar";
+import {
+  BUILD_WARNINGS,
+  getSheet,
+  getSheetById,
+  RESEARCH_FRESH_DAYS,
+  researchWarning,
+  sheetLogistics,
+  sheetProblems,
+  roundInterviewerViews,
+  roundRef,
+  SheetError,
+  sheetContext,
+  storedResearch,
+  type RoundInterviewerView,
+  saveBackMatches,
+} from "@/lib/services/cheat-sheets";
+import {
+  buildSheetAction,
+  deleteSheetAction,
+  editSheetAction,
+  importSheetAction,
+  interviewerProfileAction,
+  removeInterviewerProfileAction,
+  saveSheetPartsAction,
+  undoSheetAction,
+} from "./actions";
+import { PrintButton } from "@/components/sheet-print-button";
+import { SHEET_CSS, SheetView } from "@/components/sheet-view";
+import { SheetEditor } from "@/components/sheet-editor";
+import { SheetExtrasPicker } from "@/components/sheet-extras-picker";
+import { SheetOriginal } from "@/components/sheet-original";
+
+
+function Interviewer({ roleId, roundId, p, hasKey }: { roleId: string; roundId: string; p: RoundInterviewerView; hasKey: boolean }) {
+  return (
+    <li className="rounded-lg border border-line p-3">
+      <div className="font-bold text-ink">
+        {p.name}
+        {p.role ? <span className="font-normal text-muted"> · {p.role}</span> : null}
+      </div>
+      {p.profile ? (
+        <div className="mt-1 space-y-1 text-sm">
+          <p className="font-semibold">{p.profile.headline}</p>
+          {p.profile.roles.length ? (
+            <ul className="list-disc pl-5 text-muted">
+              {p.profile.roles.map((r, i) => (
+                <li key={i}>{r}</li>
+              ))}
+            </ul>
+          ) : null}
+          {p.profile.summary ? <p className="text-muted">{p.profile.summary}</p> : null}
+          <form action={removeInterviewerProfileAction.bind(null, roleId, roundId, p.id)} className="pt-1">
+            <Button title="Remove the interviewer's profile from this sheet" type="submit" variant="danger" icon={<Trash2 />}>
+              Remove profile
+            </Button>
+          </form>
+          <p className="text-xs text-muted">Read {p.profileAt ? formatDate(p.profileAt.toISOString().slice(0, 10), true) : ""}. Kept with this person for their company&apos;s other jobs too.</p>
+        </div>
+      ) : (
+        <form action={interviewerProfileAction.bind(null, roleId, roundId, p.id)} className="mt-2 flex flex-wrap items-end gap-3">
+          <Field label="Their LinkedIn profile PDF" hint="Save to PDF">
+            <input name="file" type="file" accept=".pdf,application/pdf" required className="text-sm" />
+          </Field>
+          <SubmitButton title="Read the interviewer's LinkedIn PDF into a short profile (uses your API key)" icon={<UserSearch />} variant="secondary" disabled={!hasKey} pending="Reading… about 10 seconds">
+            Read profile
+          </SubmitButton>
+        </form>
+      )}
+    </li>
+  );
+}
+
+function BuildOptions({ roleId, roundId, hasKey, hasCompany, prompt, stored, rebuild, extras }: {
+  roleId: string;
+  roundId: string;
+  hasKey: boolean;
+  hasCompany: boolean;
+  prompt: string;
+  stored: { at: Date; count: number } | null;
+  rebuild: boolean;
+  /** The sections already added to this round's sheet, ticked by default. */
+  extras: SheetExtras;
+}) {
+  return (
+    <div className="grid gap-4 lg:grid-cols-3">
+      <div className="space-y-3 rounded-lg border-2 border-accent/50 p-4">
+        <div className="flex items-center gap-2 font-bold text-ink">
+          <Sparkles className="size-4 text-accent-text" aria-hidden />
+          Generate (recommended)
+        </div>
+        <p className="text-sm text-muted">
+          Claude searches the web for the company, the interviewers (by name and public role) and their team, then writes the sheet from your verified facts.
+          Anything about you without a fact becomes a &quot;fill in&quot; tag; company figures without a source are left out; a web finding about an
+          interviewer that their LinkedIn PDF does not back is marked unconfirmed. About $1.20 to $1.70, less when research from the last {RESEARCH_FRESH_DAYS} days
+          is reused (a new interviewer adds a short search). Sections you add cost a little more, mostly for their search.
+        </p>
+        <form action={buildSheetAction.bind(null, roleId, roundId)} className="space-y-2">
+          <input type="hidden" name="mode" value="generate" />
+          <SheetExtrasPicker chosen={extras} search />
+          {rebuild ? (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="refresh" value="1" className="size-4 accent-[var(--accent)]" />
+              Search the web again, even if research is recent
+            </label>
+          ) : null}
+          <SubmitButton title="Claude researches and writes the cheat sheet (uses your API key)" icon={<Sparkles />} disabled={!hasKey || !hasCompany} pending="Researching and writing… 2 to 5 minutes">
+            {rebuild ? "Generate again" : "Generate sheet"}
+          </SubmitButton>
+          {!hasKey ? <p className="text-xs text-muted">Add your Claude API key in Settings to use this.</p> : null}
+          {hasKey && !hasCompany ? <p className="text-xs text-muted">Add the company to this job first.</p> : null}
+        </form>
+      </div>
+
+      <div className="space-y-3 rounded-lg border border-line p-4">
+        <div className="flex items-center gap-2 font-bold text-ink">
+          <Globe className="size-4 text-accent-text" aria-hidden />
+          Prompt pack for claude.ai
+        </div>
+        <p className="text-sm text-muted">
+          Copy this prompt into claude.ai (no API cost on your plan), then bring the reply back below. It holds this job, the interview, the interviewers&apos;
+          profiles and your verified facts; never your pay or cover letter. It asks for the sections already added to this sheet; add or change them
+          with Generate or Build from the app.
+        </p>
+        <textarea id="prompt-pack" readOnly rows={6} value={prompt} className={`${inputClass} font-mono text-xs`} />
+        <CopyButton targetId="prompt-pack" label="Copy prompt" />
+        <form action={importSheetAction.bind(null, roleId, roundId)} className="space-y-2 border-t border-line pt-3">
+          <Field label="Paste the reply" hint="the JSON block, or the whole reply">
+            <textarea name="text" rows={4} className={`${inputClass} font-mono text-xs`} />
+          </Field>
+          <Field label="Or upload a sheet" hint=".html, .pdf, .md, .txt or .json">
+            <input name="file" type="file" accept=".html,.htm,.pdf,.md,.markdown,.txt,.json" className="text-sm" />
+          </Field>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="sort" value="1" defaultChecked={hasKey} disabled={!hasKey} className="mt-1 size-4 accent-[var(--accent)]" />
+            <span>If the file has no clear sections (a PDF, say), let Claude sort it into them, word for word. A few cents.</span>
+          </label>
+          <SubmitButton title="Import a sheet you made elsewhere, such as in claude.ai" icon={<FileUp />} variant="secondary" pending="Importing…">
+            Import sheet
+          </SubmitButton>
+          <p className="text-xs text-muted">Also takes cheat sheets you made before. HTML is read for its text only and never shown as a web page.</p>
+        </form>
+      </div>
+
+      <div className="space-y-3 rounded-lg border border-line p-4">
+        <div className="flex items-center gap-2 font-bold text-ink">
+          <Database className="size-4 text-accent-text" aria-hidden />
+          From what&apos;s in the app
+        </div>
+        <p className="text-sm text-muted">
+          No web search: Claude writes the sheet from your facts and the company research already saved
+          {stored ? ` (${stored.count} lines from ${formatDate(stored.at.toISOString().slice(0, 10), true)})` : ""}. About $0.25 to $0.35.
+        </p>
+        {!stored ? <p className="text-sm font-bold text-product">No company research saved yet. A sheet built this way will have no company sections and will say so; Generate runs the research.</p> : null}
+        <form action={buildSheetAction.bind(null, roleId, roundId)} className="space-y-2">
+          <input type="hidden" name="mode" value="app_data" />
+          <SheetExtrasPicker chosen={extras} search={false} />
+          <SubmitButton title="Build the sheet from what the app already knows, no web search" icon={<Database />} variant="secondary" disabled={!hasKey} pending="Writing… about a minute">
+            Build from the app
+          </SubmitButton>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+
+/** A bank question at least this alike is picked by default; the user can pick another or add the question as new. */
+const FILE_UNDER_BY_DEFAULT = 0.8;
+export default async function CheatSheetPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ roleId: string; roundId: string }>;
+  searchParams: Promise<{ error?: string; ok?: string }>;
+}) {
+  const { roleId, roundId } = await params;
+  const sp = await searchParams;
+  const ctx = await requireUnlocked();
+  const { db } = ctx.database;
+  let round;
+  try {
+    round = roundRef(db, roleId, roundId);
+  } catch (err) {
+    if (err instanceof SheetError) notFound();
+    throw err;
+  }
+  const hasKey = (await claudeStatus()).keySource !== null;
+  const people = roundInterviewerViews(db, roundId);
+  const sheet = getSheet(db, roundId);
+  const original = sheet ? getSheetById(db, sheet.id)?.original ?? null : null;
+  const extras = normalizeExtras({ keys: sheet?.content.extras, custom: sheet?.content.custom });
+  const prompt = promptPackText({ ...sheetContext(db, round), extras });
+  const nothingFound = sheet && (sheet.mode === "generate" || sheet.mode === "app_data") ? emptyExtras(sheet.content) : [];
+  const stored = storedResearch(db, round.companyId);
+  const when = [formatDate(round.date, true), formatTime(round.time)].filter(Boolean).join(", ");
+  const logistics = [
+    `${round.name}, ${when}`,
+    people.length ? `with ${people.map((p) => (p.role ? `${p.name} (${p.role})` : p.name)).join(", ")}` : null,
+    round.notes,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const noResearch = sheet ? researchWarning(sheet) : null;
+  const problems = sheet ? sheetProblems(db, sheet.content) : [];
+  const extra = sheetLogistics(db, round);
+  const expected = sheet?.content.sections.expected ?? [];
+  const lookAlikes = saveBackMatches(db, expected.map((it) => it.label));
+  const flags = sheet ? Object.values(sheet.content.sections).flat().filter((it) => it.flag && it.flag !== "estimate").length : 0;
+
+  return (
+    <div className="space-y-6">
+      <style>{SHEET_CSS}</style>
+      <PageHeader
+        crumbs={[...jobCrumbs({ id: roleId, title: round.roleTitle, company: round.company, companyId: round.companyId }), { label: round.name, href: `/jobs/${roleId}/interview/${roundId}` }]}
+        title={`Cheat sheet: ${round.name}`}
+        icon={<ClipboardList className="size-7 text-accent-text" aria-hidden />}
+        actions={
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href={`/jobs/${roleId}?open=round-${roundId}#round-${roundId}`} title={`Open the ${round.roleTitle} job page`} className="inline-flex items-center gap-1.5 text-sm font-bold text-accent-text">
+              <ArrowLeft className="size-4" aria-hidden />
+              {backToJobLabel(round.company)}
+            </Link>
+            <Link href={`/jobs/${roleId}/interview/${roundId}`} className="inline-flex items-center gap-1.5 text-sm font-bold text-accent-text">
+              <CalendarDays className="size-4" aria-hidden />
+              Interview page
+            </Link>
+            <Link href="/cheat-sheets" className="inline-flex items-center gap-1.5 text-sm font-bold text-accent-text">
+              <ClipboardList className="size-4" aria-hidden />
+              All cheat sheets
+            </Link>
+            {sheet ? <PrintButton /> : null}
+          </div>
+        }
+      >
+        {when}
+      </PageHeader>
+
+      {sp.error ? <Banner tone="error">{sp.error}</Banner> : null}
+      {sp.ok ? <Banner tone="ok">{sp.ok}</Banner> : null}
+
+      <Card title="Who you're meeting" icon={<Users />}>
+        {people.length ? (
+          <>
+            <p className="mb-3 text-sm text-muted">
+              On their LinkedIn profile, choose More, then Save to PDF, and upload the file here. Email, phone and links are removed before Claude reads it; only a
+              short work-history summary is kept, never the PDF.
+            </p>
+            <ul className="grid gap-3 md:grid-cols-2">
+              {people.map((p) => (
+                <Interviewer key={p.id} roleId={roleId} roundId={roundId} p={p} hasKey={hasKey} />
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="text-sm text-muted">
+            No interviewers on this interview yet. Add them under{" "}
+            <Link className="font-bold text-accent-text underline" href={`/jobs/${roleId}?open=round-${roundId}#round-${roundId}`}>
+              Edit or reschedule
+            </Link>
+            , then add their LinkedIn profiles here.
+          </p>
+        )}
+      </Card>
+
+      {sheet ? (
+        <>
+          <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
+            <span>
+              {MODE_LABELS[sheet.mode]}, saved {formatDate(sheet.updatedAt.toISOString().slice(0, 10), true)}.
+            </span>
+            {flags ? <span className="font-bold text-product">{flags} marked {flags === 1 ? "line" : "lines"} to check.</span> : null}
+            <span>
+              Marks: <span className="cs-tag cs-tag-fill_in">{FLAG_LABELS.fill_in}</span> a detail only you can supply ·{" "}
+              <span className="cs-tag cs-tag-unverified">{FLAG_LABELS.unverified}</span> ·{" "}
+              <span className="cs-tag cs-tag-unsourced">{FLAG_LABELS.unsourced}</span> · small numbers are sources.
+            </span>
+          </div>
+          {nothingFound.length && !noResearch ? (
+            <Banner tone="warn">
+              <p className="font-bold">Nothing found for: {nothingFound.join(", ")}.</p>
+              <p className="mt-1">
+                You added {nothingFound.length === 1 ? "this section" : "these sections"}, but research had nothing with a source for {nothingFound.length === 1 ? "it" : "them"}, so{" "}
+                {nothingFound.length === 1 ? "it is" : "they are"} left off rather than guessed. Under &quot;Rebuild or import again&quot;, Generate with &quot;Search the web again&quot; ticked
+                tries once more, or write the lines yourself under "Edit the sheet".
+              </p>
+            </Banner>
+          ) : null}
+          {noResearch ? (
+            <Banner tone="warn">
+              <p className="font-bold">{BUILD_WARNINGS[noResearch]}</p>
+              <p className="mt-1">The company sections of this sheet are empty, so the rest is spread over the three columns.</p>
+              <div className="mt-2 flex flex-wrap items-center gap-4">
+                <form action={buildSheetAction.bind(null, roleId, roundId)}>
+                  <input type="hidden" name="mode" value="generate" />
+                  <input type="hidden" name="refresh" value="1" />
+                  <SubmitButton
+                    title="Search the web for the company and write the sheet again (uses your API key)"
+                    icon={<Sparkles />}
+                    disabled={!hasKey || !round.companyId}
+                    pending="Researching and writing… 1 to 3 minutes"
+                  >
+                    {noResearch === "no_stored_research" ? "Run research and rebuild" : "Run Generate again"}
+                  </SubmitButton>
+                </form>
+                {round.companyId ? (
+                  <Link href={`/companies/${round.companyId}#research`} title="Open the company page to add a research brief" className="inline-flex items-center gap-1.5 font-bold text-accent-text underline">
+                    <Globe className="size-4" aria-hidden />
+                    Add a research brief
+                  </Link>
+                ) : (
+                  <span>Add the company to this job first.</span>
+                )}
+              </div>
+            </Banner>
+          ) : null}
+          {problems.length ? (
+            <Banner tone="warn">
+              <p className="font-bold">
+                {problems.length} {problems.length === 1 ? "line" : "lines"} to check before you rely on this sheet. Nothing was rewritten: fix them under Edit the sheet, or verify the fact.
+              </p>
+              <ul className="mt-1 list-disc pl-5">
+                {problems.map((p, i) => (
+                  <li key={i}>
+                    <span className="font-bold">{problemPlace(p)}.</span> {PROBLEM_LABELS[p.kind]}: {p.message}
+                  </li>
+                ))}
+              </ul>
+            </Banner>
+          ) : null}
+          <SheetView
+            title={round.company ?? round.roleTitle}
+            logistics={logistics}
+            extra={extra}
+            content={sheet.content}
+            sources={sheet.sources}
+            asOf={sheet.researchAt ? `Research as of ${formatDate(sheet.researchAt.toISOString().slice(0, 10), true)}` : null}
+          />
+          <p className="text-xs text-muted">If it prints on more than one page, shorten it under Edit the sheet.</p>
+
+          <CollapsibleCard title="Edit the sheet" icon={<Pencil />}>
+            <SheetEditor action={editSheetAction.bind(null, roleId, roundId)} content={sheet.content} />
+          </CollapsibleCard>
+
+          {original ? <SheetOriginal sheetId={sheet.id} name={original.name} mimeType={original.mimeType} /> : null}
+
+          <CollapsibleCard title="Save parts into the app" icon={<ClipboardCheck />}>
+            <form action={saveSheetPartsAction.bind(null, roleId, roundId)} className="space-y-3 text-sm">
+              {expected.length ? (
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="text-left text-xs text-muted">
+                      <th className="py-1 pr-3">Expected question</th>
+                      <th className="py-1 pr-3">In your bank</th>
+                      <th className="py-1 pr-3">Add to bank</th>
+                      <th className="py-1">Answer to Library as a draft</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {expected.map((it, i) => (
+                      <tr key={i} className="border-t border-line align-top">
+                        <td className="py-1.5 pr-3">{it.label || it.text}</td>
+                        <td className="py-1.5 pr-3">
+                          {lookAlikes[i]?.length ? (
+                            <select
+                              name={`into_${i}`}
+                              defaultValue={(lookAlikes[i]?.[0]?.score ?? 0) >= FILE_UNDER_BY_DEFAULT ? lookAlikes[i]?.[0]?.id : ""}
+                              className={`${selectClass} w-full max-w-md border-product`}
+                              aria-label={`Where to file "${it.label}"`}
+                            >
+                              {lookAlikes[i]?.map((q) => (
+                                <option key={q.id} value={q.id}>
+                                  File under “{q.text.slice(0, 70)}” ({similarityLabel(q.score)})
+                                </option>
+                              ))}
+                              <option value="">Add as a new question</option>
+                            </select>
+                          ) : (
+                            <span className="text-muted">New</span>
+                          )}
+                        </td>
+                        <td className="py-1.5 pr-3">
+                          <input type="checkbox" name="question" value={i} defaultChecked disabled={!it.label} className="size-4 accent-[var(--accent)]" />
+                        </td>
+                        <td className="py-1.5">
+                          <input type="checkbox" name="answer" value={i} disabled={!it.label || !it.text} className="size-4 accent-[var(--accent)]" />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <p className="text-muted">No expected questions on this sheet.</p>
+              )}
+              <label className="flex items-center gap-2">
+                <input type="checkbox" name="ask" value="1" className="size-4 accent-[var(--accent)]" />
+                Copy the questions to ask into this interview&apos;s notes
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" name="company" value="1" className="size-4 accent-[var(--accent)]" />
+                Copy the sourced company lines into the company&apos;s research notes
+              </label>
+              <p className="text-xs text-muted">Answer drafts keep only verified facts; anything else shows as a gap to fill in the Library.</p>
+              <SubmitButton title="Save the parts you ticked into the sheet" icon={<ClipboardCheck />} variant="secondary" pending="Saving…">
+                Save ticked parts
+              </SubmitButton>
+            </form>
+          </CollapsibleCard>
+
+          <CollapsibleCard title="Rebuild or import again" icon={<Sparkles />}>
+            <p className="mb-3 text-sm text-muted">The current sheet is kept as the previous version, so you can undo once.</p>
+            <BuildOptions roleId={roleId} roundId={roundId} hasKey={hasKey} hasCompany={Boolean(round.companyId)} prompt={prompt} stored={stored ? { at: stored.at, count: stored.research.items.length } : null} rebuild extras={extras} />
+          </CollapsibleCard>
+
+          <div className="flex flex-wrap gap-3">
+            {sheet.canUndo ? (
+              <form action={undoSheetAction.bind(null, roleId, roundId)}>
+                <Button title="Put back the sheet as it was before your last save" type="submit" variant="secondary" icon={<Undo2 />}>
+                  Undo last change
+                </Button>
+              </form>
+            ) : null}
+            <form action={deleteSheetAction.bind(null, roleId, roundId)}>
+              <Button title="Delete this cheat sheet for good" type="submit" variant="danger" icon={<Trash2 />}>
+                Delete this sheet
+              </Button>
+            </form>
+          </div>
+        </>
+      ) : (
+        <Card title="Build the cheat sheet" icon={<ClipboardList />}>
+          <p className="mb-4 text-sm text-muted">Pick a way to make it. Each one saves here, in the same one-page layout you can edit and print.</p>
+          <BuildOptions roleId={roleId} roundId={roundId} hasKey={hasKey} hasCompany={Boolean(round.companyId)} prompt={prompt} stored={stored ? { at: stored.at, count: stored.research.items.length } : null} rebuild={false} extras={extras} />
+        </Card>
+      )}
+    </div>
+  );
+}

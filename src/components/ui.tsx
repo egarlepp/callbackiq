@@ -1,0 +1,327 @@
+import Link from "next/link";
+import { ChevronDown } from "lucide-react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import { Breadcrumbs, type Crumb } from "./breadcrumbs";
+
+/*
+ * Shared building blocks for the D3 design: token-based colors (see
+ * globals.css), Plus Jakarta Sans, icons on the left of every button.
+ */
+
+export { Breadcrumbs, type Crumb } from "./breadcrumbs";
+
+export function PageHeader({
+  title,
+  eyebrow,
+  crumbs,
+  actions,
+  children,
+  icon,
+  meta,
+}: {
+  title: string;
+  eyebrow?: string;
+  /** A clickable trail back up (company, job...). Replaces the eyebrow when given. */
+  crumbs?: Crumb[];
+  /** Shown left of the title, such as a company badge. */
+  icon?: ReactNode;
+  actions?: ReactNode;
+  children?: ReactNode;
+  /**
+   * A row of details under the title (pills, links). Unlike children, which is prose
+   * kept to a readable width, it uses the full page width and wraps only when it must.
+   */
+  meta?: ReactNode;
+}) {
+  return (
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        {crumbs?.length ? <Breadcrumbs items={crumbs} /> : eyebrow ? <SectionLabel>{eyebrow}</SectionLabel> : null}
+        <h1 className={`text-3xl font-extrabold tracking-tight text-ink sm:text-[34px] ${icon ? "flex items-center gap-3" : ""}`}>
+          {icon}
+          {icon ? (
+            <span className="min-w-0">
+              {title}
+              {/[.?!:]$/.test(title.trim()) ? null : <span className="text-accent">.</span>}
+            </span>
+          ) : (
+            title
+          )}
+          {icon || /[.?!:]$/.test(title.trim()) ? null : <span className="text-accent">.</span>}
+        </h1>
+        {children ? <div className="mt-2 max-w-3xl text-sm text-muted">{children}</div> : null}
+        {meta ? <div className="mt-2 text-sm text-muted">{meta}</div> : null}
+      </div>
+      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+    </header>
+  );
+}
+
+export function SectionLabel({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`mb-2 text-xs font-bold uppercase tracking-[0.14em] text-accent-text ${className}`}>{children}</div>;
+}
+
+export function Banner({ tone, children }: { tone: "error" | "ok" | "info" | "warn"; children: ReactNode }) {
+  const styles = {
+    error: "border-danger/40 bg-danger-soft text-ink",
+    ok: "border-people/40 bg-people-soft text-ink",
+    info: "border-line bg-surface-2 text-text",
+    warn: "border-product/40 bg-product-soft text-ink",
+  }[tone];
+  return (
+    <div role={tone === "error" ? "alert" : "status"} className={`mb-6 rounded-lg border px-4 py-3 text-sm ${styles}`}>
+      {children}
+    </div>
+  );
+}
+
+export function Card({
+  children,
+  className = "",
+  title,
+  icon,
+  actions,
+  padded = true,
+  id,
+}: {
+  children: ReactNode;
+  className?: string;
+  title?: ReactNode;
+  /** Shown to the left of the title. */
+  icon?: ReactNode;
+  actions?: ReactNode;
+  padded?: boolean;
+  id?: string;
+}) {
+  return (
+    <section id={id} className={`overflow-hidden rounded-xl border border-line bg-surface ${className}`}>
+      {title ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+            {icon ? <span className="text-accent-text [&_svg]:size-5" aria-hidden>{icon}</span> : null}
+            {title}
+          </h2>
+          {actions}
+        </div>
+      ) : null}
+      <div className={padded ? "p-5" : ""}>{children}</div>
+    </section>
+  );
+}
+
+/**
+ * A card that starts collapsed: the title row opens and closes it. A short
+ * summary can show beside the title while it is closed.
+ */
+export function CollapsibleCard({
+  children,
+  className = "",
+  title,
+  icon,
+  summary,
+  open = false,
+  padded = true,
+  id,
+}: {
+  children: ReactNode;
+  className?: string;
+  title: ReactNode;
+  icon?: ReactNode;
+  summary?: ReactNode;
+  open?: boolean;
+  padded?: boolean;
+  id?: string;
+}) {
+  return (
+    <details id={id} open={open} className={`group overflow-hidden rounded-xl border border-line bg-surface ${className}`}>
+      <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
+        <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+          {icon ? <span className="text-accent-text [&_svg]:size-5" aria-hidden>{icon}</span> : null}
+          {title}
+        </h2>
+        {summary ? <span className="min-w-0 flex-1 truncate text-sm text-muted">{summary}</span> : <span className="flex-1" />}
+        <ChevronDown className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className={`border-t border-line ${padded ? "p-5" : ""}`}>{children}</div>
+    </details>
+  );
+}
+
+/** A small number tile for the top of a page. */
+export function MetricCard({ label, value, detail, icon, href }: { label: string; value: ReactNode; detail?: ReactNode; icon?: ReactNode; href?: string }) {
+  const body = (
+    <>
+      <div className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-muted uppercase">
+        {icon ? <span className="text-accent-text [&_svg]:size-4" aria-hidden>{icon}</span> : null}
+        {label}
+      </div>
+      <div className="mt-1 text-2xl font-extrabold text-ink">{value}</div>
+      {detail ? <div className="mt-0.5 text-xs text-muted">{detail}</div> : null}
+    </>
+  );
+  return href ? (
+    <Link href={href} className="block rounded-xl border border-line bg-surface px-4 py-3.5 transition-colors hover:border-accent hover:bg-surface-2">
+      {body}
+    </Link>
+  ) : (
+    <div className="rounded-xl border border-line bg-surface px-4 py-3.5">{body}</div>
+  );
+}
+
+export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="block text-sm">
+      <span className="font-bold text-ink">{label}</span>
+      {hint ? <span className="ml-2 text-muted">{hint}</span> : null}
+      <div className="mt-1.5">{children}</div>
+    </label>
+  );
+}
+
+export const inputClass =
+  "w-full rounded-md border border-line-2 bg-field px-3 py-2.5 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none";
+
+export const selectClass =
+  "rounded-md border border-line-2 bg-field px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none";
+
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "dark";
+
+const BUTTON_BASE =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0";
+
+export const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
+  primary: "bg-accent text-on-accent hover:brightness-110",
+  secondary: "border border-line-2 bg-surface text-ink hover:bg-surface-2",
+  ghost: "text-ink hover:bg-surface-2",
+  danger: "border border-line-2 bg-surface text-danger hover:bg-danger-soft",
+  dark: "bg-navy-2 text-white hover:bg-navy-line dark:border dark:border-navy-trace",
+};
+
+export function buttonClass(variant: ButtonVariant = "primary", extra = ""): string {
+  return `${BUTTON_BASE} ${BUTTON_VARIANTS[variant]} ${extra}`;
+}
+
+/**
+ * A button with an optional icon on the left. `title` is required: it is the hover text that says what the button
+ * does (tests/button-hover-text.test.ts checks every button in the app has one). A trash icon on it shows red.
+ */
+export function Button({
+  icon,
+  variant = "primary",
+  className = "",
+  children,
+  title,
+  ...rest
+}: ComponentPropsWithoutRef<"button"> & { icon?: ReactNode; variant?: ButtonVariant; title: string }) {
+  return (
+    <button {...rest} title={title} className={buttonClass(variant, className)}>
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+/** A link styled as a button, with an optional icon on the left and required hover text (`title`). */
+export function ButtonLink({
+  href,
+  icon,
+  variant = "primary",
+  className = "",
+  title,
+  children,
+}: {
+  href: string;
+  icon?: ReactNode;
+  variant?: ButtonVariant;
+  className?: string;
+  /** Hover text saying what the button does. */
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link href={href} title={title} className={buttonClass(variant, className)}>
+      {icon}
+      {children}
+    </Link>
+  );
+}
+
+export function Chip({ children, tone }: { children: ReactNode; tone?: "people" | "process" | "product" | "danger" }) {
+  const toneClass = tone
+    ? { people: "bg-people-soft text-people", process: "bg-process-soft text-process", product: "bg-product-soft text-product", danger: "bg-danger-soft text-danger" }[tone]
+    : "bg-chip text-text";
+  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${toneClass}`}>{children}</span>;
+}
+
+/**
+ * A table cell's value that opens its own page (a company, job, interview,
+ * person…). One look everywhere: a dotted underline that turns solid and
+ * accent-colored on hover, so it is clear what can be clicked.
+ */
+export const cellLinkClass =
+  "font-semibold text-ink underline decoration-line-2 decoration-dotted underline-offset-4 hover:text-accent-text hover:decoration-accent-text hover:decoration-solid";
+
+export function CellLink({ href, children, className = "", title }: { href: string; children: ReactNode; className?: string; title?: string }) {
+  return (
+    <Link href={href} title={title} className={`${cellLinkClass} ${className}`}>
+      {children}
+    </Link>
+  );
+}
+
+/** Table styling: navy header row, zebra rows. */
+export const tableWrapClass = "overflow-x-auto rounded-xl border border-line bg-surface";
+export const tableClass = "w-full border-collapse text-sm [&_tbody_tr]:border-t [&_tbody_tr]:border-line [&_tbody_tr:nth-child(even)]:bg-surface-2";
+export const thClass = "bg-thead px-4 py-3 text-left text-[13px] font-bold whitespace-nowrap text-white";
+export const tdClass = "px-4 py-3 align-top";
+
+export const CATEGORY_LABELS: Record<string, string> = {
+  behavioral: "Behavioral",
+  technical: "Technical",
+  situational: "Situational",
+  motivation: "Motivation",
+  curveball: "Curveball",
+  closing: "Closing",
+};
+
+/** The three brand tints, assigned to question categories. */
+export const CATEGORY_TONES: Record<string, "people" | "process" | "product"> = {
+  behavioral: "people",
+  situational: "people",
+  technical: "process",
+  curveball: "process",
+  motivation: "product",
+  closing: "product",
+};
+
+export const METHODOLOGY_LABELS: Record<string, string> = {
+  classic: "Classic (STAR)",
+  demo: "Demo of you",
+};
+
+export const METHODOLOGY_HINTS: Record<string, string> = {
+  classic: "Situation, Task, Action, Result.",
+  demo: "Headline first, then how, one proof point, and at most one check-in when an answer runs long.",
+};
+
+/** Links that switch a page between methodologies, keeping the current one highlighted. */
+export function MethodologyToggle({ current, hrefFor }: { current: string; hrefFor: (m: string) => string }) {
+  return (
+    <nav aria-label="Answer methodology" className="mb-6 inline-flex rounded-full border border-line bg-surface p-1 text-sm">
+      {Object.entries(METHODOLOGY_LABELS).map(([key, label]) => (
+        <Link
+          key={key}
+          href={hrefFor(key)}
+          aria-current={key === current ? "page" : undefined}
+          className={
+            key === current
+              ? "rounded-full bg-navy-2 px-4 py-1.5 font-bold text-white dark:bg-accent dark:text-on-accent"
+              : "rounded-full px-4 py-1.5 font-semibold text-muted hover:text-ink"
+          }
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}

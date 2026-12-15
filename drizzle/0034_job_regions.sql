@@ -1,0 +1,1 @@
+ALTER TABLE `roles` ADD `regions` text DEFAULT '[]' NOT NULL;

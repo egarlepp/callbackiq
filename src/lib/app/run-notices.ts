@@ -1,0 +1,53 @@
+/*
+ * Pure helpers for the header's background-run chip and notices. No database
+ * or server imports: the client component uses them.
+ */
+
+export interface RunNotice {
+  id: string;
+  label: string;
+  href: string;
+  status: "running" | "done" | "failed";
+  message: string | null;
+  resultHref: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+/** "just now", "40 s", "3 min", "1 h 5 min": how long ago an ISO time was. */
+export function elapsedLabel(iso: string, nowMs: number): string {
+  const s = Math.max(0, Math.round((nowMs - new Date(iso).getTime()) / 1000));
+  if (s < 5) return "just now";
+  if (s < 60) return `${s} s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+}
+
+/** "just now", "40 s ago", "3 min ago". */
+export function agoLabel(iso: string, nowMs: number): string {
+  const e = elapsedLabel(iso, nowMs);
+  return e === "just now" ? e : `${e} ago`;
+}
+
+/** The path of an in-app href, without query or hash. */
+export function pathOf(href: string): string {
+  return href.split(/[?#]/)[0] || "/";
+}
+
+/** Runs that were running in `before` and have finished in `after`. */
+export function newlyFinished(before: readonly RunNotice[], after: readonly RunNotice[]): RunNotice[] {
+  const wasRunning = new Set(before.filter((r) => r.status === "running").map((r) => r.id));
+  return after.filter((r) => r.status !== "running" && wasRunning.has(r.id));
+}
+
+/** Whether a page should reload its data now: a run that belongs to it has just finished. */
+export function shouldRefresh(pathname: string, finished: readonly RunNotice[]): boolean {
+  return finished.some((r) => pathOf(r.href) === pathname || (r.resultHref !== null && pathOf(r.resultHref) === pathname));
+}
+
+/** Running runs, then finished notices, each newest first. */
+export function splitRuns(runs: readonly RunNotice[]): { running: RunNotice[]; finished: RunNotice[] } {
+  return { running: runs.filter((r) => r.status === "running"), finished: runs.filter((r) => r.status !== "running") };
+}

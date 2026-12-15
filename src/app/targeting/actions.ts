@@ -1,0 +1,91 @@
+"use server";
+
+import { startBackgroundRun } from "@/lib/app/background-runs";
+import { jobLabel } from "@/lib/app/run-labels";
+import { redirect } from "@/lib/app/fresh-redirect";
+import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
+import { outcomeMessage } from "@/lib/app/phase3-errors";
+import { extractDocumentText } from "@/lib/ingest/parse";
+import { startSession } from "@/lib/services/practice";
+import { IMPORT_EXTENSIONS, MAX_UPLOAD_BYTES } from "@/lib/services/sources";
+import { analyzeRole, attachJobDescription, attachJobDescriptionSchema, updateRoleCompetencies } from "@/lib/services/targeting";
+
+export interface JdFormState {
+  error?: string;
+}
+
+const str = (form: FormData, key: string): string => {
+  const v = form.get(key);
+  return typeof v === "string" ? v : "";
+};
+const withError = (path: string, message: string) => `${path}?error=${encodeURIComponent(message)}`;
+
+export async function importJobDescriptionAction(_prev: JdFormState, form: FormData): Promise<JdFormState> {
+  const ctx = await requireUnlocked();
+  let text = str(form, "text");
+  let fileName: string | null = null;
+  let original: Buffer | undefined;
+  const file = form.get("file");
+  if (file instanceof File && file.size > 0) {
+    if (file.size > MAX_UPLOAD_BYTES) return { error: "That file is over 20 MB." };
+    if (!IMPORT_EXTENSIONS.some((ext) => file.name.toLowerCase().endsWith(ext))) {
+      return { error: "Upload a .txt, .md, .docx or .pdf file, or paste the text." };
+    }
+    fileName = file.name;
+    original = Buffer.from(await file.arrayBuffer());
+    try {
+      text = (await extractDocumentText(original, file.name)).text;
+    } catch (err) {
+      return { error: friendlyError(err) };
+    }
+  }
+  const jobId = str(form, "roleId").trim();
+  if (!jobId) return { error: "Choose the job this description is for, or add it with Add job." };
+  const parsed = attachJobDescriptionSchema.safeParse({ text, fileName });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Some fields are not valid." };
+  let roleId: string;
+  try {
+    roleId = await attachJobDescription(ctx, jobId, parsed.data, original);
+  } catch (err) {
+    return { error: friendlyError(err) };
+  }
+  redirect(`/targeting/${roleId}`);
+}
+
+export async function analyzeRoleAction(roleId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  const client = await claudeClient({ roleId });
+  const href = `/targeting/${roleId}`;
+  if (!client) redirect(withError(href, outcomeMessage("NO_API_KEY")));
+  startBackgroundRun(ctx, { feature: "analyze-job", key: `analyze-job:${roleId}`, label: `Job targeting: ${jobLabel(ctx.database.db, roleId)}`, href }, async () => {
+    const outcome = await analyzeRole(ctx, client, roleId);
+    return outcome.ok
+      ? { message: "The job description is analyzed.", href: `${href}?analyzed=1` }
+      : { failed: true, message: outcomeMessage(outcome.code), href: withError(href, outcomeMessage(outcome.code)) };
+  });
+  redirect(href);
+}
+
+export async function saveCompetenciesAction(roleId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    updateRoleCompetencies(ctx.database.db, roleId, str(form, "competencies").split(/\r?\n/));
+  } catch (err) {
+    redirect(withError(`/targeting/${roleId}`, friendlyError(err)));
+  }
+  redirect(`/targeting/${roleId}?saved=1`);
+}
+
+export async function startTargetedPracticeAction(roleId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  let id: string;
+  try {
+    id = startSession(ctx.database.db, {
+      methodology: str(form, "methodology") === "demo" ? "demo" : "classic",
+      filters: { targetRoleId: roleId },
+    });
+  } catch (err) {
+    redirect(withError(`/targeting/${roleId}`, friendlyError(err)));
+  }
+  redirect(`/practice/${id}`);
+}

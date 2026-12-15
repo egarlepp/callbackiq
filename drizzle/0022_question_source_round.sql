@@ -1,0 +1,2 @@
+ALTER TABLE `question_sources` ADD `round_id` text REFERENCES interview_rounds(id) ON DELETE set null;--> statement-breakpoint
+CREATE INDEX `question_sources_round_idx` ON `question_sources` (`round_id`);
