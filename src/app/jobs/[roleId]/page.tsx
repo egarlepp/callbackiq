@@ -88,6 +88,8 @@ import { prepTimeline } from "@/lib/jobs/prep-rounds";
 import { RoundPanel } from "./round-panel";
 import { JobCalendar } from "./job-calendar";
 import { roundRecaps } from "@/lib/services/round-prep";
+import { getLibraryEntryDetails, listVerifiedFacts } from "@/lib/services/library";
+import { pathKeeping, type BestAnswerParams } from "@/components/best-answer-panel";
 import { sheetIndex, stepLabel, type SheetIndexRow } from "@/lib/services/cheat-sheets";
 import { FoldCard } from "@/components/fold-card";
 import type { StepArtifact } from "./process/process-card";
@@ -403,7 +405,7 @@ export default async function JobPage({
     tie?: string;
     /** The round the prep card shows: an interview id, or a hiring step id for a round not booked yet. */
     prep?: string;
-  }>;
+  } & BestAnswerParams>;
 }) {
   const { roleId } = await params;
   const sp = await searchParams;
@@ -431,6 +433,14 @@ export default async function JobPage({
   // The company's people, offered by name when adding interviewers.
   const people: KnownPerson[] = job.companyId ? companyPeople(ctx.database.db, job.companyId).map((p) => ({ name: p.name, role: p.interviewRole, title: p.title })) : [];
   const recaps = roundRecaps(ctx.database.db, job.rounds.map((r) => r.id));
+  const bestDetails = getLibraryEntryDetails(
+    ctx.database.db,
+    [...recaps.values()].flatMap((rc) => rc.questions.flatMap((q) => (q.best ? [q.best.id] : []))),
+  );
+  const bestVerifiedFacts = sp.bestEdit && bestDetails.has(sp.bestEdit) ? listVerifiedFacts(ctx.database.db) : [];
+  const bestParams: BestAnswerParams = { bestOpen: sp.bestOpen, bestEdit: sp.bestEdit, bestDone: sp.bestDone, bestError: sp.bestError };
+  // Best answer actions return to the round's open transcript panel, keeping the page's own view settings.
+  const bestHere = (roundId: string) => pathKeeping(`/jobs/${job.id}`, sp, ["about", "cal", "isort", "idir", "prep"], { open: `transcript-${roundId}` });
   const sheetRows = sheetIndex(ctx.database.db, { roleId: job.id });
   const sheets = new Set(sheetRows.filter((r) => r.sheet).map((r) => r.roundId));
   const calMonth = parseMonth(sp.cal, today);
@@ -714,7 +724,15 @@ export default async function JobPage({
                                   {recap.sources.length ? `Transcript and questions${recap.questions.length ? ` (${recap.questions.length})` : ""}` : "Attach a transcript"}
                                 </summary>
                                 <div className="mt-3">
-                                  <RoundPanel roleId={job.id} roundId={r.id} recap={recap} prepQuestions={r.prepQuestions} hasKey={hasKey} isPast={done} />
+                                  <RoundPanel
+                                    roleId={job.id}
+                                    roundId={r.id}
+                                    recap={recap}
+                                    prepQuestions={r.prepQuestions}
+                                    hasKey={hasKey}
+                                    isPast={done}
+                                    best={{ details: bestDetails, verifiedFacts: bestVerifiedFacts, here: bestHere(r.id), params: bestParams }}
+                                  />
                                 </div>
                               </details>
                               {done ? (

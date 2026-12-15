@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -41,6 +42,9 @@ import { askedBackFor, MAX_ASK_PER_INTERVIEW, suggestAskQuestions, unsavedAsks, 
 import { DebriefPanel } from "../../debrief-panel";
 import { noteRecipients } from "@/lib/services/thank-you-notes";
 import { RoundPanel } from "../../round-panel";
+import { pathKeeping, type BestAnswerParams } from "@/components/best-answer-panel";
+import { getLibraryEntryDetails, listVerifiedFacts } from "@/lib/services/library";
+import type { AppDatabase } from "@/lib/db/client";
 import {
   addAskFromLibraryAction,
   addPrepStepHereAction,
@@ -494,7 +498,19 @@ function AskedBackCard({ p, ask }: { p: InterviewPage; ask: AskExtras }) {
   );
 }
 
-function After({ p, ask, hasKey, thankYouDetails }: { p: InterviewPage; ask: AskExtras; hasKey: boolean; thankYouDetails?: readonly (string | null)[] }) {
+function After({
+  p,
+  ask,
+  hasKey,
+  thankYouDetails,
+  best,
+}: {
+  p: InterviewPage;
+  ask: AskExtras;
+  hasKey: boolean;
+  thankYouDetails?: readonly (string | null)[];
+  best: ComponentProps<typeof RoundPanel>["best"];
+}) {
   return (
     <div className="space-y-6">
       {!p.isPast && p.round.date > p.today ? (
@@ -514,10 +530,21 @@ function After({ p, ask, hasKey, thankYouDetails }: { p: InterviewPage; ask: Ask
       </FoldCard>
       <AskedBackCard p={p} ask={ask} />
       <FoldCard storageKey="interview-transcript" title={p.recap.sources.length ? "Transcript and questions" : "Attach a transcript"} icon={<FileText />}>
-        <RoundPanel roleId={p.job.id} roundId={p.round.id} recap={p.recap} prepQuestions={p.round.prepQuestions} hasKey={hasKey} isPast={p.isPast || p.round.date <= p.today} />
+        <RoundPanel roleId={p.job.id} roundId={p.round.id} recap={p.recap} prepQuestions={p.round.prepQuestions} hasKey={hasKey} isPast={p.isPast || p.round.date <= p.today} best={best} />
       </FoldCard>
     </div>
   );
+}
+
+/** Best answers under the transcript's questions; their actions return to the After tab. */
+function bestAnswers(db: AppDatabase, p: InterviewPage, sp: BestAnswerParams): ComponentProps<typeof RoundPanel>["best"] {
+  const details = getLibraryEntryDetails(db, p.recap.questions.flatMap((q) => (q.best ? [q.best.id] : [])));
+  return {
+    details,
+    verifiedFacts: sp.bestEdit && details.has(sp.bestEdit) ? listVerifiedFacts(db) : [],
+    here: pathKeeping(interviewPath(p.job.id, p.round.id), {}, [], { tab: "after" }),
+    params: { bestOpen: sp.bestOpen, bestEdit: sp.bestEdit, bestDone: sp.bestDone, bestError: sp.bestError },
+  };
 }
 
 export default async function InterviewPageView({
@@ -525,7 +552,7 @@ export default async function InterviewPageView({
   searchParams,
 }: {
   params: Promise<{ roleId: string; roundId: string }>;
-  searchParams: Promise<{ tab?: string; error?: string; ok?: string; saved?: string; drafted?: string; synopsis?: string }>;
+  searchParams: Promise<{ tab?: string; error?: string; ok?: string; saved?: string; drafted?: string; synopsis?: string } & BestAnswerParams>;
 }) {
   const { roleId, roundId } = await params;
   const sp = await searchParams;
@@ -619,7 +646,15 @@ export default async function InterviewPageView({
           popOutHref={`${base}/live`}
         />
       ) : null}
-      {tab === "after" ? <After p={p} ask={ask} hasKey={hasKey} thankYouDetails={p.round.thankYou?.length ? noteRecipients(ctx.database.db, p.round.id) : undefined} /> : null}
+      {tab === "after" ? (
+        <After
+          p={p}
+          ask={ask}
+          hasKey={hasKey}
+          thankYouDetails={p.round.thankYou?.length ? noteRecipients(ctx.database.db, p.round.id) : undefined}
+          best={bestAnswers(db, p, sp)}
+        />
+      ) : null}
     </div>
   );
 }

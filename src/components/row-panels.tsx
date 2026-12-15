@@ -2,6 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { createContext, useContext, type ReactNode } from "react";
+import { rowPanelId } from "@/lib/table/row-panel-id";
 
 /**
  * Fold-out panels under a SortableTable row that use the table's full width
@@ -18,7 +19,7 @@ interface RowPanelsState {
 
 export const RowPanelsContext = createContext<RowPanelsState | null>(null);
 
-export const rowPanelId = (tableId: string, rowKey: string, panelKey: string) => `${tableId}-${rowKey}-${panelKey}`;
+export { rowPanelId };
 
 /** The button in a cell that opens or closes one of its row's panels. */
 export function RowPanelToggle({ rowKey, panelKey, children, title }: { rowKey: string; panelKey: string; children: ReactNode; title: string }) {

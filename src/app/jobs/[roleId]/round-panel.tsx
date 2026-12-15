@@ -3,6 +3,10 @@ import { SortableTable } from "@/components/sortable-table";
 import Link from "next/link";
 import { acceptPrepQuestionsAction, attachRoundTranscriptAction, draftBestAnswersAction, prepQuestionsAction } from "../actions";
 import { SubmitButton } from "@/components/submit-button";
+import { BestAnswerPanel, bestPanelKey, type BestAnswerParams } from "@/components/best-answer-panel";
+import { RowPanelToggle } from "@/components/row-panels";
+import { LibraryStatusChip } from "@/components/cited-answer";
+import type { LibraryEntryDetail } from "@/lib/services/library";
 import { CATEGORY_LABELS, Chip, Field, inputClass, selectClass } from "@/components/ui";
 import type { PrepQuestionSuggestion } from "@/lib/db/schema";
 import type { RoundRecap } from "@/lib/services/round-prep";
@@ -28,6 +32,7 @@ export function RoundPanel({
   prepQuestions,
   hasKey,
   isPast,
+  best,
 }: {
   roleId: string;
   roundId: string;
@@ -35,7 +40,15 @@ export function RoundPanel({
   prepQuestions: PrepQuestionSuggestion[] | null;
   hasKey: boolean;
   isPast: boolean;
+  /** Best answers to open under their questions, and where their actions return. */
+  best: {
+    details: ReadonlyMap<string, LibraryEntryDetail>;
+    verifiedFacts: readonly { id: string; type: string; text: string }[];
+    here: string;
+    params: BestAnswerParams;
+  };
 }) {
+  const tableId = `rq${roundId.slice(0, 8)}`;
   const missingBest = recap.questions.filter((q) => !q.best && q.answer?.trim()).length;
   return (
     <div className="space-y-4 rounded-lg border border-line bg-surface-2/50 p-4 text-sm">
@@ -105,7 +118,7 @@ export function RoundPanel({
 
       {recap.questions.length ? (
         <SortableTable
-          id={`rq${roundId.slice(0, 8)}`}
+          id={tableId}
           caption="Questions asked in this interview"
           wrapClassName="relative overflow-x-auto"
           tableClassName="w-full border-collapse [&_tbody_tr]:border-t [&_tbody_tr]:border-line [&_tbody_tr]:align-top"
@@ -118,8 +131,19 @@ export function RoundPanel({
             { key: "answer", label: "Your answer", sortable: false },
             { key: "best", label: "Best answer", tdClassName: "whitespace-nowrap" },
           ]}
-          rows={recap.questions.map((q) => ({
+          rows={recap.questions.map((q) => {
+            const detail = q.best ? best.details.get(q.best.id) : undefined;
+            return {
             key: q.questionId,
+            panels: detail
+              ? [
+                  {
+                    key: bestPanelKey(detail.entry.methodology),
+                    defaultOpen: best.params.bestOpen === detail.entry.id || best.params.bestEdit === detail.entry.id,
+                    content: <BestAnswerPanel detail={detail} here={best.here} tableId={tableId} rowKey={q.questionId} params={best.params} verifiedFacts={best.verifiedFacts} />,
+                  },
+                ]
+              : [],
             sort: { question: q.text, askedBy: q.askedBy, best: q.best ? (q.best.status === "verified" ? 0 : 1) : null },
             cells: {
               question: (
@@ -146,15 +170,17 @@ export function RoundPanel({
               ) : (
                 <span className="text-muted">Not in the transcript</span>
               ),
-              best: q.best ? (
-                <Link href={`/library/${q.best.id}`} className="font-bold text-accent-text underline">
-                  {q.best.status === "verified" ? "Verified" : "Draft: check it"}
-                </Link>
+              best: detail ? (
+                <RowPanelToggle rowKey={q.questionId} panelKey={bestPanelKey(detail.entry.methodology)} title="Show or hide your best answer under this question">
+                  <LibraryStatusChip status={detail.entry.status} stale={detail.entry.stale} />
+                  {detail.entry.status === "verified" && !detail.entry.stale ? null : <span>check it</span>}
+                </RowPanelToggle>
               ) : (
                 <span className="text-muted">None yet</span>
               ),
             },
-          }))}
+          };
+          })}
         />
       ) : null}
 

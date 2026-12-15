@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { analyzeRoleAction, saveCompetenciesAction, startTargetedPracticeAction } from "../actions";
 import { LibraryStatusChip } from "@/components/cited-answer";
+import { BestAnswerPanel, bestPanelKey, pathWithout, type BestAnswerParams } from "@/components/best-answer-panel";
+import { RowPanelToggle } from "@/components/row-panels";
 import { SubmitButton } from "@/components/submit-button";
 import { Layers, Mic, Save, Sparkles } from "lucide-react";
 import { jobCrumbs } from "@/lib/links";
@@ -20,6 +22,7 @@ import {
   } from "@/components/ui";
 import { claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { DEFAULT_METHODOLOGY, METHODOLOGIES } from "@/lib/db/schema";
+import { getLibraryEntryDetails, listVerifiedFacts } from "@/lib/services/library";
 import { getRoleTargeting } from "@/lib/services/targeting";
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -31,7 +34,7 @@ export default async function RoleTargetingPage({
   searchParams,
 }: {
   params: Promise<{ roleId: string }>;
-  searchParams: Promise<{ error?: string; analyzed?: string; saved?: string }>;
+  searchParams: Promise<{ error?: string; analyzed?: string; saved?: string } & BestAnswerParams & Record<string, string | string[] | undefined>>;
 }) {
   const { roleId } = await params;
   const sp = await searchParams;
@@ -41,6 +44,13 @@ export default async function RoleTargetingPage({
   const { role, analysis, coverage, questions } = t;
   const hasKey = (await claudeStatus()).keySource !== null;
   const title = role.company ? `${role.title} at ${role.company}` : role.title;
+  const details = getLibraryEntryDetails(
+    ctx.database.db,
+    questions.flatMap((q) => METHODOLOGIES.flatMap((m) => (q.library[m] ? [q.library[m].id] : []))),
+  );
+  const verifiedFacts = sp.bestEdit && details.has(sp.bestEdit) ? listVerifiedFacts(ctx.database.db) : [];
+  const here = pathWithout(`/targeting/${role.id}`, sp, ["error", "analyzed", "saved"]);
+  const panelParams: BestAnswerParams = { bestOpen: sp.bestOpen, bestEdit: sp.bestEdit, bestDone: sp.bestDone, bestError: sp.bestError };
 
   return (
     <>
@@ -56,6 +66,7 @@ export default async function RoleTargetingPage({
       {sp.error ? <Banner tone="error">{sp.error}</Banner> : null}
       {sp.analyzed ? <Banner tone="ok">Analysis saved. Your competencies and question ratings below are up to date.</Banner> : null}
       {sp.saved ? <Banner tone="ok">Competencies saved.</Banner> : null}
+      {sp.bestDone === "deleted" ? <Banner tone="ok">Best answer deleted.</Banner> : null}
 
       {t.jobDescription ? (
         <section className="mb-8 flex flex-wrap items-center gap-4">
@@ -172,6 +183,19 @@ export default async function RoleTargetingPage({
             ]}
             rows={questions.map((q) => ({
               key: q.id,
+              panels: METHODOLOGIES.flatMap((m) => {
+                const entry = q.library[m];
+                const detail = entry ? details.get(entry.id) : undefined;
+                return detail
+                  ? [
+                      {
+                        key: bestPanelKey(m),
+                        defaultOpen: sp.bestOpen === detail.entry.id || sp.bestEdit === detail.entry.id,
+                        content: <BestAnswerPanel detail={detail} here={here} tableId="tq" rowKey={q.id} params={panelParams} verifiedFacts={verifiedFacts} />,
+                      },
+                    ]
+                  : [];
+              }),
               sort: { question: q.text, relevance: q.relevance, practiced: q.seenCount ? (q.rollingScore ?? 0) : null },
               cells: {
                 question: (
@@ -192,11 +216,11 @@ export default async function RoleTargetingPage({
                   <span className="flex flex-col gap-1">
                     {METHODOLOGIES.map((m) => {
                       const entry = q.library[m];
-                      return entry ? (
-                        <Link key={m} href={`/library/${entry.id}`} className="flex items-center gap-2">
-                          <span className="text-xs text-muted">{m === "classic" ? "Classic" : "Demo"}</span>
+                      return entry && details.has(entry.id) ? (
+                        <RowPanelToggle key={m} rowKey={q.id} panelKey={bestPanelKey(m)} title={`Show or hide your ${METHODOLOGY_LABELS[m]} best answer under this question`}>
+                          <span className="text-xs font-normal text-muted">{m === "classic" ? "Classic" : "Demo"}</span>
                           <LibraryStatusChip status={entry.status} stale={entry.stale} />
-                        </Link>
+                        </RowPanelToggle>
                       ) : null;
                     })}
                     {!q.library.classic && !q.library.demo ? <span className="text-xs text-muted">None yet</span> : null}
