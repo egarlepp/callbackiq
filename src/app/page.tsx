@@ -6,7 +6,6 @@ import {
   FileUp,
   Gauge,
   ListChecks,
-  ListOrdered,
   type LucideIcon,
   Mic,
   MessageSquareText,
@@ -17,11 +16,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ButtonLink, CATEGORY_LABELS, METHODOLOGY_LABELS } from "@/components/ui";
+import { ButtonLink, METHODOLOGY_LABELS } from "@/components/ui";
 import { appConfig, claudeStatus, requireUnlocked, rubrics } from "@/lib/app/server";
 import { listQuestions } from "@/lib/services/bank";
 import { CALIBRATION_GATE, latestCalibration, listGradable, MIN_GRADED_ANSWERS } from "@/lib/services/grading";
-import { lastScoredAnswer, upNext, type PracticeStatus } from "@/lib/services/overview";
+import { lastScoredAnswer, upNext } from "@/lib/services/overview";
+import { bankUpNext, homeFocus } from "@/lib/services/home-focus";
+import { HomeUpNext } from "@/components/home-up-next";
 import { listFacts } from "@/lib/services/profile";
 import { getPickedSpeechModel } from "@/lib/services/settings";
 import { listSources } from "@/lib/services/sources";
@@ -49,14 +50,6 @@ import { pipelineSummary } from "@/lib/services/pipeline";
 import { readinessSummary } from "@/lib/services/readiness";
 
 export const dynamic = "force-dynamic";
-
-const STATUS_PILL: Record<PracticeStatus, { label: string; className: string }> = {
-  new: { label: "New", className: "bg-process-soft text-process" },
-  due: { label: "Review", className: "bg-product-soft text-product" },
-  practiced: { label: "Practiced", className: "bg-people-soft text-people" },
-};
-
-const DOTS = ["bg-navy-2", "bg-steel", "bg-[#5D7A9C]"];
 
 function ScoreRing({ score }: { score: number }) {
   const r = 34;
@@ -124,7 +117,7 @@ function LoopCard({ title, body, href, icon: Icon }: { title: string; body: stri
   );
 }
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ month?: string; calError?: string }> }) {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ month?: string; calError?: string; job?: string }> }) {
   const sp = await searchParams;
   const ctx = await requireUnlocked();
   const config = appConfig();
@@ -167,6 +160,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const waiting = sources.filter((s) => s.status === "parsed").length;
   const bank = listQuestions(db);
   const next = upNext(db, 3, now);
+  const focus = homeFocus(db, jobs, sp.job, todayIso, now);
+  const bankNext = focus.job ? [] : bankUpNext(db, now);
+  const heroNext = (focus.job ? focus.questions : bankNext)[0];
   const neverPracticed = next.filter((q) => q.progress.status === "new").length;
   const due = next.filter((q) => q.progress.status === "due").length;
   const gradable = listGradable(db);
@@ -262,11 +258,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               {/* No max width: the line uses the whole left column (the grid stops it at the calendar),
                   so it stays on one line when there is room and wraps to at most two when the window narrows. */}
               <p
-                className={`mt-3.5 text-[17px] leading-relaxed ${next[0] ? "line-clamp-2" : "max-w-2xl"}`}
-                title={next[0] ? next[0].text : undefined}
+                className={`mt-3.5 text-[17px] leading-relaxed ${heroNext ? "line-clamp-2" : "max-w-2xl"}`}
+                title={heroNext ? heroNext.text : undefined}
               >
-                {next[0] ? (
-                  <>Up next: “{next[0].text}”</>
+                {heroNext ? (
+                  <>Up next: “{heroNext.text}”</>
                 ) : (
                   <>Import an interview transcript or your notes, and CallbackIQ pulls out every question you were asked.</>
                 )}
@@ -310,41 +306,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <div className={`pt-9 pb-14 ${PAGE_GUTTER}`}>
         <HomeJobs jobs={jobs} today={todayIso} progress={roundProgressByJob} />
         <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-          <section className="overflow-hidden rounded-xl border border-line bg-surface">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5.5 py-4.5">
-              <CardHeading icon={ListOrdered} className="text-[19px]">Up next in practice</CardHeading>
-              <span className="text-[13px]">
-                {METHODOLOGY_LABELS.classic} · {METHODOLOGY_LABELS.demo}
-              </span>
-            </div>
-            {next.length ? (
-              <ol>
-                {next.map((q, i) => (
-                  <li key={q.id} className="flex items-center gap-4 px-5.5 py-4">
-                    <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-extrabold text-white dark:border dark:border-navy-trace ${DOTS[i]}`}>
-                      {i + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-semibold text-ink">{q.text}</div>
-                      <div className="mt-0.5 text-[13px]">
-                        {CATEGORY_LABELS[q.category]}
-                        {q.askedBy.length ? ` · ${q.askedBy.join(", ")}` : ""}
-                        {q.progress.lastScore !== null ? ` · last score ${q.progress.lastScore}` : " · never practiced"}
-                      </div>
-                    </div>
-                    <span className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-bold ${STATUS_PILL[q.progress.status].className}`}>
-                      {STATUS_PILL[q.progress.status].label}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="px-5.5 py-6 text-sm">
-                No questions yet. <Link href="/import" className="font-bold text-accent-text underline">Import a transcript</Link> to fill your bank.
-              </p>
-            )}
-            <div className="bg-steel px-3 py-3 text-center text-sm font-bold text-white">Unpracticed, low-scoring and due questions come up first</div>
-          </section>
+          <HomeUpNext focus={focus} fallback={bankNext} today={todayIso} month={sp.month} />
 
           <div className="flex flex-col gap-4">
             <section className="rounded-xl border border-line bg-surface p-5">

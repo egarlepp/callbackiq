@@ -26,6 +26,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.82.0",
+    date: "2026-12-15",
+    summary: "Up next on Home now practices for one job's next round, with a mic on each question and a 3-question drill.",
+    groups: [
+      {
+        area: "Home",
+        items: [
+          "Up next in practice now focuses on one job at a time. It opens on the job with the soonest interview, and the job buttons above it switch to another open job.",
+          "A Next round line shows that job's next round: booked (when and who, with Open the round), known but not booked yet (format and who, with Add the date), or not set (Add an interview). With no round set, the questions are your weakest scored answers for the job.",
+          "Each question says why it's likely to come up, such as who on the panel asked it before, an earlier round of this job, or a match with the job description. It also shows how many verified facts its best saved answer cites.",
+          "The mic button on each question starts practicing that one question right away. Start a 3-question drill replaces the old footer bar and practices the three questions shown, one after another.",
+          "Questions only come from the job, its company, or no company at all, so a drill never mixes in another company's questions. The New, Review and Practiced labels are gone from these rows.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.81.0",
     date: "2026-12-15",
     summary: "A shorter Home banner on wide screens: upcoming interviews sit beside the calendar.",

@@ -21,6 +21,12 @@ const str = (form: FormData, key: string): string => {
 };
 const withError = (path: string, err: unknown) => `${path}?error=${encodeURIComponent(friendlyError(err))}`;
 
+/** The drill's question ids, from repeated "questions" fields; undefined when there are none. */
+function questionIdsFrom(form: FormData): string[] | undefined {
+  const ids = [...new Set(form.getAll("questions").filter((v): v is string => typeof v === "string" && v.length > 0))];
+  return ids.length ? ids : undefined;
+}
+
 export async function startPracticeAction(form: FormData): Promise<void> {
   const ctx = await requireUnlocked();
   const filters = sessionFiltersSchema.safeParse({
@@ -31,6 +37,7 @@ export async function startPracticeAction(form: FormData): Promise<void> {
     questionId: str(form, "question") || undefined,
     theme: str(form, "theme") || undefined,
     askedIn: str(form, "round") || undefined,
+    questionIds: questionIdsFrom(form),
   });
   let id: string;
   try {
