@@ -26,6 +26,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.75.1",
+    date: "2026-12-15",
+    summary: "The project page now shows what the app looks like, with screenshots made from fictional sample data.",
+    groups: [
+      {
+        area: "Project",
+        items: [
+          "Five screenshots of Home, a job, the Question bank, an interview page and practice feedback, all with invented people and companies. Nothing changes in the app itself.",
+          "The readme explains how automatic dependency updates work and why TypeScript stays on version 6 for now.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.75.0",
     date: "2026-12-15",
     summary: "The jobs tables show how far along each job is in its planned rounds.",
