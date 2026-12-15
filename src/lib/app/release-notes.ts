@@ -26,6 +26,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.80.0",
+    date: "2026-12-15",
+    summary: "Pick the import's title with one click: the suggestion, the file name, or your own.",
+    groups: [
+      {
+        area: "Import",
+        items: [
+          "Three small buttons beside Title on the Import page choose where the title comes from: the sparkle uses the suggested title (the company and the interview's name), the file icon uses the file's name, and the pencil lets you type your own. Hover over each to see the title it gives.",
+          "The Title box now shows the exact title that will be saved, instead of a grey hint. It starts on the suggestion when an interview is picked or being added, otherwise on the file name, and typing in the box switches to your own title.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.79.0",
     date: "2026-12-15",
     summary: "Tick what else to make from an interview transcript when you extract its questions.",

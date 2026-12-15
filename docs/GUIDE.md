@@ -423,7 +423,9 @@ job also sets its company.
 upload `.txt`, `.md`, `.docx` or `.pdf`: transcripts, your own notes after an interview, or rough bullet
 points. Then pick the job and, under **Interview**, which of its interviews this is from, or **+ Add an
 interview** to add a new one with its name and date. The interviewers fill in from the interview you
-picked; edit them or add someone. Anyone listed joins that interview's panel and the company's people,
+picked; edit them or add someone. The buttons beside **Title** pick its title: the sparkle uses the
+suggestion (the company and the interview's name), the file icon uses the file's name, and the pencil
+lets you type your own. The box always shows the title that will be saved. Anyone listed joins that interview's panel and the company's people,
 and questions are tagged with them. With no interview picked, the names only help extraction.
 
 - The file is encrypted on disk as soon as it arrives. Nothing is sent anywhere yet.
