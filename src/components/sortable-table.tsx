@@ -81,9 +81,17 @@ export function SortableTable({
   const [sort, setSort] = useState(() => parseTableSort(params, id, sortableKeys));
 
   const hasPanels = rows.some((r) => r.panels?.length);
-  const [open, setOpen] = useState<ReadonlySet<string>>(
-    () => new Set(rows.flatMap((r) => (r.panels ?? []).filter((p) => p.defaultOpen).map((p) => panelKey(r.key, p.key)))),
-  );
+  const defaultOpen = useMemo(() => rows.flatMap((r) => (r.panels ?? []).filter((p) => p.defaultOpen).map((p) => panelKey(r.key, p.key))), [rows]);
+  // As a string so a fresh rows array with the same open panels counts as unchanged.
+  const defaultsSignature = defaultOpen.join("\u0001");
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(defaultOpen));
+  // The page can change which panels start open without remounting the table (Show answers
+  // is a link to the same page), so a new set of defaults replaces the open panels.
+  const [seenDefaults, setSeenDefaults] = useState(defaultsSignature);
+  if (seenDefaults !== defaultsSignature) {
+    setSeenDefaults(defaultsSignature);
+    setOpen(new Set(defaultOpen));
+  }
   const toggle = useCallback(
     (rowKey: string, key: string) =>
       setOpen((prev) => {

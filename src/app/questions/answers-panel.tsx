@@ -6,7 +6,7 @@ import { modelLabel } from "@/lib/ai/pricing";
 import type { MyAnswer, MyAnswerKind, QuestionAnswers } from "@/lib/services/bank-answers";
 import { deleteAiAnswerAction, saveAiAnswerAction } from "./actions";
 
-const KIND_LABELS: Record<MyAnswerKind, string> = { interview: "Interview", practice: "Practice", mock: "Mock interview", flashcard: "Flashcard drill" };
+const KIND_LABELS: Record<MyAnswerKind, string> = { interview: "Interview", practice: "Practice", mock: "Mock interview", flashcard: "Flashcard drill", written: "Written" };
 const METHOD_LABELS = { classic: "Classic STAR", demo: "Demo" } as const;
 /** Own answers listed per question before "and N more". */
 const SHOW_MINE = 4;
@@ -50,10 +50,12 @@ function OwnAnswer({ a }: { a: MyAnswer }) {
         ) : null}
         <span>{dateLabel(a.createdAt)}</span>
         {a.score !== null ? <span className="font-semibold text-ink">Score {a.score}</span> : null}
-        <Link href={`/practice/attempts/${a.attemptId}`} className="ml-auto inline-flex items-center gap-1 font-semibold text-accent-text hover:underline" title="Open this answer with its feedback">
-          <ExternalLink className="size-3.5" aria-hidden />
-          Open
-        </Link>
+        {a.kind === "written" ? null : (
+          <Link href={`/practice/attempts/${a.attemptId}`} className="ml-auto inline-flex items-center gap-1 font-semibold text-accent-text hover:underline" title="Open this answer with its feedback">
+            <ExternalLink className="size-3.5" aria-hidden />
+            Open
+          </Link>
+        )}
       </div>
       <p className="max-h-72 overflow-y-auto text-sm leading-relaxed whitespace-pre-line text-ink">{a.text}</p>
     </li>
@@ -98,7 +100,7 @@ export function AnswersPanel({
               {mine.length > SHOW_MINE ? <li className="text-muted">and {mine.length - SHOW_MINE} older, on the Progress page</li> : null}
             </ul>
           ) : (
-            <p className="text-muted">None yet. Answers come from interview transcripts you import and from Practice.</p>
+            <p className="text-muted">None yet. Answers come from interview transcripts you import, from Practice, and from Add a question.</p>
           )}
         </section>
 

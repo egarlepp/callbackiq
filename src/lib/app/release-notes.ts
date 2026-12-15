@@ -26,6 +26,25 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.77.0",
+    date: "2026-12-15",
+    summary: "Add one question at a time on the Question bank, and a round-number filter, working answer toggles and wider search.",
+    groups: [
+      {
+        area: "Question bank",
+        items: [
+          "Add a question opens a panel on the page: type the question, pick its type, theme and job if you like, and add your answer. Save and add another keeps the panel open for the next one. Importing a whole transcript is now the separate Import questions button.",
+          "While you type, questions already in your bank that are worded alike are listed, so a repeat can go onto the question you have instead of becoming a second one.",
+          "Your answer shows under Your answers as Written, or as Interview if you say you gave it in an interview, and AI answers build on it.",
+          "The Asked in filter now offers Round 1 to Round 7+ (the interview it was asked in), above the kinds of round.",
+          "Show answers and Hide answers now open and fold every question's answers straight away. That button and Random question are now icon-only, with no border; hover for what they do.",
+          "Search now looks in your own answers (interview transcripts and practice) and in AI answers, not only your best answers.",
+          "The question type cards now stretch across the full width of the page.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.76.0",
     date: "2026-12-15",
     summary: "Best answers open right under their question on a job's questions, with everything their own page offers.",

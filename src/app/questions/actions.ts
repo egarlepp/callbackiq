@@ -4,7 +4,7 @@ import { startBackgroundRun } from "@/lib/app/background-runs";
 import { redirect } from "@/lib/app/fresh-redirect";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { METHODOLOGIES, type Methodology, type PrepStatus, type QuestionCategory } from "@/lib/db/schema";
-import { bulkTagQuestions, setQuestionTags } from "@/lib/services/bank";
+import { addQuestion, bulkTagQuestions, setQuestionTags, type AddQuestionResult } from "@/lib/services/bank";
 import { deleteAiAnswer, MAX_AI_ANSWERS_PER_RUN, saveAiAnswerToLibrary, writeAiAnswers } from "@/lib/services/bank-answers";
 
 /** Saves a question's theme, rounds and regions from the Question bank, then returns to the same filtered list. */
@@ -122,4 +122,32 @@ export async function deleteAiAnswerAction(aiAnswerId: string, back: string): Pr
   const ctx = await requireUnlocked();
   deleteAiAnswer(ctx.database.db, aiAnswerId);
   redirect(safeBank(back));
+}
+
+/**
+ * Adds one question (and, if given, your answer) from the Question bank's
+ * Add a question panel. "Save and add another" keeps the panel open.
+ */
+export async function addQuestionAction(form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const back = safeBank(form.get("back"));
+  const another = form.get("next") === "another";
+  let result: AddQuestionResult;
+  try {
+    result = addQuestion(ctx.database.db, {
+      text: str(form.get("text")) ?? "",
+      category: (str(form.get("category")) ?? "behavioral") as QuestionCategory,
+      theme: str(form.get("theme")),
+      roleId: str(form.get("roleId")),
+      answer: str(form.get("answer")),
+      answerKind: form.get("answerKind") === "interview" ? "interview" : "prep",
+      mergeInto: form.get("target") === "existing" ? str(form.get("mergeInto")) : undefined,
+    });
+  } catch (err) {
+    redirect(withParam(withParam(back, "add", "1"), "error", friendlyError(err)));
+  }
+  let next = withParam(back, result.merged ? "addedTo" : "added", result.questionId);
+  if (result.answerSaved) next = withParam(next, "addedAnswer", "1");
+  if (another) next = withParam(next, "add", "1");
+  redirect(next);
 }
