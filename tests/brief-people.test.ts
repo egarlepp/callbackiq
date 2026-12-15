@@ -50,6 +50,10 @@ describe("briefPeople", () => {
     expect(briefPeople("## What they do\n- Ada Lovelace: CEO")).toEqual([]);
   });
 
+  it("leaves no tag behind from nested markup", () => {
+    expect(briefPeople("## Key people\n- Ada <<b>script>Lovelace: <<i>img src=x>CEO")).toEqual([{ name: "Ada Lovelace", title: "CEO" }]);
+  });
+
   it("strips markup and links from web-derived text and caps the list", () => {
     const many = Array.from({ length: 20 }, (_, i) => `- Person Number${String.fromCharCode(65 + i)}: Title <b>x</b>`).join("\n");
     const out = briefPeople(`## Key people\n- [Ada Lovelace](https://x.example): <i>CEO</i>\n${many}`);
