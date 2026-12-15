@@ -1,9 +1,9 @@
 "use client";
 
-import { AudioLines, CalendarPlus, FileText, FileUp, Lock, NotebookPen } from "lucide-react";
+import { AudioLines, CalendarPlus, FileText, FileUp, Lock, NotebookPen, Pencil, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useState, type FormEvent, type ReactNode } from "react";
+import { useActionState, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { importAction, type FormState } from "../actions";
 import { InterviewerRows } from "@/components/interviewer-rows";
 import { JobPicker } from "@/components/job-picker";
@@ -11,6 +11,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Banner, buttonClass, Field, inputClass, selectClass } from "@/components/ui";
 import { ExtractOptionsFields } from "@/components/extract-options-fields";
 import { DEFAULT_EXTRACT_OPTIONS } from "@/lib/ingest/extract-options";
+import { activeTitleSource, fileTitle, MAX_TITLE, suggestedTitle, titleAvailable, titleText, type TitleSource } from "@/lib/ingest/import-title";
 import type { ImportInterviewChoice, ImportPerson } from "@/lib/services/interview-link";
 import type { JobOption } from "@/lib/services/jobs";
 
@@ -68,6 +69,13 @@ export function ImportPanel({
   const [date, setDate] = useState("");
   const [busy, setBusy] = useState(false);
   const [recordingError, setRecordingError] = useState<string | null>(null);
+  // The Title: the user's pick of where it comes from (null until they pick), what they typed,
+  // the chosen file's name and a new interview's name, so the suggestion can follow it.
+  const [titlePick, setTitlePick] = useState<TitleSource | null>(null);
+  const [typedTitle, setTypedTitle] = useState("");
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [newRoundName, setNewRoundName] = useState("");
+  const titleInput = useRef<HTMLInputElement>(null);
 
   const options = interviews[roleId] ?? [];
   const picked = options.find((o) => o.id === pick) ?? null;
@@ -104,11 +112,36 @@ export function ImportPanel({
     }
   };
 
-  const titlePlaceholder = picked
-    ? `${company ? `${company}: ` : ""}${picked.name}`
-    : recording
-      ? "Fernbrook: panel interview"
-      : "Fernbrook: Priya, round 2";
+  const titleChoices = {
+    suggestion: suggestedTitle(company, picked ? picked.name : adding ? newRoundName : null),
+    file: fileTitle(fileName),
+    typed: typedTitle,
+  };
+  const titleSource = activeTitleSource(titlePick, titleChoices);
+  const title = titleText(titleSource, titleChoices);
+  const titleButtons: readonly { source: TitleSource; icon: ReactNode; label: string; hover: string }[] = [
+    {
+      source: "suggestion",
+      icon: <Sparkles className="size-4" aria-hidden />,
+      label: "Use the suggested title",
+      hover: titleChoices.suggestion ? `Use the suggested title: ${titleChoices.suggestion}` : "Pick an interview to get a suggested title",
+    },
+    {
+      source: "file",
+      icon: <FileText className="size-4" aria-hidden />,
+      label: "Use the file name",
+      hover: titleChoices.file ? `Use the file name: ${titleChoices.file}` : "Choose a file to use its name",
+    },
+    { source: "typed", icon: <Pencil className="size-4" aria-hidden />, label: "Type your own title", hover: "Type your own title" },
+  ];
+  const chooseTitle = (source: TitleSource) => {
+    // Typing starts from what the box shows, so a suggestion can be edited.
+    if (source === "typed" && titleSource !== "typed") setTypedTitle(title);
+    setTitlePick(source);
+    if (source === "typed") titleInput.current?.focus();
+  };
+  const fileChosen = (e: ChangeEvent<HTMLInputElement>) => setFileName(e.target.files?.[0]?.name ?? null);
+  const titlePlaceholder = recording ? "Fernbrook: panel interview" : "Fernbrook: Priya, round 2";
 
   return (
     <form
@@ -127,6 +160,7 @@ export function ImportPanel({
             onClick={() => {
               setMode(m.mode);
               setRecordingError(null);
+              setFileName(null);
             }}
             className={
               mode === m.mode
@@ -151,7 +185,7 @@ export function ImportPanel({
               <span className="text-sm">
                 .m4a, .mp3, .wav, .webm, .ogg or .flac, up to 300 MB. Encrypted on arrival, then transcribed on this computer by {transcriber}.
               </span>
-              <input name="audio" type="file" required accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg,.flac" className={fileInputClass} />
+              <input name="audio" type="file" required accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg,.flac" onChange={fileChosen} className={fileInputClass} />
             </label>
           ) : (
             <Banner tone="info">
@@ -165,7 +199,7 @@ export function ImportPanel({
               <FileUp className="size-8 text-accent" aria-hidden />
               <span className="text-xl font-extrabold text-ink">{mode === "notes" ? "Choose your notes" : "Choose a transcript"}</span>
               <span className="text-sm">.txt, .md, .docx or .pdf, up to 20 MB. Encrypted on arrival.</span>
-              <input name="file" type="file" accept=".txt,.md,.markdown,.docx,.pdf" className={fileInputClass} />
+              <input name="file" type="file" accept=".txt,.md,.markdown,.docx,.pdf" onChange={fileChosen} className={fileInputClass} />
             </label>
             <Field label="Or paste the text">
               <textarea name="text" rows={10} className={`${inputClass} font-mono`} />
@@ -175,9 +209,51 @@ export function ImportPanel({
       </div>
 
       <div className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
-        <Field label="Title" hint="defaults to the file name">
-          <input name="title" className={inputClass} placeholder={titlePlaceholder} />
-        </Field>
+        <div className="text-sm">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="import-title" className="font-bold text-ink">
+              Title
+            </label>
+            <div role="radiogroup" aria-label="Where the title comes from" className="inline-flex rounded-md border border-line-2 bg-field p-0.5">
+              {titleButtons.map((b) => {
+                const on = titleSource === b.source;
+                const usable = titleAvailable(b.source, titleChoices);
+                return (
+                  <button
+                    key={b.source}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    aria-label={b.label}
+                    title={b.hover}
+                    disabled={!usable}
+                    onClick={() => chooseTitle(b.source)}
+                    className={
+                      on
+                        ? "grid size-8 place-items-center rounded bg-accent text-on-accent"
+                        : "grid size-8 place-items-center rounded text-muted hover:text-ink disabled:opacity-40 disabled:hover:text-muted"
+                    }
+                  >
+                    {b.icon}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <input
+            ref={titleInput}
+            id="import-title"
+            name="title"
+            value={title}
+            maxLength={MAX_TITLE}
+            onChange={(e) => {
+              setTypedTitle(e.target.value);
+              setTitlePick("typed");
+            }}
+            className={`${inputClass} mt-1.5`}
+            placeholder={titlePlaceholder}
+          />
+        </div>
         <JobPicker jobs={jobs} defaultValue={defaultJob} hint="sets the company too" onChange={chooseJob} />
         <Field label="Interview" hint={roleId ? "which of the job's interviews this is from" : "pick a job first"}>
           <select
@@ -204,7 +280,15 @@ export function ImportPanel({
               New interview{company ? ` at ${company}` : ""}
             </legend>
             <Field label="Name">
-              <input name="newRoundName" required maxLength={80} placeholder="Panel" className={inputClass} />
+              <input
+                name="newRoundName"
+                required
+                maxLength={80}
+                placeholder="Panel"
+                value={newRoundName}
+                onChange={(e) => setNewRoundName(e.target.value)}
+                className={inputClass}
+              />
             </Field>
             <Field label="Date">
               <input name="newRoundDate" type="date" required className={inputClass} />
