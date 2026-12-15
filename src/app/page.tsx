@@ -23,6 +23,7 @@ import { CALIBRATION_GATE, latestCalibration, listGradable, MIN_GRADED_ANSWERS }
 import { lastScoredAnswer, upNext } from "@/lib/services/overview";
 import { bankUpNext, homeFocus } from "@/lib/services/home-focus";
 import { HomeUpNext } from "@/components/home-up-next";
+import { hasEnded, roundEnds } from "@/lib/services/finished-interviews";
 import { listFacts } from "@/lib/services/profile";
 import { getPickedSpeechModel } from "@/lib/services/settings";
 import { listSources } from "@/lib/services/sources";
@@ -129,7 +130,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const month = parseMonth(sp.month, todayIso);
   const visible = gridRange(month);
   const monthEvents = calendarEvents(db, visible.from, visible.to);
-  const upcoming = upcomingInterviews(db, todayIso, 3);
+  // A round that has already ended today is no longer "next": the How did it go? banner asks about it instead.
+  const soon = upcomingInterviews(db, todayIso, 8);
+  const soonEnds = roundEnds(db, soon);
+  const upcoming = soon.filter((e) => !hasEnded(soonEnds.get(e.id) ?? null, now)).slice(0, 3);
   const invites = {
     connected: (await ctx.calendars.list()).length > 0,
     changed: calendarAttentionCount(db),

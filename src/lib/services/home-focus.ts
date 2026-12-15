@@ -3,6 +3,7 @@ import type { AppDatabase } from "../db/client";
 import { answerLibrary, facts, questionStats, roundInterviewers, type QuestionCategory } from "../db/schema";
 import { ROUND_FORMAT_LABELS, type RoundFormat } from "../jobs/round-catalog";
 import { listQuestions, type BankQuestion } from "./bank";
+import { hasEnded, roundEnds } from "./finished-interviews";
 import { listProcess, type StepView } from "./hiring-process";
 import type { JobSummary } from "./jobs";
 import { questionProgress, upNext, type PracticeStatus } from "./overview";
@@ -74,9 +75,10 @@ export function focusJobs(jobs: readonly JobSummary[]): FocusJob[] {
 }
 
 /** The job's next round from its hiring process: the first booked step, else the first step still to book. */
-export function nextRoundOf(steps: readonly StepView[]): NextRound {
+export function nextRoundOf(steps: readonly StepView[], ended: ReadonlySet<string> = new Set()): NextRound {
   const active = steps.filter((s) => s.state !== "skipped");
-  const booked = active.find((s) => s.state === "scheduled");
+  // A round booked for today that is already over is not next any more.
+  const booked = active.find((s) => s.state === "scheduled" && !(s.interview && ended.has(s.interview.id)));
   if (booked?.interview) {
     return {
       state: "booked",
@@ -236,7 +238,9 @@ export function homeFocus(db: AppDatabase, jobs: readonly JobSummary[], picked: 
   const job = open.find((j) => j.roleId === picked) ?? open[0] ?? null;
   if (!job) return { jobs: open, job: null, round: null, questions: [], weakest: false };
   const steps = listProcess(db, job.roleId, today);
-  const round = nextRoundOf(steps);
+  const booked = steps.flatMap((s) => (s.state === "scheduled" && s.interview?.date === today ? [s.interview] : []));
+  const ends = roundEnds(db, booked);
+  const round = nextRoundOf(steps, new Set(booked.filter((b) => hasEnded(ends.get(b.id) ?? null, now)).map((b) => b.id)));
   const { questions, weakest } = focusQuestions(db, job, steps, round, now);
   return { jobs: open, job, round, questions, weakest };
 }

@@ -26,6 +26,24 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.83.0",
+    date: "2026-12-15",
+    summary: "\"How did it go?\" shows up once an interview is over, with a button to its debrief.",
+    groups: [
+      {
+        area: "Every page",
+        items: [
+          "Once an interview's end time has passed, a banner under the header asks \"How did it go?\" with an Open the debrief button. It never moves you off the page you're on. The end time is the calendar invite's end, or the start plus the round's planned length, or the start plus 60 minutes. An interview with no time counts as over at the end of its day.",
+          "The banner goes away once the debrief is saved. Not now stops it asking about that interview, which stays in This week on Home. It only asks about interviews that ended in the last 3 days, and with several it shows the latest one and \"and 2 more\".",
+        ],
+      },
+      {
+        area: "Home",
+        items: ["An interview that is already over no longer shows as the next interview at the top of Home, in Upcoming interviews or as the next round in Up next in practice."],
+      },
+    ],
+  },
+  {
     version: "0.82.0",
     date: "2026-12-15",
     summary: "Up next on Home now practices for one job's next round, with a mic on each question and a 3-question drill.",
