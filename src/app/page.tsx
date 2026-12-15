@@ -248,7 +248,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         {/* Faint brand mark, turned left and cut off by the banner's bottom-right corner, under the calendar card. */}
         <WatermarkMark className="-right-24 -bottom-28 size-[380px] text-white opacity-[0.06]" />
         <div className={`relative pt-12 pb-9 ${PAGE_GUTTER}`}>
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_620px]">
             <div className="min-w-0">
               <div className="text-[13px] font-bold tracking-[0.14em] text-teal uppercase">
                 {today} ·{" "}
