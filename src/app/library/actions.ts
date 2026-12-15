@@ -34,6 +34,26 @@ const str = (form: FormData, key: string): string => {
 };
 const withError = (path: string, err: unknown) => `${path}${path.includes("?") ? "&" : "?"}error=${encodeURIComponent(friendlyError(err))}`;
 
+/**
+ * Where an answer action returns when it was run from a panel under a
+ * question (a job's questions table) instead of the answer's own page. Only a
+ * path inside the app is accepted.
+ */
+const backFrom = (form: FormData | undefined): string | null => {
+  const back = form ? str(form, "back") : "";
+  return /^\/(?![/\\])/.test(back) ? back : null;
+};
+
+/** Adds query parameters to a path, before its #hash. */
+const withParams = (path: string, params: Record<string, string>): string => {
+  const hashAt = path.indexOf("#");
+  const base = hashAt === -1 ? path : path.slice(0, hashAt);
+  const hash = hashAt === -1 ? "" : path.slice(hashAt);
+  const url = new URL(base, "http://local");
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  return `${url.pathname}${url.search}${hash}`;
+};
+
 export async function saveAttemptToLibraryAction(attemptId: string, form: FormData): Promise<void> {
   const ctx = await requireUnlocked();
   let entryId: string;
@@ -58,39 +78,43 @@ export async function updateLibraryAnswerAction(entryId: string, rows: number, f
       part: part.success ? part.data : null,
     });
   }
+  const back = backFrom(form);
   let gaps = 0;
   try {
     ({ gaps } = updateLibraryAnswer(ctx.database.db, entryId, sentences));
   } catch (err) {
-    redirect(withError(`/library/${entryId}?edit=1`, err));
+    redirect(back ? withParams(back, { bestEdit: entryId, bestError: friendlyError(err) }) : withError(`/library/${entryId}?edit=1`, err));
   }
-  redirect(`/library/${entryId}?updated=${gaps}`);
+  redirect(back ? withParams(back, { bestDone: `updated-${gaps}` }) : `/library/${entryId}?updated=${gaps}`);
 }
 
-export async function verifyLibraryAnswerAction(entryId: string): Promise<void> {
+export async function verifyLibraryAnswerAction(entryId: string, form?: FormData): Promise<void> {
   const ctx = await requireUnlocked();
+  const back = backFrom(form);
   try {
     verifyLibraryAnswer(ctx.database.db, entryId);
   } catch (err) {
-    redirect(withError(`/library/${entryId}`, err));
+    redirect(back ? withParams(back, { bestError: friendlyError(err) }) : withError(`/library/${entryId}`, err));
   }
-  redirect(`/library/${entryId}?verified=1`);
+  redirect(back ? withParams(back, { bestDone: "verified" }) : `/library/${entryId}?verified=1`);
 }
 
-export async function unverifyLibraryAnswerAction(entryId: string): Promise<void> {
+export async function unverifyLibraryAnswerAction(entryId: string, form?: FormData): Promise<void> {
   const ctx = await requireUnlocked();
+  const back = backFrom(form);
   try {
     unverifyLibraryAnswer(ctx.database.db, entryId);
   } catch (err) {
-    redirect(withError(`/library/${entryId}`, err));
+    redirect(back ? withParams(back, { bestError: friendlyError(err) }) : withError(`/library/${entryId}`, err));
   }
-  redirect(`/library/${entryId}`);
+  redirect(back ? withParams(back, { bestDone: "unverified" }) : `/library/${entryId}`);
 }
 
-export async function deleteLibraryAnswerAction(entryId: string, methodology: string): Promise<void> {
+export async function deleteLibraryAnswerAction(entryId: string, methodology: string, form?: FormData): Promise<void> {
   const ctx = await requireUnlocked();
+  const back = backFrom(form);
   deleteLibraryAnswer(ctx.database.db, entryId);
-  redirect(`/library?method=${methodology === "demo" ? "demo" : "classic"}&deleted=1`);
+  redirect(back ? withParams(back, { bestDone: "deleted" }) : `/library?method=${methodology === "demo" ? "demo" : "classic"}&deleted=1`);
 }
 
 export async function rateDrillAction(entryId: string, query: string, form: FormData): Promise<void> {

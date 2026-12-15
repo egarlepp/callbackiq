@@ -13,6 +13,7 @@ import { bucketByWeek, weekStart } from "@/lib/services/analytics";
 import {
   getAnswerImport,
   getLibraryEntry,
+  getLibraryEntryDetails,
   LibraryError,
   listLibrary,
   nextDrill,
@@ -334,6 +335,28 @@ describe("targeting and the library", () => {
     expect(demoId).not.toBe(entryId);
     expect(getLibraryEntry(db, demoId)?.sibling?.id).toBe(entryId);
     expect(listLibrary(db, { methodology: "demo" })).toHaveLength(1);
+  });
+
+  it("loads several best answers at once with the same gaps and citations as their own page", () => {
+    const { db } = ctx.database;
+    const classic = saveAttemptToLibrary(
+      db,
+      scoredAttempt([
+        { text: "I grew the team from 6 to 14.", factIds: [factTeam], gap: null, framing: false },
+        { text: "Ramp time fell by three months.", factIds: [], gap: "a ramp-time fact", framing: false },
+      ]),
+    );
+    const demo = saveAttemptToLibrary(db, scoredAttempt([{ text: "I doubled the team.", factIds: [factTeam], gap: null, framing: false, part: "headline" }], "demo"));
+    const details = getLibraryEntryDetails(db, [classic, demo, classic, "missing"]);
+    expect([...details.keys()].sort()).toEqual([classic, demo].sort());
+    for (const id of [classic, demo]) {
+      const one = getLibraryEntry(db, id);
+      expect(details.get(id)).toMatchObject({ gaps: one?.gaps, citedFacts: one?.citedFacts });
+      expect(details.get(id)?.entry.answer).toEqual(one?.entry.answer);
+    }
+    expect(details.get(classic)?.gaps).toBe(1);
+    expect(details.get(demo)?.gaps).toBe(0);
+    expect(getLibraryEntryDetails(db, [])).toEqual(new Map());
   });
 
   it("drills verified answers by due date", () => {

@@ -354,13 +354,54 @@ export function getLibraryEntry(db: AppDatabase, entryId: string): LibraryEntryV
     .from(answerLibrary)
     .where(and(eq(answerLibrary.questionId, row.question.id), eq(answerLibrary.methodology, row.entry.methodology === "classic" ? "demo" : "classic")))
     .get();
+  const citedFacts = new Map(cited.map((f) => [f.id, { text: f.text, verified: f.verified }]));
   return {
     ...row,
-    citedFacts: new Map(cited.map((f) => [f.id, { text: f.text, verified: f.verified }])),
+    citedFacts,
     verifiedFacts: verifiedFactList(db),
-    gaps: row.entry.answer.filter((s) => s.gap || s.factIds.some((id) => !cited.find((c) => c.id === id)?.verified)).length,
+    gaps: countGaps(row.entry.answer, citedFacts),
     sibling: sibling ?? null,
   };
+}
+
+/** Sentences that block verifying: a gap note, or a cited fact that is gone or no longer verified. */
+function countGaps(answer: readonly CitedSentence[], cited: ReadonlyMap<string, { verified: boolean }>): number {
+  return answer.filter((s) => s.gap || s.factIds.some((id) => !cited.get(id)?.verified)).length;
+}
+
+/** A best answer with what it cites, to show and act on in place (under a question in a table). */
+export interface LibraryEntryDetail {
+  entry: Entry;
+  citedFacts: Map<string, { text: string; verified: boolean }>;
+  gaps: number;
+}
+
+/** Several best answers at once, by id, with one query for all the facts they cite. */
+export function getLibraryEntryDetails(db: AppDatabase, entryIds: readonly string[]): Map<string, LibraryEntryDetail> {
+  const ids = [...new Set(entryIds)];
+  if (!ids.length) return new Map();
+  const entries = db.select().from(answerLibrary).where(inArray(answerLibrary.id, ids)).all();
+  const citedIds = [...new Set(entries.flatMap((e) => e.answer.flatMap((s) => s.factIds)))];
+  const cited = citedIds.length
+    ? db.select({ id: facts.id, text: facts.text, verified: facts.verified }).from(facts).where(inArray(facts.id, citedIds)).all()
+    : [];
+  const all = new Map(cited.map((f) => [f.id, { text: f.text, verified: f.verified }]));
+  return new Map(
+    entries.map((entry) => {
+      const own = new Map(
+        entry.answer.flatMap((s) => s.factIds).flatMap((id) => {
+          const fact = all.get(id);
+          return fact ? [[id, fact] as const] : [];
+        }),
+      );
+      return [entry.id, { entry, citedFacts: own, gaps: countGaps(entry.answer, own) }];
+    }),
+  );
+}
+
+/** Facts that can be cited now, for the answer editor. */
+export function listVerifiedFacts(db: DbExecutor): { id: string; type: string; text: string }[] {
+  return verifiedFactList(db);
 }
 
 /** The library slot an attempt would be saved into, for the save button's label. */

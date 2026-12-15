@@ -26,6 +26,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.76.0",
+    date: "2026-12-15",
+    summary: "Best answers open right under their question on a job's questions, with everything their own page offers.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "On a job's questions, clicking Draft or Verified next to Classic or Demo now opens your best answer in a full-width row under the question instead of taking you to another page. Click it again to fold it away.",
+          "From there you can read the whole answer with its cited facts, edit it in place, mark it verified, turn it back into a draft, open its own page or delete it. Each action brings you back to the same question with the answer still open.",
+          "The same works in the questions table under an interview's transcript, on the job page and on the interview page's After tab.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.75.2",
     date: "2026-12-15",
     summary: "Question bank: no more second scroll bar under the header, and Answers and Edit theme open across the full table.",
