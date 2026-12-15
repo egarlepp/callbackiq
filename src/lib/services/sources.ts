@@ -2,7 +2,9 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import type { UnlockedContext } from "../app/runtime";
 import type { AppDatabase, DbExecutor } from "../db/client";
-import { companies, encryptedFiles, interviewRounds, roles, SOURCE_FORMATS, SOURCE_KINDS, sourceDocuments } from "../db/schema";
+import { companies, encryptedFiles, roles, SOURCE_FORMATS, SOURCE_KINDS, sourceDocuments } from "../db/schema";
+
+import { fileUnderInterview, interviewerHints, newInterviewSchema, panelSchema } from "./interview-link";
 
 export const IMPORT_EXTENSIONS = [".txt", ".md", ".markdown", ".docx", ".pdf"] as const;
 /** Limit on the extracted text. Uploaded files may be larger (PDFs carry fonts and images). */
@@ -45,7 +47,12 @@ export const importInputSchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Use the date picker")
     .nullable(),
-  interviewers: z.array(z.string().trim().min(1).max(120)).max(20),
+  /** Names typed as hints for extraction; the panel's names are added to them. */
+  interviewers: z.array(z.string().trim().min(1).max(120)).max(20).default([]),
+  /** A new interview to add to the job and file this under, instead of roundId. */
+  newRound: newInterviewSchema.nullable().default(null),
+  /** Who interviewed: added to the interview's panel when there is one, and always used as hints. */
+  panel: panelSchema.default([]),
   consentConfirmed: z.literal(true, { error: "Confirm you may use this transcript" }),
 });
 export type ImportInput = z.input<typeof importInputSchema>;
@@ -110,10 +117,7 @@ export async function importSource(ctx: UnlockedContext, input: ImportInput, ori
         })
         .run();
       const { companyId, roleId } = resolveJobLink(tx, data);
-      if (data.roundId) {
-        const round = tx.select({ roleId: interviewRounds.roleId }).from(interviewRounds).where(eq(interviewRounds.id, data.roundId)).get();
-        if (!round || round.roleId !== roleId) throw new JobLinkError();
-      }
+      const interview = fileUnderInterview(tx, { roleId, companyId }, data);
       return tx
         .insert(sourceDocuments)
         .values({
@@ -125,10 +129,10 @@ export async function importSource(ctx: UnlockedContext, input: ImportInput, ori
           status: "pending",
           companyId,
           roleId,
-          roundId: data.roundId,
-          interviewDate: data.interviewDate,
+          roundId: interview.roundId,
+          interviewDate: data.interviewDate ?? interview.date,
           consentConfirmed: data.consentConfirmed,
-          interviewerHints: data.interviewers,
+          interviewerHints: interviewerHints(data.interviewers, data.panel),
         })
         .returning({ id: sourceDocuments.id })
         .get().id;

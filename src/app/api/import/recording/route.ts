@@ -1,5 +1,6 @@
 import { appConfig, appRuntime, friendlyError } from "@/lib/app/server";
 import { sameOrigin } from "@/lib/app/same-origin";
+import { InterviewLinkError, interviewLinkFromForm } from "@/lib/services/interview-link";
 import { importRecording, MAX_RECORDING_BYTES, RecordingImportError, recordingMetaSchema } from "@/lib/services/recording-import";
 import { getPickedSpeechModel } from "@/lib/services/settings";
 import { createTranscriber } from "@/lib/speech/adapter";
@@ -44,11 +45,8 @@ export async function POST(request: Request): Promise<Response> {
   const meta = recordingMetaSchema.safeParse({
     title: field(form, "title") ?? audio.name.replace(/\.[^.]+$/, ""),
     roleId: field(form, "roleId"),
+    ...interviewLinkFromForm(form),
     interviewDate: field(form, "interviewDate"),
-    interviewers: (field(form, "interviewers") ?? "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean),
     consentConfirmed: form.get("consent") === "on",
   });
   if (!meta.success) return json(400, { error: friendlyError(meta.error) });
@@ -65,7 +63,7 @@ export async function POST(request: Request): Promise<Response> {
     return json(200, { docId: result.docId });
   } catch (err) {
     if (err instanceof RecordingImportError) return json(err.code === "TRANSCRIPTION_FAILED" ? 502 : 400, { error: err.message });
-    if (err instanceof ZodError) return json(400, { error: friendlyError(err) });
+    if (err instanceof ZodError || err instanceof InterviewLinkError) return json(400, { error: friendlyError(err) });
     return json(500, { error: friendlyError(err) });
   }
 }

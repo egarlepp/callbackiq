@@ -5,6 +5,7 @@ import type { SpeechTranscriber } from "../speech/adapter";
 import type { TimedWord } from "../speech/whisper";
 import { withPlaintextFile, withTempDir } from "../vault/temp";
 import { audioExtension } from "./practice";
+import { checkInterviewLink, fileUnderInterview, interviewerHints, newInterviewSchema, panelSchema } from "./interview-link";
 import { resolveJobLink } from "./sources";
 
 /*
@@ -44,13 +45,19 @@ export const recordingMetaSchema = z.object({
   title: z.string().trim().min(1, "Give the recording a title").max(200),
   /** The job this recording belongs to; its company comes with it. */
   roleId: z.string().trim().min(1).max(64).nullable().default(null),
+  /** The interview it is from; must be one of the job's interviews. */
+  roundId: z.string().trim().min(1).max(64).nullable().default(null),
+  /** A new interview to add to the job and file the recording under, instead of roundId. */
+  newRound: newInterviewSchema.nullable().default(null),
   company: z.string().trim().max(120).nullable().default(null),
   role: z.string().trim().max(120).nullable().default(null),
   interviewDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Use the date picker")
     .nullable(),
-  interviewers: z.array(z.string().trim().min(1).max(120)).max(20),
+  interviewers: z.array(z.string().trim().min(1).max(120)).max(20).default([]),
+  /** Who interviewed: added to the interview's panel when there is one, and always used as hints. */
+  panel: panelSchema.default([]),
   consentConfirmed: z.literal(true, { error: "Confirm the interview was recorded with consent" }),
 });
 export type RecordingMeta = z.input<typeof recordingMetaSchema>;
@@ -96,6 +103,7 @@ export async function importRecording(
   const ext = audioExtension(input.mimeType, input.fileName);
   if (!ext) throw new RecordingImportError("AUDIO_TYPE");
   const meta = recordingMetaSchema.parse(input.meta);
+  checkInterviewLink(ctx.database.db, meta.roleId, meta);
 
   const stored = await ctx.files.put(input.audio);
   try {
@@ -121,6 +129,7 @@ export async function importRecording(
         })
         .run();
       const { companyId, roleId } = resolveJobLink(tx, meta);
+      const interview = fileUnderInterview(tx, { roleId, companyId }, meta);
       return tx
         .insert(sourceDocuments)
         .values({
@@ -132,9 +141,10 @@ export async function importRecording(
           status: "pending",
           companyId,
           roleId,
-          interviewDate: meta.interviewDate,
+          roundId: interview.roundId,
+          interviewDate: meta.interviewDate ?? interview.date,
           consentConfirmed: meta.consentConfirmed,
-          interviewerHints: meta.interviewers,
+          interviewerHints: interviewerHints(meta.interviewers, meta.panel),
         })
         .returning({ id: sourceDocuments.id })
         .get().id;

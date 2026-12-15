@@ -20,7 +20,8 @@ import {
   writeRoundPrepQuestions,
 } from "@/lib/services/round-prep";
 import { saveDebrief } from "@/lib/services/job-prep";
-import { importSource, JobLinkError } from "@/lib/services/sources";
+import { InterviewLinkError } from "@/lib/services/interview-link";
+import { importSource } from "@/lib/services/sources";
 import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
 
 // Synthetic data only: no real companies, people or interviews.
@@ -146,7 +147,7 @@ describe("an interview round's transcript", () => {
     const other = await createJob(ctx, { company: "Other Co", role: "Director" });
     await expect(
       importSource(ctx, { title: "x", kind: "notes", text: TRANSCRIPT, fileName: null, roleId: other, roundId, interviewDate: null, interviewers: [], consentConfirmed: true }),
-    ).rejects.toBeInstanceOf(JobLinkError);
+    ).rejects.toBeInstanceOf(InterviewLinkError);
   });
 
   it("drafts best answers from verified facts only, once per question", async () => {

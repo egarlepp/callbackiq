@@ -419,9 +419,12 @@ job also sets its company.
 
 ### Step 2. Import your interviews
 
-**Interviews, Import a transcript.** Paste text or upload `.txt`, `.md`, `.docx` or `.pdf`: transcripts, your
-own notes after an interview, or rough bullet points. Add the company, role and interviewer when you
-know them; questions are tagged with them.
+**Interviews, Import.** Pick **Transcript**, **Notes** or **Recording** at the top. For text, paste it or
+upload `.txt`, `.md`, `.docx` or `.pdf`: transcripts, your own notes after an interview, or rough bullet
+points. Then pick the job and, under **Interview**, which of its interviews this is from, or **+ Add an
+interview** to add a new one with its name and date. The interviewers fill in from the interview you
+picked; edit them or add someone. Anyone listed joins that interview's panel and the company's people,
+and questions are tagged with them. With no interview picked, the names only help extraction.
 
 - The file is encrypted on disk as soon as it arrives. Nothing is sent anywhere yet.
 - **Extract questions** sends the text to Claude, which returns each question, who asked it, and
@@ -429,7 +432,7 @@ know them; questions are tagged with them.
 - **Review** before anything reaches your bank: untick anything you were not asked and fix wording.
   A question worded like one you already have shows up to three look-alikes, with how alike each
   is: merge it into one of them or keep it as a new question.
-- **Recorded interviews** (also on Import): upload a whole interview recording (`.m4a`, `.mp3`,
+- **Recorded interviews** (Recording on Import): upload a whole interview recording (`.m4a`, `.mp3`,
   `.wav`, `.webm`, `.ogg`, `.flac`). It is encrypted, transcribed on this PC, split into paragraphs
   at long pauses, then goes through the same extraction and review. Only import recordings everyone
   in them agreed to; the form asks you to confirm.
