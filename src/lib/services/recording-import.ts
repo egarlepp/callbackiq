@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { UnlockedContext } from "../app/runtime";
-import { encryptedFiles, sourceDocuments } from "../db/schema";
+import { encryptedFiles, EXTRACT_OPTIONS, sourceDocuments } from "../db/schema";
 import type { SpeechTranscriber } from "../speech/adapter";
 import type { TimedWord } from "../speech/whisper";
 import { withPlaintextFile, withTempDir } from "../vault/temp";
@@ -58,6 +58,8 @@ export const recordingMetaSchema = z.object({
   interviewers: z.array(z.string().trim().min(1).max(120)).max(20).default([]),
   /** Who interviewed: added to the interview's panel when there is one, and always used as hints. */
   panel: panelSchema.default([]),
+  /** Steps picked on the Import page to run with extraction later; kept only when it is tied to an interview. */
+  extractPicks: z.array(z.enum(EXTRACT_OPTIONS)).nullable().default(null),
   consentConfirmed: z.literal(true, { error: "Confirm the interview was recorded with consent" }),
 });
 export type RecordingMeta = z.input<typeof recordingMetaSchema>;
@@ -145,6 +147,7 @@ export async function importRecording(
           interviewDate: meta.interviewDate ?? interview.date,
           consentConfirmed: meta.consentConfirmed,
           interviewerHints: interviewerHints(meta.interviewers, meta.panel),
+          extractPlan: interview.roundId && meta.extractPicks ? { picks: meta.extractPicks, results: [] } : null,
         })
         .returning({ id: sourceDocuments.id })
         .get().id;

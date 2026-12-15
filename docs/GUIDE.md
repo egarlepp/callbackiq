@@ -429,6 +429,11 @@ and questions are tagged with them. With no interview picked, the names only hel
 - The file is encrypted on disk as soon as it arrives. Nothing is sent anywhere yet.
 - **Extract questions** sends the text to Claude, which returns each question, who asked it, and
   your answer.
+- **Also make** (only when the import is tied to an interview): tick a debrief summary draft,
+  thank-you note drafts, prep questions for the next interview, or best answer drafts. You can tick
+  them on the Import page or on the Extract step; each is one more Claude call. The debrief and
+  thank-you drafts are made right after extraction. Prep questions and best answers wait until you
+  save the review. The source's page shows how each went, and the drafts are on the interview's page.
 - **Review** before anything reaches your bank: untick anything you were not asked and fix wording.
   A question worded like one you already have shows up to three look-alikes, with how alike each
   is: merge it into one of them or keep it as a new question.

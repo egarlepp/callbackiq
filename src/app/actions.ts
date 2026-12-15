@@ -4,12 +4,15 @@ import { startBackgroundRun } from "@/lib/app/background-runs";
 import { documentLabel } from "@/lib/app/run-labels";
 import { revalidatePath } from "next/cache";
 import { redirect } from "@/lib/app/fresh-redirect";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { appRuntime, claudeClient, friendlyError, requireUnlocked, rubrics } from "@/lib/app/server";
 import { refreshFeeds } from "@/lib/services/calendar-sync";
-import { DEFAULT_METHODOLOGY, METHODOLOGIES, QUESTION_CATEGORIES, type Methodology } from "@/lib/db/schema";
+import { DEFAULT_METHODOLOGY, METHODOLOGIES, QUESTION_CATEGORIES, sourceDocuments, type Methodology } from "@/lib/db/schema";
 import { runExtraction } from "@/lib/services/extraction";
 import { interviewLinkFromForm } from "@/lib/services/interview-link";
+import { followUpSummary, hasFollowUps, runFollowUps, saveExtractPicks, withReviewPicks } from "@/lib/services/extract-follow-ups";
+import { extractOptionsFromForm } from "@/lib/ingest/extract-options";
 import { logSourceActivity } from "@/lib/services/job-activity";
 import { listGradable, runCalibration, saveHumanGrade } from "@/lib/services/grading";
 import { saveReview, type ReviewDecision } from "@/lib/services/review";
@@ -140,6 +143,7 @@ export async function importAction(_prev: FormState, form: FormData): Promise<Fo
     fileName,
     roleId: optional(form, "roleId"),
     ...interviewLinkFromForm(form),
+    extractPicks: extractOptionsFromForm(form),
     interviewDate: optional(form, "interviewDate"),
     consentConfirmed: form.get("consent") === "on",
   });
@@ -154,19 +158,23 @@ export async function importAction(_prev: FormState, form: FormData): Promise<Fo
   redirect(`/sources/${id}`);
 }
 
-export async function extractAction(docId: string): Promise<void> {
+export async function extractAction(docId: string, form?: FormData): Promise<void> {
   const ctx = await requireUnlocked();
   const client = await claudeClient();
   if (!client) redirect(`/sources/${docId}?error=NO_API_KEY`);
+  const { db } = ctx.database;
+  // The "Also do" ticks: saved first, so the review form offers the same ones.
+  const picks = form ? extractOptionsFromForm(form) : null;
+  if (picks) saveExtractPicks(db, docId, picks);
   const href = `/sources/${docId}`;
   startBackgroundRun(
     ctx,
-    { feature: "extract-questions", key: `extract-questions:${docId}`, label: `Question extraction: ${documentLabel(ctx.database.db, docId)}`, href },
+    { feature: "extract-questions", key: `extract-questions:${docId}`, label: `Question extraction: ${documentLabel(db, docId)}`, href },
     async () => {
       const outcome = await runExtraction(ctx, client, docId);
-      return outcome.ok
-        ? { message: "The questions are ready to review." }
-        : { failed: true, message: friendlyError(outcome.code), href: `${href}?error=${encodeURIComponent(outcome.code)}` };
+      if (!outcome.ok) return { failed: true, message: friendlyError(outcome.code), href: `${href}?error=${encodeURIComponent(outcome.code)}` };
+      const more = await runFollowUps(db, client, docId, "extract");
+      return { message: `The questions are ready to review.${more.length ? ` ${followUpSummary(more)}.` : ""}` };
     },
   );
   redirect(href);
@@ -186,14 +194,34 @@ export async function saveReviewAction(docId: string, count: number, form: FormD
       mergeInto: optional(form, `q${i}_mergeId`),
     });
   }
+  const { db } = ctx.database;
   try {
     const summary = saveReview(ctx, docId, decisions);
     const saved = summary.created + summary.merged;
-    logSourceActivity(ctx.database.db, docId, (title) => `Saved ${saved} ${saved === 1 ? "question" : "questions"} from ${title} to the bank`);
+    logSourceActivity(db, docId, (title) => `Saved ${saved} ${saved === 1 ? "question" : "questions"} from ${title} to the bank`);
   } catch (err) {
     redirect(`/sources/${docId}?error=${encodeURIComponent(friendlyError(err))}`);
   }
-  redirect(`/sources/${docId}?saved=1`);
+  // The review form's ticks for the steps that need reviewed questions.
+  const ticked = extractOptionsFromForm(form);
+  if (ticked) {
+    const stored = db.select({ plan: sourceDocuments.extractPlan }).from(sourceDocuments).where(eq(sourceDocuments.id, docId)).get()?.plan;
+    saveExtractPicks(db, docId, withReviewPicks(stored?.picks ?? [], ticked));
+  }
+  const href = `/sources/${docId}`;
+  if (hasFollowUps(db, docId, "review")) {
+    const client = await claudeClient();
+    if (!client) redirect(`${href}?saved=1&error=NO_API_KEY`);
+    startBackgroundRun(
+      ctx,
+      { feature: "prep-questions", key: `extract-follow-ups:${docId}`, label: `After review: ${documentLabel(db, docId)}`, href },
+      async () => {
+        const done = await runFollowUps(db, client, docId, "review");
+        return { message: `${followUpSummary(done)}.`, failed: done.some((r) => !r.ok) };
+      },
+    );
+  }
+  redirect(`${href}?saved=1`);
 }
 
 // ── Grading ─────────────────────────────────────────────────────────────────
