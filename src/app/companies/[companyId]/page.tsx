@@ -243,7 +243,7 @@ export default async function CompanyPage({
             <SortableTable
               id="ppl"
               caption="People"
-              wrapClassName="overflow-x-auto border-t border-line"
+              wrapClassName="relative overflow-x-auto border-t border-line"
               empty={<p className="px-5 py-6 text-sm text-muted">No people yet. Use Add a person to add the first.</p>}
               columns={[
                 { key: "name", label: "Name" },

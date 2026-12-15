@@ -267,7 +267,7 @@ export default async function UsageSettingsPage({
             columns={featureColumns}
             rows={featureRows}
             caption="Claude use by feature"
-            wrapClassName="overflow-x-auto"
+            wrapClassName="relative overflow-x-auto"
             empty={<p className="px-4 py-6 text-sm text-muted">No Claude runs in this period.</p>}
           />
         </Card>

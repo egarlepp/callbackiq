@@ -523,7 +523,7 @@ still worked out from your practice. You confirm before anything is saved.
 
 **Answers.** The **Answers** column says what each question has: how many answers you gave
 (from interview transcripts and practice), whether you have a best answer (draft or verified) and
-whether Claude wrote an AI answer, with its gap count. **Answers** under a question opens them all;
+whether Claude wrote an AI answer, with its gap count. **Answers** under a question opens them all in a full-width row below it;
 **Show answers** at the top opens every question's at once.
 
 **AI answers.** Tick questions (or none, to use the whole list) and press **AI answers**. Pick the

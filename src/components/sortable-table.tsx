@@ -2,7 +2,8 @@
 
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useMemo, useState, type ReactNode } from "react";
+import { RowPanelsContext, rowPanelId } from "@/components/row-panels";
 import { tableClass, tableWrapClass, tdClass, thClass } from "@/components/ui";
 import { nextSort, parseTableSort, sortParamNames, sortRows, type SortDir, type SortValue } from "@/lib/table/sort";
 
@@ -23,7 +24,18 @@ export interface TableRow {
   /** What each column sorts by. A column missing here sorts by its cell when the cell is plain text or a number. */
   sort?: Record<string, SortValue>;
   className?: string;
+  /**
+   * Fold-out panels shown as full-width rows under this row, opened by a
+   * RowPanelToggle in one of its cells. A panel keeps to the visible width
+   * of the table when the table scrolls sideways.
+   */
+  panels?: readonly { key: string; content: ReactNode; defaultOpen?: boolean }[];
 }
+
+const panelKey = (rowKey: string, key: string) => `${rowKey}\u0000${key}`;
+
+/** Zebra stripes by position, for tables with panel rows (which would throw nth-child striping off). */
+const STRIPE = ["", "bg-surface-2"] as const;
 
 function cellSortValue(row: TableRow, key: string): SortValue {
   if (row.sort && key in row.sort) return row.sort[key];
@@ -68,6 +80,23 @@ export function SortableTable({
   const sortableKeys = useMemo(() => columns.filter((c) => c.sortable !== false).map((c) => c.key), [columns]);
   const [sort, setSort] = useState(() => parseTableSort(params, id, sortableKeys));
 
+  const hasPanels = rows.some((r) => r.panels?.length);
+  const [open, setOpen] = useState<ReadonlySet<string>>(
+    () => new Set(rows.flatMap((r) => (r.panels ?? []).filter((p) => p.defaultOpen).map((p) => panelKey(r.key, p.key)))),
+  );
+  const toggle = useCallback(
+    (rowKey: string, key: string) =>
+      setOpen((prev) => {
+        const next = new Set(prev);
+        const k = panelKey(rowKey, key);
+        if (next.has(k)) next.delete(k);
+        else next.add(k);
+        return next;
+      }),
+    [],
+  );
+  const panelsState = useMemo(() => ({ isOpen: (rowKey: string, key: string) => open.has(panelKey(rowKey, key)), toggle, tableId: id }), [open, toggle, id]);
+
   const ordered = useMemo(() => (sort ? sortRows(rows, (r) => cellSortValue(r, sort.key), sort.dir) : rows), [rows, sort]);
 
   const onSort = (key: string) => {
@@ -88,9 +117,9 @@ export function SortableTable({
 
   const ariaSort = (key: string, dir: SortDir | undefined) => (sort?.key === key ? (dir === "asc" ? "ascending" : "descending") : "none");
 
-  return (
-    <div className={wrapClassName}>
-      <table className={tableClassName}>
+  const table = (
+    <div className={`${wrapClassName} ${hasPanels ? "@container" : ""}`}>
+      <table className={hasPanels ? tableClassName.replace(/\S*nth-child\(even\)\S*/g, "") : tableClassName}>
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         <thead>
           <tr className={headRowClassName}>
@@ -123,18 +152,35 @@ export function SortableTable({
           </tr>
         </thead>
         <tbody>
-          {ordered.map((r) => (
-            <tr key={r.key} className={r.className}>
-              {columns.map((c) => (
-                <td key={c.key} className={`${tdClassName} ${c.tdClassName ?? ""}`}>
-                  {r.cells[c.key] ?? null}
-                </td>
-              ))}
-            </tr>
-          ))}
+          {ordered.map((r, i) => {
+            const stripe = hasPanels ? STRIPE[i % 2] : "";
+            const shown = (r.panels ?? []).filter((p) => open.has(panelKey(r.key, p.key)));
+            return (
+              <Fragment key={r.key}>
+                <tr className={`${r.className ?? ""} ${stripe}`}>
+                  {columns.map((c) => (
+                    <td key={c.key} className={`${tdClassName} ${c.tdClassName ?? ""}`}>
+                      {r.cells[c.key] ?? null}
+                    </td>
+                  ))}
+                </tr>
+                {shown.map((p) => (
+                  <tr key={p.key} className={`${stripe} border-t-0!`}>
+                    <td colSpan={columns.length} className="px-4 pt-0 pb-4">
+                      {/* Sticky and as wide as the visible table, so it stays in view when the table scrolls sideways. */}
+                      <div id={rowPanelId(id, r.key, p.key)} className="sticky left-4 w-[calc(100cqw-2rem)]">
+                        {p.content}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
       {rows.length === 0 && empty ? empty : null}
     </div>
   );
+  return hasPanels ? <RowPanelsContext.Provider value={panelsState}>{table}</RowPanelsContext.Provider> : table;
 }

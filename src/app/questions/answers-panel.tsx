@@ -40,7 +40,7 @@ export function AnswerCounts({ answers }: { answers: QuestionAnswers }) {
 
 function OwnAnswer({ a }: { a: MyAnswer }) {
   return (
-    <li className="rounded-lg border border-line bg-surface p-3">
+    <li className="rounded-lg border border-line bg-surface-2 p-3">
       <div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-muted">
         <Chip tone={a.kind === "interview" ? "people" : undefined}>{KIND_LABELS[a.kind]}</Chip>
         {a.sourceTitle && a.sourceDocId ? (
@@ -55,9 +55,15 @@ function OwnAnswer({ a }: { a: MyAnswer }) {
           Open
         </Link>
       </div>
-      <p className="max-h-48 overflow-y-auto text-sm leading-relaxed whitespace-pre-line text-ink">{a.text}</p>
+      <p className="max-h-72 overflow-y-auto text-sm leading-relaxed whitespace-pre-line text-ink">{a.text}</p>
     </li>
   );
+}
+
+/** The label of a question's Answers toggle, such as "Answers (2 yours, AI)". */
+export function answersLabel({ mine, best, ai }: QuestionAnswers): string {
+  const parts = [mine.length ? `${mine.length} yours` : null, best.length ? "best" : null, ai.length ? "AI" : null].filter(Boolean);
+  return parts.length ? `Answers (${parts.join(", ")})` : "Answers: none yet";
 }
 
 /**
@@ -69,22 +75,17 @@ export function AnswersPanel({
   answers,
   facts,
   back,
-  open,
 }: {
   answers: QuestionAnswers;
   facts: ReadonlyMap<string, { text: string; verified: boolean }>;
   back: string;
-  open: boolean;
 }) {
   const { mine, best, ai } = answers;
-  const total = mine.length + best.length + ai.length;
   return (
-    <details className="mt-1.5 text-xs" open={open && total > 0}>
-      <summary className="cursor-pointer font-semibold text-accent-text">
-        {total ? `Answers (${[mine.length ? `${mine.length} yours` : null, best.length ? "best" : null, ai.length ? "AI" : null].filter(Boolean).join(", ")})` : "Answers: none yet"}
-      </summary>
-      <div className="mt-2 w-[min(48rem,60vw)] space-y-4 rounded-lg border border-line bg-surface-2 p-3">
-        <section>
+    <div className="text-xs">
+      {/* Full table width on desktop: your answers on the left, your best answer and the AI answer on the right. */}
+      <div className="grid gap-4 rounded-lg border border-line bg-surface p-4 xl:grid-cols-2">
+        <section className="min-w-0">
           <h4 className="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-ink">
             <MessageSquareText className="size-4" aria-hidden />
             Your answers
@@ -101,6 +102,7 @@ export function AnswersPanel({
           )}
         </section>
 
+        <div className="min-w-0 space-y-4">
         {best.length ? (
           <section>
             <h4 className="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-ink">
@@ -109,7 +111,7 @@ export function AnswersPanel({
             </h4>
             <ul className="space-y-2">
               {best.map((b) => (
-                <li key={b.id} className="rounded-lg border border-line bg-surface p-3">
+                <li key={b.id} className="rounded-lg border border-line bg-surface-2 p-3">
                   <div className="mb-1 flex flex-wrap items-center gap-2 text-muted">
                     <Chip tone={b.status === "verified" ? "people" : undefined}>{LIBRARY_STATUS_LABELS[b.status]}</Chip>
                     <span>{METHOD_LABELS[b.methodology]}</span>
@@ -137,7 +139,7 @@ export function AnswersPanel({
               {ai.map((a) => {
                 const verifiedBest = best.find((b) => b.methodology === a.methodology && b.status === "verified");
                 return (
-                  <li key={a.id} className="rounded-lg border border-process/40 bg-surface p-3">
+                  <li key={a.id} className="rounded-lg border border-process/40 bg-surface-2 p-3">
                     <div className="mb-2 flex flex-wrap items-center gap-2 text-muted">
                       <Chip tone="process">AI · {METHOD_LABELS[a.methodology]}</Chip>
                       {a.gaps ? <Chip tone="product">{a.gaps} {a.gaps === 1 ? "gap" : "gaps"} to fill</Chip> : <Chip tone="people">No gaps</Chip>}
@@ -174,7 +176,8 @@ export function AnswersPanel({
             <p className="text-muted">None yet. Tick this question and press AI answers above the table.</p>
           )}
         </section>
+        </div>
       </div>
-    </details>
+    </div>
   );
 }
