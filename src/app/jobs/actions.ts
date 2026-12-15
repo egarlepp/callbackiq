@@ -29,7 +29,7 @@ import {
   type JobUpload,
 } from "@/lib/services/jobs";
 import { IMPORT_EXTENSIONS, MAX_UPLOAD_BYTES } from "@/lib/services/sources";
-import { companyOptions, type CompanyOption } from "@/lib/services/companies";
+import { addPerson, companyOptions, type CompanyOption } from "@/lib/services/companies";
 import { companyColorSchema, companyIconSchema, type CompanyLookInput } from "@/lib/jobs/company-look";
 import { attachJobDescription } from "@/lib/services/targeting";
 import { cleanRegions } from "@/lib/questions/regions";
@@ -232,6 +232,28 @@ export async function updateDetailsAction(roleId: string, form: FormData): Promi
     redirect(withError(jobPath(roleId), friendlyError(err)));
   }
   redirect(`${jobPath(roleId)}?saved=1#details`);
+}
+
+/**
+ * Adds someone the company's research brief names to the company's People,
+ * from the job page's This company tab. The name and title come from the
+ * form (the brief's text), so they go through the same checks as a typed person.
+ */
+export async function addBriefPersonAction(roleId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const back = `${jobPath(roleId)}?about=company`;
+  try {
+    const { db } = ctx.database;
+    const { companyId } = jobRef(db, roleId);
+    if (!companyId) throw new Error("This job has no company yet");
+    const name = String(form.get("name") ?? "");
+    const title = String(form.get("title") ?? "") || null;
+    addPerson(db, companyId, { name, title, notes: "Named in the company research brief." });
+    logJobActivity(db, roleId, `Added ${name.trim()} to the company's people`);
+  } catch (err) {
+    redirect(`${back}&error=${encodeURIComponent(friendlyError(err))}#details`);
+  }
+  redirect(`${back}&added=1#details`);
 }
 
 export async function updateStatusAction(roleId: string, form: FormData): Promise<void> {
