@@ -26,6 +26,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.73.1",
+    date: "2026-12-15",
+    summary: "Project housekeeping for the public repository: contributing guide, issue templates and automatic dependency checks.",
+    groups: [
+      {
+        area: "Project",
+        items: [
+          "A contributing guide, bug and feature issue forms that remind people never to post personal data, and a pull request checklist.",
+          "Weekly dependency update checks, and the build checks now use pinned versions of their tools. Nothing changes in the app itself.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.73.0",
     date: "2026-12-15",
     summary: "Company research briefs span the full page width, with links to each section and sections that fold.",
