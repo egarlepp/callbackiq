@@ -37,7 +37,7 @@ import { countRounds, type RoundCount } from "../jobs/round-count";
 import { companyLook, companyLookSchema, type CompanyLook, type CompanyLookInput } from "../jobs/company-look";
 import { similarCompanies } from "../companies/match";
 import { fillJobQuestionRegions, jobRegionsSchema } from "../jobs/job-regions";
-import { upsertInterviewer } from "./review";
+import { linkRoundPanel } from "./interview-link";
 import { MAX_IMPORT_BYTES, upsertCompany, upsertRole } from "./sources";
 import { attachJobDescription } from "./targeting";
 
@@ -256,20 +256,8 @@ export function insertRound(tx: DbExecutor, roleId: string, companyId: string | 
     .values({ roleId, name: round.name, date: round.date, time: round.time, notes: round.notes })
     .returning({ id: interviewRounds.id })
     .get().id;
-  linkInterviewers(tx, roundId, companyId, round.interviewers);
+  linkRoundPanel(tx, roundId, companyId, round.interviewers);
   return roundId;
-}
-
-function linkInterviewers(tx: DbExecutor, roundId: string, companyId: string | null, people: readonly Interviewee[]): void {
-  const seen = new Set<string>();
-  for (const { name, role } of people) {
-    if (seen.has(name)) continue;
-    seen.add(name);
-    const interviewerId = upsertInterviewer(tx, name, companyId, null);
-    // A role is about the person, so it is kept on the interviewer and shows on every round they are in.
-    if (role) tx.update(interviewers).set({ interviewRole: role }).where(eq(interviewers.id, interviewerId)).run();
-    tx.insert(roundInterviewers).values({ roundId, interviewerId }).onConflictDoNothing().run();
-  }
 }
 
 function roleCompany(db: DbExecutor, roleId: string): { companyId: string | null } {
@@ -528,7 +516,7 @@ export function updateRound(db: AppDatabase, roundId: string, input: RoundInput)
       .where(eq(interviewRounds.id, roundId))
       .run();
     tx.delete(roundInterviewers).where(eq(roundInterviewers.roundId, roundId)).run();
-    linkInterviewers(tx, roundId, roleCompany(tx, row.roleId).companyId, round.interviewers);
+    linkRoundPanel(tx, roundId, roleCompany(tx, row.roleId).companyId, round.interviewers);
   });
 }
 

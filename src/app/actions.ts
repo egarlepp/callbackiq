@@ -9,6 +9,7 @@ import { appRuntime, claudeClient, friendlyError, requireUnlocked, rubrics } fro
 import { refreshFeeds } from "@/lib/services/calendar-sync";
 import { DEFAULT_METHODOLOGY, METHODOLOGIES, QUESTION_CATEGORIES, type Methodology } from "@/lib/db/schema";
 import { runExtraction } from "@/lib/services/extraction";
+import { interviewLinkFromForm } from "@/lib/services/interview-link";
 import { logSourceActivity } from "@/lib/services/job-activity";
 import { listGradable, runCalibration, saveHumanGrade } from "@/lib/services/grading";
 import { saveReview, type ReviewDecision } from "@/lib/services/review";
@@ -138,11 +139,8 @@ export async function importAction(_prev: FormState, form: FormData): Promise<Fo
     text,
     fileName,
     roleId: optional(form, "roleId"),
+    ...interviewLinkFromForm(form),
     interviewDate: optional(form, "interviewDate"),
-    interviewers: str(form, "interviewers")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean),
     consentConfirmed: form.get("consent") === "on",
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Some fields are not valid." };

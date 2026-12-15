@@ -1,32 +1,34 @@
-import { ImportForm } from "./import-form";
-import { RecordingForm } from "./recording-form";
+import { ImportPanel } from "./import-panel";
 import { PageHeader } from "@/components/ui";
 import { appConfig, requireUnlocked } from "@/lib/app/server";
-import { jobOptions } from "@/lib/services/jobs";
+import { importInterviewChoices } from "@/lib/services/interview-link";
+import { interviewerRoleOptions, jobOptions } from "@/lib/services/jobs";
 import { getPickedSpeechModel } from "@/lib/services/settings";
 import { transcriberStatus } from "@/lib/speech/adapter";
 
 export default async function ImportPage({ searchParams }: { searchParams: Promise<{ job?: string }> }) {
   const ctx = await requireUnlocked();
-  const jobs = jobOptions(ctx.database.db);
+  const { db } = ctx.database;
+  const jobs = jobOptions(db);
   const { job } = await searchParams;
   const defaultJob = jobs.some((j) => j.roleId === job) ? job : "";
-  const speech = await transcriberStatus(appConfig().speech, getPickedSpeechModel(ctx.database.db));
+  const speech = await transcriberStatus(appConfig().speech, getPickedSpeechModel(db));
+  const choices = importInterviewChoices(db);
   return (
     <>
-      <PageHeader title="Import" eyebrow="Transcripts and notes">
-        Pick the job each transcript or set of notes is for, so it shows on that job&apos;s page. Speaker labels help extraction tell
-        interviewer questions from your answers.
+      <PageHeader title="Import" eyebrow="Transcripts, notes and recordings">
+        Pick the job and the interview each transcript, set of notes or recording is from, so it shows on that interview&apos;s page.
+        Speaker labels and interviewer names help extraction tell interviewer questions from your answers.
       </PageHeader>
-      <ImportForm jobs={jobs} defaultJob={defaultJob} />
-      <section className="mt-12">
-        <h2 className="mb-1 text-lg font-bold text-ink">Import a recorded interview</h2>
-        <p className="mb-4 max-w-3xl text-sm text-muted">
-          A whole interview or mock you recorded elsewhere. It becomes a transcript here, and question extraction splits it into
-          the questions you were asked and your answers.
-        </p>
-        <RecordingForm transcriber={speech.ready ? speech.name : null} jobs={jobs} defaultJob={defaultJob} />
-      </section>
+      <ImportPanel
+        jobs={jobs}
+        defaultJob={defaultJob}
+        interviews={choices.interviews}
+        people={choices.people}
+        companyOfJob={choices.companyOfJob}
+        roles={interviewerRoleOptions(db)}
+        transcriber={speech.ready ? speech.name : null}
+      />
     </>
   );
 }

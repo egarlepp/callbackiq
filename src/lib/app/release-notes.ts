@@ -26,6 +26,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.78.0",
+    date: "2026-12-15",
+    summary: "Import a transcript, notes or a recording for a specific interview, with its interviewers filled in.",
+    groups: [
+      {
+        area: "Import",
+        items: [
+          "The Import page is now one form with a Transcript, Notes or Recording toggle at the top. The upload area and the wording change with it, and the details below are the same for all three.",
+          "After you pick the job, an Interview list shows that job's interviews by name and date. Picking one ties the import to that interview, so it shows on the interview's page, and fills in its date.",
+          "Add an interview, at the bottom of the Interview list, adds a new interview to the job (name, date and time) and ties the import to it.",
+          "Interviewers are now rows with a name and a role, filled in from the interview you picked. The company's people are offered by name, and Add another interviewer adds someone new. Anyone you list joins that interview's panel and the company's people; nobody is taken off.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.77.0",
     date: "2026-12-15",
     summary: "Add one question at a time on the Question bank, and a round-number filter, working answer toggles and wider search.",
