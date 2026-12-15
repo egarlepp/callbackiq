@@ -2,12 +2,13 @@ import { BriefcaseBusiness, Plus } from "lucide-react";
 import Link from "next/link";
 import { SortableTable } from "@/components/sortable-table";
 import { ButtonLink, CellLink, Chip } from "@/components/ui";
-import { companyHref, interviewHref, jobHref } from "@/lib/links";
+import { companyHref, interviewHref, jobHref, stepHref } from "@/lib/links";
 import { JOB_STAGES } from "@/lib/db/schema";
 import { formatDate, formatTime, relativeDay } from "@/lib/jobs/calendar";
 import { ARRANGEMENT_LABELS, OUTCOME_LABELS, STAGE_LABELS, STAGE_TONES } from "@/lib/jobs/labels";
 import { roundCountDetail } from "@/lib/jobs/round-count";
 import type { JobSummary } from "@/lib/services/jobs";
+import type { RoundProgress } from "@/lib/services/hiring-process";
 import { CompanyBadge } from "@/components/company-badge";
 import { JobRegionCell } from "@/components/job-region-cell";
 import { regionLabels } from "@/lib/questions/regions";
@@ -18,7 +19,16 @@ const MAX_ROWS = 8;
  * Home's list of the jobs in play: every job not yet closed, soonest interview
  * first, so what is being applied for and interviewed for is always in view.
  */
-export function HomeJobs({ jobs, today }: { jobs: readonly JobSummary[]; today: string }) {
+export function HomeJobs({
+  jobs,
+  today,
+  progress,
+}: {
+  jobs: readonly JobSummary[];
+  today: string;
+  /** Planned-rounds progress by job id; see JobsTable. */
+  progress: ReadonlyMap<string, RoundProgress>;
+}) {
   const active = jobs.filter((j) => j.stage !== "closed");
   const closed = jobs.length - active.length;
   return (
@@ -39,7 +49,7 @@ export function HomeJobs({ jobs, today }: { jobs: readonly JobSummary[]; today: 
       </div>
       {active.length ? (
         <div className="overflow-x-auto">
-          <JobsTable id="home" caption="Your jobs" jobs={active.slice(0, MAX_ROWS)} today={today} />
+          <JobsTable id="home" caption="Your jobs" jobs={active.slice(0, MAX_ROWS)} today={today} progress={progress} />
           {active.length > MAX_ROWS ? (
             <p className="border-t border-line px-5.5 py-3 text-sm">
               <Link href="/jobs" className="font-bold text-accent-text underline">
@@ -62,18 +72,24 @@ export function HomeJobs({ jobs, today }: { jobs: readonly JobSummary[]; today: 
  * The jobs table as Home shows it: company, job, region, stage, next and last
  * interview, rounds. The company page reuses it for its own jobs, without the
  * Company column.
+ *
+ * Rounds reads "current / planned" (such as 2 / 5) for a job with rounds
+ * planned, the current number opening that round on the job page. A job with
+ * no rounds planned shows how many it has had, as before.
  */
 export function JobsTable({
   id,
   caption,
   jobs,
   today,
+  progress,
   showCompany = true,
 }: {
   id: string;
   caption: string;
   jobs: readonly JobSummary[];
   today: string;
+  progress: ReadonlyMap<string, RoundProgress>;
   showCompany?: boolean;
 }) {
   return (
@@ -94,7 +110,9 @@ export function JobsTable({
           { key: "last", label: "Last interview", thClassName: "px-3", tdClassName: "px-3" },
           { key: "rounds", label: "Rounds", thClassName: "px-5.5 text-right", tdClassName: "px-5.5 text-right" },
         ]}
-        rows={jobs.map((j) => ({
+        rows={jobs.map((j) => {
+          const p = progress.get(j.id);
+          return {
           key: j.id,
           sort: {
             company: j.company,
@@ -103,7 +121,7 @@ export function JobsTable({
             stage: JOB_STAGES.indexOf(j.stage),
             next: j.nextRound ? `${j.nextRound.date} ${j.nextRound.time ?? ""}` : null,
             last: j.lastRound?.date ?? null,
-            rounds: j.roundCount.total,
+            rounds: p ? p.current : j.roundCount.total,
           },
           cells: {
             company: (
@@ -150,7 +168,20 @@ export function JobsTable({
             ) : (
               <span className="text-muted">Not interviewed yet</span>
             ),
-            rounds: (
+            rounds: p ? (
+              <span className="whitespace-nowrap">
+                <CellLink
+                  href={stepHref(j.id, p.step.id)}
+                  className="font-bold"
+                  title={`Open round ${p.current}: ${p.step.name} (${p.step.stateLabel.toLowerCase()})`}
+                >
+                  {p.current}
+                </CellLink>
+                <span className="text-muted" title={`${p.total} ${p.total === 1 ? "round" : "rounds"} planned, skipped ones left out`}>
+                  {" "}/ {p.total}
+                </span>
+              </span>
+            ) : (
               <>
                 <CellLink href={`${jobHref(j.id)}#interviews`} className="font-bold" title="Open this job's interviews">
                   {j.roundCount.total}
@@ -163,7 +194,8 @@ export function JobsTable({
               </>
             ),
           },
-        }))}
+          };
+        })}
       />
   );
 }

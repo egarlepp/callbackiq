@@ -34,6 +34,7 @@ import { refreshCalendarsQuietlyAction, refreshHomeCalendarAction } from "./acti
 import { CalendarAutoRefresh } from "@/components/calendar-auto-refresh";
 import { calendarEvents, listJobs, upcomingInterviews } from "@/lib/services/jobs";
 import { HomeJobs } from "@/components/home-jobs";
+import { jobsRoundProgress } from "@/lib/services/hiring-process";
 import { calendarAttentionCount, calendarsStale, possibleInterviewDays } from "@/lib/services/calendar-sync";
 import { PAGE_GUTTER } from "@/components/page-gutter";
 import { WeekAgenda } from "@/components/week-agenda";
@@ -143,6 +144,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   };
   const nextInterview = upcoming[0];
   const jobs = listJobs(db, todayIso);
+  const roundProgressByJob = jobsRoundProgress(db, jobs.filter((j) => j.stage !== "closed").map((j) => j.id), todayIso);
   const agenda = homeAgenda(db, now);
   const pipeline = pipelineSummary(db, todayIso);
   const readiness = readinessSummary(db, todayIso, now);
@@ -306,7 +308,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       </section>
 
       <div className={`pt-9 pb-14 ${PAGE_GUTTER}`}>
-        <HomeJobs jobs={jobs} today={todayIso} />
+        <HomeJobs jobs={jobs} today={todayIso} progress={roundProgressByJob} />
         <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
           <section className="overflow-hidden rounded-xl border border-line bg-surface">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5.5 py-4.5">

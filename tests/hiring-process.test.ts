@@ -14,6 +14,7 @@ import {
   MAX_QUICK_ROUNDS,
   applyProposal,
   bookStep,
+  jobsRoundProgress,
   deleteStep,
   getProposal,
   linkStepToInterview,
@@ -24,6 +25,7 @@ import {
   questionsByKind,
   readProcessWithClaude,
   restoreStep,
+  roundProgress,
   skipStep,
   updateStep,
 } from "@/lib/services/hiring-process";
@@ -235,6 +237,33 @@ describe("a job's hiring process", () => {
     restoreStep(db, z);
     expect(processCounts(listProcess(db, roleId, TODAY)).toSchedule).toBe(4);
     expect(() => addStep(db, roleId, { kind: "nope" })).toThrow(/Pick a kind/);
+  });
+
+  it("reads progress as current / planned, skipping skipped rounds, for the jobs tables", async () => {
+    const { db } = ctx.database;
+    const roleId = await job();
+    const other = await createJob(ctx, { company: "Contoso Freight", role: "SE Manager" });
+    expect(roundProgress(listProcess(db, roleId, TODAY))).toBeNull();
+    const [screen, take, hm, panel, offer] = addStepsByName(db, roleId, ["Recruiter screen", "Take-home", "Hiring manager", "Panel", "Offer"]);
+    // Nothing done yet: the first round is current.
+    expect(roundProgress(listProcess(db, roleId, TODAY))).toMatchObject({ current: 1, total: 5, step: { id: screen!.id } });
+    markStepDone(db, screen!.id);
+    skipStep(db, take!.id, null);
+    addRound(db, roleId, iv("Hiring manager interview", TODAY));
+    // Round 2 of 4: the take-home is skipped, the interview booked for today is current.
+    expect(roundProgress(listProcess(db, roleId, TODAY))).toEqual({
+      current: 2,
+      total: 4,
+      step: { id: hm!.id, name: "Hiring manager", state: "scheduled", stateLabel: "Scheduled" },
+    });
+    for (const s of [hm, panel, offer]) markStepDone(db, s!.id);
+    // All done: the last round, 4 / 4.
+    expect(roundProgress(listProcess(db, roleId, TODAY))).toMatchObject({ current: 4, total: 4, step: { id: offer!.id } });
+    // Every round skipped reads as no plan.
+    const only = addStep(db, other, { kind: "recruiter-screen" });
+    skipStep(db, only, null);
+    const byJob = jobsRoundProgress(db, [roleId, other, roleId], TODAY);
+    expect([...byJob.keys()]).toEqual([roleId]);
   });
 
   it("books a round as an interview named like it, and renames the interview with the round", async () => {

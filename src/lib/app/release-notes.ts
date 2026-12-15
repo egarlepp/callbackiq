@@ -26,6 +26,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.75.0",
+    date: "2026-12-15",
+    summary: "The jobs tables show how far along each job is in its planned rounds.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Rounds in Your jobs on Home and in a company's Jobs table now reads like 2 / 5: the round you are on out of the rounds planned for the job, skipped rounds left out. Once every round is done it reads 5 / 5.",
+          "Click the first number to open that round on the job page. A job with no rounds planned still shows how many interviews it has had.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.73.1",
     date: "2026-12-15",
     summary: "Project housekeeping for the public repository: contributing guide, issue templates and automatic dependency checks.",

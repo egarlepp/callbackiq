@@ -348,6 +348,40 @@ export function processCounts(steps: readonly StepView[]): ProcessCounts {
   return { total: steps.length - skipped, done: by("done"), scheduled: by("scheduled"), toSchedule: by("to-schedule"), skipped };
 }
 
+/** Where a job is in its planned rounds: "2 / 5", with the round the 2 stands for. */
+export interface RoundProgress {
+  /** The current round's place among the rounds not skipped, from 1. */
+  current: number;
+  /** Rounds not skipped. */
+  total: number;
+  step: { id: string; name: string; state: StepState; stateLabel: string };
+}
+
+/**
+ * The current round is the first one not skipped and not done yet (booked or
+ * still to book). Once every round is done it is the last one, so the job
+ * reads "5 / 5". Null when the job has no rounds planned, or all are skipped.
+ */
+export function roundProgress(steps: readonly StepView[]): RoundProgress | null {
+  const active = steps.filter((s) => s.state !== "skipped");
+  if (!active.length) return null;
+  const open = active.findIndex((s) => s.state !== "done");
+  const i = open === -1 ? active.length - 1 : open;
+  const s = active[i];
+  if (!s) return null;
+  return { current: i + 1, total: active.length, step: { id: s.id, name: s.name, state: s.state, stateLabel: STEP_STATE_LABELS[s.state] } };
+}
+
+/** roundProgress for each job given, by job id; jobs with no rounds planned are left out. */
+export function jobsRoundProgress(db: AppDatabase, roleIds: readonly string[], today: string): Map<string, RoundProgress> {
+  const out = new Map<string, RoundProgress>();
+  for (const id of new Set(roleIds)) {
+    const p = roundProgress(listProcess(db, id, today));
+    if (p) out.set(id, p);
+  }
+  return out;
+}
+
 /** How many bank questions are tagged with each round kind ("Asked in"), by kind key. */
 export function questionsByKind(db: AppDatabase): Map<string, number> {
   const out = new Map<string, number>();
