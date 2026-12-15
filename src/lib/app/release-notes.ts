@@ -26,6 +26,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.81.0",
+    date: "2026-12-15",
+    summary: "A shorter Home banner on wide screens: upcoming interviews sit beside the calendar.",
+    groups: [
+      {
+        area: "Home",
+        items: [
+          "On wide screens (1536 pixels and up), Upcoming interviews, Add an interview and Pick from my calendar now sit to the right of the month instead of under it, so the blue banner is shorter and Readiness starts higher up. Narrower screens look the same as before.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.80.0",
     date: "2026-12-15",
     summary: "Pick the import's title with one click: the suggestion, the file name, or your own.",
