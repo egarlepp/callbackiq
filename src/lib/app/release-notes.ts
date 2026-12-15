@@ -26,6 +26,43 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.75.0",
+    date: "2026-12-15",
+    summary: "The jobs tables show how far along each job is in its planned rounds.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Rounds in Your jobs on Home and in a company's Jobs table now reads like 2 / 5: the round you are on out of the rounds planned for the job, skipped rounds left out. Once every round is done it reads 5 / 5.",
+          "Click the first number to open that round on the job page. A job with no rounds planned still shows how many interviews it has had.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.74.0",
+    date: "2026-12-15",
+    summary: "The job page's About this card has two tabs: This job and This company.",
+    groups: [
+      {
+        area: "Job page",
+        items: [
+          "About this job is now About this, with a This job tab (what was there before) and a This company tab.",
+          "This company shows the company's space, HQ and website, counts of jobs, interviews, people and questions there, your company notes and the latest research brief, read live from the company page.",
+          "The brief shows its first section; Read more opens the rest below it.",
+          "People here lists everyone on file with their part in the process and which interview you met them in, and Other jobs here lists the company's other jobs with their stage.",
+        ],
+      },
+      {
+        area: "Companies",
+        items: [
+          "Research briefs now end with a Key people section: leaders named in public roles, with their titles.",
+          "People a brief names who are not on file yet appear under People here with Add to People, which adds them with their title in one click. Briefs written before this version have no such section; write a fresh one to get it.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.73.3",
     date: "2026-12-15",
     summary: "Automatic dependency updates skip major versions, which need a hand upgrade.",

@@ -39,6 +39,7 @@ import { AddPersonForm } from "./add-person-form";
 import { PersonFields } from "./person-fields";
 import { CompanyBadge } from "@/components/company-badge";
 import { JobsTable } from "@/components/home-jobs";
+import { jobsRoundProgress } from "@/lib/services/hiring-process";
 import { CompanyLookPicker, type CompanyLookValue } from "@/components/company-look-picker";
 import { BriefSections } from "@/components/brief-sections";
 import { SortableTable } from "@/components/sortable-table";
@@ -101,6 +102,7 @@ export default async function CompanyPage({
   const editAbout = sp.edit === "about";
   const today = localIsoDate(new Date());
   const jobs = listJobs(db, today).filter((j) => j.companyId === c.id);
+  const roundProgressByJob = jobsRoundProgress(db, jobs.map((j) => j.id), today);
   const kpi = companyKpis(db, c.id, today);
   const base = companyHref(c.id);
   const researchHq = latest?.hq && latest.hq.toLowerCase() !== (c.hq ?? "").trim().toLowerCase() ? latest.hq : null;
@@ -202,7 +204,7 @@ export default async function CompanyPage({
             padded={false}
           >
             {jobs.length ? (
-              <JobsTable id="cojobs" caption={`Jobs at ${c.name}`} jobs={jobs} today={today} showCompany={false} />
+              <JobsTable id="cojobs" caption={`Jobs at ${c.name}`} jobs={jobs} today={today} progress={roundProgressByJob} showCompany={false} />
             ) : (
               <p className="p-5 text-sm text-muted">No jobs here yet. A company can have several: add each role you are in the running for.</p>
             )}

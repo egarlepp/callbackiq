@@ -350,9 +350,13 @@ job also sets its company.
   prep done, questions asked and your practice score for this job. Interviews are a table, one row
   per round; give each interviewer a role (Recruiter, Hiring manager, Cross-functional leader, Peer,
   Direct report, or type your own, which is then offered on every job). The prep checklist sits
-  under **Status** in the left column; **About this job**, **Interviews** and **Artifacts** (documents and cheat sheets) are in
-  the middle; links, **What Claude sees** and the **Job calendar** are on the right. About this
-  job, Documents and What Claude sees start collapsed; click a title to open it. **Home** lists
+  under **Status** in the left column; **About this**, **Interviews** and **Artifacts** (documents and cheat sheets) are in
+  the middle; links, **What Claude sees** and the **Job calendar** are on the right. About this,
+  Documents and What Claude sees start collapsed; click a title to open it. About this has two
+  tabs: **This job** (arrangement, region, links, about the job, what's in it for you) and
+  **This company** (HQ, website, your company notes, the research brief's first section with
+  **Read more**, the people on file, the other jobs there). People the research brief names who
+  are not on file yet are listed with **Add to People**. **Home** lists
   every open job with its next and last interview.
 - **Rounds: the hiring process.** A strip across the top of the job's page shows every step it
   takes to get the job, from the first call to the offer, booked or not: **Done**, **Scheduled**,
