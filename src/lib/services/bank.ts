@@ -1,8 +1,8 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { ROUND_KIND_LABELS, roundChoices } from "../jobs/round-catalog";
 import type { AppDatabase, DbExecutor } from "../db/client";
 import { z } from "zod";
-import { answerLibrary, attempts, companies, interviewers, interviewRounds, questions, questionSources, roles, roundInterviewers, sourceDocuments, QUESTION_CATEGORIES, PREP_STATUSES, type PrepStatus, type InterviewerProfile, type QuestionCategory } from "../db/schema";
+import { aiAnswers, answerLibrary, attempts, companies, practiceSessions, interviewers, interviewRounds, questions, questionSources, roles, roundInterviewers, sourceDocuments, QUESTION_CATEGORIES, PREP_STATUSES, type PrepStatus, type InterviewerProfile, type QuestionCategory } from "../db/schema";
 import { needsDetail, needsTailoring } from "../ingest/playbook";
 import { upsertInterviewer } from "./review";
 import { upsertCompany } from "./sources";
@@ -17,6 +17,11 @@ export interface BankFilters {
   questionId?: string;
   /** Searches the question and its library answers. */
   search?: string;
+  /**
+   * The interview round number it was asked in (the Round column), 1 to 7.
+   * 7 means round 7 or later.
+   */
+  roundNumber?: number;
   /** Playbook theme, matched exactly. */
   theme?: string;
   /** Kind of round, such as "Technical round", matched exactly. */
@@ -146,6 +151,20 @@ export function listQuestions(db: AppDatabase, filters: BankFilters = {}): BankQ
     list.push(...e.answer.map((s) => s.text));
     answerText.set(e.questionId, list);
   }
+  // Search also reads what the Answers panel shows: your own answers (interview and practice transcripts) and AI answers.
+  const searchText = new Map<string, string[]>();
+  const addSearch = (questionId: string, text: string | null) => {
+    if (!text) return;
+    const list = searchText.get(questionId) ?? [];
+    list.push(text.toLowerCase());
+    searchText.set(questionId, list);
+  };
+  const search = filters.search?.trim().toLowerCase();
+  if (search) {
+    for (const [id, list] of answerText) for (const t of list) addSearch(id, t);
+    for (const a of db.select({ questionId: attempts.questionId, transcript: attempts.transcript }).from(attempts).all()) addSearch(a.questionId, a.transcript);
+    for (const r of db.select({ questionId: aiAnswers.questionId, answer: aiAnswers.answer }).from(aiAnswers).all()) addSearch(r.questionId, r.answer.map((x) => x.text).join(" "));
+  }
   const byQuestion = new Map<string, typeof sources>();
   for (const s of sources) {
     const list = byQuestion.get(s.questionId) ?? [];
@@ -153,7 +172,6 @@ export function listQuestions(db: AppDatabase, filters: BankFilters = {}): BankQ
     byQuestion.set(s.questionId, list);
   }
 
-  const search = filters.search?.trim().toLowerCase();
   const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => Boolean(x)))].sort();
 
   const jobsOf = (src: (typeof sources)[number][]): BankJob[] => {
@@ -169,7 +187,7 @@ export function listQuestions(db: AppDatabase, filters: BankFilters = {}): BankQ
     .filter((q) => !filters.askedIn || q.askedIn.includes(filters.askedIn))
     .filter((q) => !filters.region || regionsMatch(q.regions, filters.region))
     .filter((q) => !filters.prep || (filters.prep === "none" ? q.prepStatus === null : q.prepStatus === filters.prep))
-    .filter((q) => !search || q.text.toLowerCase().includes(search) || (answerText.get(q.id) ?? []).some((t) => t.toLowerCase().includes(search)))
+    .filter((q) => !search || q.text.toLowerCase().includes(search) || (q.tip?.toLowerCase().includes(search) ?? false) || (searchText.get(q.id) ?? []).some((t) => t.includes(search)))
     .map((q) => ({ q, src: byQuestion.get(q.id) ?? [], detail: needsDetail(texts(q)), tailor: needsTailoring(answerText.get(q.id) ?? []) }))
     .filter(({ detail }) => !filters.needsDetail || detail)
     .filter(({ tailor }) => !filters.tailor || tailor)
@@ -217,7 +235,123 @@ export function listQuestions(db: AppDatabase, filters: BankFilters = {}): BankQ
       needsDetail: detail,
       tailor,
       hasUpgrade: q.upgrade !== null,
-    }));
+    }))
+    .filter((q) => !filters.roundNumber || q.rounds.some((r) => roundNumberMatches(r.number, filters.roundNumber as number)));
+}
+
+/** Round numbers the bank filter offers; the last means that round or any later one. */
+export const ROUND_NUMBER_CHOICES = [1, 2, 3, 4, 5, 6, 7] as const;
+export const LAST_ROUND_NUMBER = 7;
+
+export const roundNumberLabel = (n: number) => (n >= LAST_ROUND_NUMBER ? `Round ${LAST_ROUND_NUMBER}+` : `Round ${n}`);
+
+export function roundNumberMatches(number: number, wanted: number): boolean {
+  return wanted >= LAST_ROUND_NUMBER ? number >= LAST_ROUND_NUMBER : number === wanted;
+}
+
+/**
+ * The filter value for "Asked in" names either a kind of round from the
+ * playbook ("Recruiter screen") or an interview round number, written "#3"
+ * ("#7" for round 7 or later). Kinds never start with "#".
+ */
+export function parseAskedInFilter(value: string | undefined): { askedIn?: string; roundNumber?: number } {
+  if (!value) return {};
+  const m = /^#(\d+)$/.exec(value);
+  if (m) {
+    const n = Math.min(Number(m[1]), LAST_ROUND_NUMBER);
+    return n >= 1 ? { roundNumber: n } : {};
+  }
+  return { askedIn: value };
+}
+
+export const addQuestionSchema = z.object({
+  text: z.string().trim().min(5, "Write the question (at least 5 characters).").max(1000),
+  category: z.enum(QUESTION_CATEGORIES),
+  theme: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((t) => t || null)
+    .optional(),
+  /** The job it was asked for, if any. */
+  roleId: z
+    .string()
+    .trim()
+    .transform((t) => t || null)
+    .optional(),
+  answer: z.string().trim().max(20000).optional(),
+  /** Where the answer came from: said in an interview, or written for prep. */
+  answerKind: z.enum(["interview", "prep"]).default("prep"),
+  /** File the answer (and job) under this existing bank question instead of adding a new one. */
+  mergeInto: z
+    .string()
+    .trim()
+    .transform((t) => t || null)
+    .optional(),
+});
+
+export interface AddQuestionResult {
+  questionId: string;
+  /** True when it went onto a question already in the bank. */
+  merged: boolean;
+  answerSaved: boolean;
+}
+
+/**
+ * Adds one question typed on the Question bank page, with an optional answer
+ * of your own. The answer shows under Your answers (and AI answers build on
+ * it), never as a best answer, because a best answer must cite verified facts.
+ */
+export function addQuestion(db: AppDatabase, input: z.input<typeof addQuestionSchema>): AddQuestionResult {
+  const v = addQuestionSchema.parse(input);
+  return db.transaction((tx) => {
+    let questionId: string;
+    let merged = false;
+    if (v.mergeInto) {
+      const target = tx
+        .select({ id: questions.id, canonicalId: questions.canonicalId })
+        .from(questions)
+        .where(eq(questions.id, v.mergeInto))
+        .get();
+      if (!target) throw new Error("That question is no longer in the bank.");
+      questionId = target.canonicalId ?? target.id;
+      merged = true;
+      if (v.theme) {
+        const current = tx.select({ theme: questions.theme }).from(questions).where(eq(questions.id, questionId)).get();
+        if (!current?.theme) tx.update(questions).set({ theme: v.theme }).where(eq(questions.id, questionId)).run();
+      }
+    } else {
+      questionId = tx
+        .insert(questions)
+        .values({ text: v.text, category: v.category, theme: v.theme ?? null })
+        .returning({ id: questions.id })
+        .get().id;
+    }
+    if (v.roleId) {
+      const role = tx.select({ id: roles.id }).from(roles).where(eq(roles.id, v.roleId)).get();
+      if (!role) throw new Error("That job is no longer in the app.");
+      tx.insert(questionSources).values({ questionId, roleId: v.roleId }).run();
+      inheritJobRegions(tx, questionId, v.roleId);
+    }
+    const answer = v.answer?.trim();
+    if (answer) {
+      // An interview answer sits in an import session like a transcript's; a written one has no session,
+      // so it never counts as a practice session (Progress, a round's "Practiced" prep step).
+      const sessionId =
+        v.answerKind === "interview"
+          ? tx
+              .insert(practiceSessions)
+              .values({ mode: "import", roleId: v.roleId ?? null, filters: { addedByHand: true } })
+              .returning({ id: practiceSessions.id })
+              .get().id
+          : null;
+      const prior = tx.select({ n: count() }).from(attempts).where(eq(attempts.questionId, questionId)).get();
+      tx.insert(attempts)
+        .values({ questionId, sessionId, attemptNo: (prior?.n ?? 0) + 1, transcript: answer, transcriptSource: "typed", status: "pending" })
+        .run();
+    }
+    return { questionId, merged, answerSaved: Boolean(answer) };
+  });
 }
 
 /**

@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Filter, Play, Plus, Save, Search, Shuffle, X } from "lucide-react";
+import { Eye, EyeOff, FileUp, Filter, MessageSquarePlus, Play, Save, Search, Shuffle, X } from "lucide-react";
 import Link from "next/link";
 import {
   Banner,
@@ -25,10 +25,11 @@ import { PREP_LABELS, PREP_TONES } from "@/lib/questions/prep-status";
 import { RegionCheckboxes } from "@/components/region-checkboxes";
 import { RegionSelect } from "@/components/region-select";
 import { RegionChips } from "@/components/region-chips";
-import { filterOptions, listQuestions, whereOptions } from "@/lib/services/bank";
+import { filterOptions, listQuestions, parseAskedInFilter, ROUND_NUMBER_CHOICES, roundNumberLabel, whereOptions } from "@/lib/services/bank";
 import { bankWithProgress, type PracticeStatus } from "@/lib/services/overview";
 import { randomQuestionAction, startPracticeAction } from "../practice/actions";
 import { setQuestionTagsAction } from "./actions";
+import { AddQuestionPanel } from "./add-question-panel";
 import { AnswerCounts, AnswersPanel, answersLabel } from "./answers-panel";
 import { BULK_FORM_ID, BulkTagBar } from "./bulk-tag-bar";
 
@@ -55,7 +56,15 @@ type Params = {
   answers?: string;
   aiStarted?: string;
   aiRunning?: string;
+  /** "1" opens the Add a question panel. */
+  add?: string;
+  added?: string;
+  addedTo?: string;
+  addedAnswer?: string;
 };
+
+/** Result and panel params, dropped from links built from the current page. */
+const TRANSIENT = new Set(["error", "tagged", "aiStarted", "aiRunning", "add", "added", "addedTo", "addedAnswer"]);
 
 const STATUSES: Record<PracticeStatus, { label: string; className: string }> = {
   new: { label: "New", className: "text-muted" },
@@ -65,6 +74,9 @@ const STATUSES: Record<PracticeStatus, { label: string; className: string }> = {
 
 /** Status sort order: what needs work first. */
 const STATUS_ORDER: Record<PracticeStatus, number> = { due: 0, new: 1, practiced: 2 };
+
+/** Icon-only header toggles: no border, a soft fill on hover. */
+const ICON_TOGGLE = "inline-flex size-11 items-center justify-center rounded-md text-ink transition-colors hover:bg-surface-2 [&_svg]:size-5";
 
 const Dash = () => <span className="text-muted">–</span>;
 
@@ -92,7 +104,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
       interviewerId: sp.interviewer || undefined,
       search: sp.q || undefined,
       theme: sp.theme || undefined,
-      askedIn: sp.round || undefined,
+      ...parseAskedInFilter(sp.round),
       region: sp.region || undefined,
       prep: prep,
       needsDetail: sp.detail === "1",
@@ -105,12 +117,16 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
   // Keep every other filter when a category card is clicked.
   const hrefWith = (patch: Partial<Params>) => {
     const next = new URLSearchParams();
-    for (const [k, v] of Object.entries({ ...sp, ...patch })) if (v && k !== "error" && k !== "tagged" && k !== "aiStarted" && k !== "aiRunning") next.set(k, v);
+    for (const [k, v] of Object.entries(sp)) if (v && !TRANSIENT.has(k) && !(k in patch)) next.set(k, v);
+    for (const [k, v] of Object.entries(patch)) if (v) next.set(k, v);
     const qs = next.toString();
     return qs ? `/questions?${qs}` : "/questions";
   };
   const here = hrefWith({});
   const showAnswers = sp.answers === "1";
+  const adding = sp.add === "1";
+  const addedId = sp.added ?? sp.addedTo;
+  const addedText = addedId ? everything.find((q) => q.id === addedId)?.text : undefined;
   const answers = questionAnswers(db);
   const allFacts = listFacts(db);
   const factMap = new Map(allFacts.map((f) => [f.id, { text: f.text, verified: f.verified }]));
@@ -133,26 +149,30 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
       <PageHeader
         title="Question bank"
         actions={
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <form action={randomQuestionAction}>
               {(["q", "category", "company", "role", "interviewer", "status", "theme", "round", "region", "prep", "detail", "tailor"] as const).map((k) =>
                 sp[k] ? <input key={k} type="hidden" name={k} value={sp[k]} /> : null,
               )}
-              <button type="submit" className={buttonClass("secondary")} title="Practice one random question from this list, never practiced first">
+              <button type="submit" className={ICON_TOGGLE} title="Random question: practice one question from this list, never practiced first">
                 <Shuffle aria-hidden />
-                Random question
+                <span className="sr-only">Random question</span>
               </button>
             </form>
             <Link
               href={hrefWith({ answers: showAnswers ? undefined : "1" })}
-              title={showAnswers ? "Fold every question's answers away" : "Open every question's answers: yours, your best answer and the AI answer"}
-              className={buttonClass("secondary")}
+              title={showAnswers ? "Hide answers: fold every question's answers away" : "Show answers: open every question's answers (yours, your best answer and the AI answer)"}
+              aria-pressed={showAnswers}
+              className={`${ICON_TOGGLE} ${showAnswers ? "bg-surface-2 text-accent-text" : ""}`}
             >
               {showAnswers ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-              {showAnswers ? "Hide answers" : "Show answers"}
+              <span className="sr-only">{showAnswers ? "Hide answers" : "Show answers"}</span>
             </Link>
-            <ButtonLink title="Import a transcript or document with questions" href="/import" icon={<Plus />}>
-              Add questions
+            <ButtonLink title="Import a transcript or document full of questions" href="/import" variant="secondary" icon={<FileUp />} className="ml-1">
+              Import questions
+            </ButtonLink>
+            <ButtonLink title="Type one question, and your answer if you have one" href={adding ? hrefWith({}) : hrefWith({ add: "1" })} icon={<MessageSquarePlus />}>
+              Add a question
             </ButtonLink>
           </div>
         }
@@ -161,6 +181,24 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
       </PageHeader>
 
       {sp.error ? <Banner tone="error">{sp.error}</Banner> : null}
+      {addedId ? (
+        <Banner tone="ok">
+          {sp.addedTo ? "Added to the question already in your bank" : "Added"}
+          {addedText ? `: “${addedText}”` : ""}
+          {sp.addedAnswer ? ", with your answer." : "."}
+        </Banner>
+      ) : null}
+      {adding ? (
+        <AddQuestionPanel
+          key={addedId ?? "new"}
+          back={here}
+          closeHref={here}
+          bank={everything.map((q) => ({ id: q.id, text: q.text }))}
+          categories={QUESTION_CATEGORIES}
+          jobs={opts.roles.map((r) => ({ id: r.id, label: r.company ? `${r.title} (${r.company})` : r.title }))}
+          defaultRoleId={sp.role}
+        />
+      ) : null}
       {sp.aiStarted ? (
         <Banner tone="ok">
           Claude is writing AI answers for {sp.aiStarted} {sp.aiStarted === "1" ? "question" : "questions"} in the background. You can keep working; a notice shows when it ends.
@@ -168,7 +206,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
       ) : null}
       {sp.aiRunning ? <Banner tone="info">AI answers are already being written. Nothing new was started; wait for that run to finish.</Banner> : null}
       {sp.tagged ? <Banner tone="ok">Tagged {sp.tagged} {sp.tagged === "1" ? "question" : "questions"}.</Banner> : null}
-      <div className="mb-5 grid grid-cols-2 gap-3.5 md:grid-cols-4 xl:grid-cols-7">
+      <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(10.5rem,1fr))] gap-3.5">
         {cards.map((c) => {
           const on = (category ?? "") === c.key;
           const tone = c.tone ? TONE_CARD[c.tone] : null;
@@ -209,16 +247,25 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
             ))}
           </select>
         ) : null}
-        {opts.askedIn.length ? (
-          <select name="round" defaultValue={sp.round ?? ""} aria-label="Asked in" className={selectClass}>
-            <option value="">Asked in: any round</option>
-            {opts.askedIn.map((r) => (
-              <option key={r} value={r}>
-                {r}
+        <select name="round" defaultValue={sp.round ?? ""} aria-label="Asked in" className={selectClass}>
+          <option value="">Asked in: any round</option>
+          <optgroup label="Interview round">
+            {ROUND_NUMBER_CHOICES.map((n) => (
+              <option key={n} value={`#${n}`}>
+                {roundNumberLabel(n)}
               </option>
             ))}
-          </select>
-        ) : null}
+          </optgroup>
+          {opts.askedIn.length ? (
+            <optgroup label="Kind of round">
+              {opts.askedIn.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </optgroup>
+          ) : null}
+        </select>
         <RegionSelect name="region" choices={opts.regionChoices} defaultValue={sp.region ?? ""} />
         <select name="prep" defaultValue={sp.prep ?? ""} aria-label="Prep status" className={selectClass}>
           <option value="">Prep: any</option>

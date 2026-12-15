@@ -30,7 +30,8 @@ import { saveAiAnswerAsDraft } from "./library";
  * are kept as visible gaps, never filled in.
  */
 
-export type MyAnswerKind = "interview" | "practice" | "mock" | "flashcard";
+/** "written": typed on the Question bank page as an answer prepared, not spoken. */
+export type MyAnswerKind = "interview" | "practice" | "mock" | "flashcard" | "written";
 
 export interface MyAnswer {
   attemptId: string;
@@ -102,7 +103,7 @@ export function questionAnswers(db: AppDatabase): Map<string, QuestionAnswers> {
   );
   const docTitles = new Map(db.select({ id: sourceDocuments.id, title: sourceDocuments.title }).from(sourceDocuments).all().map((d) => [d.id, d.title]));
   const rows = db
-    .select({ id: attempts.id, questionId: attempts.questionId, sessionId: attempts.sessionId, transcript: attempts.transcript, score: attempts.overallScore, createdAt: attempts.createdAt })
+    .select({ id: attempts.id, questionId: attempts.questionId, sessionId: attempts.sessionId, transcript: attempts.transcript, transcriptSource: attempts.transcriptSource, score: attempts.overallScore, createdAt: attempts.createdAt })
     .from(attempts)
     .where(isNotNull(attempts.transcript))
     .orderBy(desc(attempts.createdAt))
@@ -111,7 +112,7 @@ export function questionAnswers(db: AppDatabase): Map<string, QuestionAnswers> {
     const text = a.transcript?.trim();
     if (!text) continue;
     const session = a.sessionId ? sessions.get(a.sessionId) : undefined;
-    const kind: MyAnswerKind = session?.mode === "import" ? "interview" : session?.mode === "mock" ? "mock" : session?.mode === "flashcard" ? "flashcard" : "practice";
+    const kind: MyAnswerKind = !session && a.transcriptSource === "typed" ? "written" : session?.mode === "import" ? "interview" : session?.mode === "mock" ? "mock" : session?.mode === "flashcard" ? "flashcard" : "practice";
     const docId = kind === "interview" && typeof session?.filters.sourceDocId === "string" ? session.filters.sourceDocId : null;
     slot(a.questionId).mine.push({
       attemptId: a.id,
