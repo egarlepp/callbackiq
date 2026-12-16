@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { UnlockedContext } from "../app/runtime";
 import type { AppDatabase, DbExecutor } from "../db/client";
@@ -820,7 +820,22 @@ export interface JobProject {
   /** The CV the user sent for this job, picked from their CVs on the Profile page. */
   cv: { docId: string; title: string; fileId: string | null; fileName: string | null; createdAt: Date } | null;
   /** Transcripts and notes imported for this role. */
-  sources: { id: string; title: string; kind: string; status: string; interviewDate: string | null; roundId: string | null; createdAt: Date }[];
+  /**
+   * The job's imported transcripts and notes, newest first, with the questions
+   * each put in the bank. The job page's Artifacts card and Interviews card
+   * both list them from here.
+   */
+  sources: {
+    id: string;
+    title: string;
+    kind: string;
+    format: string;
+    status: string;
+    interviewDate: string | null;
+    roundId: string | null;
+    createdAt: Date;
+    questions: number;
+  }[];
   /** Interviews booked plus rounds known only from this job's transcripts and notes. */
   roundCount: RoundCount;
   /** Distinct bank questions asked for this role (tagged to the job, by a transcript or on the Questions page). */
@@ -871,11 +886,12 @@ export function getJob(db: AppDatabase, roleId: string): JobProject | null {
         .get()
     : undefined;
 
-  const sources = db
+  const sourceRows = db
     .select({
       id: sourceDocuments.id,
       title: sourceDocuments.title,
       kind: sourceDocuments.kind,
+      format: sourceDocuments.format,
       status: sourceDocuments.status,
       interviewDate: sourceDocuments.interviewDate,
       roundId: sourceDocuments.roundId,
@@ -885,6 +901,18 @@ export function getJob(db: AppDatabase, roleId: string): JobProject | null {
     .where(and(eq(sourceDocuments.roleId, roleId), inArray(sourceDocuments.kind, ["transcript", "notes"])))
     .orderBy(desc(sourceDocuments.createdAt))
     .all();
+  const questionsBySource = new Map(
+    sourceRows.length
+      ? db
+          .select({ id: questionSources.sourceDocId, n: sql<number>`count(distinct ${questionSources.questionId})` })
+          .from(questionSources)
+          .where(inArray(questionSources.sourceDocId, sourceRows.map((r) => r.id)))
+          .groupBy(questionSources.sourceDocId)
+          .all()
+          .map((r) => [r.id, Number(r.n)])
+      : [],
+  );
+  const sources = sourceRows.map((r) => ({ ...r, questions: questionsBySource.get(r.id) ?? 0 }));
 
   const forJob = new Set(db.select({ q: questionSources.questionId }).from(questionSources).where(eq(questionSources.roleId, roleId)).all().map((r) => r.q));
   const companyOnly = role.companyId

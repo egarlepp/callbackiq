@@ -1,4 +1,4 @@
-import { ArrowRightLeft, GitCompareArrows, Link2Off, Save, Sparkles, Trash2, Undo2, UserPen, Users } from "lucide-react";
+import { ArrowRightLeft, GitCompareArrows, Link2Off, Save, Sparkles, Undo2, UserPen, Users } from "lucide-react";
 import { backToJobLabel, jobCrumbs } from "@/lib/links";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,9 +16,10 @@ import { optionLabel, pickedOptions } from "@/lib/ingest/extract-options";
 import { speakerNameChoices } from "@/lib/services/speakers";
 import { clearSpeakersAction, labelSpeakersAction, manualSpeakersAction } from "./speaker-actions";
 import { SpeakerEditor } from "./speaker-editor";
-import { deleteSourceAction, moveSourceAction, unlinkSourceAction } from "./manage-actions";
+import { moveSourceAction, unlinkSourceAction } from "./manage-actions";
+import { DeleteImportForm } from "@/components/delete-import-form";
 import { JobInterviewPicker } from "@/components/job-interview-picker";
-import { deletePreview, type DeletePreview } from "@/lib/services/source-delete";
+import { deletePreview } from "@/lib/services/source-delete";
 import { importInterviewChoices } from "@/lib/services/interview-link";
 import { jobOptions } from "@/lib/services/jobs";
 
@@ -302,61 +303,10 @@ export default async function SourcePage({
         </div>
         <details className="mt-4 rounded-lg border border-line-2 p-4">
           <summary className="cursor-pointer font-semibold text-danger">Delete this import…</summary>
-          <form action={deleteSourceAction.bind(null, id)} className="mt-3 space-y-3">
-            <p>
-              Deleting removes the import and its encrypted file{doc.format === "audio" ? " (the recording)" : ""}. An interview&apos;s debrief and
-              thank-you notes, and your practice answers, are never touched. Choose what happens to what came from it:
-            </p>
-            <DeleteChoices preview={preview} />
-            <div className="flex flex-wrap gap-3">
-              <SubmitButton variant="danger" name="scope" value="import" title="Delete the import and its file; questions and answers from it stay in your bank" icon={<Trash2 />} pending="Deleting…">
-                Delete the import only
-              </SubmitButton>
-              <SubmitButton
-                variant="danger"
-                name="scope"
-                value="everything"
-                title="Delete the import and everything listed that came only from it; this can't be undone"
-                icon={<Trash2 />}
-                pending="Deleting…"
-              >
-                Delete it and what came only from it
-              </SubmitButton>
-            </div>
-          </form>
+          <DeleteImportForm docId={id} preview={preview} recording={doc.format === "audio"} />
         </details>
       </section>
     </>
   );
 }
 
-/** What each delete choice does with what came from the import. */
-function DeleteChoices({ preview }: { preview: DeletePreview }) {
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-  const lines = [
-    preview.questions ? plural(preview.questions, "question that came only from it", "questions that came only from it") : null,
-    preview.interviewAnswers ? plural(preview.interviewAnswers, "answer you gave in the interview, read from it", "answers you gave in the interview, read from it") : null,
-    preview.libraryAnswers ? plural(preview.libraryAnswers, "library answer seeded from it", "library answers seeded from it") : null,
-    preview.lessons ? plural(preview.lessons, "lesson", "lessons") : null,
-    preview.unverifiedFacts ? plural(preview.unverifiedFacts, "unverified profile fact", "unverified profile facts") : null,
-  ].filter((l): l is string => l !== null);
-  return (
-    <ul className="space-y-1.5">
-      <li>
-        <span className="font-semibold text-ink">The import only:</span> everything that came from it stays and simply no longer points at it.
-      </li>
-      <li>
-        <span className="font-semibold text-ink">It and what came only from it:</span>{" "}
-        {lines.length ? `also deletes ${lines.join(", ")}.` : "nothing else came only from it, so this is the same as the import only."}
-        {preview.keptQuestions
-          ? ` ${plural(preview.keptQuestions, "question stays", "questions stay")}, because you practiced or answered it, or it came from somewhere else too.`
-          : ""}
-      </li>
-      {preview.jobsUsingIt ? (
-        <li className="text-muted">
-          {plural(preview.jobsUsingIt, "job uses", "jobs use")} it as a job description or CV and will just lose the link.
-        </li>
-      ) : null}
-    </ul>
-  );
-}

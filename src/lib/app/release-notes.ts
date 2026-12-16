@@ -26,6 +26,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.88.0",
+    date: "2026-12-16",
+    summary: "A job's transcripts, notes and recordings now show in two clear places on its page: the Artifacts card and each interview's row.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "New Transcripts and notes section in the Artifacts card, between Documents and Cheat sheets. Each import shows its interview, date, type and where it stands, such as Not extracted or In the bank with its question count.",
+          "Each import has Extract (when it hasn't been extracted), Open, and a ⋯ menu with Unlink, Move and Delete. Imports not tied to an interview show here too.",
+          "Each row in the Interviews card shows that interview's import with the same status and buttons. An interview that has happened with nothing imported shows an Import spot that opens Import on that interview.",
+          "Deleting from the job page uses the same two choices as the import's own page, with the same counts of what would go.",
+          "Linked to this job no longer lists every import at the bottom. Its Transcripts and notes line keeps the count and jumps to the new section.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.87.0",
     date: "2026-12-16",
     summary: "You can now move, unlink or delete an import from its own page.",
