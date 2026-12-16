@@ -57,6 +57,14 @@ export interface ShowRow {
   again: boolean;
   /** Minutes over (+) or under (-) the plan, across every section of that planned part. Null for unplanned sections and later visits. */
   overMinutes: number | null;
+  /** How much of this section ran past the end of the planned call, in ms. 0 when it all fit. */
+  overtimeMs: number;
+}
+
+/** How much of a stretch of the call ran past the planned end. */
+export function overtimeOf(startMs: number, endMs: number, slotEndMs: number | null): number {
+  if (slotEndMs === null) return 0;
+  return Math.max(0, endMs - Math.max(startMs, slotEndMs));
 }
 
 /**
@@ -67,7 +75,7 @@ export interface ShowRow {
 export function compareRunOfShow(
   planned: readonly RunOfShowSegment[],
   views: readonly SectionView[],
-): { rows: ShowRow[]; plannedMinutes: number; actualMinutes: number } {
+): { rows: ShowRow[]; plannedMinutes: number; actualMinutes: number; overtimeMinutes: number; slotEndMs: number | null } {
   let at = 0;
   const plan = planned.map((s, index) => {
     const row = { index, title: s.title, minutes: s.minutes, startMinute: at };
@@ -77,14 +85,17 @@ export function compareRunOfShow(
   const spent = new Map<number, number>();
   for (const v of views) if (v.plannedIndex !== null) spent.set(v.plannedIndex, (spent.get(v.plannedIndex) ?? 0) + (v.endMs - v.startMs));
   const shown = new Set<number>();
+  const slotEndMs = at > 0 ? (views[0]?.startMs ?? 0) + at * 60_000 : null;
   const rows: ShowRow[] = views.map((v) => {
+    const overtimeMs = overtimeOf(v.startMs, v.endMs, slotEndMs);
     const p = v.plannedIndex !== null ? plan[v.plannedIndex] : undefined;
-    if (!p) return { planned: null, actual: v, again: false, overMinutes: null };
+    if (!p) return { planned: null, actual: v, again: false, overMinutes: null, overtimeMs };
     const again = shown.has(p.index);
     shown.add(p.index);
-    return { planned: p, actual: v, again, overMinutes: again ? null : minutesOf(spent.get(p.index) ?? 0) - p.minutes };
+    return { planned: p, actual: v, again, overMinutes: again ? null : minutesOf(spent.get(p.index) ?? 0) - p.minutes, overtimeMs };
   });
-  for (const p of plan) if (!shown.has(p.index)) rows.push({ planned: p, actual: null, again: false, overMinutes: -p.minutes });
+  for (const p of plan) if (!shown.has(p.index)) rows.push({ planned: p, actual: null, again: false, overMinutes: -p.minutes, overtimeMs: 0 });
   const last = views.at(-1);
-  return { rows, plannedMinutes: at, actualMinutes: last ? minutesOf(last.endMs - (views[0]?.startMs ?? 0)) : 0 };
+  const actualMinutes = last ? minutesOf(last.endMs - (views[0]?.startMs ?? 0)) : 0;
+  return { rows, plannedMinutes: at, actualMinutes, overtimeMinutes: at > 0 ? Math.max(0, actualMinutes - at) : 0, slotEndMs };
 }

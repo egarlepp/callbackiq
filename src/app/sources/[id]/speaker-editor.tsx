@@ -76,6 +76,7 @@ export function SpeakerEditor({
   timesAction,
   sections,
   initialSection,
+  slotEndMs,
 }: {
   docId: string;
   /** The source's title, for export file names. */
@@ -94,6 +95,8 @@ export function SpeakerEditor({
   sections?: readonly { title: string; startPart: number }[];
   /** A section to show on its own when the page opens (a link from the run of show). */
   initialSection?: number;
+  /** When the call was planned to end (the run of show's total), in ms. Parts after it are marked over time. */
+  slotEndMs?: number | null;
 }) {
   const router = useRouter();
   const listId = useId();
@@ -169,6 +172,9 @@ export function SpeakerEditor({
     [state.times],
   );
   const windowOf = (i: number) => windowIndex(times[i] ?? 0, windows);
+  const overtime = (ms: number) =>
+    typeof slotEndMs === "number" && slotEndMs > 0 && ms >= slotEndMs;
+  const overtimeWindows = windows.some((w) => overtime(w.toMs - 1));
   const windowCounts = new Map<number, number>();
   state.assign.forEach((id, i) => {
     if (filtering && !shown.has(id)) return;
@@ -448,6 +454,12 @@ export function SpeakerEditor({
               : "Times are estimated from the word count (about 150 words a minute), so they drift as the interview goes on."}
           </span>
           {timesAction}
+          {overtimeWindows ? (
+            <span className="rounded bg-product-soft px-1.5 py-0.5 text-xs font-bold text-product">
+              Amber: past the planned end of the call (
+              {Math.round((slotEndMs ?? 0) / 60_000)} min)
+            </span>
+          ) : null}
         </div>
         <ul className="flex flex-wrap gap-1.5">
           <li>
@@ -462,6 +474,7 @@ export function SpeakerEditor({
           {windows.map((w, k) => {
             const n = windowCounts.get(k) ?? 0;
             const on = when.has(k);
+            const late = overtime(w.toMs - 1);
             return (
               <li key={k}>
                 <SpeakerPill
@@ -473,6 +486,7 @@ export function SpeakerEditor({
                   }
                   onClick={() => toggleWindow(k)}
                   disabled={!n && !on}
+                  late={late}
                 >
                   <span className="text-xs font-semibold tabular-nums">
                     {windowLabel(w)}
@@ -736,7 +750,9 @@ export function SpeakerEditor({
           return (
             <Fragment key={i}>
               {heading ? (
-                <li className="sticky -top-4 z-10 -mx-4 border-y border-line bg-surface-2">
+                <li
+                  className={`sticky -top-4 z-10 -mx-4 border-y border-line ${overtime(times[i] ?? 0) ? "bg-product-soft" : "bg-surface-2"}`}
+                >
                   <button
                     type="button"
                     aria-expanded={!shut}
@@ -759,6 +775,11 @@ export function SpeakerEditor({
                     {sections?.[sec] ? (
                       <span className="font-extrabold text-ink">
                         · {sec + 1}. {sections[sec]?.title}
+                      </span>
+                    ) : null}
+                    {overtime(times[i] ?? 0) ? (
+                      <span className="font-extrabold text-product">
+                        · Over time
                       </span>
                     ) : null}
                     <span className="ml-auto font-semibold">
@@ -868,7 +889,7 @@ export function SpeakerEditor({
                   )}
                   {isEditing && editing.what === "name" ? null : (
                     <span
-                      className="ml-2 text-xs text-muted tabular-nums"
+                      className={`ml-2 text-xs tabular-nums ${overtime(times[i] ?? 0) ? "font-bold text-product" : "text-muted"}`}
                       title={
                         timing.exact
                           ? "When this part starts in the recording"
@@ -1032,12 +1053,15 @@ function SpeakerPill({
   title,
   onClick,
   disabled,
+  late,
   children,
 }: {
   active: boolean;
   title: string;
   onClick: () => void;
   disabled?: boolean;
+  /** Past the planned end of the call: shown in amber. */
+  late?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -1047,7 +1071,7 @@ function SpeakerPill({
       aria-pressed={active}
       onClick={onClick}
       disabled={disabled}
-      className={`rounded-full px-3 py-1 disabled:opacity-40 ${active ? "bg-accent text-on-accent" : "border border-line bg-surface-2 text-ink hover:border-accent"}`}
+      className={`rounded-full px-3 py-1 disabled:opacity-40 ${active ? (late ? "bg-product text-white" : "bg-accent text-on-accent") : late ? "border border-product/50 bg-product-soft text-product hover:border-product" : "border border-line bg-surface-2 text-ink hover:border-accent"}`}
     >
       {children}
     </button>
