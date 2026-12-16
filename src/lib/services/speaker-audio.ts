@@ -1,7 +1,9 @@
 import { eq } from "drizzle-orm";
 import type { UnlockedContext } from "../app/runtime";
-import { sourceDocuments, type SpeakerLevelFit } from "../db/schema";
-import { MAX_CLIP_MS, recordingClip, recordingFrameLevels } from "../speech/loudness";
+import { sourceDocuments, type SpeakerLevelFit, type SpeakerVoiceFit } from "../db/schema";
+import { fitVoices, MIN_VOICE_AGREEMENT, wordVoices } from "../ingest/speaker-audio";
+import { frameLevels, MAX_CLIP_MS, recordingClip, recordingFrameLevels, recordingSamples } from "../speech/loudness";
+import { separateVoices, VoiceModelError } from "../speech/voices";
 import { withPlaintextFile, withTempDir } from "../vault/temp";
 import { speakerAudioFrom } from "./recording-import";
 import { transcriptRecording } from "./transcript-times";
@@ -14,7 +16,7 @@ import { transcriptRecording } from "./transcript-times";
  * saved. Nothing leaves the computer.
  */
 
-export type SpeakerAudioErrorCode = "NOT_FOUND" | "NO_RECORDING" | "NO_TIMES" | "MEASURE_FAILED" | "CHANGED";
+export type SpeakerAudioErrorCode = "NOT_FOUND" | "NO_RECORDING" | "NO_TIMES" | "MEASURE_FAILED" | "CHANGED" | "VOICES_FAILED";
 
 const MESSAGES: Record<SpeakerAudioErrorCode, string> = {
   NOT_FOUND: "That source no longer exists.",
@@ -22,6 +24,7 @@ const MESSAGES: Record<SpeakerAudioErrorCode, string> = {
   NO_TIMES: "Get times from the recording first, so each word can be found in it.",
   MEASURE_FAILED: "The recording could not be read. Check that ffmpeg is installed (Settings, Speech).",
   CHANGED: "The transcript was undone or replaced while the recording was read. Try again.",
+  VOICES_FAILED: "The voices could not be separated. Check Settings, Speech, Voice separation.",
 };
 
 export class SpeakerAudioError extends Error {
@@ -64,6 +67,57 @@ export async function measureSpeakerAudio(
   if (!now || now.wordTimes?.length !== wordTimes.length) throw new SpeakerAudioError("CHANGED");
   db.update(sourceDocuments).set({ speakerAudio: audio }).where(eq(sourceDocuments.id, docId)).run();
   return audio.fit;
+}
+
+/**
+ * Separates the two voices in the stored recording (on this computer, in a
+ * worker thread; about ten minutes for an hour of audio) and saves each
+ * word's voice next to its loudness, measuring the loudness too when it
+ * wasn't yet. Returns how the voices line up with the loudness.
+ */
+export async function separateTranscriptVoices(
+  ctx: UnlockedContext,
+  dataDir: string,
+  ffmpeg: string,
+  docId: string,
+): Promise<SpeakerVoiceFit> {
+  const { db } = ctx.database;
+  const doc = db.select().from(sourceDocuments).where(eq(sourceDocuments.id, docId)).get();
+  if (!doc) throw new SpeakerAudioError("NOT_FOUND");
+  const recording = transcriptRecording(db, docId);
+  if (!recording) throw new SpeakerAudioError("NO_RECORDING");
+  const wordTimes = doc.wordTimes;
+  if (!wordTimes?.length) throw new SpeakerAudioError("NO_TIMES");
+  let pcm: Float32Array;
+  try {
+    pcm = await withTempDir(dataDir, (workDir) =>
+      withPlaintextFile(ctx.files, dataDir, recording.fileId, recording.extension, (plain) => recordingSamples(ffmpeg, plain, workDir)),
+    );
+  } catch (cause) {
+    throw new SpeakerAudioError("MEASURE_FAILED", { cause });
+  }
+  const measured = doc.speakerAudio?.levels.length === wordTimes.length ? doc.speakerAudio : speakerAudioFrom(frameLevels(pcm), wordTimes);
+  if (!measured) throw new SpeakerAudioError("MEASURE_FAILED");
+  let segments;
+  try {
+    segments = await separateVoices(dataDir, pcm);
+  } catch (cause) {
+    if (cause instanceof VoiceModelError) throw cause;
+    throw new SpeakerAudioError("VOICES_FAILED", { cause });
+  }
+  const voices = wordVoices(segments, wordTimes);
+  const voiceFit = fitVoices(voices, measured.levels, measured.fit);
+  const now = db.select({ wordTimes: sourceDocuments.wordTimes }).from(sourceDocuments).where(eq(sourceDocuments.id, docId)).get();
+  if (!now || now.wordTimes?.length !== wordTimes.length) throw new SpeakerAudioError("CHANGED");
+  db.update(sourceDocuments).set({ speakerAudio: { ...measured, voices, voiceFit } }).where(eq(sourceDocuments.id, docId)).run();
+  return voiceFit;
+}
+
+/** One line on voices that can't be used, for the run's outcome. */
+export function voicesNotUsableMessage(fit: SpeakerVoiceFit): string {
+  if (fit.agreement !== null && fit.agreement < MIN_VOICE_AGREEMENT)
+    return `The two voices found don't line up with who is louder (they agree on ${Math.round(fit.agreement * 100)}% of words), so they weren't used. The speakers stay as the loudness labeled them.`;
+  return `Only one voice was found clearly (${Math.round(fit.shares[0] * 100)}% and ${Math.round(fit.shares[1] * 100)}% of the words), so the voices weren't used. Label the speakers with Claude or by hand.`;
 }
 
 /** One line on a fit that can't tell the speakers apart, for the run's outcome. */

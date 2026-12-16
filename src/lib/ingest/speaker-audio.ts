@@ -1,4 +1,4 @@
-import type { SpeakerAudio, SpeakerLevelFit, TranscriptSpeakers } from "../db/schema";
+import type { SpeakerAudio, SpeakerLevelFit, SpeakerVoiceFit, TranscriptSpeakers } from "../db/schema";
 import { alignWordTimes } from "./transcript-times";
 import { CANDIDATE_NAME, shortParagraphs, splitSentences } from "./transcript-speakers";
 
@@ -10,6 +10,13 @@ import { CANDIDATE_NAME, shortParagraphs, splitSentences } from "./transcript-sp
  * speaker only changes where the loudness says so clearly, and a pause makes
  * a change more likely. Each word also gets a confidence, and words the audio
  * can't settle are marked for the user to check instead of being guessed.
+ *
+ * Voice separation, when it has run, is a second signal: each word's voice
+ * (one of two voice prints) adds evidence for its side, so a quiet reply in
+ * the middle of the other person's turn can still be heard as yours, and a
+ * recording where both sides are at the same level can still be labeled.
+ * Where the voice and the loudness clearly disagree, the words are marked
+ * to check rather than settled silently.
  *
  * The audio tells "you" from "the other side". When Claude has also labeled
  * the text, Claude's names are used, and with more than one interviewer
@@ -45,6 +52,19 @@ export const SURE = 0.9;
 export const REVIEW_BELOW = 0.75;
 /** When the audio and Claude disagree, a word below this confidence is marked to check. */
 export const REVIEW_DISAGREE_BELOW = 0.97;
+
+/** How much one word's voice counts, in the same units as a word's loudness evidence (which tops out at 15). */
+export const VOICE_EVIDENCE = 5;
+/** A word gets a voice only when the other voice covers less than this share of the voiced time around it. */
+const MAX_OTHER_VOICE = 0.35;
+/** A word's voice is read over this window from its start (capped at the next word)... */
+const VOICE_WINDOW_MS = 600;
+/** ...and at least this long. */
+const MIN_VOICE_WINDOW_MS = 80;
+/** With loudness usable too, the voices must agree with it on at least this share of clear words, or they split something else (noise, the line) and are not used. */
+export const MIN_VOICE_AGREEMENT = 0.65;
+/** A run of at least this many words whose voice says the other side is marked to check; shorter runs are voice-print noise. */
+export const MIN_VOICE_CONFLICT_WORDS = 2;
 
 export interface WordSide {
   /** True: the loud group (the person whose computer recorded the call). */
@@ -103,6 +123,100 @@ export function fitLevels(levels: readonly number[]): SpeakerLevelFit {
   };
 }
 
+/**
+ * Each word's voice, from voice segments and the words' start times (ms):
+ * the voice heard most over the word, or null when no voice covers it or
+ * both voices do (people talking over each other).
+ */
+export function wordVoices(
+  segments: readonly { startMs: number; endMs: number; voice: number }[],
+  startsMs: readonly number[],
+): (0 | 1 | null)[] {
+  return startsMs.map((start, i) => {
+    const next = startsMs[i + 1];
+    const end = Math.max(start + MIN_VOICE_WINDOW_MS, Math.min(start + VOICE_WINDOW_MS, next ?? start + VOICE_WINDOW_MS));
+    const heard: [number, number] = [0, 0];
+    for (const seg of segments) {
+      if (seg.startMs >= end) break;
+      const overlap = Math.min(end, seg.endMs) - Math.max(start, seg.startMs);
+      if (overlap > 0) heard[seg.voice === 0 ? 0 : 1] += overlap;
+    }
+    const [a, b] = heard;
+    const total = a + b;
+    if (!total || Math.min(a, b) / total >= MAX_OTHER_VOICE) return null;
+    return a > b ? 0 : 1;
+  });
+}
+
+/**
+ * How the two voices line up with the loudness: which voice is the user,
+ * and whether the voices are worth using. With separable loudness the user's
+ * voice is the one that mostly falls in the loud group; otherwise it is the
+ * louder voice on average (true when the user recorded on their own computer,
+ * and only a guess otherwise, which is why the page says so).
+ */
+export function fitVoices(voices: readonly (0 | 1 | null)[], levels: readonly number[], fit: SpeakerLevelFit): SpeakerVoiceFit {
+  const n = Math.max(voices.length, 1);
+  const count = [0, 0];
+  const sum = [0, 0];
+  const measured = [0, 0];
+  for (let i = 0; i < voices.length; i += 1) {
+    const v = voices[i];
+    if (v === null || v === undefined) continue;
+    count[v] = (count[v] ?? 0) + 1;
+    const l = levels[i] ?? UNMEASURED_DB;
+    if (l > UNMEASURED_DB) {
+      sum[v] = (sum[v] ?? 0) + l;
+      measured[v] = (measured[v] ?? 0) + 1;
+    }
+  }
+  const shares: [number, number] = [Math.round(((count[0] ?? 0) / n) * 100) / 100, Math.round(((count[1] ?? 0) / n) * 100) / 100];
+  let loudVoice: 0 | 1;
+  let agreement: number | null = null;
+  if (fit.separable) {
+    const cut = (fit.loud.meanDb + fit.quiet.meanDb) / 2;
+    const margin = Math.min(fit.loud.sdDb, fit.quiet.sdDb);
+    // [voice][loud group]: words clearly in one loudness group.
+    const table = [
+      [0, 0],
+      [0, 0],
+    ];
+    voices.forEach((v, i) => {
+      const l = levels[i] ?? UNMEASURED_DB;
+      if (v === null || v === undefined || l <= UNMEASURED_DB || Math.abs(l - cut) < margin) return;
+      const row = table[v];
+      if (row) row[l >= cut ? 1 : 0] = (row[l >= cut ? 1 : 0] ?? 0) + 1;
+    });
+    const t = (v: number, g: number) => table[v]?.[g] ?? 0;
+    const asIs = t(0, 1) + t(1, 0);
+    const swapped = t(1, 1) + t(0, 0);
+    loudVoice = asIs >= swapped ? 0 : 1;
+    const clear = asIs + swapped;
+    agreement = clear ? Math.round((Math.max(asIs, swapped) / clear) * 100) / 100 : null;
+  } else {
+    const mean = (v: number) => ((measured[v] ?? 0) ? (sum[v] ?? 0) / (measured[v] ?? 1) : -Infinity);
+    loudVoice = mean(0) >= mean(1) ? 0 : 1;
+  }
+  const voiced = (count[0] ?? 0) + (count[1] ?? 0);
+  const usable =
+    voiced >= MIN_WORDS &&
+    shares[0] >= MIN_SHARE &&
+    shares[1] >= MIN_SHARE &&
+    (agreement === null ? !fit.separable : agreement >= MIN_VOICE_AGREEMENT);
+  return { loudVoice, shares, agreement, usable };
+}
+
+/** Whether the stored audio can say who spoke: the loudness splits into two sides, or the voices do. */
+export function audioCanLabel(audio: SpeakerAudio | null | undefined): boolean {
+  return Boolean(audio && (audio.fit.separable || audio.voiceFit?.usable));
+}
+
+/** Each word's voice evidence as "is the loud side": true, false, or null for none. */
+export function voiceSides(voices: readonly (0 | 1 | null)[] | undefined, voiceFit: SpeakerVoiceFit | undefined): (boolean | null)[] | undefined {
+  if (!voices || !voiceFit?.usable) return undefined;
+  return voices.map((v) => (v === null ? null : v === voiceFit.loudVoice));
+}
+
 /** Log-likelihood of a level under a group, as a normal distribution. */
 function logLik(level: number, c: { meanDb: number; sdDb: number }): number {
   const z = (level - c.meanDb) / c.sdDb;
@@ -127,15 +241,19 @@ const logSumExp = (a: number, b: number) => {
  * backwards, so each word's confidence takes the words around it into
  * account. Words with no sound measured lean on their neighbors.
  */
-export function wordSides(levels: readonly number[], startsMs: readonly number[], fit: SpeakerLevelFit): WordSide[] {
+export function wordSides(
+  levels: readonly number[],
+  startsMs: readonly number[],
+  fit: SpeakerLevelFit,
+  voiceLoud?: readonly (boolean | null)[],
+): WordSide[] {
   const n = levels.length;
   if (!n) return [];
-  // Evidence for "loud" minus "quiet", per word, capped.
-  const ev = levels.map((l) => {
-    if (l <= UNMEASURED_DB) return [0, 0] as const;
-    const a = logLik(l, fit.loud);
-    const b = logLik(l, fit.quiet);
-    const d = Math.max(-MAX_EVIDENCE, Math.min(MAX_EVIDENCE, a - b));
+  // Evidence for "loud" minus "quiet", per word: the loudness (capped) when it can tell the sides apart, plus the voice.
+  const ev = levels.map((l, i) => {
+    const level = !fit.separable || l <= UNMEASURED_DB ? 0 : Math.max(-MAX_EVIDENCE, Math.min(MAX_EVIDENCE, logLik(l, fit.loud) - logLik(l, fit.quiet)));
+    const v = voiceLoud?.[i];
+    const d = level + (v === true ? VOICE_EVIDENCE : v === false ? -VOICE_EVIDENCE : 0);
     return [d / 2, -d / 2] as const;
   });
   const trans = (i: number) => {
@@ -181,10 +299,11 @@ export function evidenceForWords(
   baseWords: readonly string[],
   audio: SpeakerAudio,
   wordTimes: readonly number[],
-): { levels: number[]; startsMs: number[] } | null {
+): { levels: number[]; startsMs: number[]; voiceLoud?: (boolean | null)[] } | null {
   if (audio.levels.length !== baseWords.length || wordTimes.length !== baseWords.length) return null;
+  const voiceLoud = audio.voices?.length === baseWords.length ? voiceSides(audio.voices, audio.voiceFit) : undefined;
   const same = textWords.length === baseWords.length && textWords.every((w, i) => w === baseWords[i]);
-  if (same) return { levels: [...audio.levels], startsMs: [...wordTimes] };
+  if (same) return { levels: [...audio.levels], startsMs: [...wordTimes], ...(voiceLoud ? { voiceLoud } : {}) };
   // Line the words up by treating each imported word's position as its "time".
   const at = alignWordTimes(textWords, baseWords.map((word, i) => ({ word, startMs: i })));
   if (!at) return null;
@@ -192,6 +311,7 @@ export function evidenceForWords(
   return {
     levels: textWords.map((_, i) => audio.levels[pick(i)] ?? UNMEASURED_DB - 10),
     startsMs: textWords.map((_, i) => wordTimes[pick(i)] ?? 0),
+    ...(voiceLoud ? { voiceLoud: textWords.map((_, i) => voiceLoud[pick(i)] ?? null) } : {}),
   };
 }
 
@@ -267,6 +387,31 @@ export interface AudioLabelOptions {
   otherName?: string | null;
   /** Each word's start time in ms, so a pause can tell a quick reply from a quiet word mid-sentence. */
   startsMs?: readonly number[];
+  /** Each word's voice as "is the loud side" (null: none), when the voices were separated. */
+  voiceLoud?: readonly (boolean | null)[];
+}
+
+/**
+ * Words where the voice says one side and the final choice is the other, in
+ * runs long enough to matter: a quiet reply the loudness put on the other
+ * side, or a voice-print slip. Either way the user should hear it.
+ */
+function voiceConflicts(sides: readonly WordSide[], voiceLoud: readonly (boolean | null)[] | undefined): boolean[] {
+  const out = sides.map(() => false);
+  if (!voiceLoud) return out;
+  let from = -1;
+  const close = (to: number) => {
+    if (from >= 0 && to - from >= MIN_VOICE_CONFLICT_WORDS) for (let k = from; k < to; k += 1) out[k] = true;
+    from = -1;
+  };
+  sides.forEach((side, i) => {
+    const v = voiceLoud[i];
+    const conflict = v !== null && v !== undefined && v !== side.loud;
+    if (conflict && from < 0) from = i;
+    if (!conflict) close(i);
+  });
+  close(sides.length);
+  return out;
 }
 
 /**
@@ -297,6 +442,7 @@ export function partsFromAudio(words: readonly string[], sides: readonly WordSid
     names.set(quietId, opts.otherName?.trim() || "");
   }
 
+  const conflicts = voiceConflicts(sides, opts.voiceLoud);
   const labels: WordLabel[] = words.map((_, i) => {
     const side = sides[i] ?? { loud: true, confidence: 0.5 };
     const fromClaude = usable ? claudeWords[i] : undefined;
@@ -310,6 +456,7 @@ export function partsFromAudio(words: readonly string[], sides: readonly WordSid
     let review: Review | null = null;
     if (side.confidence < REVIEW_BELOW) review = "unclear";
     else if (claudeSaysLoud !== null && claudeSaysLoud !== side.loud && side.confidence < REVIEW_DISAGREE_BELOW) review = "disagree";
+    else if (conflicts[i]) review = "voice";
     return { speaker, confidence: side.confidence, review };
   });
 

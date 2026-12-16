@@ -6,6 +6,8 @@ import { appConfig, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { getPickedSpeechModel, pickSpeechModel, pickSpeechUseModels } from "@/lib/services/settings";
 import { SPEECH_USES, type SpeechUseModels } from "@/lib/speech/uses";
 import { speechSelfTest, type SelfTestResult } from "@/lib/speech/self-test";
+import { startBackgroundRun } from "@/lib/app/background-runs";
+import { downloadVoiceModels, removeVoiceModels } from "@/lib/speech/voices";
 
 export async function pickSpeechModelAction(form: FormData): Promise<void> {
   const ctx = await requireUnlocked();
@@ -50,4 +52,26 @@ export async function testSpeechAction(
     appConfig().speech,
     getPickedSpeechModel(ctx.database.db),
   );
+}
+
+/** Downloads the voice separation models, in the background. */
+export async function downloadVoiceModelsAction(): Promise<void> {
+  const ctx = await requireUnlocked();
+  const { dataDir } = appConfig();
+  startBackgroundRun(
+    ctx,
+    { feature: "voice-models", key: "voice-models", label: "Downloading the voice separation models", href: "/settings/speech#voices" },
+    async () => {
+      await downloadVoiceModels(dataDir);
+      return { message: "Voice separation models downloaded and checked. Use Tell voices apart on a recorded interview.", href: "/settings/speech#voices" };
+    },
+  );
+  redirect("/settings/speech#voices");
+}
+
+/** Deletes the voice separation models. Voices already separated stay on their transcripts. */
+export async function removeVoiceModelsAction(): Promise<void> {
+  await requireUnlocked();
+  await removeVoiceModels(appConfig().dataDir);
+  redirect("/settings/speech?voicesRemoved=1#voices");
 }

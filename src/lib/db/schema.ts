@@ -75,9 +75,9 @@ export interface TranscriptSpeakers {
   /**
    * startMs: when the part starts, in ms from the start of the recording. Only set when the times came from a recording.
    * confidence: how sure the recording's audio was of the part's speaker (0.5 to 1), when the audio was used.
-   * review: the part is marked for the user to check: the audio couldn't tell ("unclear"), or it and Claude disagreed ("disagree").
+   * review: the part is marked for the user to check: the audio couldn't tell ("unclear"), or it and Claude disagreed ("disagree"), or the voice and the loudness disagreed ("voice").
    */
-  parts: { speaker: string; text: string; startMs?: number; confidence?: number; review?: "unclear" | "disagree" }[];
+  parts: { speaker: string; text: string; startMs?: number; confidence?: number; review?: "unclear" | "disagree" | "voice" }[];
   /** "audio": from the recording's loudness alone; "audio+claude": the audio said who spoke, Claude named them. "text": from the names already in the imported text. */
   labeledBy: "claude" | "manual" | "audio" | "audio+claude" | "text";
   /** The user changed the words by hand (fixing transcription errors). Undo puts back the text as imported. */
@@ -106,11 +106,26 @@ export interface SpeakerLevelFit {
  * the text as imported (dB, lined up with wordTimes), measured on this
  * computer. No audio is kept here, only one number per word.
  */
+/** How a recording's two voices (from voice separation) line up with its loudness. */
+export interface SpeakerVoiceFit {
+  /** Which voice (0 or 1) is the user: the one that is louder, or that falls in the loud group. */
+  loudVoice: 0 | 1;
+  /** Share of the words given to each voice; the rest had no voice or both at once. */
+  shares: [number, number];
+  /** When loudness can tell the sides apart: the share of clearly placed words where the voice and loudness agree. */
+  agreement: number | null;
+  /** The voices split the words into two real speakers, and don't contradict the loudness. */
+  usable: boolean;
+}
+
 export interface SpeakerAudio {
   method: "level";
   version: 1;
   levels: number[];
   fit: SpeakerLevelFit;
+  /** Each word's voice from voice separation (0 or 1), null for no voice or both at once. Absent until the voices are separated. */
+  voices?: (0 | 1 | null)[];
+  voiceFit?: SpeakerVoiceFit;
 }
 
 /**

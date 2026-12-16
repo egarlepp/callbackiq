@@ -15,7 +15,7 @@ import {
   speakerEditSchema,
   startManualSpeakers,
 } from "@/lib/services/speakers";
-import { measureSpeakerAudio, notSeparableMessage } from "@/lib/services/speaker-audio";
+import { measureSpeakerAudio, notSeparableMessage, separateTranscriptVoices, voicesNotUsableMessage } from "@/lib/services/speaker-audio";
 import { fixTranscriptWords } from "@/lib/services/word-fixes";
 import { labelMessage } from "@/lib/app/speaker-run";
 import { getSpeechModelFor } from "@/lib/services/settings";
@@ -76,6 +76,34 @@ export async function namedLinesAction(docId: string): Promise<void> {
       ? `${page(docId)}?error=${encodeURIComponent(error)}`
       : `${page(docId)}#speakers`,
   );
+}
+
+/**
+ * Separates the two voices in the stored recording (on this computer, in the
+ * background), then labels the speakers again with the voices as a second
+ * signal beside loudness.
+ */
+export async function voicesFromRecordingAction(docId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  const config = appConfig();
+  const db = ctx.database.db;
+  const client = await claudeClient();
+  startBackgroundRun(
+    ctx,
+    {
+      feature: "speaker-voices",
+      key: `label-speakers:${docId}`,
+      label: `Voices from the recording: ${documentLabel(db, docId)}`,
+      href: page(docId),
+    },
+    async () => {
+      const fit = await separateTranscriptVoices(ctx, config.dataDir, config.speech.ffmpeg, docId);
+      if (!fit.usable) return { message: voicesNotUsableMessage(fit), href: `${page(docId)}#speakers` };
+      const outcome = await labelTranscriptSpeakers(db, client, docId);
+      return { message: `Voices separated. ${labelMessage(outcome)}`, href: `${page(docId)}#speakers` };
+    },
+  );
+  redirect(`${page(docId)}#speakers`);
 }
 
 /** Starts naming the speakers by hand. */
