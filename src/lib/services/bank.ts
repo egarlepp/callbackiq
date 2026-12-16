@@ -8,6 +8,7 @@ import { upsertInterviewer } from "./review";
 import { upsertCompany } from "./sources";
 import { DEFAULT_REGIONS, regionsMatch } from "../questions/regions";
 import { inheritJobRegions } from "../jobs/job-regions";
+import { addWordings, MAX_WORDINGS, wordingsByQuestion, type QuestionWording } from "./question-links";
 
 export interface BankFilters {
   category?: QuestionCategory;
@@ -39,6 +40,8 @@ export interface BankFilters {
 export interface BankQuestion {
   id: string;
   text: string;
+  /** Other ways the same question is asked, linked to it in the bank. */
+  wordings: QuestionWording[];
   category: QuestionCategory;
   competencies: string[];
   timesAsked: number;
@@ -159,8 +162,10 @@ export function listQuestions(db: AppDatabase, filters: BankFilters = {}): BankQ
     list.push(text.toLowerCase());
     searchText.set(questionId, list);
   };
+  const wordings = wordingsByQuestion(db);
   const search = filters.search?.trim().toLowerCase();
   if (search) {
+    for (const [id, list] of wordings) for (const w of list) addSearch(id, w.text);
     for (const [id, list] of answerText) for (const t of list) addSearch(id, t);
     for (const a of db.select({ questionId: attempts.questionId, transcript: attempts.transcript }).from(attempts).all()) addSearch(a.questionId, a.transcript);
     for (const r of db.select({ questionId: aiAnswers.questionId, answer: aiAnswers.answer }).from(aiAnswers).all()) addSearch(r.questionId, r.answer.map((x) => x.text).join(" "));
@@ -197,6 +202,7 @@ export function listQuestions(db: AppDatabase, filters: BankFilters = {}): BankQ
     .map(({ q, src, detail, tailor }) => ({
       id: q.id,
       text: q.text,
+      wordings: wordings.get(q.id) ?? [],
       category: q.category,
       competencies: q.competencies,
       timesAsked: src.length,
@@ -279,6 +285,8 @@ export const addQuestionSchema = z.object({
     .trim()
     .transform((t) => t || null)
     .optional(),
+  /** Other ways the same question is asked, saved as "Also asked as" under it. */
+  wordings: z.array(z.string().trim().max(1000)).max(MAX_WORDINGS, `Add at most ${MAX_WORDINGS} other wordings.`).optional(),
   answer: z.string().trim().max(20000).optional(),
   /** Where the answer came from: said in an interview, or written for prep. */
   answerKind: z.enum(["interview", "prep"]).default("prep"),
@@ -295,6 +303,8 @@ export interface AddQuestionResult {
   /** True when it went onto a question already in the bank. */
   merged: boolean;
   answerSaved: boolean;
+  /** Other wordings saved under the question. */
+  wordingsAdded: number;
 }
 
 /**
@@ -327,6 +337,8 @@ export function addQuestion(db: AppDatabase, input: z.input<typeof addQuestionSc
         .returning({ id: questions.id })
         .get().id;
     }
+    const extra = (v.wordings ?? []).filter(Boolean);
+    const wordingsAdded = extra.length ? addWordings(tx, questionId, extra) : 0;
     if (v.roleId) {
       const role = tx.select({ id: roles.id }).from(roles).where(eq(roles.id, v.roleId)).get();
       if (!role) throw new Error("That job is no longer in the app.");
@@ -350,7 +362,7 @@ export function addQuestion(db: AppDatabase, input: z.input<typeof addQuestionSc
         .values({ questionId, sessionId, attemptNo: (prior?.n ?? 0) + 1, transcript: answer, transcriptSource: "typed", status: "pending" })
         .run();
     }
-    return { questionId, merged, answerSaved: Boolean(answer) };
+    return { questionId, merged, answerSaved: Boolean(answer), wordingsAdded };
   });
 }
 

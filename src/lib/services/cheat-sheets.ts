@@ -880,8 +880,9 @@ export function saveSheetParts(db: AppDatabase, ref: { roleId: string; roundId: 
     const questionIdFor = (text: string, index: number) => {
       const pickedId = chosen.get(index);
       if (pickedId && tx.select({ id: questions.id }).from(questions).where(eq(questions.id, pickedId)).get()) return pickedId;
-      const existing = tx.select({ id: questions.id }).from(questions).where(eq(questions.text, text)).get();
-      return existing?.id ?? tx.insert(questions).values({ text, category: "behavioral", isSynthetic: true }).returning({ id: questions.id }).get().id;
+      // The same text may be a linked wording: use the question it belongs to.
+      const existing = tx.select({ id: questions.id, canonicalId: questions.canonicalId }).from(questions).where(eq(questions.text, text)).get();
+      return existing?.canonicalId ?? existing?.id ?? tx.insert(questions).values({ text, category: "behavioral", isSynthetic: true }).returning({ id: questions.id }).get().id;
     };
     const tagged = new Set<string>();
     for (const i of new Set([...picks.questions, ...picks.answers])) {

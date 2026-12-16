@@ -5,6 +5,7 @@ import { redirect } from "@/lib/app/fresh-redirect";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { METHODOLOGIES, type Methodology, type PrepStatus, type QuestionCategory } from "@/lib/db/schema";
 import { addQuestion, bulkTagQuestions, setQuestionTags, type AddQuestionResult } from "@/lib/services/bank";
+import { addWordings, deleteWording, linkQuestions, makeWordingMain, unlinkWording } from "@/lib/services/question-links";
 import { deleteAiAnswer, MAX_AI_ANSWERS_PER_RUN, saveAiAnswerToLibrary, writeAiAnswers } from "@/lib/services/bank-answers";
 
 /** Saves a question's theme, rounds and regions from the Question bank, then returns to the same filtered list. */
@@ -124,6 +125,9 @@ export async function deleteAiAnswerAction(aiAnswerId: string, back: string): Pr
   redirect(safeBank(back));
 }
 
+/** One entry per non-empty line of a textarea. */
+const lines = (v: FormDataEntryValue | null): string[] => (typeof v === "string" ? v.split(/\r?\n/).map((l) => l.trim()).filter(Boolean) : []);
+
 /**
  * Adds one question (and, if given, your answer) from the Question bank's
  * Add a question panel. "Save and add another" keeps the panel open.
@@ -142,12 +146,58 @@ export async function addQuestionAction(form: FormData): Promise<void> {
       answer: str(form.get("answer")),
       answerKind: form.get("answerKind") === "interview" ? "interview" : "prep",
       mergeInto: form.get("target") === "existing" ? str(form.get("mergeInto")) : undefined,
+      wordings: lines(form.get("wordings")),
     });
   } catch (err) {
     redirect(withParam(withParam(back, "add", "1"), "error", friendlyError(err)));
   }
   let next = withParam(back, result.merged ? "addedTo" : "added", result.questionId);
   if (result.answerSaved) next = withParam(next, "addedAnswer", "1");
+  if (result.wordingsAdded) next = withParam(next, "addedWordings", String(result.wordingsAdded));
   if (another) next = withParam(next, "add", "1");
   redirect(next);
+}
+
+/** Links the ticked questions as one question asked in other words, under the wording picked as the main one. */
+export async function linkQuestionsAction(form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const back = safeBank(form.get("back"));
+  const mainId = str(form.get("linkMain")) ?? "";
+  const ids = form.getAll("linkQuestionId").filter((v): v is string => typeof v === "string" && v.length > 0);
+  let linked = 0;
+  try {
+    linked = linkQuestions(ctx.database.db, { mainId, otherIds: ids.filter((id) => id !== mainId) });
+  } catch (err) {
+    redirect(withParam(back, "error", friendlyError(err)));
+  }
+  redirect(withParam(withParam(back, "linked", String(linked)), "linkedTo", mainId));
+}
+
+/** Adds other ways of asking a question from its row in the bank, one per line. */
+export async function addWordingsAction(questionId: string, back: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const safe = safeBank(back);
+  let added = 0;
+  try {
+    const texts = lines(form.get("wordings"));
+    if (!texts.length) throw new Error("Type at least one other wording.");
+    added = addWordings(ctx.database.db, questionId, texts);
+  } catch (err) {
+    redirect(withParam(safe, "error", friendlyError(err)));
+  }
+  redirect(withParam(withParam(safe, "wordingsAdded", String(added)), "wordingsOpen", questionId));
+}
+
+/** Unlinks, deletes or promotes one linked wording, then returns to the bank with that question's wordings open. */
+export async function wordingAction(kind: "unlink" | "delete" | "main", wordingId: string, questionId: string, back: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  const safe = safeBank(back);
+  try {
+    if (kind === "unlink") unlinkWording(ctx.database.db, wordingId);
+    else if (kind === "delete") deleteWording(ctx.database.db, wordingId);
+    else makeWordingMain(ctx.database.db, wordingId);
+  } catch (err) {
+    redirect(withParam(safe, "error", friendlyError(err)));
+  }
+  redirect(withParam(withParam(safe, "wording", kind), "wordingsOpen", questionId));
 }

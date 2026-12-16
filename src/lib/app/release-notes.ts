@@ -26,6 +26,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.90.0",
+    date: "2026-12-16",
+    summary: "Link questions that ask the same thing, and add a question with several wordings at once.",
+    groups: [
+      {
+        area: "Question bank",
+        items: [
+          "Tick two or more questions and press Same question to link them as one question asked in other words. You pick the main wording; the rest are listed under it as Also asked as. Where each was asked, your answers and your practice history move onto that one question.",
+          "Each question has an Other wordings fold-out: add more ways it is asked, make one the main wording, unlink one into a question of its own again, or delete it.",
+          "Add a question has a new box for other ways it is asked, one per line, saved with the question in one go.",
+          "Search finds a question by any of its wordings. When you import a transcript or add a question, wording that looks like an Also asked as line is matched to its main question.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.89.0",
     date: "2026-12-16",
     summary: "Settings > Speech has a Test button that checks your speech setup step by step and shows the real error when something fails.",
