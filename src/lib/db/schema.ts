@@ -63,6 +63,18 @@ export interface ExtractPlan {
   results: { option: ExtractOption; ok: boolean; detail: string; code?: string; at: number }[];
 }
 
+/**
+ * Who said what in a transcript, set by Claude's speaker labels or by the user
+ * naming speakers by hand. Each part is one short paragraph of the original
+ * words, in order, with the speaker who said it. The source's text is rebuilt
+ * from these parts, so the words themselves never change.
+ */
+export interface TranscriptSpeakers {
+  speakers: { id: string; name: string }[];
+  parts: { speaker: string; text: string }[];
+  labeledBy: "claude" | "manual";
+}
+
 export const SOURCE_KINDS = ["cv", "linkedin", "transcript", "notes", "job_description", "answers", "web_profile"] as const;
 /** "audio" is a whole recorded interview, transcribed on this computer before extraction. "html" is an interview playbook page. */
 export const SOURCE_FORMATS = ["markdown", "text", "docx", "pdf", "linkedin_zip", "pasted", "audio", "html"] as const;
@@ -633,6 +645,10 @@ export const sourceDocuments = sqliteTable(
     interviewerHints: text("interviewer_hints", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
     /** Steps picked to run with extraction (debrief draft, thank-you notes...) and their outcomes. Null: none picked yet. */
     extractPlan: text("extract_plan", { mode: "json" }).$type<ExtractPlan>(),
+    /** Speaker labels for a transcript. Null: none set. */
+    speakers: text("speakers", { mode: "json" }).$type<TranscriptSpeakers>(),
+    /** The text as imported, kept while speaker labels are on so they can be undone. */
+    originalText: text("original_text"),
     /** Raw extraction output awaiting review. Cleared once the review is saved. */
     extraction: text("extraction", { mode: "json" }).$type<StoredExtraction>(),
     /** Model answers awaiting review, for "answers" documents. Cleared once the review is saved. */

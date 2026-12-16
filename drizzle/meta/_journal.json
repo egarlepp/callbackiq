@@ -288,6 +288,13 @@
       "when": 1797375496999,
       "tag": "0040_extract_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1797380481647,
+      "tag": "0041_speaker_labels",
+      "breakpoints": true
     }
   ]
 }

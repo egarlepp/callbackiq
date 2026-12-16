@@ -1,4 +1,4 @@
-import { GitCompareArrows, Save, Sparkles } from "lucide-react";
+import { GitCompareArrows, Save, Sparkles, Undo2, UserPen, Users } from "lucide-react";
 import { backToJobLabel, jobCrumbs } from "@/lib/links";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,7 +13,9 @@ import { similarityLabel } from "@/lib/services/similar";
 import { getSource } from "@/lib/services/sources";
 import { ExtractOptionsFields } from "@/components/extract-options-fields";
 import { optionLabel, pickedOptions } from "@/lib/ingest/extract-options";
-
+import { speakerNameChoices } from "@/lib/services/speakers";
+import { clearSpeakersAction, labelSpeakersAction, manualSpeakersAction } from "./speaker-actions";
+import { SpeakerEditor } from "./speaker-editor";
 
 /** The best match is pre-picked for merging, as before; the user can pick another or keep the question new. */
 const MERGE_BY_DEFAULT = DUPLICATE_THRESHOLD;
@@ -36,6 +38,8 @@ export default async function SourcePage({
   const picks = pickedOptions(doc.extractPlan);
   const interviewHref = doc.roleId && doc.roundId ? `/jobs/${doc.roleId}#round-${doc.roundId}` : null;
   const results = doc.extractPlan?.results ?? [];
+  const isTranscript = doc.kind === "transcript" && Boolean(doc.parsedText?.trim());
+  const speakerNames = isTranscript ? speakerNameChoices(ctx.database.db, id) : [];
 
   return (
     <>
@@ -186,10 +190,70 @@ export default async function SourcePage({
         </p>
       ) : null}
 
-      <details className="mt-10 text-sm">
-        <summary className="cursor-pointer font-semibold text-accent-text">Source text</summary>
-        <pre className="mt-3 max-h-96 overflow-auto rounded-xl border border-line bg-surface p-4 text-xs whitespace-pre-wrap">{doc.parsedText}</pre>
-      </details>
+      {isTranscript ? (
+        <section id="speakers" className="mt-10 scroll-mt-24" aria-labelledby="speakers-title">
+          <h2 id="speakers-title" className="text-lg font-extrabold text-ink">
+            Who said what
+          </h2>
+          {doc.speakers ? (
+            <>
+              <p className="mt-1 mb-4 text-sm text-muted">
+                {doc.speakers.labeledBy === "claude" ? "Claude labelled the speakers. " : null}
+                Click a name to change it, for that part only or for everything that person said. The words are exactly as imported.
+              </p>
+              <SpeakerEditor
+                key={doc.speakers.parts.map((p) => p.speaker).join(",") + doc.speakers.speakers.map((s) => s.name).join(",")}
+                docId={id}
+                speakers={doc.speakers.speakers}
+                parts={doc.speakers.parts}
+                names={speakerNames}
+              />
+              <div className="mt-4 flex flex-wrap gap-3">
+                {hasKey ? (
+                  <form action={labelSpeakersAction.bind(null, id)}>
+                    <SubmitButton variant="secondary" title="Claude labels the speakers again from the text as imported, replacing these names (uses your API key)" icon={<Sparkles />} pending="Starting…">
+                      Label again with Claude
+                    </SubmitButton>
+                  </form>
+                ) : null}
+                <form action={clearSpeakersAction.bind(null, id)}>
+                  <SubmitButton variant="ghost" title="Take the speaker names off and put back the text as it was imported" icon={<Undo2 />} pending="Undoing…">
+                    Undo speaker labels
+                  </SubmitButton>
+                </form>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="mt-1 mb-4 text-sm text-muted">
+                This transcript has no speaker names. Claude can work out who said what from the text and the interview&apos;s panel, or you can name each part yourself.
+                Either way the words stay exactly as imported{doc.status === "pending" ? ", and extraction tells questions from answers more easily" : ""}.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <form action={labelSpeakersAction.bind(null, id)}>
+                  <SubmitButton title="Claude labels who said what (sends the transcript and the panel's names, uses your API key)" disabled={!hasKey} icon={<Users />} pending="Starting…">
+                    Label speakers with Claude
+                  </SubmitButton>
+                </form>
+                <form action={manualSpeakersAction.bind(null, id)}>
+                  <SubmitButton variant="secondary" title="Split the transcript into short parts so you can name each speaker yourself" icon={<UserPen />} pending="Opening…">
+                    Name speakers yourself
+                  </SubmitButton>
+                </form>
+              </div>
+              <details className="mt-6 text-sm">
+                <summary className="cursor-pointer font-semibold text-accent-text">Source text</summary>
+                <pre className="mt-3 max-h-96 overflow-auto rounded-xl border border-line bg-surface p-4 text-xs whitespace-pre-wrap">{doc.parsedText}</pre>
+              </details>
+            </>
+          )}
+        </section>
+      ) : (
+        <details className="mt-10 text-sm">
+          <summary className="cursor-pointer font-semibold text-accent-text">Source text</summary>
+          <pre className="mt-3 max-h-96 overflow-auto rounded-xl border border-line bg-surface p-4 text-xs whitespace-pre-wrap">{doc.parsedText}</pre>
+        </details>
+      )}
     </>
   );
 }

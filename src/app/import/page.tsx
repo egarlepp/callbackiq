@@ -1,6 +1,6 @@
 import { ImportPanel, type ImportMode } from "./import-panel";
 import { PageHeader } from "@/components/ui";
-import { appConfig, requireUnlocked } from "@/lib/app/server";
+import { appConfig, claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { importInterviewChoices } from "@/lib/services/interview-link";
 import { interviewerRoleOptions, jobOptions } from "@/lib/services/jobs";
 import { getPickedSpeechModel } from "@/lib/services/settings";
@@ -36,6 +36,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
         companyOfJob={choices.companyOfJob}
         roles={interviewerRoleOptions(db)}
         transcriber={speech.ready ? speech.name : null}
+        claudeReady={(await claudeStatus()).keySource !== null}
       />
     </>
   );

@@ -50,6 +50,7 @@ export function ImportPanel({
   companyOfJob,
   roles,
   transcriber,
+  claudeReady = false,
 }: {
   jobs: readonly JobOption[];
   defaultJob?: string;
@@ -65,6 +66,8 @@ export function ImportPanel({
   roles: readonly string[];
   /** The local speech model's name, or null when none is set up. */
   transcriber: string | null;
+  /** A Claude API key is set, so speaker labels can be offered. */
+  claudeReady?: boolean;
 }) {
   const router = useRouter();
   const [state, action] = useActionState<FormState, FormData>(importAction, {});
@@ -335,9 +338,22 @@ export function ImportPanel({
               : "I may use this transcript: the conversation was recorded with consent, or these are my own notes."}
           </span>
         </label>
+        {recording ? (
+          <label className="flex items-start gap-2 text-sm">
+            <input name="labelSpeakers" type="checkbox" defaultChecked={claudeReady} disabled={!claudeReady} className="mt-1 size-4 accent-[var(--accent)]" />
+            <span>
+              Label speakers with Claude after transcribing.{" "}
+              <span className="text-muted">
+                {claudeReady
+                  ? "Sends the transcript and the panel's names; the words stay exactly as transcribed, and you can rename anyone on the transcript's page."
+                  : "Add your Claude API key in Settings to use this. You can still name speakers yourself on the transcript's page."}
+              </span>
+            </span>
+          </label>
+        ) : null}
         <p className="text-xs text-muted">
           {recording
-            ? "The transcript has no speaker labels. When you extract questions, Claude works out who said what, and you check every question on the review screen. An hour of audio can take several minutes to transcribe."
+            ? "Transcription runs on this computer and splits the text into short paragraphs. An hour of audio can take several minutes to transcribe."
             : "Importing encrypts the text on this computer. Nothing is sent to Claude until you choose to extract questions."}
         </p>
         {recording ? (
