@@ -26,6 +26,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.87.0",
+    date: "2026-12-16",
+    summary: "You can now move, unlink or delete an import from its own page.",
+    groups: [
+      {
+        area: "Sources",
+        items: [
+          "New Manage this import section at the bottom of an import's page. It says which job and interview the import is linked to.",
+          "Move ties it to another job and, if you like, one of its interviews. The questions from it move too. The old interview's debrief and notes stay where they were.",
+          "Unlink from the job takes it off its job and interview. It stays in Sources, and its questions stay in your bank.",
+          "Delete this import lists what came from it, then offers two choices. Delete the import only removes it and its encrypted file (the recording, for audio), and everything from it stays in your bank. Delete it and what came only from it also removes the questions that came only from it, your answers as read from the transcript, library answers and lessons seeded from it, and its unverified facts.",
+          "Deleting never touches an interview's debrief or thank-you notes, your practice answers, verified facts, or a question you practiced, answered or got from somewhere else too.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.86.0",
     date: "2026-12-16",
     summary: "Imported transcripts are easier to read: short paragraphs, speaker names from Claude or from you, and names picked from the interview's panel.",

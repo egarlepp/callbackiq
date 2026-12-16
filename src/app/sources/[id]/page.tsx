@@ -1,4 +1,4 @@
-import { GitCompareArrows, Save, Sparkles, Undo2, UserPen, Users } from "lucide-react";
+import { ArrowRightLeft, GitCompareArrows, Link2Off, Save, Sparkles, Trash2, Undo2, UserPen, Users } from "lucide-react";
 import { backToJobLabel, jobCrumbs } from "@/lib/links";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -16,6 +16,11 @@ import { optionLabel, pickedOptions } from "@/lib/ingest/extract-options";
 import { speakerNameChoices } from "@/lib/services/speakers";
 import { clearSpeakersAction, labelSpeakersAction, manualSpeakersAction } from "./speaker-actions";
 import { SpeakerEditor } from "./speaker-editor";
+import { deleteSourceAction, moveSourceAction, unlinkSourceAction } from "./manage-actions";
+import { JobInterviewPicker } from "@/components/job-interview-picker";
+import { deletePreview, type DeletePreview } from "@/lib/services/source-delete";
+import { importInterviewChoices } from "@/lib/services/interview-link";
+import { jobOptions } from "@/lib/services/jobs";
 
 /** The best match is pre-picked for merging, as before; the user can pick another or keep the question new. */
 const MERGE_BY_DEFAULT = DUPLICATE_THRESHOLD;
@@ -24,10 +29,10 @@ export default async function SourcePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; saved?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string; moved?: string; unlinked?: string }>;
 }) {
   const { id } = await params;
-  const { error, saved } = await searchParams;
+  const { error, saved, moved, unlinked } = await searchParams;
   const ctx = await requireUnlocked();
   const row = getSource(ctx.database.db, id);
   if (!row) notFound();
@@ -40,6 +45,13 @@ export default async function SourcePage({
   const results = doc.extractPlan?.results ?? [];
   const isTranscript = doc.kind === "transcript" && Boolean(doc.parsedText?.trim());
   const speakerNames = isTranscript ? speakerNameChoices(ctx.database.db, id) : [];
+  const preview = deletePreview(ctx.database.db, id);
+  const jobs = jobOptions(ctx.database.db);
+  const interviewChoices = importInterviewChoices(ctx.database.db).interviews;
+  const moveRounds = Object.fromEntries(
+    Object.entries(interviewChoices).map(([roleId, list]) => [roleId, list.map((o) => ({ id: o.id, label: o.label }))]),
+  );
+  const roundName = doc.roundId && doc.roleId ? (interviewChoices[doc.roleId] ?? []).find((o) => o.id === doc.roundId)?.label : null;
 
   return (
     <>
@@ -62,6 +74,8 @@ export default async function SourcePage({
         ) : null}
       </PageHeader>
       {error ? <Banner tone="error">{friendlyError(error)}</Banner> : null}
+      {moved ? <Banner tone="ok">Moved. Questions from this import moved with it; the old interview&apos;s debrief and notes stay where they were.</Banner> : null}
+      {unlinked ? <Banner tone="ok">Unlinked. It stays here in Sources, and its questions stay in your bank.</Banner> : null}
       {saved ? (
         <Banner tone="ok">
           Saved to the <Link href="/questions" className="font-bold underline">question bank</Link>. Your answers are ready for{" "}
@@ -254,6 +268,95 @@ export default async function SourcePage({
           <pre className="mt-3 max-h-96 overflow-auto rounded-xl border border-line bg-surface p-4 text-xs whitespace-pre-wrap">{doc.parsedText}</pre>
         </details>
       )}
+
+      <section id="manage" className="mt-10 scroll-mt-24 rounded-xl border border-line bg-surface p-5 text-sm" aria-labelledby="manage-title">
+        <h2 id="manage-title" className="text-lg font-extrabold text-ink">
+          Manage this import
+        </h2>
+        <p className="mt-1 text-muted">
+          {doc.roleId && row.role
+            ? `Linked to ${[row.company, row.role].filter(Boolean).join(" · ")}${roundName ? `, ${roundName}` : ", not to one of its interviews"}.`
+            : "Not linked to a job."}
+        </p>
+        <form action={moveSourceAction.bind(null, id)} className="mt-4 grid items-end gap-3 md:grid-cols-[1fr_1fr_auto]">
+          <JobInterviewPicker
+            jobs={jobs}
+            rounds={moveRounds}
+            jobLabel={doc.roleId ? "Move to a job" : "Link to a job"}
+            emptyLabel="Pick a job"
+            noInterviewLabel="The job as a whole"
+            pickLabel="And interview"
+          />
+          <SubmitButton variant="secondary" title="Tie this import, and the questions from it, to the job and interview picked" icon={<ArrowRightLeft />} pending="Moving…">
+            {doc.roleId ? "Move" : "Link"}
+          </SubmitButton>
+        </form>
+        <div className="mt-4 flex flex-wrap gap-3">
+          {doc.roleId ? (
+            <form action={unlinkSourceAction.bind(null, id)}>
+              <SubmitButton variant="ghost" title="Take this import off its job and interview; it stays in Sources and its questions stay in your bank" icon={<Link2Off />} pending="Unlinking…">
+                Unlink from the job
+              </SubmitButton>
+            </form>
+          ) : null}
+        </div>
+        <details className="mt-4 rounded-lg border border-line-2 p-4">
+          <summary className="cursor-pointer font-semibold text-danger">Delete this import…</summary>
+          <form action={deleteSourceAction.bind(null, id)} className="mt-3 space-y-3">
+            <p>
+              Deleting removes the import and its encrypted file{doc.format === "audio" ? " (the recording)" : ""}. An interview&apos;s debrief and
+              thank-you notes, and your practice answers, are never touched. Choose what happens to what came from it:
+            </p>
+            <DeleteChoices preview={preview} />
+            <div className="flex flex-wrap gap-3">
+              <SubmitButton variant="danger" name="scope" value="import" title="Delete the import and its file; questions and answers from it stay in your bank" icon={<Trash2 />} pending="Deleting…">
+                Delete the import only
+              </SubmitButton>
+              <SubmitButton
+                variant="danger"
+                name="scope"
+                value="everything"
+                title="Delete the import and everything listed that came only from it; this can't be undone"
+                icon={<Trash2 />}
+                pending="Deleting…"
+              >
+                Delete it and what came only from it
+              </SubmitButton>
+            </div>
+          </form>
+        </details>
+      </section>
     </>
+  );
+}
+
+/** What each delete choice does with what came from the import. */
+function DeleteChoices({ preview }: { preview: DeletePreview }) {
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const lines = [
+    preview.questions ? plural(preview.questions, "question that came only from it", "questions that came only from it") : null,
+    preview.interviewAnswers ? plural(preview.interviewAnswers, "answer you gave in the interview, read from it", "answers you gave in the interview, read from it") : null,
+    preview.libraryAnswers ? plural(preview.libraryAnswers, "library answer seeded from it", "library answers seeded from it") : null,
+    preview.lessons ? plural(preview.lessons, "lesson", "lessons") : null,
+    preview.unverifiedFacts ? plural(preview.unverifiedFacts, "unverified profile fact", "unverified profile facts") : null,
+  ].filter((l): l is string => l !== null);
+  return (
+    <ul className="space-y-1.5">
+      <li>
+        <span className="font-semibold text-ink">The import only:</span> everything that came from it stays and simply no longer points at it.
+      </li>
+      <li>
+        <span className="font-semibold text-ink">It and what came only from it:</span>{" "}
+        {lines.length ? `also deletes ${lines.join(", ")}.` : "nothing else came only from it, so this is the same as the import only."}
+        {preview.keptQuestions
+          ? ` ${plural(preview.keptQuestions, "question stays", "questions stay")}, because you practiced or answered it, or it came from somewhere else too.`
+          : ""}
+      </li>
+      {preview.jobsUsingIt ? (
+        <li className="text-muted">
+          {plural(preview.jobsUsingIt, "job uses", "jobs use")} it as a job description or CV and will just lose the link.
+        </li>
+      ) : null}
+    </ul>
   );
 }
