@@ -71,6 +71,8 @@ import { getJob, interviewerRoleOptions, jobTimeline, type JobFileView, type Job
 import { countdown } from "@/lib/jobs/prep";
 import { nextSortDir, parseInterviewSort, sortInterviews, type InterviewSort, type SortDir } from "@/lib/jobs/interview-sort";
 import { RoundRow } from "./round-row";
+import { ImportList, RoundImports } from "./job-imports";
+import { deletePreview } from "@/lib/services/source-delete";
 import { AboutTabs } from "./about-tabs";
 import { CompanyPanel, companyAbout, type CompanyAbout } from "./company-panel";
 import { StatusCard } from "./status-card";
@@ -427,6 +429,8 @@ export default async function JobPage({
   const hasKey = (await claudeStatus()).keySource !== null;
   const past = job.rounds.filter((r) => r.date <= today);
   const fromCalendar = roundCalendarInfo(ctx.database.db, job.rounds.map((r) => r.id));
+  const importPreviews = new Map(job.sources.map((s) => [s.id, deletePreview(ctx.database.db, s.id)]));
+  const interviewLabels = new Map(job.rounds.map((r) => [r.id, r.name]));
   const prefillDate = sp.date && isValidIsoDate(sp.date) ? sp.date : undefined;
 
   const roles = interviewerRoleOptions(ctx.database.db);
@@ -667,6 +671,7 @@ export default async function JobPage({
                             </CellLink>
                             {r.notes ? <p className="mt-0.5 text-muted">{r.notes}</p> : null}
                             <CalendarLine roleId={job.id} roundId={r.id} info={fromCalendar.get(r.id)} />
+                            <RoundImports roleId={job.id} roundId={r.id} imports={job.sources} previews={importPreviews} hasKey={hasKey} happened={done} />
                           </td>
                           <td className="px-3 py-3">
                             <PeopleList people={r.people} />
@@ -810,6 +815,7 @@ export default async function JobPage({
               job.jobDescription ? "Job description" : "No job description",
               letters.length ? "cover letter" : null,
               others.length ? `${others.length} other ${others.length === 1 ? "file" : "files"}` : null,
+              job.sources.length ? `${job.sources.length} ${job.sources.length === 1 ? "import" : "imports"}` : null,
               sheetCountLabel(sheetRows),
             ]
               .filter(Boolean)
@@ -998,6 +1004,12 @@ export default async function JobPage({
                 </SubmitButton>
               </form>
             </details>
+            <div className="border-t border-line">
+              <SectionHeading icon={<FileText />} title="Transcripts and notes" id="imports">
+                <span className="text-xs text-muted">{job.sources.length ? `${job.sources.length} imported` : null}</span>
+              </SectionHeading>
+              <ImportList roleId={job.id} imports={job.sources} interviewLabels={interviewLabels} previews={importPreviews} hasKey={hasKey} />
+            </div>
             <SheetsSection
               roleId={job.id}
               company={job.company}
@@ -1033,10 +1045,10 @@ export default async function JobPage({
                 detail={job.questionCount ? `${job.questionCount} in your bank` : "None yet: import a transcript or your notes"}
               />
               <PrepLink
-                href={`/import?job=${job.id}`}
+                href={job.sources.length ? "#imports" : `/import?job=${job.id}`}
                 icon={<Upload />}
                 title="Transcripts and notes"
-                detail={job.sources.length ? `${job.sources.length} imported for this role` : "Import one after each interview"}
+                detail={job.sources.length ? `${job.sources.length} imported for this role; see them under Artifacts` : "Import one after each interview"}
               />
               <PrepLink
                 href={job.companyId ? `/companies/${job.companyId}#research` : "/companies"}
@@ -1057,19 +1069,6 @@ export default async function JobPage({
                 detail={job.practice.sessions ? `${job.practice.sessions} targeted practice ${job.practice.sessions === 1 ? "session" : "sessions"}` : "Start targeted practice from Targeting"}
               />
             </nav>
-            {job.sources.length ? (
-              <ul className="mt-3 border-t border-line pt-3 text-sm">
-                {job.sources.map((s) => (
-                  <li key={s.id} className="flex items-center gap-2 py-1">
-                    <FileText className="size-3.5 shrink-0 text-muted" aria-hidden />
-                    <Link href={`/sources/${s.id}`} className="truncate font-semibold text-ink hover:underline">
-                      {s.title}
-                    </Link>
-                    <span className="shrink-0 text-xs text-muted">{s.interviewDate ? formatDate(s.interviewDate, true) : dateFmt.format(s.createdAt)}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
           </Card>
 
           <JobCalendar roleId={job.id} month={calMonth} today={today} entries={timeline} />

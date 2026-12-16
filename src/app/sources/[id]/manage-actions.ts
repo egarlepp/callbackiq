@@ -10,6 +10,7 @@ import {
 } from "@/lib/services/source-delete";
 
 const page = (docId: string) => `/sources/${docId}`;
+const UNLINKED = "Import unlinked. It stays in Sources, and its questions stay in your bank.";
 const DELETED = {
   import:
     "Import deleted. The questions and answers that came from it are still in your bank.",
@@ -47,8 +48,14 @@ export async function moveSourceAction(
   );
 }
 
-/** Takes the import off its job and interview; it stays in Sources. */
-export async function unlinkSourceAction(docId: string): Promise<void> {
+/** Where a job page form asks to come back to: only this app's job pages. */
+const jobBack = (form?: FormData): string | null => {
+  const back = form ? str(form, "back") : "";
+  return /^\/jobs\/[\w-]+$/.test(back) ? back : null;
+};
+
+/** Takes the import off its job and interview; it stays in Sources. From the job page, goes back there. */
+export async function unlinkSourceAction(docId: string, form?: FormData): Promise<void> {
   const ctx = await requireUnlocked();
   let error: string | null = null;
   try {
@@ -56,11 +63,9 @@ export async function unlinkSourceAction(docId: string): Promise<void> {
   } catch (err) {
     error = friendlyError(err);
   }
-  redirect(
-    error
-      ? `${page(docId)}?error=${encodeURIComponent(error)}#manage`
-      : `${page(docId)}?unlinked=1`,
-  );
+  const back = jobBack(form);
+  if (back) redirect(error ? `${back}?error=${encodeURIComponent(error)}#imports` : `${back}?ok=${encodeURIComponent(UNLINKED)}#imports`);
+  redirect(error ? `${page(docId)}?error=${encodeURIComponent(error)}#manage` : `${page(docId)}?unlinked=1`);
 }
 
 /** Deletes the import, alone or with what came only from it, and goes back to where it was linked. */
@@ -76,7 +81,7 @@ export async function deleteSourceAction(
     const was = await deleteSource(ctx, docId, scope.data);
     back = `/sources?ok=${encodeURIComponent(DELETED[scope.data])}`;
     if (was.roleId)
-      back = `/jobs/${encodeURIComponent(was.roleId)}?ok=${encodeURIComponent(DELETED[scope.data])}${was.roundId ? `#round-${encodeURIComponent(was.roundId)}` : ""}`;
+      back = `/jobs/${encodeURIComponent(was.roleId)}?ok=${encodeURIComponent(DELETED[scope.data])}${was.roundId ? `#round-${encodeURIComponent(was.roundId)}` : "#imports"}`;
   } catch (err) {
     back = `${page(docId)}?error=${encodeURIComponent(friendlyError(err))}#manage`;
   }

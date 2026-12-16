@@ -5,13 +5,8 @@ import { Banner, ButtonLink, CellLink, Chip, PageHeader } from "@/components/ui"
 import { companyHref, interviewHref, jobHref } from "@/lib/links";
 import { requireUnlocked } from "@/lib/app/server";
 import { listSources } from "@/lib/services/sources";
+import { IMPORT_STATUS as STATUS } from "@/components/import-status";
 
-const STATUS: Record<string, { label: string; tone?: "people" | "process" | "product" | "danger" }> = {
-  pending: { label: "Not extracted", tone: "process" },
-  parsed: { label: "Awaiting review", tone: "product" },
-  reviewed: { label: "In the bank", tone: "people" },
-  failed: { label: "Extraction failed", tone: "danger" },
-};
 
 export default async function SourcesPage({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
   const { ok } = await searchParams;
