@@ -27,6 +27,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.8.1",
+    date: "2026-12-16",
+    summary: "The project page has fresh screenshots of today's app.",
+    groups: [
+      {
+        area: "Project page",
+        items: [
+          "New screenshots, all from fictional sample data: Home, a job, the Question bank with categories, an interview page, practice feedback, Roles, and Who said what on a recorded interview.",
+          "The feature list now covers speaker labels from the recording, the lines-to-check queue, word fixes, the Live view you build yourself and the After the call comparison.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.8.0",
     date: "2026-12-16",
     summary: "Word fixes: the speech model learns the names it keeps getting wrong.",
