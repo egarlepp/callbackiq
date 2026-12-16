@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { UnlockedContext } from "../app/runtime";
-import { encryptedFiles, EXTRACT_OPTIONS, sourceDocuments } from "../db/schema";
+import { companies, encryptedFiles, EXTRACT_OPTIONS, sourceDocuments } from "../db/schema";
 import type { SpeechTranscriber } from "../speech/adapter";
 import type { TimedWord } from "../speech/whisper";
 import { withPlaintextFile, withTempDir } from "../vault/temp";
@@ -12,13 +12,18 @@ import { alignWordTimes } from "../ingest/transcript-times";
 import { fitLevels } from "../ingest/speaker-audio";
 import type { SpeakerAudio } from "../db/schema";
 import { recordingFrameLevels, wordLevels } from "../speech/loudness";
+import { fixText, fixWords } from "../ingest/word-fixes";
+import { activeFixes, companyForImport, vocabulary } from "./word-fixes";
+import { eq } from "drizzle-orm";
 
 /*
  * Importing a whole recorded interview: the audio is encrypted on arrival,
  * transcribed on this computer, and the transcript becomes an ordinary
  * transcript source. The loudness of each word is measured too (also on this
  * computer), so speaker labels can tell the user's own voice from the other
- * side of the call. Question extraction and the review screen then split it
+ * side of the call. The user's word fixes (words the engine keeps getting
+ * wrong) are put in as the words come back, and their correct spellings are
+ * offered to Whisper models up front. Question extraction and the review screen then split it
  * into questions and answers, as for a typed transcript. Nothing leaves the
  * computer until the user asks for extraction.
  */
@@ -146,6 +151,14 @@ export async function importRecording(
   const meta = recordingMetaSchema.parse(input.meta);
   checkInterviewLink(ctx.database.db, meta.roleId, meta);
 
+  const { db } = ctx.database;
+  const companyId = companyForImport(db, meta);
+  const companyName = companyId
+    ? db.select({ name: companies.name }).from(companies).where(eq(companies.id, companyId)).get()?.name
+    : meta.company;
+  const hints = { vocabulary: vocabulary(db, companyId, [companyName, ...meta.interviewers, ...meta.panel.map((p) => p.name)]) };
+  const fixes = activeFixes(db, companyId);
+
   const stored = await ctx.files.put(input.audio);
   try {
     let run;
@@ -153,7 +166,7 @@ export async function importRecording(
     try {
       ({ run, frames } = await withTempDir(dataDir, (workDir) =>
         withPlaintextFile(ctx.files, dataDir, stored.id, ext, async (plain) => {
-          const transcript = await transcriber.transcribe(plain, workDir);
+          const transcript = await transcriber.transcribe(plain, workDir, hints);
           // Loudness only helps speaker labels; a failure here never stops the import.
           const levels = options.ffmpeg ? await recordingFrameLevels(options.ffmpeg, plain, workDir).catch(() => null) : null;
           return { run: transcript, frames: levels };
@@ -162,12 +175,15 @@ export async function importRecording(
     } catch (cause) {
       throw new RecordingImportError("TRANSCRIPTION_FAILED", { cause });
     }
-    const text = paragraphsFromWords(run.words, run.text);
+    // The user's word fixes go in before the words become paragraphs; each new word keeps the times of the words it replaces.
+    const fixedWords = fixWords(run.words, (w) => w.word, (word, span) => ({ word, startMs: span[0]?.startMs ?? 0, endMs: span.at(-1)?.endMs ?? 0 }), fixes);
+    const fixedText = run.words.length ? { text: run.text, applied: [] } : fixText(run.text, fixes);
+    const fixesApplied = run.words.length ? fixedWords.applied : fixedText.applied;
+    const text = paragraphsFromWords(fixedWords.items, fixedText.text);
     const textWords = text.split(/\s+/).filter(Boolean);
     if (textWords.length < 20) throw new RecordingImportError("EMPTY_TRANSCRIPT");
-    const wordTimes = run.words.length ? alignWordTimes(textWords, run.words) : null;
+    const wordTimes = fixedWords.items.length ? alignWordTimes(textWords, fixedWords.items) : null;
     const speakerAudio = speakerAudioFrom(frames, wordTimes);
-    const { db } = ctx.database;
     const docId = db.transaction((tx) => {
       tx.insert(encryptedFiles)
         .values({
@@ -190,6 +206,7 @@ export async function importRecording(
           parsedText: text,
           wordTimes,
           speakerAudio,
+          fixesApplied: fixesApplied.length ? fixesApplied : null,
           status: "pending",
           companyId,
           roleId,

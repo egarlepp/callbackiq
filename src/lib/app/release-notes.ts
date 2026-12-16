@@ -27,6 +27,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.8.0",
+    date: "2026-12-16",
+    summary: "Word fixes: the speech model learns the names it keeps getting wrong.",
+    groups: [
+      {
+        area: "Recorded interviews",
+        items: [
+          "When you fix a few misheard words in a transcript (click the words, or Find and replace) and save, the change goes on your word-fix list: Varnu becomes Varnoo in every recording you import after that.",
+          "A fix is kept for that company and used from its next recording. A fix for every company waits until you make it in a second transcript, or you approve it, so one odd edit can't change every import. A one-word fix only changes the word where it starts with a capital, so the name is fixed and the ordinary word is left alone.",
+          "Settings, Word fixes lists them: approve, turn off, delete, or add one yourself, for one company or every transcript.",
+          "Whisper models are told the company, the interviewers' names and your fixed words before they transcribe, so they spell them your way to begin with.",
+          "Fix words from your list, on a labelled transcript, puts the list into one you imported earlier. Undo speaker labels puts the words back.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.7.0",
     date: "2026-12-16",
     summary: "Check the lines the recording couldn't settle, one by one, by ear.",

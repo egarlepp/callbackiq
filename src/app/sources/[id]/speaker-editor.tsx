@@ -383,7 +383,9 @@ export function SpeakerEditor({
       }
       setHistory([]);
       setNotice(null);
-      router.refresh();
+      // The page says how many words went on the word-fix list; the editor starts over with the saved parts.
+      if (result.learned) router.replace(`/sources/${docId}?learned=${result.learned}#speakers`);
+      else router.refresh();
     });
 
   return (

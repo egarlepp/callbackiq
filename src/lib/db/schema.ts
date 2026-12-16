@@ -734,6 +734,38 @@ export interface InterviewerProfile {
   summary: string;
 }
 
+// ── Word fixes ───────────────────────────────────────────────────────────────
+
+/**
+ * Words the speech engine gets wrong and what they should be, learned from
+ * the user's fixes to transcripts or added on Settings, Word fixes. A fix
+ * tied to a company only changes that company's transcripts.
+ */
+export const wordFixes = sqliteTable(
+  "word_fixes",
+  {
+    id: id(),
+    /** The heard words: lower case, punctuation off, single spaces. */
+    heard: text("heard").notNull(),
+    /** What to put instead, as the user typed it. */
+    replacement: text("replacement").notNull(),
+    /** Only in this company's transcripts. Null: every transcript. */
+    companyId: text("company_id").references(() => companies.id, { onDelete: "cascade" }),
+    /** Only where the heard word starts with a capital (one-word fixes, usually names). */
+    capitalized: integer("capitalized", { mode: "boolean" }).notNull().default(false),
+    /** How many transcripts the user made this fix in. A fix for every transcript waits for two. */
+    seenIn: integer("seen_in").notNull().default(1),
+    /** The transcript it was last learned from, so one transcript counts once. */
+    lastDocId: text("last_doc_id"),
+    /** Added or approved on Settings: applied without waiting for a second transcript. */
+    trusted: integer("trusted", { mode: "boolean" }).notNull().default(false),
+    enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("word_fixes_heard_idx").on(t.heard)],
+);
+
 // ── Source documents and profile facts ──────────────────────────────────────
 
 export const sourceDocuments = sqliteTable(
@@ -765,6 +797,8 @@ export const sourceDocuments = sqliteTable(
     wordTimes: text("word_times", { mode: "json" }).$type<number[]>(),
     /** Each imported word's loudness in the recording, for telling speakers apart. Null: not measured (no recording, or imported before this was kept). */
     speakerAudio: text("speaker_audio", { mode: "json" }).$type<SpeakerAudio>(),
+    /** Words the user's word-fix list corrected in this transcript, and how often. Null or empty: none. */
+    fixesApplied: text("fixes_applied", { mode: "json" }).$type<{ heard: string; replacement: string; count: number }[]>(),
     /** The call split into the parts that happened, against the planned run of show. Null: not split yet. */
     sections: text("sections", { mode: "json" }).$type<TranscriptSections>(),
     /** Raw extraction output awaiting review. Cleared once the review is saved. */

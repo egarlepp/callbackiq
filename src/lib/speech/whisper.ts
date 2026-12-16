@@ -18,6 +18,26 @@ export interface TimedWord {
  */
 export const FILLER_PRIMING_PROMPT = "Umm, let me think, uh, like, hmm. Okay, so, you know, I, uh, I think that's it.";
 
+/** Whisper reads only the end of a long prompt; the names stay well inside that. */
+const MAX_PROMPT_CHARS = 400;
+
+/**
+ * The prompt Whisper is primed with: the filler-heavy line, then names and
+ * words the recording is likely to hold (the company, the interviewers, the
+ * user's word fixes), so Whisper spells them the way the user does.
+ */
+export function whisperPrompt(vocabulary: readonly string[] = []): string {
+  const words = vocabulary.map((w) => w.replace(/\s+/g, " ").trim()).filter(Boolean);
+  if (!words.length) return FILLER_PRIMING_PROMPT;
+  let names = "";
+  for (const w of words) {
+    const next = names ? `${names}, ${w}` : w;
+    if (FILLER_PRIMING_PROMPT.length + next.length + 2 > MAX_PROMPT_CHARS) break;
+    names = next;
+  }
+  return names ? `${FILLER_PRIMING_PROMPT} ${names}.` : FILLER_PRIMING_PROMPT;
+}
+
 const whisperJsonSchema = z.object({
   transcription: z.array(
     z.object({
@@ -112,6 +132,8 @@ export interface WhisperOptions {
   workDir: string;
   ffmpeg?: string;
   threads?: number;
+  /** The prompt to prime Whisper with (see whisperPrompt). Default: the filler line alone. */
+  prompt?: string;
 }
 
 export interface WhisperRun {
@@ -137,7 +159,7 @@ export async function transcribe(audioPath: string, opts: WhisperOptions): Promi
   const started = process.hrtime.bigint();
   await run(
     opts.binary,
-    ["-m", opts.model, "-f", wav, "-l", "en", "-ojf", "-of", outBase, "-np", "-t", String(opts.threads ?? 4), "--prompt", FILLER_PRIMING_PROMPT],
+    ["-m", opts.model, "-f", wav, "-l", "en", "-ojf", "-of", outBase, "-np", "-t", String(opts.threads ?? 4), "--prompt", opts.prompt ?? FILLER_PRIMING_PROMPT],
     { maxBuffer: 64 * 1024 * 1024 },
   );
   const transcribeSeconds = Number(process.hrtime.bigint() - started) / 1e9;
