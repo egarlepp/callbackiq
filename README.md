@@ -8,12 +8,6 @@ about yourself.
 Your data stays on your computer, encrypted at rest. Text goes to the Claude API only when you
 press a button that needs Claude; see [what leaves your computer](#what-leaves-your-computer).
 
-> **Status: early development, built for one user.** Every feature below is covered by automated
-> tests that use fictional data and a stand-in for the Claude API. It has **not yet been checked
-> end to end against the live Claude API, a real calendar feed or real local transcription**, and
-> the scorer's agreement with a human grader has not been measured. Treat scores as uncalibrated
-> (the app labels them that way) until you run the checks in the [guide](docs/GUIDE.md#25-first-live-check).
-
 ## What it looks like
 
 All screenshots use fictional sample data: the candidate, companies, interviewers, questions and
@@ -21,10 +15,14 @@ scores are invented.
 
 ![Home: this week's interviews across every job, what to catch up on, the calendar and a readiness score per interview](docs/screenshots/01-home.png)
 
+![An interview page before the call: a prep timeline counting down to the interview, the run of show, likely questions as flip cards, who you're meeting and questions to ask](docs/screenshots/04-interview-page.png)
+
+![Who said what: a recorded interview split by speaker with times from the recording, one line marked to check, find and replace, and copy or export](docs/screenshots/07-who-said-what.png)
+
 ![Practice feedback: a 0-100 rubric score marked uncalibrated, delivery figures, a score and reason per rubric line, and Good, Bad and Ugly notes](docs/screenshots/05-practice-feedback.png)
 
 More screens: [a job page](docs/screenshots/02-job-page.png), [the Question bank](docs/screenshots/03-question-bank.png)
-and [an interview page](docs/screenshots/04-interview-page.png).
+with its categories, and [Roles](docs/screenshots/06-roles.png).
 
 ## What it does
 
@@ -33,9 +31,10 @@ and [an interview page](docs/screenshots/04-interview-page.png).
 | **Jobs and interviews** | A page per job (the center of everything): interview rounds, documents, a prep checklist that counts down to the next interview, an audit trail, and a short per-job brief that you can read and edit, sent with that job's Claude calls. Home shows a calendar, **This week** across all jobs and **Next week**. Each company gets an icon and color. Optional read-only calendar sync from a Google or Outlook private ICS link |
 | **Roles** | The kinds of job you go for, each with the question categories it is tested on (core or sometimes), how many of those questions you have a verified answer for, its gaps, practice by category, and one cheat sheet structure every job of the role follows (a job can keep its own) |
 | **Companies** | A page per company: its jobs (a company can have several), the people you meet there grouped by their role in the hiring process (with LinkedIn **Save to PDF** summaries and merging of duplicates), your notes, and a research brief with sources from Claude web search. Pick the company from your list when adding a job |
-| **Interview page** | One page per interview: **Before** (prep timeline, a run of show, likely questions as flip cards, who you're meeting, questions to ask), **Live** (timer, intro, proof points, story finder, notes; pops out to a second screen) and **After** (debrief, thank-you notes, transcript). **Read as dossier** prints the whole interview as one document |
+| **Interview page** | One page per interview: **Before** (prep timeline, a run of show, likely questions as flip cards, who you're meeting, questions to ask), **Live** (timer, intro, proof points, story finder, notes; pops out to a second screen, and you build its layout yourself from the app's blocks or your own) and **After** (debrief, thank-you notes, what was really asked beside what you expected, what they said to your questions, and how the call ran against its plan). **Read as dossier** prints the whole interview as one document |
 | **Cheat sheets** | A one-page, printable sheet per interview, made three ways: Claude with web research, a prompt pack you run in claude.ai yourself, or from data already in the app. Import or attach sheets you already have. Interviewer background from their LinkedIn **Save to PDF** |
 | **Import** | Transcripts and notes (.txt, .md, .docx, .pdf or pasted) and whole recorded interviews. Claude extracts each question, who asked it and your answer; you review before anything joins your bank. An interview playbook saved as one HTML page is read locally, with its themes, rounds, proof points, answer upgrades and lessons learned |
+| **Transcripts** | **Who said what** for every transcript: speakers told apart by the recording itself (your microphone is louder) and named by Claude, times from the recording, a queue of lines the recording couldn't settle that you check by ear, fixes to misheard words, find and replace, and copy or export. Word fixes you make are remembered, so the next recording spells those names your way |
 | **Profile** | Your home in the app, opened from your photo at the top right: name, headline, regions, an optional photo (encrypted, never sent to Claude), proof points from your playbook, career and imports. Facts from your CV and LinkedIn (data export ZIP read locally, or the profile PDF). Everything arrives unverified; you verify each fact. Look-alikes of facts you have are flagged for you to decide, with an optional **Ask Claude too** check for repeats worded differently |
 | **Question bank** | Your own categories (Hiring, Coaching, Demo capability…) suggested by Claude on import; filters by type, category, company, role, interviewer, theme and round; Company, Job and Round columns; bulk tagging; sortable tables across the app |
 | **Practice** | Spoken practice under two methodologies, **Classic (STAR)** and **Demo of you**. Local transcription, a 0-100 rubric score, delivery figures (pace, fillers, pauses), Good/Bad/Ugly feedback and a suggested answer that cites only verified facts. Adjustable timer, random question, mock interviews with follow-ups and a debrief, and a flashcard drill |
