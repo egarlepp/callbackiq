@@ -26,6 +26,28 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.86.0",
+    date: "2026-12-16",
+    summary: "Imported transcripts are easier to read: short paragraphs, speaker names from Claude or from you, and names picked from the interview's panel.",
+    groups: [
+      {
+        area: "Import",
+        items: [
+          "A recording's transcript now comes in short paragraphs. A new one starts at a pause after a sentence ends, and no paragraph runs much past 100 words.",
+          "New tick box under Recording: Label speakers with Claude after transcribing. It runs in the background once the transcript is saved, and sends only the transcript and the panel's names.",
+        ],
+      },
+      {
+        area: "Sources",
+        items: [
+          "New Who said what section on a transcript's page. Label speakers with Claude, or Name speakers yourself, which splits the transcript into short parts under Speaker 1.",
+          "Click any name to change it. Pick from you, the interview's panel and the company's people, or type a name. All parts by that speaker renames them everywhere; This part only moves just that part. Giving two speakers the same name makes them one person.",
+          "The words never change. Claude only says where each turn starts and who is speaking, and the text as imported is kept, so Undo speaker labels puts it back. Label again with Claude starts over from the imported text.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.85.0",
     date: "2026-12-16",
     summary: "Prepare. Practice. Prove. on Home now follows the job you pick, shows where you are in the round, and gives each column one next step.",

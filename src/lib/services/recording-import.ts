@@ -7,6 +7,7 @@ import { withPlaintextFile, withTempDir } from "../vault/temp";
 import { audioExtension } from "./practice";
 import { checkInterviewLink, fileUnderInterview, interviewerHints, newInterviewSchema, panelSchema } from "./interview-link";
 import { resolveJobLink } from "./sources";
+import { PARAGRAPH_MAX_WORDS, PARAGRAPH_TARGET_WORDS, tidyParagraphs } from "../ingest/transcript-speakers";
 
 /*
  * Importing a whole recorded interview: the audio is encrypted on arrival,
@@ -20,6 +21,8 @@ import { resolveJobLink } from "./sources";
 export const MAX_RECORDING_BYTES = 300 * 1024 * 1024;
 /** A silence this long starts a new paragraph, which helps extraction tell turns apart. */
 export const TURN_GAP_MS = 1_500;
+/** A shorter pause after a sentence end also starts one: that is usually the other person answering. */
+export const SENTENCE_GAP_MS = 700;
 
 export type RecordingImportErrorCode = "NO_TRANSCRIBER" | "AUDIO_TYPE" | "AUDIO_EMPTY" | "AUDIO_TOO_LARGE" | "TRANSCRIPTION_FAILED" | "EMPTY_TRANSCRIPT";
 
@@ -65,19 +68,33 @@ export const recordingMetaSchema = z.object({
 export type RecordingMeta = z.input<typeof recordingMetaSchema>;
 
 /**
- * Joins timed words into text, starting a new paragraph at each long silence.
- * Without timings (Qwen3-ASR) the engine's own text is used as is.
+ * Joins timed words into short paragraphs. A new one starts at a long silence,
+ * at a shorter pause after a sentence end, once a paragraph has passed about
+ * 60 words and a sentence ends, and at 110 words whatever happens. Without
+ * timings (Qwen3-ASR) the engine's own text is cut into short paragraphs at
+ * sentence ends.
  */
 export function paragraphsFromWords(words: readonly TimedWord[], fallback: string, gapMs = TURN_GAP_MS): string {
-  if (words.length === 0) return fallback.trim();
+  if (words.length === 0) return tidyParagraphs(fallback).join("\n\n");
   const paragraphs: string[][] = [[]];
   let lastEnd: number | null = null;
+  let lastToken = "";
   for (const w of words) {
     const token = w.word.trim();
     if (!token) continue;
-    if (lastEnd !== null && w.startMs - lastEnd >= gapMs && (paragraphs.at(-1)?.length ?? 0) > 0) paragraphs.push([]);
+    const current = paragraphs.at(-1) ?? [];
+    const gap = lastEnd === null ? 0 : w.startMs - lastEnd;
+    const sentenceEnded = /[.!?]["'”’)\]]*$/.test(lastToken);
+    const breakHere =
+      current.length > 0 &&
+      (gap >= gapMs ||
+        (sentenceEnded && gap >= SENTENCE_GAP_MS) ||
+        (sentenceEnded && current.length >= PARAGRAPH_TARGET_WORDS) ||
+        current.length >= PARAGRAPH_MAX_WORDS);
+    if (breakHere) paragraphs.push([]);
     paragraphs.at(-1)?.push(token);
     lastEnd = w.endMs;
+    lastToken = token;
   }
   const text = paragraphs
     .map((p) => p.join(" ").replace(/\s+([,.!?;:])/g, "$1"))

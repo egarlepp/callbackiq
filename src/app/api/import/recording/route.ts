@@ -1,4 +1,6 @@
-import { appConfig, appRuntime, friendlyError } from "@/lib/app/server";
+import { appConfig, appRuntime, claudeClient, friendlyError } from "@/lib/app/server";
+import { startBackgroundRun } from "@/lib/app/background-runs";
+import { speakerLabelRun } from "@/lib/app/speaker-run";
 import { sameOrigin } from "@/lib/app/same-origin";
 import { extractOptionsFromForm } from "@/lib/ingest/extract-options";
 import { InterviewLinkError, interviewLinkFromForm } from "@/lib/services/interview-link";
@@ -62,6 +64,11 @@ export async function POST(request: Request): Promise<Response> {
       fileName: audio.name,
       meta: meta.data,
     });
+    // Speaker labels run in the background, so the import answers as soon as the transcript is saved.
+    if (form.get("labelSpeakers") === "on") {
+      const client = await claudeClient();
+      if (client) startBackgroundRun(ctx, ...speakerLabelRun(ctx.database.db, client, result.docId));
+    }
     return json(200, { docId: result.docId });
   } catch (err) {
     if (err instanceof RecordingImportError) return json(err.code === "TRANSCRIPTION_FAILED" ? 502 : 400, { error: err.message });
