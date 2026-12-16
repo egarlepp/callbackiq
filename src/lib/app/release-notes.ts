@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.3.0",
+    date: "2026-12-16",
+    summary: "Your own question categories: what part of the job each question tests, such as Hiring, Coaching or Demo capability.",
+    groups: [
+      {
+        area: "Questions",
+        items: [
+          "Questions can be in one or more categories from your own list: Hiring, Coaching, Mentoring, Enablement, Strategy, Demo capability, Collaboration and a few more to start. Type stays as it was: how a question is asked and scored.",
+          "Questions, Categories is the list: add, rename, recolor, describe, merge two near-duplicates (the old name still finds it), archive or delete.",
+          "When Claude pulls questions out of a transcript it ticks the categories it thinks fit, marked with a spark. If nothing fits it suggests a new one, which joins your list only if you click Add.",
+          "The Question bank has a Categories column and filter, a category picker on each question and on Add a question, and Tag selected can add, remove or replace categories on many questions at once.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.2.0",
     date: "2026-12-16",
     summary: "The interview page after the call: what was really asked beside what you expected, your own questions and their answers from the transcript, and how the call went against its plan.",
@@ -37,6 +53,7 @@ export const RELEASES: readonly Release[] = [
           "Once an interview is over, a second row of cards shows the questions they asked (and how many of your likely ones came up), the questions you asked (prepared and on the spot), how far the call went over its booked length, and whether the Live view was used.",
           "The likely questions card has two new pills. Asked during lists the questions asked in this call. Compare sets them beside the likely ones: same, similar, did not come up, or not on your list. Attach one the wording missed to its likely question, or mark a wrong match as not the same.",
           "What they said to your questions fills in when you extract the transcript's questions: the questions you asked with a short summary of what they said, the prepared ones you did not ask, and up to five you could have asked, which you can save to your Questions to ask library. Your prepared list is still there as its own tab.",
+          "For a transcript you already extracted, Read my questions from the transcript on that card has Claude read just your questions, their answers and the ones you could have asked.",
           "The Live tab says Used or Not used: it is marked used when you start its timer or type notes there.",
         ],
       },

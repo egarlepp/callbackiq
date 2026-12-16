@@ -9,6 +9,8 @@ import { claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { QUESTION_CATEGORIES } from "@/lib/db/schema";
 import { DUPLICATE_THRESHOLD } from "@/lib/services/dedup";
 import { prepareReview } from "@/lib/services/review";
+import { CategoryPicker } from "@/components/category-picker";
+import { listCategories } from "@/lib/services/work-categories";
 import { similarityLabel } from "@/lib/services/similar";
 import { getSource } from "@/lib/services/sources";
 import { ExtractOptionsFields } from "@/components/extract-options-fields";
@@ -45,6 +47,7 @@ export default async function SourcePage({
   if (!row) notFound();
   const { doc } = row;
   const review = doc.status === "parsed" ? prepareReview(ctx.database.db, id) : null;
+  const categoryOptions = review ? listCategories(ctx.database.db).map(({ id: cid, name, hex }) => ({ id: cid, name, hex })) : [];
   const hasKey = (await claudeStatus()).ready;
   const hasInterview = Boolean(doc.roundId);
   const picks = pickedOptions(doc.extractPlan);
@@ -147,11 +150,11 @@ export default async function SourcePage({
       {review ? (
         <form action={saveReviewAction.bind(null, id, review.length)} className="space-y-4">
           <p className="text-sm">
-            <span className="font-bold text-ink">{review.length} questions found.</span> Untick anything you were not really asked and fix the wording. Where a
+            <span className="font-bold text-ink">{review.length} questions found.</span> Untick anything you were not really asked and fix the wording. Categories say what part of the job each question tests; Claude ticks the ones it thinks fit (marked with a spark) and may suggest a new one, which joins your list only if you add it. Where a
             question is like one already in your bank, choose to merge it into that one or keep it as a new question.
           </p>
           <ol className="space-y-4">
-            {review.map(({ index, extracted, duplicate, similar }) => (
+            {review.map(({ index, extracted, duplicate, similar, suggestedCategories, proposedCategories }) => (
               <li key={index} className="rounded-xl border border-line bg-surface p-5">
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="flex items-center gap-2 text-sm font-bold text-ink">
@@ -159,7 +162,7 @@ export default async function SourcePage({
                     Keep #{index + 1}
                   </label>
                   {extracted.followUpOf !== null ? <Chip>Follow-up to #{extracted.followUpOf + 1}</Chip> : null}
-                  <select name={`q${index}_category`} defaultValue={extracted.category} className={selectClass} aria-label="Category">
+                  <select name={`q${index}_category`} defaultValue={extracted.category} className={selectClass} aria-label="Type" title="Type: how the question is asked and scored">
                     {QUESTION_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
                         {CATEGORY_LABELS[c]}
@@ -169,6 +172,15 @@ export default async function SourcePage({
                   <input name={`q${index}_askedBy`} defaultValue={extracted.askedBy ?? ""} placeholder="Asked by" aria-label="Asked by" className={`${inputClass} !w-48`} />
                 </div>
                 <textarea name={`q${index}_text`} defaultValue={extracted.question} rows={2} className={`${inputClass} mt-3`} aria-label="Question" />
+                <div className="mt-2">
+                  <CategoryPicker
+                    name={`q${index}_categories`}
+                    options={categoryOptions}
+                    selected={suggestedCategories.map((c) => c.id)}
+                    suggested={suggestedCategories.map((c) => c.id)}
+                    proposed={proposedCategories}
+                  />
+                </div>
                 <details className="mt-2 text-sm">
                   <summary className="cursor-pointer font-semibold text-accent-text">
                     As said, and your answer{extracted.answer ? "" : " (none found)"}

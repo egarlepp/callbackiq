@@ -34,6 +34,8 @@ import { WordingsPanel } from "./wordings-panel";
 import { bankCandidates } from "@/lib/services/question-links";
 import { AnswerCounts, AnswersPanel, answersLabel } from "./answers-panel";
 import { BULK_FORM_ID, BulkTagBar } from "./bulk-tag-bar";
+import { CategoryChip, CategoryPicker } from "@/components/category-picker";
+import { listCategories } from "@/lib/services/work-categories";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +47,8 @@ type Params = {
   status?: string;
   q?: string;
   theme?: string;
+  /** A question category's id, or "none". */
+  cat?: string;
   round?: string;
   region?: string;
   prep?: string;
@@ -120,6 +124,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
       interviewerId: sp.interviewer || undefined,
       search: sp.q || undefined,
       theme: sp.theme || undefined,
+      categoryId: sp.cat || undefined,
       ...parseAskedInFilter(sp.round),
       region: sp.region || undefined,
       prep: prep,
@@ -129,6 +134,8 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
   );
   const rows = status ? filtered.filter((r) => r.progress.status === status) : filtered;
   const opts = filterOptions(db);
+  const categoryList = listCategories(db);
+  const categoryOptions = categoryList.map(({ id, name, hex }) => ({ id, name, hex }));
 
   // Keep every other filter when a category card is clicked.
   const hrefWith = (patch: Partial<Params>) => {
@@ -154,7 +161,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
     answerModel,
     allFacts.filter((f) => f.verified).reduce((n, f) => n + f.text.length + 12, 0),
   );
-  const filtersOn = Boolean(sp.q || sp.company || sp.role || sp.interviewer || sp.status || sp.category || sp.theme || sp.round || sp.region || sp.prep || sp.detail || sp.tailor);
+  const filtersOn = Boolean(sp.q || sp.company || sp.role || sp.interviewer || sp.status || sp.category || sp.cat || sp.theme || sp.round || sp.region || sp.prep || sp.detail || sp.tailor);
 
   const cards = [
     { key: "", name: "All questions", tone: null, list: everything },
@@ -168,7 +175,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
             <form action={randomQuestionAction}>
-              {(["q", "category", "company", "role", "interviewer", "status", "theme", "round", "region", "prep", "detail", "tailor"] as const).map((k) =>
+              {(["q", "category", "cat", "company", "role", "interviewer", "status", "theme", "round", "region", "prep", "detail", "tailor"] as const).map((k) =>
                 sp[k] ? <input key={k} type="hidden" name={k} value={sp[k]} /> : null,
               )}
               <button type="submit" className={ICON_TOGGLE} title="Random question: practice one question from this list, never practiced first">
@@ -223,6 +230,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
           closeHref={here}
           bank={bankCandidates(db)}
           categories={QUESTION_CATEGORIES}
+          workCategories={categoryOptions}
           jobs={opts.roles.map((r) => ({ id: r.id, label: r.company ? `${r.title} (${r.company})` : r.title }))}
           defaultRoleId={sp.role}
         />
@@ -265,6 +273,15 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
           <Search className="pointer-events-none absolute top-3 left-3.5 size-4 text-muted" aria-hidden />
           <input name="q" defaultValue={sp.q} placeholder="Search questions and answers…" className={`${inputClass} pl-10`} />
         </label>
+        <select name="cat" defaultValue={sp.cat ?? ""} aria-label="Category" className={selectClass}>
+          <option value="">Category: all</option>
+          {categoryList.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+          <option value="none">Category: none yet</option>
+        </select>
         {opts.themes.length ? (
           <select name="theme" defaultValue={sp.theme ?? ""} aria-label="Theme" className={selectClass}>
             <option value="">Theme: all</option>
@@ -367,6 +384,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
         roundChoices={opts.roundChoices}
         regionChoices={opts.regionChoices}
         categories={QUESTION_CATEGORIES}
+        workCategories={categoryOptions}
         where={whereOptions(db)}
         texts={Object.fromEntries(rows.map((q) => [q.id, q.text]))}
         ai={{
@@ -386,7 +404,8 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
         columns={[
           { key: "select", label: null, srLabel: "Select", sortable: false, thClassName: "w-10 pr-0", tdClassName: "pr-0" },
           { key: "question", label: "Question" },
-          { key: "type", label: "Type" },
+          { key: "type", label: <span title="How the question is asked and scored">Type</span> },
+          { key: "categories", label: <span title="Your categories: what part of the job the question tests. Manage the list under Questions, Categories.">Categories</span> },
           { key: "company", label: "Company" },
           { key: "job", label: "Job" },
           { key: "round", label: <span title="The interview on the job page this question was asked in (from the transcript attached to it)">Round</span> },
@@ -410,6 +429,8 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
                 key: "tags",
                 content: (
                   <form action={setQuestionTagsAction.bind(null, q.id, here)} className="space-y-3 rounded-lg border border-line bg-surface p-4 text-xs">
+                    <input type="hidden" name="categoriesShown" value="1" />
+                    <CategoryPicker name="categories" options={categoryOptions} selected={q.categories.map((c) => c.id)} />
                     <label className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-ink">Theme</span>
                       <input name="theme" list="theme-choices" defaultValue={q.theme ?? ""} maxLength={200} placeholder="Pick or type a theme" className={`${inputClass} min-h-9 max-w-sm py-1 text-[13px]`} />
@@ -429,7 +450,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
                       <input type="hidden" name="regionsShown" value="1" />
                       <RegionCheckboxes name="region" choices={[...new Set([...opts.regionChoices, ...q.regions])]} defaultValue={q.regions} />
                     </fieldset>
-                    <button title="Save this question's status" type="submit" className={buttonClass("secondary", "min-h-9 px-3 text-[13px]")}>
+                    <button title="Save this question's categories, theme, rounds and regions" type="submit" className={buttonClass("secondary", "min-h-9 px-3 text-[13px]")}>
                       <Save aria-hidden />
                       Save
                     </button>
@@ -442,6 +463,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
             sort: {
               question: q.text,
               type: CATEGORY_LABELS[q.category] ?? q.category,
+              categories: q.categories[0]?.name ?? null,
               company: q.companies[0] ?? null,
               job: q.jobs[0]?.title ?? null,
               round: q.rounds[0]?.number ?? null,
@@ -490,8 +512,8 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
                     </ul>
                   ) : null}
                   <div className="mt-1.5 flex flex-col items-start gap-1">
-                    <RowPanelToggle rowKey={q.id} panelKey="tags" title="Set this question's theme, the rounds it is asked in and its regions">
-                      {q.theme || q.askedIn.length || q.regions.length ? "Edit theme, rounds and regions" : "Add a theme, rounds and regions"}
+                    <RowPanelToggle rowKey={q.id} panelKey="tags" title="Set this question's categories, theme, the rounds it is asked in and its regions">
+                      {q.categories.length || q.theme || q.askedIn.length || q.regions.length ? "Edit categories, theme, rounds and regions" : "Add categories, a theme, rounds and regions"}
                     </RowPanelToggle>
                     <RowPanelToggle rowKey={q.id} panelKey="wordings" title="Other ways this same question is asked: add, unlink, delete or make one the main wording">
                       {q.wordings.length ? `Other wordings (${q.wordings.length})` : "Add another way to ask this"}
@@ -509,6 +531,17 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
                 </div>
               ),
               type: <Chip tone={CATEGORY_TONES[q.category]}>{CATEGORY_LABELS[q.category]}</Chip>,
+              categories: q.categories.length ? (
+                <div className="flex min-w-32 flex-wrap gap-1">
+                  {q.categories.map((c) => (
+                    <Link key={c.id} href={hrefWith({ cat: c.id })} title={`Show only ${c.name} questions`}>
+                      <CategoryChip name={c.name} hex={c.hex} />
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <Dash />
+              ),
               company: q.companyLinks.length ? (
                 <ul className="space-y-1">
                   {q.companyLinks.map((c) => (

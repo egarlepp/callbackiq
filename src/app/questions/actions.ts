@@ -8,7 +8,7 @@ import { addQuestion, bulkTagQuestions, setQuestionTags, type AddQuestionResult 
 import { addWordings, deleteWording, linkQuestions, makeWordingMain, unlinkWording } from "@/lib/services/question-links";
 import { deleteAiAnswer, MAX_AI_ANSWERS_PER_RUN, saveAiAnswerToLibrary, writeAiAnswers } from "@/lib/services/bank-answers";
 
-/** Saves a question's theme, rounds and regions from the Question bank, then returns to the same filtered list. */
+/** Saves a question's categories, theme, rounds and regions from the Question bank, then returns to the same filtered list. */
 export async function setQuestionTagsAction(questionId: string, back: string, form: FormData): Promise<void> {
   const ctx = await requireUnlocked();
   const safeBack = back.startsWith("/questions") ? back : "/questions";
@@ -19,7 +19,9 @@ export async function setQuestionTagsAction(questionId: string, back: string, fo
   try {
     // The row form always sends its region boxes (marked by regionsShown), so unticking them all clears them.
     const regions = form.get("regionsShown") ? form.getAll("region").filter((v): v is string => typeof v === "string") : undefined;
-    setQuestionTags(ctx.database.db, questionId, { theme: typeof theme === "string" ? theme : "", askedIn: rounds, regions });
+    // Likewise categoriesShown: the row's picker sends nothing when every category is taken off.
+    const categories = form.get("categoriesShown") ? form.getAll("categories").filter((v): v is string => typeof v === "string") : undefined;
+    setQuestionTags(ctx.database.db, questionId, { theme: typeof theme === "string" ? theme : "", askedIn: rounds, regions, categories });
   } catch (err) {
     redirect(`${safeBack}${safeBack.includes("?") ? "&" : "?"}error=${encodeURIComponent(friendlyError(err))}`);
   }
@@ -56,6 +58,8 @@ export async function bulkTagQuestionsAction(form: FormData): Promise<void> {
       category: typeof category === "string" && category ? (category as QuestionCategory) : undefined,
       regionsMode: (form.get("regionsMode") as "keep" | "add" | "remove" | "replace" | null) ?? "keep",
       regions,
+      categoriesMode: (form.get("categoriesMode") as "keep" | "add" | "remove" | "replace" | null) ?? "keep",
+      categories: strings("bulkCategories"),
       prepStatus: typeof prep === "string" && prep ? (prep as PrepStatus | "clear") : undefined,
       whereMode: (form.get("whereMode") as "keep" | "add" | "replace" | null) ?? "keep",
       companyId: company === "__new" ? undefined : company,
@@ -147,6 +151,7 @@ export async function addQuestionAction(form: FormData): Promise<void> {
       answerKind: form.get("answerKind") === "interview" ? "interview" : "prep",
       mergeInto: form.get("target") === "existing" ? str(form.get("mergeInto")) : undefined,
       wordings: lines(form.get("wordings")),
+      categories: form.getAll("categories").filter((v): v is string => typeof v === "string"),
     });
   } catch (err) {
     redirect(withParam(withParam(back, "add", "1"), "error", friendlyError(err)));

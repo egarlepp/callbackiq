@@ -37,7 +37,7 @@ export const dynamic = "force-dynamic";
 const SENT = [
   [
     "Extract questions",
-    "The transcript or notes text",
+    "The transcript or notes text, and the names and descriptions of your question categories",
     "When you click Extract questions",
   ],
   [
@@ -112,8 +112,8 @@ const SENT = [
   ],
   [
     "Debrief and follow-ups",
-    "The interview's transcript or notes, the questions you prepared to ask and the call's booked length (fill-in); the questions asked (prep questions); your debrief notes (thank-you drafts)",
-    "When you click Fill in from the transcript, Suggest prep questions or Draft with Claude",
+    "The interview's transcript or notes, the questions you prepared to ask and the call's booked length (fill-in and Read my questions from the transcript); the questions asked (prep questions); your debrief notes (thank-you drafts)",
+    "When you click Fill in from the transcript, Read my questions from the transcript, Suggest prep questions or Draft with Claude",
   ],
   [
     "Seed or link the library",
