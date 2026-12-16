@@ -3,7 +3,7 @@ import path from "node:path";
 import type { SpeechConfig } from "../config";
 import { discoverSpeechModels, pickDefaultModel, type SpeechFamily, type SpeechModelFile } from "./catalog";
 import { transcribeWithModel, type TimingDetail } from "./transcribe-cpp";
-import { analyzeDelivery, transcribe, type DeliveryAnalysis, type TimedWord } from "./whisper";
+import { analyzeDelivery, transcribe, type DeliveryAnalysis, type TimedWord, whisperPrompt } from "./whisper";
 
 /*
  * Every speech-to-text engine sits behind this interface, so a paid service can
@@ -30,10 +30,16 @@ export interface Transcription {
   timing: TimingDetail;
 }
 
+/** What the caller knows about a recording that helps the engine hear it right. */
+export interface SpeechHints {
+  /** Names and words likely in the recording, spelled as the user spells them. Whisper models are primed with them; others ignore them. */
+  vocabulary?: readonly string[];
+}
+
 export interface SpeechTranscriber {
   /** Stored with each attempt, e.g. "whisper.cpp ggml-small.en". Never contains user content. */
   readonly name: string;
-  transcribe(audioPath: string, workDir: string): Promise<Transcription>;
+  transcribe(audioPath: string, workDir: string, hints?: SpeechHints): Promise<Transcription>;
 }
 
 function deliveryFor(words: TimedWord[], audioSeconds: number, timing: TimingDetail): Transcription["delivery"] {
@@ -49,8 +55,9 @@ export class WhisperCppTranscriber implements SpeechTranscriber {
     this.name = `whisper.cpp ${path.basename(config.whisperModel).replace(/^ggml-|\.bin$/g, "")}`;
   }
 
-  async transcribe(audioPath: string, workDir: string): Promise<Transcription> {
+  async transcribe(audioPath: string, workDir: string, hints?: SpeechHints): Promise<Transcription> {
     const run = await transcribe(audioPath, {
+      prompt: whisperPrompt(hints?.vocabulary),
       binary: this.config.whisperBinary,
       model: this.config.whisperModel,
       ffmpeg: this.config.ffmpeg,
@@ -71,8 +78,14 @@ export class TranscribeCppTranscriber implements SpeechTranscriber {
     this.name = `transcribe.cpp ${model.fileName.replace(/\.(bin|gguf)$/i, "")}`;
   }
 
-  async transcribe(audioPath: string, workDir: string): Promise<Transcription> {
-    const run = await transcribeWithModel(audioPath, { model: this.model.path, family: this.model.family, ffmpeg: this.ffmpeg, workDir });
+  async transcribe(audioPath: string, workDir: string, hints?: SpeechHints): Promise<Transcription> {
+    const run = await transcribeWithModel(audioPath, {
+      model: this.model.path,
+      family: this.model.family,
+      ffmpeg: this.ffmpeg,
+      workDir,
+      prompt: whisperPrompt(hints?.vocabulary),
+    });
     return { text: run.text, words: run.words, audioSeconds: run.audioSeconds, delivery: deliveryFor(run.words, run.audioSeconds, run.timing), timing: run.timing };
   }
 }

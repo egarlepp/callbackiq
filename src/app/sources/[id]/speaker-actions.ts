@@ -15,6 +15,7 @@ import {
   startManualSpeakers,
 } from "@/lib/services/speakers";
 import { measureSpeakerAudio, notSeparableMessage } from "@/lib/services/speaker-audio";
+import { fixTranscriptWords } from "@/lib/services/word-fixes";
 import { labelMessage } from "@/lib/app/speaker-run";
 import { getSpeechModelFor } from "@/lib/services/settings";
 import { timeTranscriptFromRecording } from "@/lib/services/transcript-times";
@@ -80,17 +81,30 @@ export async function manualSpeakersAction(docId: string): Promise<void> {
 export async function saveSpeakersAction(
   docId: string,
   input: unknown,
-): Promise<{ error?: string }> {
+): Promise<{ error?: string; learned?: number }> {
   const ctx = await requireUnlocked();
   const parsed = speakerEditSchema.safeParse(input);
   if (!parsed.success) return { error: friendlyError(parsed.error) };
+  let learned: number;
   try {
-    saveSpeakerEdit(ctx.database.db, docId, parsed.data);
+    learned = saveSpeakerEdit(ctx.database.db, docId, parsed.data);
   } catch (err) {
     return { error: friendlyError(err) };
   }
   revalidatePath(page(docId));
-  return {};
+  return { learned };
+}
+
+/** Puts the user's word-fix list into this transcript's words. */
+export async function fixWordsAction(docId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  let fixed: number;
+  try {
+    fixed = fixTranscriptWords(ctx.database.db, docId).reduce((sum, a) => sum + a.count, 0);
+  } catch (err) {
+    redirect(`${page(docId)}?error=${encodeURIComponent(friendlyError(err))}#speakers`);
+  }
+  redirect(`${page(docId)}?fixed=${fixed}#speakers`);
 }
 
 /** Takes the labels off and puts back the text as imported. */

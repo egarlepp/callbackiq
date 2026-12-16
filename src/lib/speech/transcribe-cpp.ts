@@ -145,6 +145,8 @@ export interface TranscribeCppOptions {
   family: SpeechFamily;
   ffmpeg: string;
   workDir: string;
+  /** Whisper's prompt (see whisperPrompt). Default: the filler line alone. Other families take no prompt. */
+  prompt?: string;
 }
 
 /** Decodes audio to 16 kHz mono float32 with ffmpeg inside workDir, then transcribes it. */
@@ -164,7 +166,7 @@ export async function transcribeWithModel(audioPath: string, opts: TranscribeCpp
     if (caps.languages.includes("en")) options.language = "en";
     // Keep "um" and "uh" where the model can; delivery analytics count them.
     if (model.supports("transcript_style")) options.transcriptStyle = "verbatim";
-    if (opts.family === "whisper" && model.supports("initial_prompt")) options.family = { kind: "whisper", initialPrompt: FILLER_PRIMING_PROMPT };
+    if (opts.family === "whisper" && model.supports("initial_prompt")) options.family = { kind: "whisper", initialPrompt: opts.prompt ?? FILLER_PRIMING_PROMPT };
 
     const started = process.hrtime.bigint();
     const result = await model.transcribe(pcm, options);

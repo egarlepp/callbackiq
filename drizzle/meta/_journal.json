@@ -330,6 +330,13 @@
       "when": 1797449365662,
       "tag": "0046_speaker_audio",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1797450494395,
+      "tag": "0047_word_fixes",
+      "breakpoints": true
     }
   ]
 }

@@ -490,6 +490,11 @@ and questions are tagged with them. With no interview picked, the names only hel
     Each has **Play** (a few seconds of the recording, decoded on this PC), **Keep**, a button for
     each other speaker, and **Split** for a line where both of you talk (click the word where the
     other person starts). **Save speakers** to keep your choices.
+  - **Word fixes.** When you fix a misheard name (click the words, or Find and replace) and save, it
+    goes on **Settings, Word fixes**, and later recordings get the right words. A fix stays with that
+    company; a fix for every company waits for a second transcript or your approval. Whisper models
+    are also told the company, the interviewers and your fixed words up front. **Fix words from your
+    list** on a labelled transcript applies the list to one you imported before.
 - **Questions, Imported sources** lists everything imported and any source still waiting for review.
 
 ### Step 3. Build your profile

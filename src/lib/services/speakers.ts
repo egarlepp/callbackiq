@@ -15,6 +15,8 @@ import {
 } from "../db/schema";
 import { partsFingerprint, tidyPartText } from "../ingest/speaker-edits";
 import { evidenceForWords, partsFromAudio, partsToCheck, wordSides } from "../ingest/speaker-audio";
+import { learnFixes, type WordFix } from "../ingest/word-fixes";
+import { learnWordFixes } from "./word-fixes";
 import {
   CANDIDATE_NAME,
   manualSpeakers,
@@ -326,12 +328,14 @@ export type SpeakerEdit = z.infer<typeof speakerEditSchema>;
 /**
  * Saves who said each part, what each speaker is called and, when given, each
  * part's words. Speakers no part uses are dropped, and so are parts left empty.
+ * Words the user fixed (a few words changed to a few others) go on their
+ * word-fix list for later imports; returns how many fixes were new.
  */
 export function saveSpeakerEdit(
   db: AppDatabase,
   docId: string,
   input: SpeakerEdit,
-): void {
+): number {
   const edit = speakerEditSchema.parse(input);
   const { doc, base, words } = transcriptRow(db, docId);
   const current = doc.speakers;
@@ -378,6 +382,14 @@ export function saveSpeakerEdit(
     ...(textEdited ? { textEdited: true } : {}),
   };
   save(db, docId, base, value, words);
+  // Learn word fixes part by part, where the parts still line up one to one.
+  const fixes: WordFix[] = [];
+  if (texts && parts.length === current.parts.length)
+    parts.forEach((p, i) => {
+      const before = current.parts[i]?.text;
+      if (before !== undefined && before !== p.text) fixes.push(...learnFixes(before, p.text));
+    });
+  return fixes.length ? learnWordFixes(db, docId, doc.companyId, fixes) : 0;
 }
 
 /** Takes the speaker labels off and puts back the text as imported. */

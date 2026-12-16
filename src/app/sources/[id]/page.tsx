@@ -1,4 +1,4 @@
-import { ArrowRightLeft, AudioLines, Clock, ListTree, GitCompareArrows, Link2Off, Save, Sparkles, Undo2, UserPen, Users } from "lucide-react";
+import { ArrowRightLeft, AudioLines, Clock, ListTree, SpellCheck, GitCompareArrows, Link2Off, Save, Sparkles, Undo2, UserPen, Users } from "lucide-react";
 import { backToJobLabel, jobCrumbs } from "@/lib/links";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -15,7 +15,8 @@ import { ExtractOptionsFields } from "@/components/extract-options-fields";
 import { optionLabel, pickedOptions } from "@/lib/ingest/extract-options";
 import { canLabelFromAudio, speakerNameChoices } from "@/lib/services/speakers";
 import { partsToCheck } from "@/lib/ingest/speaker-audio";
-import { clearSpeakersAction, labelSpeakersAction, manualSpeakersAction, speakersFromRecordingAction, splitSectionsAction, timesFromRecordingAction } from "./speaker-actions";
+import { clearSpeakersAction, fixWordsAction, labelSpeakersAction, manualSpeakersAction, speakersFromRecordingAction, splitSectionsAction, timesFromRecordingAction } from "./speaker-actions";
+import { activeFixes } from "@/lib/services/word-fixes";
 import { callLength, plannedRunOfShow, transcriptShow } from "@/lib/services/transcript-sections";
 import { RunOfShowCompare } from "@/components/run-of-show-compare";
 import { transcriptRecording } from "@/lib/services/transcript-times";
@@ -60,10 +61,10 @@ export default async function SourcePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; saved?: string; moved?: string; unlinked?: string; section?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string; moved?: string; unlinked?: string; section?: string; learned?: string; fixed?: string }>;
 }) {
   const { id } = await params;
-  const { error, saved, moved, unlinked, section } = await searchParams;
+  const { error, saved, moved, unlinked, section, learned, fixed } = await searchParams;
   const ctx = await requireUnlocked();
   const row = getSource(ctx.database.db, id);
   if (!row) notFound();
@@ -86,6 +87,8 @@ export default async function SourcePage({
   const canMeasure = hasRecording && Boolean(doc.wordTimes?.length) && !doc.speakerAudio;
   const audioTooClose = Boolean(doc.speakerAudio && !doc.speakerAudio.fit.separable);
   const toCheck = doc.speakers ? partsToCheck(doc.speakers) : 0;
+  const hasFixes = isTranscript && activeFixes(ctx.database.db, doc.companyId).length > 0;
+  const importFixes = doc.fixesApplied ?? [];
   const measureButton = canMeasure ? (
     <form action={speakersFromRecordingAction.bind(null, id)}>
       <SubmitButton
@@ -127,6 +130,17 @@ export default async function SourcePage({
         ) : null}
       </PageHeader>
       {error ? <Banner tone="error">{friendlyError(error)}</Banner> : null}
+      {learned && Number(learned) > 0 ? (
+        <Banner tone="ok">
+          Saved. {Number(learned) === 1 ? "1 new word fix is" : `${Number(learned)} new word fixes are`} on your list (Settings, Word fixes). A fix for this
+          company goes into its next recordings; a fix for every company waits until you make it in a second transcript, or you approve it there.
+        </Banner>
+      ) : null}
+      {fixed !== undefined ? (
+        <Banner tone="ok">
+          {Number(fixed) > 0 ? `Fixed ${Number(fixed)} ${Number(fixed) === 1 ? "word" : "words"} from your word-fix list. Undo speaker labels puts the words back.` : "None of your word fixes matched this transcript."}
+        </Banner>
+      ) : null}
       {moved ? <Banner tone="ok">Moved. Questions from this import moved with it; the old interview&apos;s debrief and notes stay where they were.</Banner> : null}
       {unlinked ? <Banner tone="ok">Unlinked. It stays here in Sources, and its questions stay in your bank.</Banner> : null}
       {saved ? (
@@ -268,6 +282,7 @@ export default async function SourcePage({
                 {LABELED_BY[doc.speakers.labeledBy]}
                 {toCheck ? `${toCheck} ${toCheck === 1 ? "part is" : "parts are"} marked to check: the recording couldn't tell who said ${toCheck === 1 ? "it" : "them"}, or it and Claude disagreed. ` : null}
                 {audioTooClose ? "The recording's two sides are too close in loudness to tell apart, so the audio wasn't used. " : null}
+                {importFixes.length ? `Your word fixes corrected ${importFixes.reduce((n, f) => n + f.count, 0)} words (${importFixes.slice(0, 3).map((f) => `${f.heard} → ${f.replacement}`).join(", ")}${importFixes.length > 3 ? ", …" : ""}). ` : null}
                 Click a name to change it, for that part only or for everything that person said. Click the words to fix what the transcription got wrong, or find and replace a word throughout. Click a name pill to show only that person&apos;s parts.
                 {doc.speakers.textEdited ? " You have edited the words; Undo speaker labels puts back the text as imported." : " The words are exactly as imported."}
               </p>
@@ -302,6 +317,13 @@ export default async function SourcePage({
                       </form>
                     ) : null}
                     {measureButton}
+                    {hasFixes ? (
+                      <form action={fixWordsAction.bind(null, id)}>
+                        <SubmitButton variant="secondary" title="Put the words on your word-fix list (Settings, Word fixes) into this transcript. Undo speaker labels puts the words back" icon={<SpellCheck />} pending="Fixing…">
+                          Fix words from your list
+                        </SubmitButton>
+                      </form>
+                    ) : null}
                     <form action={clearSpeakersAction.bind(null, id)}>
                       <SubmitButton variant="ghost" title={doc.speakers.textEdited ? "Take the speaker names and your text fixes off, and put back the text as it was imported" : "Take the speaker names off and put back the text as it was imported"} icon={<Undo2 />} pending="Undoing…">
                         Undo speaker labels
