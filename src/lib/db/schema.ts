@@ -425,6 +425,8 @@ export const interviewRounds = sqliteTable(
     /** Notes typed during the call on the interview page. The user's own words: unverified. */
     liveNotes: text("live_notes"),
     liveNotesAt: integer("live_notes_at", { mode: "timestamp_ms" }),
+    /** The Live view as the user built it (see jobs/live-layout.ts). Null = the suggested view. */
+    liveLayout: text("live_layout", { mode: "json" }).$type<import("../jobs/live-layout").LiveLayout>(),
     /** When the Live view's timer was first started for this interview. Null: the timer never ran. */
     liveUsedAt: integer("live_used_at", { mode: "timestamp_ms" }),
     /** Questions the transcript suggests the user could have asked. Replaced by each extraction. */
