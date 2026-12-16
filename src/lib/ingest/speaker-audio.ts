@@ -11,11 +11,11 @@ import { CANDIDATE_NAME, shortParagraphs, splitSentences } from "./transcript-sp
  * a change more likely. Each word also gets a confidence, and words the audio
  * can't settle are marked for the user to check instead of being guessed.
  *
- * The audio tells "you" from "the other side". When Claude has also labelled
+ * The audio tells "you" from "the other side". When Claude has also labeled
  * the text, Claude's names are used, and with more than one interviewer
  * Claude decides which of them said the quiet words.
  *
- * Pure, so the tests and the labelling service share it. Nothing here changes,
+ * Pure, so the tests and the labeling service share it. Nothing here changes,
  * drops or adds a word.
  */
 
@@ -62,7 +62,7 @@ const round1 = (x: number) => Math.round(x * 10) / 10;
  * Splits word levels into a loud and a quiet group (two-means) and says
  * whether they are far enough apart to tell two speakers by. A recording
  * where both sides were levelled (a meeting service's own recording, say)
- * comes back not separable, and labelling falls back to the text alone.
+ * comes back not separable, and labeling falls back to the text alone.
  */
 export function fitLevels(levels: readonly number[]): SpeakerLevelFit {
   const measured = levels.filter((l) => l > UNMEASURED_DB);
@@ -125,7 +125,7 @@ const logSumExp = (a: number, b: number) => {
  * Which group said each word and how sure that is, from the word levels and
  * start times (ms). A two-state hidden Markov model, solved forwards and
  * backwards, so each word's confidence takes the words around it into
- * account. Words with no sound measured lean on their neighbours.
+ * account. Words with no sound measured lean on their neighbors.
  */
 export function wordSides(levels: readonly number[], startsMs: readonly number[], fit: SpeakerLevelFit): WordSide[] {
   const n = levels.length;
@@ -203,7 +203,7 @@ interface WordLabel {
   review: Review | null;
 }
 
-/** Each word's speaker id from labelled parts. */
+/** Each word's speaker id from labeled parts. */
 function speakerPerWord(value: TranscriptSpeakers): string[] {
   return value.parts.flatMap((p) => p.text.split(/\s+/).filter(Boolean).map(() => p.speaker));
 }
@@ -223,7 +223,7 @@ function mostCommon(ids: readonly (string | undefined)[], exclude?: string): str
  * inside one speaker's turn that stays with that speaker, and a word right
  * at a change of speaker (which side of the change it lands on changes
  * nothing worth checking). A single word that would be a different speaker
- * from both its neighbours, such as a quick "Exactly." in the middle of the
+ * from both its neighbors, such as a quick "Exactly." in the middle of the
  * other person's answer, keeps its mark, and so does any run of two or more
  * unsure words.
  */
@@ -261,7 +261,7 @@ function quietReviews(labels: WordLabel[], words: readonly string[], startsMs: r
 }
 
 export interface AudioLabelOptions {
-  /** Claude's labels for the same words, when Claude labelled them too. */
+  /** Claude's labels for the same words, when Claude labeled them too. */
   claude?: TranscriptSpeakers | null;
   /** The other side's name when there is only one interviewer; else they stay unnamed. */
   otherName?: string | null;

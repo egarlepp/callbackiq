@@ -740,7 +740,7 @@ function ActualRunOfShow({ p, shows, hasKey }: { p: InterviewPage; shows: readon
     >
       {shows.length === 0 ? (
         <p className="text-sm text-muted">
-          Attach the call&apos;s transcript or recording below. Once who said what is labelled, Claude can split the call into the sections it actually had and set them beside your plan.
+          Attach the call&apos;s transcript or recording below. Once who said what is labeled, Claude can split the call into the sections it actually had and set them beside your plan.
         </p>
       ) : (
         <div className="space-y-6">
@@ -754,20 +754,20 @@ function ActualRunOfShow({ p, shows, hasKey }: { p: InterviewPage; shows: readon
                 </h3>
               ) : null}
               {show.sections ? <RunOfShowCompare show={show} /> : null}
-              {!show.labelled ? (
+              {!show.labeled ? (
                 <p className="text-sm text-muted">
                   Label who said what on{" "}
                   <Link href={`/sources/${show.docId}#speakers`} className="font-semibold text-accent-text underline">
                     the transcript
                   </Link>{" "}
-                  first; the sections are made from the labelled parts.
+                  first; the sections are made from the labeled parts.
                 </p>
               ) : (
                 <form action={splitSectionsAction.bind(null, show.docId, back)}>
                   <SubmitButton
                     variant={show.sections ? "ghost" : "primary"}
                     disabled={!hasKey}
-                    title={hasKey ? "Claude splits the call into its sections and compares them with your plan (sends the labelled transcript, the speakers' names and the plan; uses your API key)" : "Add your Claude API key in Settings first"}
+                    title={hasKey ? "Claude splits the call into its sections and compares them with your plan (sends the labeled transcript, the speakers' names and the plan; uses your API key)" : "Add your Claude API key in Settings first"}
                     icon={<ListTree />}
                     pending="Starting…"
                   >

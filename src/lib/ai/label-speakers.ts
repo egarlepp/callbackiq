@@ -7,7 +7,7 @@ import type { ClaudeClient } from "./client";
  * Who said what in an interview transcript. The transcript goes to Claude as
  * numbered sentences, and Claude answers only with where each speaker's turn
  * starts and who each speaker is. The words are never sent back, so the
- * labelled transcript holds exactly the words that were imported. Only the
+ * labeled transcript holds exactly the words that were imported. Only the
  * transcript and the names of the people at the interview are sent.
  */
 

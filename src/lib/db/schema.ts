@@ -68,7 +68,7 @@ export interface ExtractPlan {
  * Who said what in a transcript, set by Claude's speaker labels or by the user
  * naming speakers by hand. Each part is one short paragraph of the words, in
  * order, with the speaker who said it. The source's text is rebuilt from these
- * parts. Labelling never changes a word; only the user's own text edits do.
+ * parts. Labeling never changes a word; only the user's own text edits do.
  */
 export interface TranscriptSpeakers {
   speakers: { id: string; name: string }[];
@@ -78,8 +78,8 @@ export interface TranscriptSpeakers {
    * review: the part is marked for the user to check: the audio couldn't tell ("unclear"), or it and Claude disagreed ("disagree").
    */
   parts: { speaker: string; text: string; startMs?: number; confidence?: number; review?: "unclear" | "disagree" }[];
-  /** "audio": from the recording's loudness alone; "audio+claude": the audio said who spoke, Claude named them. */
-  labeledBy: "claude" | "manual" | "audio" | "audio+claude";
+  /** "audio": from the recording's loudness alone; "audio+claude": the audio said who spoke, Claude named them. "text": from the names already in the imported text. */
+  labeledBy: "claude" | "manual" | "audio" | "audio+claude" | "text";
   /** The user changed the words by hand (fixing transcription errors). Undo puts back the text as imported. */
   textEdited?: boolean;
 }

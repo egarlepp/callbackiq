@@ -486,6 +486,14 @@ and questions are tagged with them. With no interview picked, the names only hel
     by the meeting service (Zoom, Teams) has both sides at the same level, so it falls back to
     Claude reading the text. For a recording imported before this, use **Tell speakers apart from
     the recording** on its page (it needs the times first: **Get times from the recording**).
+  - **No Claude key?** The louder voice is taken to be you, which holds when you recorded the call
+    on your own computer. Use **To check** to play the lines the recording couldn't settle. If you
+    already have a cleaned-up transcript that names each turn, import that instead (next point).
+- **A transcript that already names each turn** (`Name: words` lines, with or without a time, or a
+  time and a name above each turn, as Teams and other meeting tools export them): its page offers
+  **Use the names in the transcript**. It needs no Claude key and sends nothing anywhere; the names
+  and times come out of the words, lines above the first turn go to a **Notes** speaker, and **Undo
+  speaker labels** puts the text back as imported.
   - **Checking marked lines.** Click **To check** on the speaker pills to see only the marked lines.
     Each has **Play** (a few seconds of the recording, decoded on this PC), **Keep**, a button for
     each other speaker, and **Split** for a line where both of you talk (click the word where the
@@ -494,7 +502,7 @@ and questions are tagged with them. With no interview picked, the names only hel
     goes on **Settings, Word fixes**, and later recordings get the right words. A fix stays with that
     company; a fix for every company waits for a second transcript or your approval. Whisper models
     are also told the company, the interviewers and your fixed words up front. **Fix words from your
-    list** on a labelled transcript applies the list to one you imported before.
+    list** on a labeled transcript applies the list to one you imported before.
 - **Questions, Imported sources** lists everything imported and any source still waiting for review.
 
 ### Step 3. Build your profile

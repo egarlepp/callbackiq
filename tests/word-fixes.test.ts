@@ -193,7 +193,7 @@ describe("the word-fix list", () => {
     expect(doc.wordTimes).toHaveLength(doc.parsedText!.split(/\s+/).length);
   });
 
-  it("puts the list into a labelled transcript on request, as the user's own edit", async () => {
+  it("puts the list into a labeled transcript on request, as the user's own edit", async () => {
     const { db } = ctx.database;
     const { roleId } = await job();
     addWordFix(db, { heard: "Varnu", replacement: "Varnoo", companyId: null });

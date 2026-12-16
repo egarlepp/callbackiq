@@ -60,7 +60,7 @@ export function fillGaps(times: readonly (number | null)[]): number[] {
  * Gives each of the transcript's words a start time from the recording's timed
  * words. Words are matched in order, ignoring case and punctuation, looking a
  * little ahead on either side to step over words that were edited, added or
- * dropped; words with no match get a time between their neighbours'. Null when
+ * dropped; words with no match get a time between their neighbors'. Null when
  * too few words match for the recording to be this transcript.
  */
 export function alignWordTimes(

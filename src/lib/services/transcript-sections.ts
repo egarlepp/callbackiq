@@ -10,16 +10,16 @@ import { type CallLength, callLengthOf } from "../jobs/call-length";
 import { defaultRunOfShow } from "../jobs/run-of-show";
 
 /*
- * The run of show a call actually had. Claude splits a labelled transcript
+ * The run of show a call actually had. Claude splits a labeled transcript
  * into its sections and matches each to the plan for the interview; the
  * interview page and Who said what show the plan beside what happened.
  */
 
-export type SectionsErrorCode = "NOT_FOUND" | "NOT_LABELLED" | "CHANGED";
+export type SectionsErrorCode = "NOT_FOUND" | "NOT_LABELED" | "CHANGED";
 
 const MESSAGES: Record<SectionsErrorCode, string> = {
   NOT_FOUND: "That transcript no longer exists.",
-  NOT_LABELLED: "Label who said what first: the sections are made from the labelled transcript.",
+  NOT_LABELED: "Label who said what first: the sections are made from the labeled transcript.",
   CHANGED: "The transcript changed while Claude was reading it. Run it again.",
 };
 
@@ -56,16 +56,16 @@ export function callLength(db: AppDatabase, roundId: string | null): CallLength 
   return callLengthOf(round.minutes ?? step?.minutes ?? null, fromInvite, planMinutes);
 }
 
-function labelledDoc(db: AppDatabase, docId: string) {
+function labeledDoc(db: AppDatabase, docId: string) {
   const doc = db.select().from(sourceDocuments).where(eq(sourceDocuments.id, docId)).get();
   if (!doc || doc.kind !== "transcript") throw new SectionsError("NOT_FOUND");
-  if (!doc.speakers?.parts.length) throw new SectionsError("NOT_LABELLED");
+  if (!doc.speakers?.parts.length) throw new SectionsError("NOT_LABELED");
   return { doc, speakers: doc.speakers };
 }
 
 /** Has Claude split the call into its sections against the plan. Returns how many sections it found. */
 export async function splitTranscriptSections(db: AppDatabase, client: ClaudeClient, docId: string): Promise<number> {
-  const { doc, speakers } = labelledDoc(db, docId);
+  const { doc, speakers } = labeledDoc(db, docId);
   const partsKey = partsFingerprint(speakers.parts);
   const { round, planned } = plannedRunOfShow(db, doc.roundId);
   const names = new Map(speakers.speakers.map((s) => [s.id, s.name]));
@@ -77,7 +77,7 @@ export async function splitTranscriptSections(db: AppDatabase, client: ClaudeCli
     planned,
     round,
   });
-  const now = labelledDoc(db, docId);
+  const now = labeledDoc(db, docId);
   if (partsFingerprint(now.speakers.parts) !== partsKey) throw new SectionsError("CHANGED");
   const value: TranscriptSections = { planned, sections, partsKey, createdAt: new Date().toISOString() };
   db.update(sourceDocuments).set({ sections: value }).where(eq(sourceDocuments.id, docId)).run();
@@ -88,7 +88,7 @@ export interface TranscriptShow {
   docId: string;
   title: string;
   /** Who said what is set, so the call can be split. */
-  labelled: boolean;
+  labeled: boolean;
   /** Null until Claude has split the call. */
   sections: SectionView[] | null;
   rows: ShowRow[];
@@ -115,7 +115,7 @@ export function transcriptShow(
   call: CallLength | null = null,
 ): TranscriptShow {
   const parts = doc.speakers?.parts ?? [];
-  const base = { docId: doc.id, title: doc.title, labelled: parts.length > 0 };
+  const base = { docId: doc.id, title: doc.title, labeled: parts.length > 0 };
   if (!doc.sections || !parts.length) {
     return { ...base, sections: null, rows: [], plannedMinutes: 0, actualMinutes: 0, overtimeMinutes: 0, slotEndMs: null, call, exact: transcriptTimes(parts).exact, outdated: false, planChanged: false };
   }
