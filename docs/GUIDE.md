@@ -478,6 +478,14 @@ and questions are tagged with them. With no interview picked, the names only hel
   `.wav`, `.webm`, `.ogg`, `.flac`). It is encrypted, transcribed on this PC, split into paragraphs
   at long pauses, then goes through the same extraction and review. Only import recordings everyone
   in them agreed to; the form asks you to confirm.
+  - **Who said what from the recording.** The import also measures how loud each word is, on this
+    PC. When you record a call on your own computer, your microphone is much louder than the other
+    side, so loudness tells your voice from theirs word by word, even mid-sentence, without Claude.
+    With your API key, Claude names who is who (and which interviewer, on a panel). Lines the audio
+    can't settle are marked **Check** on the transcript instead of being guessed. A recording made
+    by the meeting service (Zoom, Teams) has both sides at the same level, so it falls back to
+    Claude reading the text. For a recording imported before this, use **Tell speakers apart from
+    the recording** on its page (it needs the times first: **Get times from the recording**).
 - **Questions, Imported sources** lists everything imported and any source still waiting for review.
 
 ### Step 3. Build your profile

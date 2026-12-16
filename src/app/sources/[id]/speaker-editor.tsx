@@ -17,6 +17,7 @@ import {
   Trash2,
   Users,
   X,
+  Flag,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
@@ -41,6 +42,7 @@ import {
   partsFingerprint,
   replaceAll,
   type SpeakerState,
+  type ReviewMark,
 } from "@/lib/ingest/speaker-edits";
 import { renderSpeakers } from "@/lib/ingest/transcript-speakers";
 import {
@@ -84,7 +86,7 @@ export function SpeakerEditor({
   /** The text exactly as imported, offered as an export. */
   importedText: string;
   speakers: readonly { id: string; name: string }[];
-  parts: readonly { speaker: string; text: string; startMs?: number }[];
+  parts: readonly { speaker: string; text: string; startMs?: number; review?: ReviewMark }[];
   /** Names offered in the box: you, the panel, then the company's people. */
   names: readonly string[];
   /** Buttons shown on the save row, after Save speakers (label again, undo labels). */
@@ -107,6 +109,7 @@ export function SpeakerEditor({
     assign: parts.map((p) => p.speaker),
     texts: parts.map((p) => p.text),
     times: timing.startMs,
+    ...(parts.some((p) => p.review) ? { reviews: parts.map((p) => p.review ?? null) } : {}),
     ...(sections?.length
       ? {
           sections: parts.map((_, i) =>
@@ -898,6 +901,19 @@ export function SpeakerEditor({
                     >
                       {about ? "~" : null}
                       {formatClock(times[i] ?? 0)}
+                    </span>
+                  )}
+                  {isEditing || !state.reviews?.[i] ? null : (
+                    <span
+                      className="ml-2 inline-flex items-center gap-1 rounded-full bg-product-soft px-2 py-0.5 text-xs font-semibold text-product"
+                      title={
+                        state.reviews[i] === "disagree"
+                          ? "The recording and Claude disagree on who said this. Click the name to set it; that takes the mark off."
+                          : "The recording couldn't tell who said this. Click the name to set it; that takes the mark off."
+                      }
+                    >
+                      <Flag className="size-3" aria-hidden />
+                      Check
                     </span>
                   )}
                   {isEditing ? null : (

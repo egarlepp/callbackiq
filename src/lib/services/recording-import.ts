@@ -9,11 +9,16 @@ import { checkInterviewLink, fileUnderInterview, interviewerHints, newInterviewS
 import { resolveJobLink } from "./sources";
 import { PARAGRAPH_MAX_WORDS, PARAGRAPH_TARGET_WORDS, tidyParagraphs } from "../ingest/transcript-speakers";
 import { alignWordTimes } from "../ingest/transcript-times";
+import { fitLevels } from "../ingest/speaker-audio";
+import type { SpeakerAudio } from "../db/schema";
+import { recordingFrameLevels, wordLevels } from "../speech/loudness";
 
 /*
  * Importing a whole recorded interview: the audio is encrypted on arrival,
  * transcribed on this computer, and the transcript becomes an ordinary
- * transcript source. Question extraction and the review screen then split it
+ * transcript source. The loudness of each word is measured too (also on this
+ * computer), so speaker labels can tell the user's own voice from the other
+ * side of the call. Question extraction and the review screen then split it
  * into questions and answers, as for a typed transcript. Nothing leaves the
  * computer until the user asks for extraction.
  */
@@ -104,6 +109,21 @@ export function paragraphsFromWords(words: readonly TimedWord[], fallback: strin
   return text || fallback.trim();
 }
 
+/**
+ * Each word's loudness, from the recording's 10 ms frame levels and the
+ * words' start times. Null without times or frames.
+ */
+export function speakerAudioFrom(frames: Float32Array | null, wordTimes: readonly number[] | null): SpeakerAudio | null {
+  if (!frames || !wordTimes?.length) return null;
+  const levels = wordLevels(frames, wordTimes);
+  return { method: "level", version: 1, levels, fit: fitLevels(levels) };
+}
+
+export interface RecordingOptions {
+  /** ffmpeg, for measuring each word's loudness. Without it, or if measuring fails, the import goes ahead without. */
+  ffmpeg?: string;
+}
+
 export interface RecordingInput {
   audio: Buffer;
   mimeType: string;
@@ -116,6 +136,7 @@ export async function importRecording(
   dataDir: string,
   transcriber: SpeechTranscriber | null,
   input: RecordingInput,
+  options: RecordingOptions = {},
 ): Promise<{ docId: string; audioSeconds: number }> {
   if (!transcriber) throw new RecordingImportError("NO_TRANSCRIBER");
   if (input.audio.length === 0) throw new RecordingImportError("AUDIO_EMPTY");
@@ -128,10 +149,16 @@ export async function importRecording(
   const stored = await ctx.files.put(input.audio);
   try {
     let run;
+    let frames: Float32Array | null = null;
     try {
-      run = await withTempDir(dataDir, (workDir) =>
-        withPlaintextFile(ctx.files, dataDir, stored.id, ext, (plain) => transcriber.transcribe(plain, workDir)),
-      );
+      ({ run, frames } = await withTempDir(dataDir, (workDir) =>
+        withPlaintextFile(ctx.files, dataDir, stored.id, ext, async (plain) => {
+          const transcript = await transcriber.transcribe(plain, workDir);
+          // Loudness only helps speaker labels; a failure here never stops the import.
+          const levels = options.ffmpeg ? await recordingFrameLevels(options.ffmpeg, plain, workDir).catch(() => null) : null;
+          return { run: transcript, frames: levels };
+        }),
+      ));
     } catch (cause) {
       throw new RecordingImportError("TRANSCRIPTION_FAILED", { cause });
     }
@@ -139,6 +166,7 @@ export async function importRecording(
     const textWords = text.split(/\s+/).filter(Boolean);
     if (textWords.length < 20) throw new RecordingImportError("EMPTY_TRANSCRIPT");
     const wordTimes = run.words.length ? alignWordTimes(textWords, run.words) : null;
+    const speakerAudio = speakerAudioFrom(frames, wordTimes);
     const { db } = ctx.database;
     const docId = db.transaction((tx) => {
       tx.insert(encryptedFiles)
@@ -161,6 +189,7 @@ export async function importRecording(
           fileId: stored.id,
           parsedText: text,
           wordTimes,
+          speakerAudio,
           status: "pending",
           companyId,
           roleId,

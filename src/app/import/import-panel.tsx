@@ -340,13 +340,13 @@ export function ImportPanel({
         </label>
         {recording ? (
           <label className="flex items-start gap-2 text-sm">
-            <input name="labelSpeakers" type="checkbox" defaultChecked={claudeReady} disabled={!claudeReady} className="mt-1 size-4 accent-[var(--accent)]" />
+            <input name="labelSpeakers" type="checkbox" defaultChecked className="mt-1 size-4 accent-[var(--accent)]" />
             <span>
-              Label speakers with Claude after transcribing.{" "}
+              Label speakers after transcribing.{" "}
               <span className="text-muted">
                 {claudeReady
-                  ? "Sends the transcript and the panel's names; the words stay exactly as transcribed, and you can rename anyone on the transcript's page."
-                  : "Add your Claude API key in Settings to use this. You can still name speakers yourself on the transcript's page."}
+                  ? "How loud each word is tells your voice from the other side (measured on this computer), and Claude names who is who: it gets the transcript and the panel's names. The words stay exactly as transcribed, and you can rename anyone on the transcript's page."
+                  : "How loud each word is tells your voice from the other side, measured on this computer. That works when you recorded the call on your own computer. Add your Claude API key in Settings to have Claude name who is who; you can always name speakers yourself on the transcript's page."}
               </span>
             </span>
           </label>

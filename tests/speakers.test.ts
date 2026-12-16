@@ -449,7 +449,7 @@ describe("speaker labels on a saved transcript", () => {
         };
       },
     } as unknown as ClaudeClient;
-    expect(await labelTranscriptSpeakers(db, client, docId)).toBe(2);
+    expect((await labelTranscriptSpeakers(db, client, docId)).speakers).toBe(2);
     // Labelled from the text as imported, not the hand-named version.
     expect(sent).not.toContain("Speaker 1:");
     expect(sent).toContain("Interviewers: Ana Ruiz (Recruiter); Ben Okafor");

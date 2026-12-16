@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { ClaudeClient } from "../ai/client";
-import { type InterviewSetting, labelSpeakers } from "../ai/label-speakers";
+import { type InterviewSetting, labelSpeakers, TranscriptTooLongError } from "../ai/label-speakers";
 import type { AppDatabase } from "../db/client";
 import {
   companies,
@@ -10,9 +10,11 @@ import {
   roles,
   roundInterviewers,
   sourceDocuments,
+  type SpeakerAudio,
   type TranscriptSpeakers,
 } from "../db/schema";
 import { partsFingerprint, tidyPartText } from "../ingest/speaker-edits";
+import { evidenceForWords, partsFromAudio, partsToCheck, wordSides } from "../ingest/speaker-audio";
 import {
   CANDIDATE_NAME,
   manualSpeakers,
@@ -24,8 +26,10 @@ import {
 import { timedWords, timeParts } from "../ingest/transcript-times";
 
 /*
- * Speaker labels on an imported transcript. Claude can label who said what, or
- * the user can name speakers by hand; either way the source's text is rebuilt
+ * Speaker labels on an imported transcript. Claude can label who said what
+ * from the text; a recording's loudness can tell the user's voice from the
+ * other side (and with Claude, it decides who said each word while Claude
+ * names them); or the user can name speakers by hand; either way the source's text is rebuilt
  * from the transcript's own words with names at each turn, and the text as
  * imported is kept so the labels can be undone. Once labelled, the user can
  * also fix words the transcription got wrong; those edits are kept when Claude
@@ -37,7 +41,8 @@ export type SpeakerErrorCode =
   | "NOT_TRANSCRIPT"
   | "NO_TEXT"
   | "CHANGED"
-  | "BAD_ASSIGNMENT";
+  | "BAD_ASSIGNMENT"
+  | "NO_LABELER";
 
 const MESSAGES: Record<SpeakerErrorCode, string> = {
   NOT_FOUND: "That source no longer exists.",
@@ -47,6 +52,8 @@ const MESSAGES: Record<SpeakerErrorCode, string> = {
     "The transcript changed in the meantime (new labels or another save). Reload the page and try again.",
   BAD_ASSIGNMENT:
     "Those speaker changes could not be saved. Reload the page and try again.",
+  NO_LABELER:
+    "Labelling speakers needs your Claude API key (Settings), or a recording where your voice and the other side's can be told apart by loudness.",
 };
 
 export class SpeakerError extends Error {
@@ -149,6 +156,34 @@ function save(
     .run();
 }
 
+const wordsOf = (s: string) => s.split(/\s+/).filter(Boolean);
+
+/**
+ * The recording's loudness for each of `words` (the text labels are made
+ * from), when the recording was measured and its two sides are far enough
+ * apart to tell by. Null otherwise.
+ */
+function audioEvidence(
+  doc: { speakerAudio: SpeakerAudio | null; wordTimes: number[] | null },
+  base: string,
+  words: string,
+) {
+  const audio = doc.speakerAudio;
+  if (!audio?.fit.separable || !doc.wordTimes) return null;
+  const evidence = evidenceForWords(wordsOf(words), wordsOf(base), audio, doc.wordTimes);
+  return evidence ? { ...evidence, fit: audio.fit } : null;
+}
+
+/** True when the transcript's recording can tell its speakers apart without Claude. */
+export function canLabelFromAudio(db: AppDatabase, docId: string): boolean {
+  try {
+    const { doc, base, words } = transcriptRow(db, docId);
+    return audioEvidence(doc, base, words) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /** What the interview was, for Claude: company, job, round and who on the panel does what. */
 function interviewSetting(
   db: AppDatabase,
@@ -176,38 +211,95 @@ function interviewSetting(
   return { company, job, round, people };
 }
 
-/** Has Claude label who said what. Returns how many speakers it found. */
+export interface LabelOutcome {
+  /** How many speakers were found. */
+  speakers: number;
+  /** How many parts are marked for the user to check. */
+  toCheck: number;
+  method: TranscriptSpeakers["labeledBy"];
+}
+
+/**
+ * Labels who said what. With a measured recording, the audio decides who
+ * said each word and marks what it can't settle; Claude (when there is a
+ * client) names the speakers and splits the other side between interviewers.
+ * Without usable audio, Claude labels from the text alone.
+ */
 export async function labelTranscriptSpeakers(
   db: AppDatabase,
-  client: ClaudeClient,
+  client: ClaudeClient | null,
   docId: string,
-): Promise<number> {
+): Promise<LabelOutcome> {
   const { base, words, doc } = transcriptRow(db, docId);
   const edited = doc.speakers?.textEdited === true;
+  const audio = audioEvidence(doc, base, words);
+  if (!client && !audio) throw new SpeakerError("NO_LABELER");
   // The interview's panel and the names typed at import, not everyone at the company.
   const names = speakerNameChoices(db, docId, { company: false }).filter(
     (n) => n !== CANDIDATE_NAME,
   );
-  const { sentences, breakBefore } = sentencesWithBreaks(words);
-  const value = await labelSpeakers(client, {
-    sentences,
-    breakBefore,
-    names: names.slice(0, 20),
-    setting: interviewSetting(db, doc, names.slice(0, 20)),
-  });
+  let claude: TranscriptSpeakers | null = null;
+  if (client) {
+    const { sentences, breakBefore } = sentencesWithBreaks(words);
+    try {
+      claude = await labelSpeakers(client, {
+        sentences,
+        breakBefore,
+        names: names.slice(0, 20),
+        setting: interviewSetting(db, doc, names.slice(0, 20)),
+      });
+    } catch (err) {
+      // Too long for Claude in one go: the recording can still label it on its own.
+      if (!(audio && err instanceof TranscriptTooLongError)) throw err;
+    }
+  }
   // The text may have been edited or labelled by hand while Claude worked.
   const now = transcriptRow(db, docId);
   if (now.base !== base || now.words !== words)
     throw new SpeakerError("CHANGED");
-  if (!sameWords(words, value)) throw new SpeakerError("CHANGED");
+  const value = audio
+    ? partsFromAudio(wordsOf(words), wordSides(audio.levels, audio.startsMs, audio.fit), {
+        claude,
+        otherName: names.length === 1 ? names[0] : null,
+        startsMs: audio.startsMs,
+      })
+    : claude;
+  if (!value || !sameWords(words, value)) throw new SpeakerError("CHANGED");
   save(db, docId, base, edited ? { ...value, textEdited: true } : value, words);
-  return value.speakers.length;
+  return { speakers: value.speakers.length, toCheck: partsToCheck(value), method: value.labeledBy };
 }
 
 /** Starts naming speakers by hand: the transcript in short paragraphs, all by "Speaker 1". */
 export function startManualSpeakers(db: AppDatabase, docId: string): void {
   const { base } = transcriptRow(db, docId);
   save(db, docId, base, manualSpeakers(base));
+}
+
+/**
+ * Keeps the audio's confidence and check mark on each part the user left as
+ * it was. A part whose speaker or words changed has been decided by the
+ * user, so its mark goes. Parts are matched in order by their words, so a
+ * deleted part doesn't shift the marks onto its neighbours.
+ */
+export function carryMarks(
+  before: TranscriptSpeakers["parts"],
+  after: { speaker: string; text: string }[],
+): TranscriptSpeakers["parts"] {
+  let j = 0;
+  return after.map((p) => {
+    for (let k = j; k < Math.min(before.length, j + 4); k += 1) {
+      const old = before[k];
+      if (old?.text !== p.text) continue;
+      j = k + 1;
+      if (old.speaker !== p.speaker) return p;
+      return {
+        ...p,
+        ...(old.confidence !== undefined ? { confidence: old.confidence } : {}),
+        ...(old.review ? { review: old.review } : {}),
+      };
+    }
+    return p;
+  });
 }
 
 export const speakerEditSchema = z.object({
@@ -250,9 +342,12 @@ export function saveSpeakerEdit(
   const ids = new Set(edit.speakers.map((s) => s.id));
   if (!edit.assign.every((id) => ids.has(id)))
     throw new SpeakerError("BAD_ASSIGNMENT");
-  const parts = edit.assign
-    .map((speaker, i) => ({ speaker, text: texts?.[i] ?? current.parts[i]?.text ?? "" }))
-    .filter((p) => p.text);
+  const parts = carryMarks(
+    current.parts,
+    edit.assign
+      .map((speaker, i) => ({ speaker, text: texts?.[i] ?? current.parts[i]?.text ?? "" }))
+      .filter((p) => p.text),
+  );
   if (!parts.length) throw new SpeakerError("NO_TEXT");
   const textEdited =
     current.textEdited === true ||
