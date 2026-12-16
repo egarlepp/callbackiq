@@ -26,6 +26,7 @@ import {
   partsFromTurns,
   renderSpeakers,
   sameWords,
+  sentencesWithBreaks,
   shortParagraphs,
   splitSentences,
   tidyParagraphs,
@@ -41,6 +42,8 @@ import {
   startManualSpeakers,
 } from "@/lib/services/speakers";
 import { importSource } from "@/lib/services/sources";
+import { exportFileName } from "@/app/sources/[id]/transcript-export";
+import { extractQuestions } from "@/lib/ai/extract-questions";
 import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
 
 // Synthetic data only: no real companies, people or interviews.
@@ -150,7 +153,8 @@ describe("Claude speaker labels", () => {
 
   it("sends numbered sentences and the panel, and refuses a transcript that is too long", () => {
     const input = labelInput(req);
-    expect(input).toContain("Interviewers: Ana Ruiz, Ben Okafor");
+    expect(input).toContain("Interview: A job interview");
+    expect(input).toContain("Interviewers: Ana Ruiz; Ben Okafor");
     expect(input).toContain("[1] Can you walk me through a launch you led?");
     expect(() =>
       labelInput({
@@ -160,6 +164,30 @@ describe("Claude speaker labels", () => {
     ).toThrow(TranscriptTooLongError);
     // No turns back: everything goes to one speaker rather than being lost.
     expect(sameWords(SPEECH, partsFromTurns(sentences, [], []))).toBe(true);
+  });
+
+  it("sets the scene and marks the pauses between sentences", () => {
+    const text = "Hi Sam. Good to see you.\n\nThanks. Glad to be here.\n\nSo.";
+    const { sentences: parts, breakBefore } = sentencesWithBreaks(text);
+    expect(parts).toEqual(splitSentences(text));
+    expect(breakBefore).toEqual([false, false, true, false, true]);
+    const input = labelInput({
+      sentences: parts,
+      breakBefore,
+      names: ["Ana Ruiz"],
+      setting: {
+        company: "Larkspur Data",
+        job: "Director",
+        round: "Recruiter screen",
+        people: [{ name: "ana ruiz", role: "Recruiter", title: "Talent Partner" }],
+      },
+    });
+    expect(input).toContain("Interview: Recruiter screen for Director at Larkspur Data");
+    expect(input).toContain("Interviewers: Ana Ruiz (Recruiter, Talent Partner)");
+    expect(input).toContain("[0] Hi Sam.");
+    expect(input).toContain("[2]* Thanks.");
+    expect(input).toContain("[3] Glad to be here.");
+    expect(input).toContain("[4]* So.");
   });
 });
 
@@ -424,7 +452,8 @@ describe("speaker labels on a saved transcript", () => {
     expect(await labelTranscriptSpeakers(db, client, docId)).toBe(2);
     // Labelled from the text as imported, not the hand-named version.
     expect(sent).not.toContain("Speaker 1:");
-    expect(sent).toContain("Interviewers: Ana Ruiz, Ben Okafor");
+    expect(sent).toContain("Interviewers: Ana Ruiz (Recruiter); Ben Okafor");
+    expect(sent).toContain("Interview: Panel for Director at Larkspur Data");
     const labelled = row(docId);
     expect(labelled.speakers?.labeledBy).toBe("claude");
     expect(
@@ -438,5 +467,34 @@ describe("speaker labels on a saved transcript", () => {
         .parts.map((p) => p.text)
         .join(" "),
     ).toBe(SPEECH);
+  });
+});
+
+describe("transcript export file names", () => {
+  it("keeps letters and digits, and adds the version", () => {
+    expect(exportFileName("Panel: round 2 / Ana?", "original")).toBe("Panel-round-2-Ana-original.txt");
+    expect(exportFileName("???", "text")).toBe("transcript-text.txt");
+  });
+});
+
+describe("extraction from a labelled transcript", () => {
+  it("tells Claude the names are speaker labels, and drops the no-labels note", async () => {
+    const inputs: string[] = [];
+    const client = {
+      async generateStructured(req: { input: string }) {
+        inputs.push(req.input);
+        return {
+          data: { questions: [], interviewers: [] },
+          model: "test",
+          usage: { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0 },
+        };
+      },
+    } as unknown as ClaudeClient;
+    await extractQuestions(client, "Ana Ruiz: Hi.\n\nYou: Hello.", { format: "recording", speakersLabeled: true });
+    await extractQuestions(client, "Hi. Hello.", { format: "recording" });
+    expect(inputs[0]).toContain('"You" is the candidate');
+    expect(inputs[0]).not.toContain("It has no speaker labels");
+    expect(inputs[1]).toContain("It has no speaker labels");
+    expect(inputs[1]).not.toContain('"You" is the candidate');
   });
 });

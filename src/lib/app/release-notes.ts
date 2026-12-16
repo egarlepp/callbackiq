@@ -26,6 +26,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.95.0",
+    date: "2026-12-16",
+    summary: "Claude labels speakers knowing it's reading a job interview, keeps one person's long answer together, and transcripts can be copied or exported.",
+    groups: [
+      {
+        area: "Transcripts",
+        items: [
+          "Label speakers with Claude now tells Claude how an interview runs (greetings, questions, long answers, follow-ups, your questions at the end) and which interview it is: the round, job, company and each interviewer's role and title.",
+          "It also marks where the transcript pauses, and explains that one person often keeps talking across several pauses and short sentences, and that a quick \"Mm-hmm\" from the listener belongs to the listener. That should cut the answers split between speakers.",
+          "Claude now thinks a little harder when labelling (medium effort instead of low), so a run costs somewhat more.",
+          "Extract questions knows when a transcript has speaker labels, and that You is you. Before, a recording still said it had no labels.",
+          "Who said what has Copy text and Export .txt: pick with speaker names (as shown, your edits included), text only, or as imported. A transcript with no labels can be copied or exported as imported.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.94.0",
     date: "2026-12-16",
     summary: "Delete a transcript part in one click, and pick any name, You included, when changing who is speaking.",

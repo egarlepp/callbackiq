@@ -1,10 +1,13 @@
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { ClaudeClient } from "../ai/client";
-import { labelSpeakers } from "../ai/label-speakers";
+import { type InterviewSetting, labelSpeakers } from "../ai/label-speakers";
 import type { AppDatabase } from "../db/client";
 import {
+  companies,
+  interviewRounds,
   interviewers,
+  roles,
   roundInterviewers,
   sourceDocuments,
   type TranscriptSpeakers,
@@ -16,7 +19,7 @@ import {
   partsText,
   renderSpeakers,
   sameWords,
-  splitSentences,
+  sentencesWithBreaks,
 } from "../ingest/transcript-speakers";
 
 /*
@@ -139,6 +142,33 @@ function save(
     .run();
 }
 
+/** What the interview was, for Claude: company, job, round and who on the panel does what. */
+function interviewSetting(
+  db: AppDatabase,
+  doc: { companyId: string | null; roleId: string | null; roundId: string | null },
+  names: readonly string[],
+): InterviewSetting {
+  const company = doc.companyId
+    ? db.select({ name: companies.name }).from(companies).where(eq(companies.id, doc.companyId)).get()?.name
+    : null;
+  const job = doc.roleId
+    ? db.select({ title: roles.title }).from(roles).where(eq(roles.id, doc.roleId)).get()?.title
+    : null;
+  const round = doc.roundId
+    ? db.select({ name: interviewRounds.name }).from(interviewRounds).where(eq(interviewRounds.id, doc.roundId)).get()?.name
+    : null;
+  const wanted = new Set(names.map((n) => n.trim().toLowerCase()));
+  const people = doc.companyId
+    ? db
+        .select({ name: interviewers.name, role: interviewers.interviewRole, title: interviewers.title })
+        .from(interviewers)
+        .where(eq(interviewers.companyId, doc.companyId))
+        .all()
+        .filter((p) => wanted.has(p.name.trim().toLowerCase()))
+    : [];
+  return { company, job, round, people };
+}
+
 /** Has Claude label who said what. Returns how many speakers it found. */
 export async function labelTranscriptSpeakers(
   db: AppDatabase,
@@ -151,9 +181,12 @@ export async function labelTranscriptSpeakers(
   const names = speakerNameChoices(db, docId, { company: false }).filter(
     (n) => n !== CANDIDATE_NAME,
   );
+  const { sentences, breakBefore } = sentencesWithBreaks(words);
   const value = await labelSpeakers(client, {
-    sentences: splitSentences(words),
+    sentences,
+    breakBefore,
     names: names.slice(0, 20),
+    setting: interviewSetting(db, doc, names.slice(0, 20)),
   });
   // The text may have been edited or labelled by hand while Claude worked.
   const now = transcriptRow(db, docId);
