@@ -18,7 +18,7 @@ import { appConfig, claudeStatus, friendlyError, requireUnlocked } from "@/lib/a
 import { DEFAULT_METHODOLOGY, METHODOLOGIES, QUESTION_CATEGORIES } from "@/lib/db/schema";
 import { filterOptions, listQuestions } from "@/lib/services/bank";
 import { listPracticeSessions } from "@/lib/services/practice";
-import { getPickedSpeechModel } from "@/lib/services/settings";
+import { getSpeechModelFor } from "@/lib/services/settings";
 import { transcriberStatus } from "@/lib/speech/adapter";
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -32,7 +32,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
   const opts = filterOptions(db);
   const questionCount = listQuestions(db).length;
   const sessions = listPracticeSessions(db);
-  const speech = await transcriberStatus(config.speech, getPickedSpeechModel(db));
+  const speech = await transcriberStatus(config.speech, getSpeechModelFor(db, "practice"));
 
   return (
     <>

@@ -11,7 +11,7 @@ import { scoreRunKey } from "@/lib/app/run-labels";
 import { appConfig, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { runningRun } from "@/lib/services/ai-runs";
 import { ensureCurrentAttempt, getAttemptView, getSession, sessionAttempts } from "@/lib/services/practice";
-import { getPickedSpeechModel, getPracticeTimer } from "@/lib/services/settings";
+import { getSpeechModelFor, getPracticeTimer } from "@/lib/services/settings";
 import { transcriberStatus } from "@/lib/speech/adapter";
 
 export default async function SessionPage({
@@ -71,7 +71,7 @@ export default async function SessionPage({
   const view = getAttemptView(db, current.attemptId);
   if (!view) notFound();
   const config = appConfig();
-  const speech = await transcriberStatus(config.speech, getPickedSpeechModel(db));
+  const speech = await transcriberStatus(config.speech, getSpeechModelFor(db, "practice"));
   const timer = getPracticeTimer(db);
   const hasKey = (await claudeStatus()).ready;
   const { attempt, question } = view;

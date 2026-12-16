@@ -26,6 +26,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.1.0",
+    date: "2026-12-16",
+    summary: "A speech model for each use, and a side-by-side test of speech models on your own recording.",
+    groups: [
+      {
+        area: "Speech",
+        items: [
+          "Settings, Speech has Model for each use: give spoken practice answers, recorded interviews and transcript times their own model, or leave them on the main pick.",
+          "Compare models runs the first 1, 2 or 5 minutes of one of your recordings through up to four models, one after another, and shows their transcripts side by side with load and transcribe time, speed, fillers kept and timing detail.",
+          "Paste what was said in that clip to get each model's word error rate, with the most accurate and the fastest marked. The clip stays on this computer and is deleted when the run ends.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.0.0",
     date: "2026-12-16",
     summary: "Claude Fable 5.2, your own AI services and local models, and a model for each task.",

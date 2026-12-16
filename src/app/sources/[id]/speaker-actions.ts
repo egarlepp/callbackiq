@@ -12,7 +12,7 @@ import {
   speakerEditSchema,
   startManualSpeakers,
 } from "@/lib/services/speakers";
-import { getPickedSpeechModel } from "@/lib/services/settings";
+import { getSpeechModelFor } from "@/lib/services/settings";
 import { timeTranscriptFromRecording } from "@/lib/services/transcript-times";
 import { documentLabel } from "@/lib/app/run-labels";
 import { createTranscriber } from "@/lib/speech/adapter";
@@ -73,7 +73,7 @@ export async function timesFromRecordingAction(docId: string): Promise<void> {
   const ctx = await requireUnlocked();
   const config = appConfig();
   const db = ctx.database.db;
-  const transcriber = await createTranscriber(config.speech, getPickedSpeechModel(db));
+  const transcriber = await createTranscriber(config.speech, getSpeechModelFor(db, "transcript-times"));
   startBackgroundRun(
     ctx,
     {

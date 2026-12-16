@@ -153,6 +153,21 @@ Parakeet model, a Whisper "small" model, any Whisper, Qwen3-ASR, then anything e
 | Whisper | Widely used, many sizes | Pace and fillers; pauses only between sentences |
 | Qwen3-ASR | Accurate, 30 languages | Pace and fillers; no pause figures |
 
+**A model for each use.** Under **Model for each use** you can give spoken practice answers,
+recorded interviews (Import) and the times for a pasted transcript their own model, for example a
+fast Parakeet for practice and a larger, slower model for hour-long recordings. "Same as above"
+follows the model picked at the top of the page. Only one model stays loaded at a time, so moving
+between uses that have different models reloads it, which takes a few seconds.
+
+**Compare models.** To find out which model hears you best, choose one of your own recordings
+under **Compare models**, tick up to four models and press **Compare**. Each model transcribes the
+same clip (the first 1, 2 or 5 minutes), one after another, and the page shows their transcripts
+side by side with the load and transcribe time, the speed (above 1x is faster than real time),
+how many fillers each kept and what timings it gives. Paste what was actually said in that clip
+to get each model's **word error rate**: the share of words it got wrong, left out or added, so
+lower is better. The clip is decoded in the vault's private temp folder and deleted when the run
+ends; nothing about the run is saved. **Stop** halts after the model that is running.
+
 No model at all still works: the transcript then comes from the browser's live captions, which
 Chrome sends to Google (Edge sends it to Microsoft). Filler words are not counted in that mode.
 You can always correct the transcript before it is scored.
