@@ -28,6 +28,7 @@ import {
   Trash2,
   Undo2,
   Users,
+  WandSparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { CopyButton } from "@/components/copy-button";
@@ -63,6 +64,7 @@ import {
   attachAskedQuestionAction,
   deletePrepStepHereAction,
   markLiveUsedAction,
+  readOwnQuestionsAction,
   saveCouldAsksAction,
   resetRunOfShowAction,
   saveAskedBackAction,
@@ -534,7 +536,7 @@ function AskLibraryCard({ p, ask }: { p: InterviewPage; ask: AskExtras }) {
   );
 }
 
-function AskedBackCard({ p, ask }: { p: InterviewPage; ask: AskExtras }) {
+function AskedBackCard({ p, ask, hasKey }: { p: InterviewPage; ask: AskExtras; hasKey: boolean }) {
   const askedRows = ask.askedBack.filter((a) => a.asked);
   const fromCall = askedRows.some((a) => a.fromTranscript) || ask.couldHaveAsked.length > 0;
   const notAsked = ask.askedBack.filter((a) => a.prepared && !a.asked);
@@ -635,7 +637,28 @@ function AskedBackCard({ p, ask }: { p: InterviewPage; ask: AskExtras }) {
   );
 
   return (
-    <FoldCard storageKey="interview-asked-back" title="What they said to your questions" icon={<MessageSquare />} id="asked-back" className="scroll-mt-4">
+    <FoldCard
+      storageKey="interview-asked-back"
+      title="What they said to your questions"
+      icon={<MessageSquare />}
+      id="asked-back"
+      className="scroll-mt-4"
+      actions={
+        p.hasTranscript ? (
+          <form action={readOwnQuestionsAction.bind(null, p.job.id, p.round.id)}>
+            <SubmitButton
+              variant={fromCall ? "ghost" : "secondary"}
+              disabled={!hasKey}
+              icon={<WandSparkles />}
+              pending="Starting…"
+              title={hasKey ? "Claude reads this interview's transcript for the questions you asked, what they said, and questions you could have asked (sends the round's name, its interviewers, your prepared questions and the transcript; uses your API key)" : "Add your Claude API key in Settings first"}
+            >
+              {fromCall ? "Read the transcript again" : "Read my questions from the transcript"}
+            </SubmitButton>
+          </form>
+        ) : null
+      }
+    >
       <PillTabs
         key={fromCall ? "call" : "prepared"}
         label="Your questions"
@@ -687,7 +710,7 @@ function After({
       </FoldCard>
       <ActualRunOfShow p={p} shows={shows} hasKey={hasKey} />
       {after ? <LikelyCard p={p} after={after} view={view} /> : null}
-      <AskedBackCard p={p} ask={ask} />
+      <AskedBackCard p={p} ask={ask} hasKey={hasKey} />
       <FoldCard storageKey="interview-transcript" title={p.recap.sources.length ? "Transcript and questions" : "Attach a transcript"} icon={<FileText />}>
         <RoundPanel roleId={p.job.id} roundId={p.round.id} recap={p.recap} prepQuestions={p.round.prepQuestions} hasKey={hasKey} isPast={p.isPast || p.round.date <= p.today} best={best} />
       </FoldCard>
