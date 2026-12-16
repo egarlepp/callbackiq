@@ -3,6 +3,7 @@ import { CUSTOM_KEY, extraByKey, extraSectionKeys, NO_EXTRAS, type SheetExtras }
 import { factAlias } from "./import";
 import { INTRO_MAX_NUMBERS, INTRO_MAX_WORDS, isClipped, SECTIONS } from "./model";
 import { claimsBlock, type EarlierClaim } from "./said";
+import type { ProfileBrief } from "./role-profile";
 import { stageLines, type SheetStage } from "./stage";
 
 /*
@@ -46,6 +47,8 @@ export interface SheetContext {
   stage: SheetStage | null;
   /** Sections the user added to this sheet (see cheatsheet/extras.ts). Absent means none. */
   extras?: SheetExtras;
+  /** What the job's saved role profile changes on this sheet (see cheatsheet/role-profile.ts). Absent or null with no active profile. */
+  profile?: ProfileBrief | null;
 }
 
 /**
@@ -92,6 +95,7 @@ export function contextBlock(ctx: SheetContext): string {
     "<interview>",
     `${ctx.round.name}, ${when}`,
     ...stageLines(ctx.stage),
+    ...(ctx.profile?.lines ?? []),
     ...extrasLines(ctx.extras),
     ctx.round.notes ? `Notes: ${ctx.round.notes}` : null,
     "Interviewers:",
@@ -123,7 +127,7 @@ export const SHEET_RULES = `Rules for the sheet:
 - said (Check what you said) compares what the candidate said in earlier rounds (their transcripts and debrief notes) with the verified facts. For a number or claim that conflicts with a verified fact, write both and tag the fact: "The transcript has 57%; the verified figure is 58% [F1a2b3c4]" (say "Your debrief has" when it comes from a debrief). For a claim no verified fact supports, write: "You said you sold to law firms; no fact backs it. Have a named example or soften it." and say what to fill in. Only real conflicts and unsupported claims; leave the section empty when there are none or when nothing from earlier rounds is given.
 - intro is spoken in 20 seconds: at most ${INTRO_MAX_WORDS} words in all its lines together, and at most ${INTRO_MAX_NUMBERS} numbers.
 - expected covers the role's core competencies (from the job description analysis) first. Each answer outline names the verified story it uses, by the employer, project or result in the fact ("Story: the Halcyon POC turnaround"), and is tagged with that fact. When a core-competency question has no fitting verified fact, do not reuse a weaker story: keep the question and say what to fill in as "prepare a story: <what it must show>".
-- plan follows the interview's stage (see Stage in the interview block) and is forward-looking: what the candidate would do and report, never a claim about what they have done. Name the metrics; give a target number only when the job description or the research gives one.
+- plan follows the interview's stage (see Stage in the interview block), or the role profile's plan line when there is one, and is forward-looking: what the candidate would do and report, never a claim about what they have done. Name the metrics; give a target number only when the job description or the research gives one.
 - When the same metric appears in both an earlier round (a debrief or a transcript) and a verified fact, always print the verified figure, everywhere except in said.
 - Common ground and the read of an interviewer use professional overlap only. Never use politics, religion, family, health or age, even when a profile or a web page lists them. (Working in healthcare, or selling to it, is professional; someone's own health is not.)
 - Be honest about gaps: a knockout risk is a real gap between the role's must-haves and the facts, with how to answer it.

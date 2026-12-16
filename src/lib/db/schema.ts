@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { SheetProfile } from "../cheatsheet/role-profile";
 import { blob, index, integer, real, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 /*
@@ -257,6 +258,13 @@ export const roles = sqliteTable(
      * asked for the job take these when they have none of their own.
      */
     regions: text("regions", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    /**
+     * The job's role profile for cheat sheets: role, industry, level, hands-on
+     * share and the sheet structure built from them (see
+     * lib/cheatsheet/role-profile.ts). Sheets follow it once it is saved in the
+     * review step. Null until the user starts one.
+     */
+    sheetProfile: text("sheet_profile", { mode: "json" }).$type<SheetProfile>(),
     /** The company's website (http or https only). */
     companyUrl: text("company_url"),
     /** The job posting (http or https only). */
@@ -1158,7 +1166,14 @@ export interface CheatSheetContent {
    * lib/cheatsheet/stage.ts). Set in code from the round's kind; absent on
    * sheets made before the section existed and on imported ones.
    */
-  planKind?: "ninety" | "case";
+  planKind?: "ninety" | "case" | "pov";
+  /**
+   * The band's heading when the job's role profile gives one, such as
+   * "Scenario walk-through" (see lib/cheatsheet/role-profile.ts). The user's
+   * own words from the saved profile, set in code; absent means the round
+   * kind's standard heading.
+   */
+  planTitle?: string;
   /**
    * Which page this is: "company" (a first screen: company snapshot, products,
    * terms, industry) or "interviewer" (hiring manager and later: the person,
@@ -1388,6 +1403,23 @@ export type AiRunStatus = (typeof AI_RUN_STATUSES)[number];
  * notices show: never prompt or response text. Rows still "running" when the
  * vault unlocks are from a run the lock or a restart cut short.
  */
+// ── Saved role profiles for cheat sheets ────────────────────────────────────
+
+/**
+ * Role profiles the user saved from a job's review step, offered under Role
+ * on every later job. Each holds the user's own structure for one kind of
+ * work; nothing here comes from another person's data.
+ */
+export const roleProfiles = sqliteTable("role_profiles", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  /** How the profile is listed under Role, such as "Detection Engineer". Unique, compared without case. */
+  name: text("name").notNull(),
+  /** The whole profile as saved from a job's review step (see lib/cheatsheet/role-profile.ts). */
+  profile: text("profile", { mode: "json" }).$type<SheetProfile>().notNull(),
+});
+
 export const aiRuns = sqliteTable(
   "ai_runs",
   {
