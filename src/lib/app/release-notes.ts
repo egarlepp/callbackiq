@@ -26,6 +26,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.92.0",
+    date: "2026-12-16",
+    summary: "Fix a transcript's words in Who said what, find and replace across it, and filter it by speaker.",
+    groups: [
+      {
+        area: "Transcripts",
+        items: [
+          "Click any part's words in Who said what to fix what the transcription got wrong, or delete a part. Ctrl+Enter keeps the change, Esc cancels.",
+          "Find and replace: type a word to highlight it everywhere and see how many parts have it, then Replace all. Match case, Whole words and Only parts with matches narrow it down.",
+          "The name pills at the top are now filters: click one or more names to show only those people's parts (a replace then only touches the parts shown). Everyone shows all parts again.",
+          "Undo last edit steps back through changes you haven't saved yet. Label again with Claude now labels your fixed text, and Undo speaker labels puts back the text as imported.",
+          "Label again with Claude and Undo speaker labels sit on the same row as Save speakers.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.90.0",
     date: "2026-12-16",
     summary: "Link questions that ask the same thing, and add a question with several wordings at once.",

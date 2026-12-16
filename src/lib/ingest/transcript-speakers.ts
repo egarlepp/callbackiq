@@ -160,6 +160,22 @@ export function partsFromTurns(
   return { speakers: used, parts, labeledBy: "claude" };
 }
 
+/**
+ * The parts' words as plain text: one speaker's turn on one line, a blank line
+ * between turns. What Claude labels again once the user has edited the words.
+ */
+export function partsText(value: TranscriptSpeakers): string {
+  const turns: string[] = [];
+  let last: string | null = null;
+  for (const p of value.parts) {
+    if (p.speaker === last && turns.length)
+      turns[turns.length - 1] += ` ${p.text}`;
+    else turns.push(p.text);
+    last = p.speaker;
+  }
+  return turns.join("\n\n");
+}
+
 /** True when the parts hold exactly the words of the text, in order. */
 export function sameWords(text: string, value: TranscriptSpeakers): boolean {
   const a = wordsOf(text);

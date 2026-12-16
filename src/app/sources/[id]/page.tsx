@@ -16,6 +16,7 @@ import { optionLabel, pickedOptions } from "@/lib/ingest/extract-options";
 import { speakerNameChoices } from "@/lib/services/speakers";
 import { clearSpeakersAction, labelSpeakersAction, manualSpeakersAction } from "./speaker-actions";
 import { SpeakerEditor } from "./speaker-editor";
+import { partsFingerprint } from "@/lib/ingest/speaker-edits";
 import { moveSourceAction, unlinkSourceAction } from "./manage-actions";
 import { DeleteImportForm } from "@/components/delete-import-form";
 import { JobInterviewPicker } from "@/components/job-interview-picker";
@@ -214,29 +215,32 @@ export default async function SourcePage({
             <>
               <p className="mt-1 mb-4 text-sm text-muted">
                 {doc.speakers.labeledBy === "claude" ? "Claude labelled the speakers. " : null}
-                Click a name to change it, for that part only or for everything that person said. The words are exactly as imported.
+                Click a name to change it, for that part only or for everything that person said. Click the words to fix what the transcription got wrong, or find and replace a word throughout. Click a name pill to show only that person&apos;s parts.
+                {doc.speakers.textEdited ? " You have edited the words; Undo speaker labels puts back the text as imported." : " The words are exactly as imported."}
               </p>
               <SpeakerEditor
-                key={doc.speakers.parts.map((p) => p.speaker).join(",") + doc.speakers.speakers.map((s) => s.name).join(",")}
+                key={partsFingerprint(doc.speakers.parts) + doc.speakers.speakers.map((s) => s.name).join(",")}
                 docId={id}
                 speakers={doc.speakers.speakers}
                 parts={doc.speakers.parts}
                 names={speakerNames}
+                actions={
+                  <>
+                    {hasKey ? (
+                      <form action={labelSpeakersAction.bind(null, id)}>
+                        <SubmitButton variant="secondary" title={doc.speakers.textEdited ? "Claude labels the speakers again from your edited text, replacing these names (uses your API key)" : "Claude labels the speakers again from the text as imported, replacing these names (uses your API key)"} icon={<Sparkles />} pending="Starting…">
+                          Label again with Claude
+                        </SubmitButton>
+                      </form>
+                    ) : null}
+                    <form action={clearSpeakersAction.bind(null, id)}>
+                      <SubmitButton variant="ghost" title={doc.speakers.textEdited ? "Take the speaker names and your text fixes off, and put back the text as it was imported" : "Take the speaker names off and put back the text as it was imported"} icon={<Undo2 />} pending="Undoing…">
+                        Undo speaker labels
+                      </SubmitButton>
+                    </form>
+                  </>
+                }
               />
-              <div className="mt-4 flex flex-wrap gap-3">
-                {hasKey ? (
-                  <form action={labelSpeakersAction.bind(null, id)}>
-                    <SubmitButton variant="secondary" title="Claude labels the speakers again from the text as imported, replacing these names (uses your API key)" icon={<Sparkles />} pending="Starting…">
-                      Label again with Claude
-                    </SubmitButton>
-                  </form>
-                ) : null}
-                <form action={clearSpeakersAction.bind(null, id)}>
-                  <SubmitButton variant="ghost" title="Take the speaker names off and put back the text as it was imported" icon={<Undo2 />} pending="Undoing…">
-                    Undo speaker labels
-                  </SubmitButton>
-                </form>
-              </div>
             </>
           ) : (
             <>

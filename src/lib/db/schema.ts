@@ -65,14 +65,16 @@ export interface ExtractPlan {
 
 /**
  * Who said what in a transcript, set by Claude's speaker labels or by the user
- * naming speakers by hand. Each part is one short paragraph of the original
- * words, in order, with the speaker who said it. The source's text is rebuilt
- * from these parts, so the words themselves never change.
+ * naming speakers by hand. Each part is one short paragraph of the words, in
+ * order, with the speaker who said it. The source's text is rebuilt from these
+ * parts. Labelling never changes a word; only the user's own text edits do.
  */
 export interface TranscriptSpeakers {
   speakers: { id: string; name: string }[];
   parts: { speaker: string; text: string }[];
   labeledBy: "claude" | "manual";
+  /** The user changed the words by hand (fixing transcription errors). Undo puts back the text as imported. */
+  textEdited?: boolean;
 }
 
 export const SOURCE_KINDS = ["cv", "linkedin", "transcript", "notes", "job_description", "answers", "web_profile"] as const;

@@ -10,9 +10,16 @@ import { AppRuntime, type UnlockedContext } from "@/lib/app/runtime";
 import { loadConfig } from "@/lib/config";
 import { sourceDocuments } from "@/lib/db/schema";
 import {
+  countMatches,
+  deletePart,
+  editPartText,
+  findPattern,
+  highlightRuns,
   nameEverywhere,
   nameOnePart,
   partCounts,
+  partsFingerprint,
+  replaceAll,
 } from "@/lib/ingest/speaker-edits";
 import {
   manualSpeakers,
@@ -163,6 +170,7 @@ describe("naming speakers by hand", () => {
       { id: "s2", name: "Speaker 2" },
     ],
     assign: ["s1", "s2", "s1", "s2"],
+    texts: ["Hello there.", "Hi Sim.", "How is Sim doing?", "Fine, thanks."],
   };
 
   it("names a speaker everywhere, merging with someone who already has the name", () => {
@@ -184,6 +192,58 @@ describe("naming speakers by hand", () => {
     expect(back.assign).toEqual(["s1", "s2", "s3", "s3"]);
     expect(partCounts(back).get("s3")).toBe(2);
     expect(nameOnePart(state, 9, "You")).toBe(state);
+    expect(one.texts).toEqual(state.texts);
+  });
+
+  it("fixes a part's words, and removes a part emptied or deleted", () => {
+    const fixed = editPartText(state, 1, "  Hi   Sam.\n");
+    expect(fixed.texts[1]).toBe("Hi Sam.");
+    expect(editPartText(state, 1, "Hi Sim.")).toBe(state);
+    const emptied = editPartText(state, 1, "   ");
+    expect(emptied.assign).toEqual(["s1", "s1", "s2"]);
+    expect(emptied.texts).toEqual(["Hello there.", "How is Sim doing?", "Fine, thanks."]);
+    const one = { speakers: [{ id: "s1", name: "A" }], assign: ["s1"], texts: ["x"] };
+    expect(deletePart(one, 0)).toBe(one);
+    // Deleting a speaker's only part drops the speaker.
+    const solo = deletePart(nameOnePart(state, 3, "Ben"), 3);
+    expect(solo.speakers.map((s) => s.name)).toEqual(["Speaker 1", "Speaker 2"]);
+  });
+
+  it("finds literally, by case and whole word, and replaces in the chosen parts only", () => {
+    const sim = findPattern("sim", { matchCase: false, wholeWord: true });
+    expect(countMatches(state.texts, sim)).toEqual({ matches: 2, parts: 2 });
+    expect(countMatches(state.texts, findPattern("sim", { matchCase: true, wholeWord: false }))).toEqual({ matches: 0, parts: 0 });
+    expect(countMatches(["Simon and Sim"], sim)).toEqual({ matches: 1, parts: 1 });
+    expect(findPattern("  ", { matchCase: false, wholeWord: false })).toBeNull();
+    // Special characters are plain text, and "$&" in the replacement is kept as typed.
+    const dollar = replaceAll(
+      { ...state, texts: ["Costs (approx.) $5"] , assign: ["s1"] },
+      findPattern("(approx.)", { matchCase: false, wholeWord: false }),
+      "$&",
+    );
+    expect(dollar.state.texts[0]).toBe("Costs $& $5");
+
+    const all = replaceAll(state, sim, "Sam");
+    expect(all.count).toBe(2);
+    expect(all.state.texts).toEqual(["Hello there.", "Hi Sam.", "How is Sam doing?", "Fine, thanks."]);
+    const shown = replaceAll(state, sim, "Sam", new Set([2]));
+    expect(shown.count).toBe(1);
+    expect(shown.state.texts[1]).toBe("Hi Sim.");
+    expect(replaceAll(state, findPattern("zzz", { matchCase: false, wholeWord: false }), "x").state).toBe(state);
+    // A part replaced down to nothing is removed.
+    const gone = replaceAll(state, findPattern("Fine, thanks.", { matchCase: true, wholeWord: false }), "");
+    expect(gone.state.assign).toHaveLength(3);
+
+    expect(highlightRuns("Hi Sim, sim.", sim)).toEqual([
+      { text: "Hi ", match: false },
+      { text: "Sim", match: true },
+      { text: ", ", match: false },
+      { text: "sim", match: true },
+      { text: ".", match: false },
+    ]);
+    expect(partsFingerprint([{ speaker: "s1", text: "a" }])).not.toBe(
+      partsFingerprint([{ speaker: "s1", text: "b" }]),
+    );
   });
 });
 
@@ -279,6 +339,60 @@ describe("speaker labels on a saved transcript", () => {
     expect(undone.parsedText).toBe(SPEECH);
     expect(undone.speakers).toBeNull();
     expect(undone.originalText).toBeNull();
+  });
+
+  it("saves text fixes, labels again from the fixed text, and undoes back to the import", async () => {
+    const { db } = ctx.database;
+    const docId = await transcript();
+    startManualSpeakers(db, docId);
+    const parts = row(docId).speakers!.parts;
+    const loaded = partsFingerprint(parts);
+    const fixed = SPEECH.replace("Ostrava Labs", "Ostrava Lab");
+    saveSpeakerEdit(db, docId, {
+      speakers: [{ id: "s1", name: "Ana Ruiz" }],
+      assign: ["s1"],
+      texts: [fixed],
+      loaded,
+    });
+    const saved = row(docId);
+    expect(saved.speakers?.textEdited).toBe(true);
+    expect(saved.parsedText).toBe(`Ana Ruiz: ${fixed}`);
+    expect(saved.originalText).toBe(SPEECH);
+    // A save from a page opened before that one is refused.
+    expect(() =>
+      saveSpeakerEdit(db, docId, {
+        speakers: [{ id: "s1", name: "Ana" }],
+        assign: ["s1"],
+        loaded,
+      }),
+    ).toThrow(SpeakerError);
+    // Renaming afterwards keeps the fixed words.
+    saveSpeakerEdit(db, docId, { speakers: [{ id: "s1", name: "Ana" }], assign: ["s1"] });
+    expect(row(docId).parsedText).toBe(`Ana: ${fixed}`);
+    expect(() =>
+      saveSpeakerEdit(db, docId, { speakers: [{ id: "s1", name: "Ana" }], assign: ["s1"], texts: ["  "] }),
+    ).toThrow(SpeakerError);
+
+    let sent = "";
+    const client = {
+      async generateStructured(req: { input: string }) {
+        sent = req.input;
+        return {
+          data: { speakers: [{ key: "A", name: "Ana Ruiz" }], turns: [{ start: 0, speaker: "A" }] },
+          model: "test",
+          usage: { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0 },
+        };
+      },
+    } as unknown as ClaudeClient;
+    await labelTranscriptSpeakers(db, client, docId);
+    expect(sent).toContain("Ostrava Lab ");
+    const relabelled = row(docId);
+    expect(relabelled.speakers?.textEdited).toBe(true);
+    expect(relabelled.parsedText).toContain("Ostrava Lab ");
+    expect(relabelled.originalText).toBe(SPEECH);
+
+    clearSpeakers(db, docId);
+    expect(row(docId).parsedText).toBe(SPEECH);
   });
 
   it("labels with Claude from the imported text, sending only sentences and the panel", async () => {
