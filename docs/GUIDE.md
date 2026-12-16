@@ -580,6 +580,24 @@ describe, merge, archive or delete them. When Claude extracts questions it ticks
 it thinks fit (marked with a spark) and, when none fits, suggests a new name that joins your
 list only if you click **Add**. Set them per question under **Edit categories, theme, rounds and
 regions**, when adding a question, or in bulk; the **Categories** column and filter show them.
+Each category also shows which of your roles test it.
+
+**Roles.** **Jobs, Roles** (a tab beside Categories) lists the kinds of job you go for. Add a role
+from a listed one (Sales Engineer, Network Engineer, Teacher…) or your own name, with a level and an
+optional industry; it starts with the categories that role and level usually test. Each role's
+page has:
+
+- **Categories this role is tested on:** each one **Core** (every interview tests it) or
+  **Sometimes**, in your order (arrows move them), with its number of questions, how often they
+  were asked in your interviews and at how many companies, **coverage** (the share with a verified
+  best answer) and **Practice**, which starts one question from that category, never practiced
+  first. Add any category, or **Add the usual ones for this role**.
+- **Gaps for this role:** core categories with no questions yet, or under half answered.
+- **Role setup** and **Cheat sheet structure:** the role's level, hands-on share, industry and
+  specification, and the sections its jobs put on their cheat sheets. **Edit setup** and **Edit
+  structure** open the same six steps a job has (see Structure by role below).
+- **Jobs using this role:** link a job to the role, or stop using it. A job that uses a role lists
+  the role's categories first when you review its transcripts.
 
 **Tag many at once.** Tick questions (or **Select all** for everything the filters show), press
 **Tag selected**, then add, remove or replace categories, set a theme, add, remove or replace **Asked in** rounds, and optionally
@@ -689,9 +707,9 @@ questions to ask, industry basics and a first-90-days plan. It prints on one lan
 - **Structure by role:** a job's sheets can be written for the kind of job it is, instead of
   assuming a sales leadership role. On the job page, under Cheat sheets, open **Set the structure
   by role** (or the link above a sheet). Six numbered steps, closed until you open one:
-  1. **Role:** pick a listed role (Sales Engineer, Network Engineer, Security Engineer, Forward
-     Deployed Engineer, Professional Services Consultant, Teacher and more), one of your saved
-     profiles, or enter your own.
+  1. **Role:** pick one of your roles from the Roles page (the job then follows it), a listed role
+     (Sales Engineer, Network Engineer, Security Engineer, Forward Deployed Engineer, Professional
+     Services Consultant, Teacher and more), or enter your own.
   2. **Industry** (optional): adds that industry's terms, its rules and who the customer is.
   3. **Level:** Individual contributor, Player coach, Manager of people or Executive, each with
      example titles, and a **hands-on share** you can set for any level. The share decides how many
@@ -703,8 +721,12 @@ questions to ask, industry basics and a first-90-days plan. It prints on one lan
      numbers, knockout risks, the band for hiring-manager rounds, the band for technical rounds,
      Your point of view for executive rounds, Topics and depth, Fundamentals to refresh, Compliance,
      Industry terms, Their tech stack, what "meet the team" means, and one section of your own.
-  6. **Review and save:** save it for this job only, or as a role profile that is listed under
-     Role on later jobs.
+  6. **Review and save:** save it for this job only, or **Save as a role** on the Roles page, which
+     this job then follows. Saving under the name of a role you have replaces that role's structure.
+  - **A job that follows a role** uses the role's structure and changes when you edit the role.
+    Changing any step on the job gives it its own version, which the role no longer changes;
+    **Follow the role again** at the top drops that version. Deleting a role leaves each of its
+    jobs a copy of the structure.
   - Two update buttons appear when you change the role or industry, and in steps 4 and 5:
     **Update, keep my edits and ticks** rewrites only the lines you have not edited and leaves
     every tick alone; **Update, overwrite everything** replaces all of it. With a Claude API key
@@ -1012,7 +1034,7 @@ organization at [Anthropic's API prices](https://www.anthropic.com/pricing#api).
 | Mock interview | Each answer to decide on a follow-up, then everything for the debrief | Larger, per interview |
 | Company brief | Company name and role title; up to 5 web searches | About $0.05 for searches plus tokens |
 | Cheat sheet, Generate | Company name, role title, round name, each interviewer's name, title and current public role and any sections you added (with your own section's title and request) for up to 12 web searches, up to 6 more for added sections; then the job's brief, the interview and its stage, interviewer profiles, verified facts, verified best answers, what you said in this job's earlier interviews (pay talk removed) and the research; then the finished lines about you for a small check | About $1.20 to $1.70 the first time, about $0.40 when research is reused, about $0.60 when only a new interviewer is searched |
-| Cheat sheet structure, Update (job page) | The role, industry, level and hands-on share you chose, your specification, the current structure lines, the job's title and competencies | Small, one request |
+| Cheat sheet structure, Update (job or role page) | The role, industry, level and hands-on share you chose, your specification, the current structure lines, the job's title and competencies (on a role, its name) | Small, one request |
 | Cheat sheet, From what's in the app | The same, without web searches | About $0.35 to $0.45 |
 | Read GitHub or Read portfolio (Profile) | The text read from your public GitHub profile or portfolio page | Small to medium, once per import |
 | Interviewer LinkedIn PDF | The profile text with email, phone and links removed | A few cents |

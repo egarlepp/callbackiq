@@ -129,6 +129,7 @@ export async function randomQuestionAction(form: FormData): Promise<void> {
     db,
     listQuestions(db, {
       category,
+      categoryId: str(form, "cat") || undefined,
       companyId: str(form, "company") || undefined,
       roleId: str(form, "role") || undefined,
       interviewerId: str(form, "interviewer") || undefined,
@@ -143,7 +144,9 @@ export async function randomQuestionAction(form: FormData): Promise<void> {
   );
   const status = str(form, "status");
   const pick = pickRandomQuestion(status ? rows.filter((r) => r.progress.status === status) : rows);
-  if (!pick) redirect("/questions?error=" + encodeURIComponent("No questions match these filters."));
+  // A page other than the bank (a role's page) can ask to be sent back to itself.
+  const back = /^\/roles\/[\w-]+$/.test(str(form, "back")) ? str(form, "back") : "/questions";
+  if (!pick) redirect(withError(back, new Error(back === "/questions" ? "No questions match these filters." : "No questions in that category yet. Add some in the Question bank.")));
   let id: string;
   try {
     id = startSession(db, { methodology: str(form, "methodology") === "demo" ? "demo" : "classic", filters: { questionId: pick.id } });

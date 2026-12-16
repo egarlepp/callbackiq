@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "3cbfca90-4864-4361-91e1-a3deda81129a",
+  "id": "a78e6f27-953c-4a19-9f7f-7ec5200ed366",
   "prevId": "474d004c-78f6-444c-bd2c-6935e22fc8ae",
   "tables": {
     "ai_answers": {
@@ -3679,6 +3679,89 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "role_work_categories": {
+      "name": "role_work_categories",
+      "columns": {
+        "role_profile_id": {
+          "name": "role_profile_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "weight": {
+          "name": "weight",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'core'"
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "role_work_categories_uq": {
+          "name": "role_work_categories_uq",
+          "columns": [
+            "role_profile_id",
+            "category_id"
+          ],
+          "isUnique": true
+        },
+        "role_work_categories_category_idx": {
+          "name": "role_work_categories_category_idx",
+          "columns": [
+            "category_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "role_work_categories_role_profile_id_role_profiles_id_fk": {
+          "name": "role_work_categories_role_profile_id_role_profiles_id_fk",
+          "tableFrom": "role_work_categories",
+          "tableTo": "role_profiles",
+          "columnsFrom": [
+            "role_profile_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "role_work_categories_category_id_work_categories_id_fk": {
+          "name": "role_work_categories_category_id_work_categories_id_fk",
+          "tableFrom": "role_work_categories",
+          "tableTo": "work_categories",
+          "columnsFrom": [
+            "category_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "roles": {
       "name": "roles",
       "columns": {
@@ -3805,6 +3888,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "role_profile_id": {
+          "name": "role_profile_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "company_url": {
           "name": "company_url",
           "type": "text",
@@ -3899,6 +3989,19 @@
           "tableTo": "source_documents",
           "columnsFrom": [
             "cv_doc_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "roles_role_profile_id_role_profiles_id_fk": {
+          "name": "roles_role_profile_id_role_profiles_id_fk",
+          "tableFrom": "roles",
+          "tableTo": "role_profiles",
+          "columnsFrom": [
+            "role_profile_id"
           ],
           "columnsTo": [
             "id"
@@ -4098,13 +4201,6 @@
         },
         "word_times": {
           "name": "word_times",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "speaker_audio": {
-          "name": "speaker_audio",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

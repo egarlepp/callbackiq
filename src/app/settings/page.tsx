@@ -92,8 +92,8 @@ const SENT = [
   ],
   [
     "Cheat sheet structure",
-    "The role, industry, level and hands-on share you chose for a job, the specification you typed, the current structure lines, and the job's title and competencies. Once saved, the profile also goes with that job's cheat sheet builds",
-    "When you press an Update button on a job's Cheat sheet structure page",
+    "The role, industry, level and hands-on share you chose for a job or a role, the specification you typed, the current structure lines, and the job's title and competencies (on a role, the role's name). Once saved, the profile also goes with the cheat sheet builds of that job, or of every job that follows the role",
+    "When you press an Update button on a job's or a role's Cheat sheet structure page",
   ],
   [
     "GitHub and portfolio",
