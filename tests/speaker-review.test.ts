@@ -73,7 +73,7 @@ describe("saving checked parts", () => {
   });
 
   const TEXT = "Can you walk me through it? Exactly. So I led the billing migration. Great.";
-  async function labelled() {
+  async function labeled() {
     const docId = await importSource(ctx, {
       title: "Panel notes",
       kind: "transcript",
@@ -82,7 +82,7 @@ describe("saving checked parts", () => {
       interviewDate: null,
       consentConfirmed: true,
     });
-    // As the recording would have labelled it: one part marked to check.
+    // As the recording would have labeled it: one part marked to check.
     ctx.database.db
       .update(sourceDocuments)
       .set({
@@ -111,7 +111,7 @@ describe("saving checked parts", () => {
   ];
 
   it("saves the editor's marks: a part kept or split loses or keeps its mark as the editor says", async () => {
-    const docId = await labelled();
+    const docId = await labeled();
     saveSpeakerEdit(ctx.database.db, docId, {
       speakers,
       assign: ["s1", "s1", "s2", "s1"],
@@ -125,14 +125,14 @@ describe("saving checked parts", () => {
   });
 
   it("keeps marks where the editor sends none, and refuses a mismatched list", async () => {
-    const docId = await labelled();
+    const docId = await labeled();
     saveSpeakerEdit(ctx.database.db, docId, { speakers, assign: ["s1", "s2", "s1"] });
     expect(parts(docId)[1]?.review).toBe("unclear");
     expect(() => saveSpeakerEdit(ctx.database.db, docId, { speakers, assign: ["s1", "s2", "s1"], reviews: [null] })).toThrow(SpeakerError);
   });
 
   it("plays nothing for a transcript without a recording", async () => {
-    const docId = await labelled();
+    const docId = await labeled();
     expect(await transcriptClip(ctx, dir, "ffmpeg", docId, 1000)).toBeNull();
   });
 });

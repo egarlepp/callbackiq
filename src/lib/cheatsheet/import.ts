@@ -137,10 +137,10 @@ export function htmlToLines(html: string): { lines: string[]; links: SheetSource
 
 // ── Lines to a sheet ────────────────────────────────────────────────────────
 
-function splitLabel(line: string, labelled: boolean): { label: string; text: string } {
+function splitLabel(line: string, labeled: boolean): { label: string; text: string } {
   const pair = /^(.{1,120}?)\s*::\s*([\s\S]*)$/.exec(line);
   if (pair) return { label: (pair[1] ?? "").trim(), text: (pair[2] ?? "").replace(/^[:\-–—]\s*/, "").trim() };
-  if (labelled) {
+  if (labeled) {
     const colon = /^([^:]{2,60}):\s+(.+)$/.exec(line);
     const [, label = "", text = ""] = colon ?? [];
     if (colon && !/^https?$/i.test(label)) return { label: label.trim(), text: text.trim() };

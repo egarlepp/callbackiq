@@ -19,7 +19,7 @@ export type WordFixErrorCode = "NOT_A_FIX" | "NOT_FOUND" | "NO_SPEAKERS";
 const MESSAGES: Record<WordFixErrorCode, string> = {
   NOT_A_FIX: "A word fix needs the heard words (up to 3) and different correct words (up to 4).",
   NOT_FOUND: "That word fix no longer exists.",
-  NO_SPEAKERS: "Label the speakers first: word fixes change the labelled transcript, so Undo speaker labels can put the words back.",
+  NO_SPEAKERS: "Label the speakers first: word fixes change the labeled transcript, so Undo speaker labels can put the words back.",
 };
 
 export class WordFixError extends Error {
@@ -179,7 +179,7 @@ export function withApplied(previous: readonly AppliedFix[] | null | undefined, 
 }
 
 /**
- * Puts the word-fix list into a labelled transcript's words, as if the user
+ * Puts the word-fix list into a labeled transcript's words, as if the user
  * had made the changes (so Undo speaker labels puts the words back). Returns
  * what was changed; nothing is saved when nothing matched.
  */

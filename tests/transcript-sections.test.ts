@@ -178,7 +178,7 @@ describe("splitting a transcript against the interview's plan", () => {
     } as unknown as ClaudeClient;
 
     await expect(splitTranscriptSections(db, client, docId)).rejects.toBeInstanceOf(SectionsError);
-    expect(roundShows(db, roundId)[0]).toMatchObject({ labelled: false, sections: null });
+    expect(roundShows(db, roundId)[0]).toMatchObject({ labeled: false, sections: null });
 
     startManualSpeakers(db, docId);
     expect(await splitTranscriptSections(db, client, docId)).toBe(2);

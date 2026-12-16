@@ -47,7 +47,7 @@ const SENT = [
   ],
   [
     "Run of show from a transcript",
-    "The labelled transcript in numbered parts with each part's start time and speaker name, the round's name, and the run of show you planned for it",
+    "The labeled transcript in numbered parts with each part's start time and speaker name, the round's name, and the run of show you planned for it",
     "When you click Split into sections with Claude or Compare the call with your plan",
   ],
   [

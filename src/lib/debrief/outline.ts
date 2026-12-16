@@ -21,7 +21,7 @@ export interface OutlineSection {
 const HEADING = /^#{1,6}\s+/;
 const BULLET = /^(?:[-*•]|\d+[.)])\s+/;
 /** "Topic: what was covered", as older synopses were written. */
-const LABELLED = /^([^:]{2,80}):\s+(.+)$/;
+const LABELED = /^([^:]{2,80}):\s+(.+)$/;
 
 /** Reads outline text into topics and their points. Never throws. */
 export function parseOutline(text: string): OutlineSection[] {
@@ -37,11 +37,11 @@ export function parseOutline(text: string): OutlineSection[] {
       continue;
     }
     const point = line.replace(BULLET, "").trim();
-    const labelled =
-      !hasHeadings && !BULLET.test(line) ? LABELLED.exec(line) : null;
-    if (labelled) {
+    const labeled =
+      !hasHeadings && !BULLET.test(line) ? LABELED.exec(line) : null;
+    if (labeled) {
       current = null;
-      out.push({ heading: (labelled[1] ?? "").trim(), points: [(labelled[2] ?? "").trim()] });
+      out.push({ heading: (labeled[1] ?? "").trim(), points: [(labeled[2] ?? "").trim()] });
       continue;
     }
     if (!current) {
