@@ -5,6 +5,7 @@ import { answerLibrary, DEFAULT_METHODOLOGY, interviewRounds, type LibraryStatus
 import { localIsoDate } from "../jobs/calendar";
 import type { PrepStepView } from "../jobs/prep";
 import { askLines, defaultRunOfShow, runOfShowSchema } from "../jobs/run-of-show";
+import { type LiveLayout, liveLayoutSchema } from "../jobs/live-layout";
 import { getSheet, roundInterviewerViews, type RoundInterviewerView, type SheetView } from "./cheat-sheets";
 import { roundPrep } from "./job-prep";
 import { getJob, type JobProject, type RoundView } from "./jobs";
@@ -60,6 +61,8 @@ export interface InterviewPage {
   askFromSheet: boolean;
   liveNotes: string;
   liveNotesAt: Date | null;
+  /** The Live view the user built; null shows the suggested one. */
+  liveLayout: LiveLayout | null;
   cards: QuestionCard[];
   recap: RoundRecap;
   hasTranscript: boolean;
@@ -170,7 +173,7 @@ export function interviewPage(db: AppDatabase, roleId: string, roundId: string, 
   if (!job || index === -1) throw new InterviewPageError("ROUND_NOT_FOUND");
   const round = job.rounds[index] as RoundView;
   const stored = db
-    .select({ runOfShow: interviewRounds.runOfShow, askQuestions: interviewRounds.askQuestions, liveNotes: interviewRounds.liveNotes, liveNotesAt: interviewRounds.liveNotesAt })
+    .select({ runOfShow: interviewRounds.runOfShow, askQuestions: interviewRounds.askQuestions, liveNotes: interviewRounds.liveNotes, liveNotesAt: interviewRounds.liveNotesAt, liveLayout: interviewRounds.liveLayout })
     .from(interviewRounds)
     .where(and(eq(interviewRounds.id, roundId), eq(interviewRounds.roleId, roleId)))
     .get();
@@ -194,11 +197,26 @@ export function interviewPage(db: AppDatabase, roleId: string, roundId: string, 
     askFromSheet: stored?.askQuestions == null && sheetAsk.length > 0,
     liveNotes: stored?.liveNotes ?? "",
     liveNotesAt: stored?.liveNotesAt ?? null,
+    liveLayout: storedLayout(stored?.liveLayout),
     cards: questionCards(db, { roleId, roundId, earlierRoundIds: earlier, sheet }),
     recap,
     hasTranscript: recap.sources.some((s) => s.kind === "transcript" || s.kind === "notes"),
     coverage: getRoleTargeting(db, roleId)?.coverage ?? [],
   };
+}
+
+/** A saved layout that no longer fits the schema falls back to the suggested view rather than breaking the page. */
+function storedLayout(value: unknown): LiveLayout | null {
+  if (!value) return null;
+  const parsed = liveLayoutSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+/** Saves the Live view the user built; null goes back to the suggested view. */
+export function saveLiveLayout(db: AppDatabase, roleId: string, roundId: string, layout: unknown): void {
+  ownedRound(db, roleId, roundId);
+  const value = layout === null ? null : liveLayoutSchema.parse(layout);
+  db.update(interviewRounds).set({ liveLayout: value }).where(eq(interviewRounds.id, roundId)).run();
 }
 
 function ownedRound(db: AppDatabase, roleId: string, roundId: string): void {

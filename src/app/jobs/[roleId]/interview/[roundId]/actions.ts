@@ -9,7 +9,7 @@ import { MAX_SEGMENTS } from "@/lib/jobs/run-of-show";
 import { logRoundActivity } from "@/lib/services/job-activity";
 import { addPrepStep, deletePrepStep, roundPrep, setPrepDone } from "@/lib/services/job-prep";
 import { addAskToInterview, saveAskedBack, saveInterviewAsksToLibrary } from "@/lib/services/ask-library";
-import { interviewPage, saveAskQuestions, saveLiveNotes, saveRunOfShow } from "@/lib/services/interview-page";
+import { interviewPage, saveAskQuestions, saveLiveLayout, saveLiveNotes, saveRunOfShow } from "@/lib/services/interview-page";
 import { markLiveUsed, readRoundOwnQuestions, setQuestionMatch } from "@/lib/services/after-call";
 import type { SaveNotesResult } from "@/components/interview/live-cockpit";
 
@@ -205,4 +205,28 @@ export async function readOwnQuestionsAction(roleId: string, roundId: string): P
     return { message: `${plural(n, "question", "questions")} you asked found in the transcript.`, href };
   });
   redirect(href);
+}
+
+/** Saves the Live view the user built for this interview. */
+export async function saveLiveLayoutAction(roleId: string, roundId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    const raw = str(form, "layout");
+    if (raw.length > 200_000) throw new Error("That layout is too large to save.");
+    saveLiveLayout(ctx.database.db, roleId, roundId, JSON.parse(raw));
+    logRoundActivity(ctx.database.db, roundId, "Built the Live view");
+  } catch (err) {
+    redirect(`${pagePath(roleId, roundId)}?tab=live&error=${encodeURIComponent(err instanceof SyntaxError ? "That layout could not be read. Try again." : friendlyError(err))}#live-builder`);
+  }
+  redirect(`${pagePath(roleId, roundId)}?tab=live&ok=${encodeURIComponent("Live view saved.")}`);
+}
+
+export async function resetLiveLayoutAction(roleId: string, roundId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    saveLiveLayout(ctx.database.db, roleId, roundId, null);
+  } catch (err) {
+    redirect(`${withError(roleId, roundId, err)}&tab=live`);
+  }
+  redirect(`${pagePath(roleId, roundId)}?tab=live&ok=${encodeURIComponent("Back to the suggested Live view.")}`);
 }

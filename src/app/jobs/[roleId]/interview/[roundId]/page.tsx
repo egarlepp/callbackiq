@@ -14,6 +14,7 @@ import {
   FileText,
   Hourglass,
   Layers,
+  LayoutDashboard,
   MessagesSquare,
   MonitorPlay,
   Library,
@@ -34,6 +35,7 @@ import Link from "next/link";
 import { CopyButton } from "@/components/copy-button";
 import { LiveCockpit } from "@/components/interview/live-cockpit";
 import { QuestionCards, type AfterCallView } from "@/components/interview/question-cards";
+import { LiveBuilder } from "@/components/interview/live-builder";
 import { PillTabs } from "@/components/pill-tabs";
 import { callTiming, compareQuestions, couldHaveAskedFor, liveUse, questionMatchesFor, type CallTiming, type LiveUse } from "@/lib/services/after-call";
 import { callLengthPhrase } from "@/lib/jobs/call-length";
@@ -64,6 +66,8 @@ import {
   attachAskedQuestionAction,
   deletePrepStepHereAction,
   markLiveUsedAction,
+  resetLiveLayoutAction,
+  saveLiveLayoutAction,
   readOwnQuestionsAction,
   saveCouldAsksAction,
   resetRunOfShowAction,
@@ -944,15 +948,32 @@ export default async function InterviewPageView({
         <LiveCockpit
           onFirstStart={markLiveUsedAction.bind(null, p.job.id, p.round.id)}
           segments={p.runOfShow}
-          intro={live.intro}
-          proof={live.proof}
-          risks={live.risks}
+          columns={live.columns}
           stories={live.stories}
           ask={p.askQuestions}
           notes={p.liveNotes}
           saveNotes={saveLiveNotesAction.bind(null, p.job.id, p.round.id)}
           popOutHref={`${base}/live`}
         />
+      ) : null}
+      {tab === "live" ? (
+        <FoldCard
+          storageKey="interview-live-builder"
+          id="live-builder"
+          className="scroll-mt-4"
+          title="Build your Live view"
+          icon={<LayoutDashboard />}
+          actions={<span className="text-sm text-muted">{live.isSuggested ? "Showing the suggested view" : "Showing the view you built"}</span>}
+        >
+          <LiveBuilder
+            key={JSON.stringify(live.layout)}
+            blocks={live.blocks}
+            layout={live.layout}
+            isSuggested={live.isSuggested}
+            save={saveLiveLayoutAction.bind(null, p.job.id, p.round.id)}
+            reset={resetLiveLayoutAction.bind(null, p.job.id, p.round.id)}
+          />
+        </FoldCard>
       ) : null}
       {tab === "after" ? (
         <After

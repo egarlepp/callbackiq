@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.4.0",
+    date: "2026-12-16",
+    summary: "Build your own Live view for each interview: keep the suggested panels you want, add any block the app has, write your own, and move them around.",
+    groups: [
+      {
+        area: "Interview page",
+        items: [
+          "The Live tab has a Build your Live view card. Start from the suggested view, take off panels you do not use, and add any block the app holds for this interview: every cheat sheet section with lines, who you are meeting, what to land in each part of the run of show, your notes on the interview and competencies with no verified answer.",
+          "Pick which lines of a block show, so three proof points can become the two you want in front of you.",
+          "Add panels of your own with a title and your own text, such as the numbers you must say.",
+          "Move panels up and down and across the left, middle and right columns. The timer and run of show bar stay on top. The view is saved per interview and also drives Open live view; Go back to the suggested view undoes it.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.3.0",
     date: "2026-12-16",
     summary: "Your own question categories: what part of the job each question tests, such as Hiring, Coaching or Demo capability.",

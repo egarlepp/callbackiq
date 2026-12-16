@@ -34,9 +34,7 @@ export default async function InterviewLivePage({ params }: { params: Promise<{ 
       </div>
       <LiveCockpit
         segments={p.runOfShow}
-        intro={live.intro}
-        proof={live.proof}
-        risks={live.risks}
+        columns={live.columns}
         stories={live.stories}
         ask={p.askQuestions}
         notes={p.liveNotes}
