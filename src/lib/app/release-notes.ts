@@ -26,6 +26,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.97.1",
+    date: "2026-12-16",
+    summary: "Fold parts of a transcript shut, and see the time a call ran over in amber.",
+    groups: [
+      {
+        area: "Transcripts",
+        items: [
+          "Each time or section heading in Who said what folds its parts shut and open again, and shows how many parts it holds. Collapse all and Expand all sit above the transcript.",
+          "Jumping to a Find match inside a folded heading opens it.",
+          "Anything said after the planned end of the call (your run of show's total, such as 45 minutes) shows in amber: the time chips, the headings and each part's time.",
+        ],
+      },
+      {
+        area: "Interviews",
+        items: [
+          "Run of show: planned and actual says how many minutes the call ran over, and marks the sections past the planned end in amber.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.97.0",
     date: "2026-12-16",
     summary: "See how the call actually went against the run of show you planned.",

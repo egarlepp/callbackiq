@@ -3,6 +3,9 @@
 import {
   Check,
   ChevronDown,
+  ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
   ChevronUp,
   Clock,
   ListTree,
@@ -73,6 +76,7 @@ export function SpeakerEditor({
   timesAction,
   sections,
   initialSection,
+  slotEndMs,
 }: {
   docId: string;
   /** The source's title, for export file names. */
@@ -91,6 +95,8 @@ export function SpeakerEditor({
   sections?: readonly { title: string; startPart: number }[];
   /** A section to show on its own when the page opens (a link from the run of show). */
   initialSection?: number;
+  /** When the call was planned to end (the run of show's total), in ms. Parts after it are marked over time. */
+  slotEndMs?: number | null;
 }) {
   const router = useRouter();
   const listId = useId();
@@ -122,6 +128,8 @@ export function SpeakerEditor({
       ),
   );
   const sectionFiltering = inSection.size > 0;
+  /** Headings folded shut, by group (time window and section). */
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const sectionOf = (i: number) => state.sections?.[i] ?? 0;
   /** Time windows picked; empty shows every time. */
   const [when, setWhen] = useState<ReadonlySet<number>>(() => new Set());
@@ -164,6 +172,9 @@ export function SpeakerEditor({
     [state.times],
   );
   const windowOf = (i: number) => windowIndex(times[i] ?? 0, windows);
+  const overtime = (ms: number) =>
+    typeof slotEndMs === "number" && slotEndMs > 0 && ms >= slotEndMs;
+  const overtimeWindows = windows.some((w) => overtime(w.toMs - 1));
   const windowCounts = new Map<number, number>();
   state.assign.forEach((id, i) => {
     if (filtering && !shown.has(id)) return;
@@ -234,14 +245,32 @@ export function SpeakerEditor({
   const current = matchParts.length
     ? matchParts[Math.min(at, matchParts.length - 1)]
     : undefined;
+  /** The group a part sits under: its time window and, once split, its section. Headings fold by group. */
+  const groupOf = (i: number) => `${windowOf(i)}:${sectionOf(i)}`;
+  const groupCounts = new Map<string, number>();
+  for (const i of visible)
+    groupCounts.set(groupOf(i), (groupCounts.get(groupOf(i)) ?? 0) + 1);
+  const toggleFold = (key: string) =>
+    setFolded((s) => {
+      const next = new Set(s);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   const goTo = (n: number) => {
     if (!matchParts.length) return;
     const next = (n + matchParts.length) % matchParts.length;
     setAt(next);
     const index = matchParts[next];
-    listRef.current
-      ?.querySelector(`[data-part="${index}"]`)
-      ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (index !== undefined && folded.has(groupOf(index))) {
+      const key = groupOf(index);
+      setFolded((s) => new Set([...s].filter((k) => k !== key)));
+    }
+    requestAnimationFrame(() =>
+      listRef.current
+        ?.querySelector(`[data-part="${index}"]`)
+        ?.scrollIntoView({ block: "center", behavior: "smooth" }),
+    );
   };
 
   const apply = (next: SpeakerState) => {
@@ -425,6 +454,12 @@ export function SpeakerEditor({
               : "Times are estimated from the word count (about 150 words a minute), so they drift as the interview goes on."}
           </span>
           {timesAction}
+          {overtimeWindows ? (
+            <span className="rounded bg-product-soft px-1.5 py-0.5 text-xs font-bold text-product">
+              Amber: past the planned end of the call (
+              {Math.round((slotEndMs ?? 0) / 60_000)} min)
+            </span>
+          ) : null}
         </div>
         <ul className="flex flex-wrap gap-1.5">
           <li>
@@ -439,6 +474,7 @@ export function SpeakerEditor({
           {windows.map((w, k) => {
             const n = windowCounts.get(k) ?? 0;
             const on = when.has(k);
+            const late = overtime(w.toMs - 1);
             return (
               <li key={k}>
                 <SpeakerPill
@@ -450,6 +486,7 @@ export function SpeakerEditor({
                   }
                   onClick={() => toggleWindow(k)}
                   disabled={!n && !on}
+                  late={late}
                 >
                   <span className="text-xs font-semibold tabular-nums">
                     {windowLabel(w)}
@@ -652,14 +689,37 @@ export function SpeakerEditor({
         </p>
       </div>
 
-      {filtering ||
-      timeFiltering ||
-      sectionFiltering ||
-      (onlyMatches && pattern) ? (
-        <p className="mb-2 text-xs text-muted">
-          Showing {visible.length} of {total} parts.
-        </p>
-      ) : null}
+      <div className="mb-2 flex flex-wrap items-center gap-3 text-xs text-muted">
+        {filtering ||
+        timeFiltering ||
+        sectionFiltering ||
+        (onlyMatches && pattern) ? (
+          <p>
+            Showing {visible.length} of {total} parts.
+          </p>
+        ) : null}
+        <span className="ml-auto flex gap-1">
+          <button
+            type="button"
+            title="Fold every heading shut, so you see only the times and sections"
+            onClick={() => setFolded(new Set(groupCounts.keys()))}
+            className={buttonClass("ghost", "h-8 px-2 text-xs")}
+          >
+            <ChevronsDownUp aria-hidden />
+            Collapse all
+          </button>
+          <button
+            type="button"
+            title="Open every heading"
+            disabled={folded.size === 0}
+            onClick={() => setFolded(new Set())}
+            className={buttonClass("ghost", "h-8 px-2 text-xs")}
+          >
+            <ChevronsUpDown aria-hidden />
+            Expand all
+          </button>
+        </span>
+      </div>
       <ol
         ref={listRef}
         className="max-h-[36rem] space-y-3 overflow-auto rounded-xl border border-line bg-surface p-4 text-sm"
@@ -679,6 +739,8 @@ export function SpeakerEditor({
             sectionOf(prev) !== sec
               ? windows[w]
               : null;
+          const group = groupOf(i);
+          const shut = folded.has(group);
           const id = state.assign[i] ?? "";
           const text = state.texts[i] ?? "";
           const continues =
@@ -689,224 +751,254 @@ export function SpeakerEditor({
             <Fragment key={i}>
               {heading ? (
                 <li
-                  aria-hidden
-                  className="sticky -top-4 z-10 -mx-4 flex items-center gap-2 border-y border-line bg-surface-2 px-4 py-1 text-xs font-bold text-muted"
+                  className={`sticky -top-4 z-10 -mx-4 border-y border-line ${overtime(times[i] ?? 0) ? "bg-product-soft" : "bg-surface-2"}`}
                 >
-                  <Clock className="size-3.5" aria-hidden />
-                  {about ? "About " : null}
-                  {windowLabel(heading)}
-                  {sections?.[sec] ? (
-                    <span className="font-extrabold text-ink">
-                      · {sec + 1}. {sections[sec]?.title}
+                  <button
+                    type="button"
+                    aria-expanded={!shut}
+                    title={
+                      shut
+                        ? "Open this part of the transcript"
+                        : "Fold this part of the transcript shut"
+                    }
+                    onClick={() => toggleFold(group)}
+                    className="flex w-full items-center gap-2 px-4 py-1 text-left text-xs font-bold text-muted hover:text-ink"
+                  >
+                    {shut ? (
+                      <ChevronRight className="size-3.5" aria-hidden />
+                    ) : (
+                      <ChevronDown className="size-3.5" aria-hidden />
+                    )}
+                    <Clock className="size-3.5" aria-hidden />
+                    {about ? "About " : null}
+                    {windowLabel(heading)}
+                    {sections?.[sec] ? (
+                      <span className="font-extrabold text-ink">
+                        · {sec + 1}. {sections[sec]?.title}
+                      </span>
+                    ) : null}
+                    {overtime(times[i] ?? 0) ? (
+                      <span className="font-extrabold text-product">
+                        · Over time
+                      </span>
+                    ) : null}
+                    <span className="ml-auto font-semibold">
+                      {groupCounts.get(group) ?? 0}{" "}
+                      {groupCounts.get(group) === 1 ? "part" : "parts"}
                     </span>
-                  ) : null}
+                  </button>
                 </li>
               ) : null}
-              <li
-                data-part={i}
-                className={
-                  i === current
-                    ? "-mx-2 rounded-lg px-2 py-1 ring-2 ring-accent"
-                    : undefined
-                }
-              >
-                {isEditing && editing.what === "name" ? (
-                  <div className="mb-2 rounded-lg border border-accent bg-surface-2 p-3">
-                    <label
-                      className="text-xs font-semibold text-muted"
-                      htmlFor={`${listId}-${i}`}
-                    >
-                      Who is speaking?
-                    </label>
-                    <input
-                      id={`${listId}-${i}`}
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      maxLength={120}
-                      autoFocus
-                      placeholder="Pick a name below or type one"
-                      className={`${inputClass} mt-1`}
-                    />
-                    <ul
-                      className="mt-2 flex flex-wrap gap-1.5"
-                      aria-label="Names to pick from"
-                    >
-                      {choices.map((n) => {
-                        const picked =
-                          n.trim().toLowerCase() === draft.trim().toLowerCase();
-                        return (
-                          <li key={n}>
-                            <button
-                              type="button"
-                              title={`Put ${n} in the box`}
-                              aria-pressed={picked}
-                              onClick={() => setDraft(n)}
-                              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${picked ? "bg-accent text-on-accent" : "border border-line bg-surface text-ink hover:border-accent"}`}
-                            >
-                              {n}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        title={`Use this name for every part ${name} said`}
-                        disabled={!draft.trim()}
-                        onClick={() => apply(nameEverywhere(state, id, draft))}
-                        className={buttonClass("primary")}
+              {shut ? null : (
+                <li
+                  data-part={i}
+                  className={
+                    i === current
+                      ? "-mx-2 rounded-lg px-2 py-1 ring-2 ring-accent"
+                      : undefined
+                  }
+                >
+                  {isEditing && editing.what === "name" ? (
+                    <div className="mb-2 rounded-lg border border-accent bg-surface-2 p-3">
+                      <label
+                        className="text-xs font-semibold text-muted"
+                        htmlFor={`${listId}-${i}`}
                       >
-                        <Users aria-hidden />
-                        All {counts.get(id) ?? 0} parts by {name}
-                      </button>
-                      <button
-                        type="button"
-                        title="Use this name for this part only"
-                        disabled={!draft.trim()}
-                        onClick={() => apply(nameOnePart(state, i, draft))}
-                        className={buttonClass("secondary")}
+                        Who is speaking?
+                      </label>
+                      <input
+                        id={`${listId}-${i}`}
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        maxLength={120}
+                        autoFocus
+                        placeholder="Pick a name below or type one"
+                        className={`${inputClass} mt-1`}
+                      />
+                      <ul
+                        className="mt-2 flex flex-wrap gap-1.5"
+                        aria-label="Names to pick from"
                       >
-                        <Check aria-hidden />
-                        This part only
-                      </button>
-                      <button
-                        type="button"
-                        title="Close without changing the name"
-                        onClick={() => setEditing(null)}
-                        className={buttonClass("ghost")}
-                      >
-                        <X aria-hidden />
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    title={`Change who said this part (now ${name})`}
-                    onClick={() => openName(i)}
-                    className={
-                      continues
-                        ? "mb-0.5 inline-flex items-center gap-1 text-xs text-muted hover:text-accent-text"
-                        : "mb-1 inline-flex items-center gap-1.5 font-bold text-ink hover:text-accent-text"
-                    }
-                  >
-                    {continues ? `↳ ${name}` : name}
-                    <Pencil className="size-3" aria-hidden />
-                  </button>
-                )}
-                {isEditing && editing.what === "name" ? null : (
-                  <span
-                    className="ml-2 text-xs text-muted tabular-nums"
-                    title={
-                      timing.exact
-                        ? "When this part starts in the recording"
-                        : "About when this part starts, estimated from the word count"
-                    }
-                  >
-                    {about ? "~" : null}
-                    {formatClock(times[i] ?? 0)}
-                  </span>
-                )}
-                {isEditing ? null : (
-                  <button
-                    type="button"
-                    title={
-                      total <= 1
-                        ? "The last part can't be deleted"
-                        : "Delete this part from the transcript (Undo last edit brings it back until you save)"
-                    }
-                    aria-label="Delete this part"
-                    disabled={total <= 1}
-                    onClick={() => apply(deletePart(state, i))}
-                    className="ml-2 inline-flex items-center rounded p-0.5 align-middle text-muted hover:bg-danger-soft disabled:opacity-40"
-                  >
-                    <Trash2 className="size-3.5" aria-hidden />
-                  </button>
-                )}
-                {isEditing && editing.what === "text" ? (
-                  <div className="rounded-lg border border-accent bg-surface-2 p-3">
-                    <label
-                      className="text-xs font-semibold text-muted"
-                      htmlFor={`${listId}-text-${i}`}
-                    >
-                      What was said
-                    </label>
-                    <textarea
-                      id={`${listId}-text-${i}`}
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Escape") setEditing(null);
-                        if (e.key === "Enter" && (e.ctrlKey || e.metaKey))
-                          apply(editPartText(state, i, draft));
-                      }}
-                      rows={Math.min(
-                        10,
-                        Math.max(2, Math.ceil(draft.length / 110)),
-                      )}
-                      maxLength={20_000}
-                      autoFocus
-                      className={`${inputClass} mt-1 h-auto leading-relaxed`}
-                    />
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        title="Keep this text for this part (Ctrl+Enter)"
-                        onClick={() => apply(editPartText(state, i, draft))}
-                        className={buttonClass("primary")}
-                      >
-                        <Check aria-hidden />
-                        Done
-                      </button>
-                      <button
-                        type="button"
-                        title="Close without changing the text (Esc)"
-                        onClick={() => setEditing(null)}
-                        className={buttonClass("ghost")}
-                      >
-                        <X aria-hidden />
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        title={
-                          total <= 1
-                            ? "The last part can't be deleted"
-                            : "Delete this part from the transcript"
-                        }
-                        disabled={total <= 1}
-                        onClick={() => apply(deletePart(state, i))}
-                        className={buttonClass("danger")}
-                      >
-                        <Trash2 aria-hidden />
-                        Delete part
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    title="Click to fix what was said in this part"
-                    onClick={() => openText(i)}
-                    className="block w-full cursor-text rounded-md text-left whitespace-pre-wrap text-ink hover:bg-surface-2"
-                  >
-                    {highlightRuns(text, pattern).map((run, k) =>
-                      run.match ? (
-                        <mark
-                          key={k}
-                          className="rounded-sm bg-product/30 font-semibold text-ink"
+                        {choices.map((n) => {
+                          const picked =
+                            n.trim().toLowerCase() ===
+                            draft.trim().toLowerCase();
+                          return (
+                            <li key={n}>
+                              <button
+                                type="button"
+                                title={`Put ${n} in the box`}
+                                aria-pressed={picked}
+                                onClick={() => setDraft(n)}
+                                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${picked ? "bg-accent text-on-accent" : "border border-line bg-surface text-ink hover:border-accent"}`}
+                              >
+                                {n}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          title={`Use this name for every part ${name} said`}
+                          disabled={!draft.trim()}
+                          onClick={() =>
+                            apply(nameEverywhere(state, id, draft))
+                          }
+                          className={buttonClass("primary")}
                         >
-                          {run.text}
-                        </mark>
-                      ) : (
-                        <span key={k}>{run.text}</span>
-                      ),
-                    )}
-                  </button>
-                )}
-              </li>
+                          <Users aria-hidden />
+                          All {counts.get(id) ?? 0} parts by {name}
+                        </button>
+                        <button
+                          type="button"
+                          title="Use this name for this part only"
+                          disabled={!draft.trim()}
+                          onClick={() => apply(nameOnePart(state, i, draft))}
+                          className={buttonClass("secondary")}
+                        >
+                          <Check aria-hidden />
+                          This part only
+                        </button>
+                        <button
+                          type="button"
+                          title="Close without changing the name"
+                          onClick={() => setEditing(null)}
+                          className={buttonClass("ghost")}
+                        >
+                          <X aria-hidden />
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      title={`Change who said this part (now ${name})`}
+                      onClick={() => openName(i)}
+                      className={
+                        continues
+                          ? "mb-0.5 inline-flex items-center gap-1 text-xs text-muted hover:text-accent-text"
+                          : "mb-1 inline-flex items-center gap-1.5 font-bold text-ink hover:text-accent-text"
+                      }
+                    >
+                      {continues ? `↳ ${name}` : name}
+                      <Pencil className="size-3" aria-hidden />
+                    </button>
+                  )}
+                  {isEditing && editing.what === "name" ? null : (
+                    <span
+                      className={`ml-2 text-xs tabular-nums ${overtime(times[i] ?? 0) ? "font-bold text-product" : "text-muted"}`}
+                      title={
+                        timing.exact
+                          ? "When this part starts in the recording"
+                          : "About when this part starts, estimated from the word count"
+                      }
+                    >
+                      {about ? "~" : null}
+                      {formatClock(times[i] ?? 0)}
+                    </span>
+                  )}
+                  {isEditing ? null : (
+                    <button
+                      type="button"
+                      title={
+                        total <= 1
+                          ? "The last part can't be deleted"
+                          : "Delete this part from the transcript (Undo last edit brings it back until you save)"
+                      }
+                      aria-label="Delete this part"
+                      disabled={total <= 1}
+                      onClick={() => apply(deletePart(state, i))}
+                      className="ml-2 inline-flex items-center rounded p-0.5 align-middle text-muted hover:bg-danger-soft disabled:opacity-40"
+                    >
+                      <Trash2 className="size-3.5" aria-hidden />
+                    </button>
+                  )}
+                  {isEditing && editing.what === "text" ? (
+                    <div className="rounded-lg border border-accent bg-surface-2 p-3">
+                      <label
+                        className="text-xs font-semibold text-muted"
+                        htmlFor={`${listId}-text-${i}`}
+                      >
+                        What was said
+                      </label>
+                      <textarea
+                        id={`${listId}-text-${i}`}
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") setEditing(null);
+                          if (e.key === "Enter" && (e.ctrlKey || e.metaKey))
+                            apply(editPartText(state, i, draft));
+                        }}
+                        rows={Math.min(
+                          10,
+                          Math.max(2, Math.ceil(draft.length / 110)),
+                        )}
+                        maxLength={20_000}
+                        autoFocus
+                        className={`${inputClass} mt-1 h-auto leading-relaxed`}
+                      />
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          title="Keep this text for this part (Ctrl+Enter)"
+                          onClick={() => apply(editPartText(state, i, draft))}
+                          className={buttonClass("primary")}
+                        >
+                          <Check aria-hidden />
+                          Done
+                        </button>
+                        <button
+                          type="button"
+                          title="Close without changing the text (Esc)"
+                          onClick={() => setEditing(null)}
+                          className={buttonClass("ghost")}
+                        >
+                          <X aria-hidden />
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          title={
+                            total <= 1
+                              ? "The last part can't be deleted"
+                              : "Delete this part from the transcript"
+                          }
+                          disabled={total <= 1}
+                          onClick={() => apply(deletePart(state, i))}
+                          className={buttonClass("danger")}
+                        >
+                          <Trash2 aria-hidden />
+                          Delete part
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      title="Click to fix what was said in this part"
+                      onClick={() => openText(i)}
+                      className="block w-full cursor-text rounded-md text-left whitespace-pre-wrap text-ink hover:bg-surface-2"
+                    >
+                      {highlightRuns(text, pattern).map((run, k) =>
+                        run.match ? (
+                          <mark
+                            key={k}
+                            className="rounded-sm bg-product/30 font-semibold text-ink"
+                          >
+                            {run.text}
+                          </mark>
+                        ) : (
+                          <span key={k}>{run.text}</span>
+                        ),
+                      )}
+                    </button>
+                  )}
+                </li>
+              )}
             </Fragment>
           );
         })}
@@ -961,12 +1053,15 @@ function SpeakerPill({
   title,
   onClick,
   disabled,
+  late,
   children,
 }: {
   active: boolean;
   title: string;
   onClick: () => void;
   disabled?: boolean;
+  /** Past the planned end of the call: shown in amber. */
+  late?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -976,7 +1071,7 @@ function SpeakerPill({
       aria-pressed={active}
       onClick={onClick}
       disabled={disabled}
-      className={`rounded-full px-3 py-1 disabled:opacity-40 ${active ? "bg-accent text-on-accent" : "border border-line bg-surface-2 text-ink hover:border-accent"}`}
+      className={`rounded-full px-3 py-1 disabled:opacity-40 ${active ? (late ? "bg-product text-white" : "bg-accent text-on-accent") : late ? "border border-product/50 bg-product-soft text-product hover:border-product" : "border border-line bg-surface-2 text-ink hover:border-accent"}`}
     >
       {children}
     </button>

@@ -7,7 +7,7 @@ import { AppRuntime, type UnlockedContext } from "@/lib/app/runtime";
 import { loadConfig } from "@/lib/config";
 import { interviewRounds, sourceDocuments, type RunOfShowSegment } from "@/lib/db/schema";
 import { deletePart } from "@/lib/ingest/speaker-edits";
-import { compareRunOfShow, sectionOfPart, sectionViews } from "@/lib/ingest/transcript-sections";
+import { compareRunOfShow, overtimeOf, sectionOfPart, sectionViews } from "@/lib/ingest/transcript-sections";
 import { createJob, getJob } from "@/lib/services/jobs";
 import { importSource } from "@/lib/services/sources";
 import { clearSpeakers, saveSpeakerEdit, startManualSpeakers } from "@/lib/services/speakers";
@@ -83,9 +83,16 @@ describe("sections of a call", () => {
     ]);
     expect(sectionOfPart(views, 2)).toBe(1);
     expect(sectionOfPart(views, 5)).toBe(3);
-    const { rows, plannedMinutes, actualMinutes } = compareRunOfShow(PLAN, views);
+    const { rows, plannedMinutes, actualMinutes, overtimeMinutes, slotEndMs } = compareRunOfShow(PLAN, views);
     expect(plannedMinutes).toBe(30);
     expect(actualMinutes).toBe(31);
+    // The plan's 30 minutes is the call's length: the last section runs a minute past it.
+    expect(overtimeMinutes).toBe(1);
+    expect(slotEndMs).toBe(30 * MIN);
+    expect(rows.map((r) => r.overtimeMs > 0)).toEqual([false, false, false, true, false]);
+    expect(overtimeOf(25 * MIN, 35 * MIN, 30 * MIN)).toBe(5 * MIN);
+    expect(overtimeOf(31 * MIN, 35 * MIN, 30 * MIN)).toBe(4 * MIN);
+    expect(overtimeOf(0, 35 * MIN, null)).toBe(0);
     expect(rows.map((r) => [r.planned?.title ?? null, r.actual?.title ?? null, r.again, r.overMinutes])).toEqual([
       ["Rapport and intro", "Intro", false, -2],
       // 22 minutes plus the 3 + a few seconds when they came back to it.

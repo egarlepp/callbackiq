@@ -52,7 +52,8 @@ export default async function SourcePage({
   const results = doc.extractPlan?.results ?? [];
   const isTranscript = doc.kind === "transcript" && Boolean(doc.parsedText?.trim());
   const speakerNames = isTranscript ? speakerNameChoices(ctx.database.db, id) : [];
-  const show = isTranscript ? transcriptShow(doc, doc.roundId ? plannedRunOfShow(ctx.database.db, doc.roundId).planned : null) : null;
+  const planned = isTranscript && doc.roundId ? plannedRunOfShow(ctx.database.db, doc.roundId).planned : null;
+  const show = isTranscript ? transcriptShow(doc, planned) : null;
   const hasRecording = isTranscript && transcriptRecording(ctx.database.db, id) !== null;
   const preview = deletePreview(ctx.database.db, id);
   const jobs = jobOptions(ctx.database.db);
@@ -234,6 +235,7 @@ export default async function SourcePage({
                 title={doc.title}
                 importedText={doc.originalText ?? doc.parsedText ?? ""}
                 sections={show?.sections && !show.outdated ? show.sections : undefined}
+                slotEndMs={planned ? planned.reduce((n, seg) => n + seg.minutes, 0) * 60_000 : null}
                 initialSection={section !== undefined && /^\d+$/.test(section) ? Number(section) : undefined}
                 timesAction={
                   hasRecording && !transcriptTimes(doc.speakers.parts).exact ? (
