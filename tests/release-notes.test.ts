@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { APP_VERSION, formatReleaseDate, RELEASES, releaseProblems, type Release } from "@/lib/app/release-notes";
+import { APP_VERSION, formatReleaseDate, nextVersion, RELEASES, releaseProblems, type Release } from "@/lib/app/release-notes";
 
 const root = path.resolve(import.meta.dirname, "..");
 const readJson = (file: string) => JSON.parse(readFileSync(path.join(root, file), "utf8")) as { version: string };
@@ -36,6 +36,19 @@ describe("release notes", () => {
     expect(releaseProblems([{ ...release("0.15.0"), groups: [] }])).toHaveLength(1);
     expect(releaseProblems([])).toHaveLength(1);
     expect(releaseProblems([release("0.10.0"), release("0.9.0")])).toEqual([]);
+  });
+
+  it("goes from v0.99.x to v1.0.0, never v0.100.0", () => {
+    expect(nextVersion("0.98.3", "minor")).toBe("0.99.0");
+    expect(nextVersion("0.99.0", "minor")).toBe("1.0.0");
+    expect(nextVersion("0.99.4", "minor")).toBe("1.0.0");
+    expect(nextVersion("0.99.0", "patch")).toBe("0.99.1");
+    expect(nextVersion("1.0.0", "minor")).toBe("1.1.0");
+    expect(nextVersion("1.99.2", "minor")).toBe("2.0.0");
+    expect(nextVersion("0.42.1", "major")).toBe("1.0.0");
+    expect(() => nextVersion("v1", "minor")).toThrow();
+    expect(releaseProblems([release("0.100.0"), release("0.99.0")])).toHaveLength(1);
+    expect(releaseProblems([release("1.0.0"), release("0.99.0")])).toEqual([]);
   });
 
   it("formats dates in US style regardless of time zone", () => {

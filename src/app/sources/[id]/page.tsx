@@ -15,7 +15,7 @@ import { ExtractOptionsFields } from "@/components/extract-options-fields";
 import { optionLabel, pickedOptions } from "@/lib/ingest/extract-options";
 import { speakerNameChoices } from "@/lib/services/speakers";
 import { clearSpeakersAction, labelSpeakersAction, manualSpeakersAction, splitSectionsAction, timesFromRecordingAction } from "./speaker-actions";
-import { plannedRunOfShow, transcriptShow } from "@/lib/services/transcript-sections";
+import { callLength, plannedRunOfShow, transcriptShow } from "@/lib/services/transcript-sections";
 import { RunOfShowCompare } from "@/components/run-of-show-compare";
 import { transcriptRecording } from "@/lib/services/transcript-times";
 import { transcriptTimes } from "@/lib/ingest/transcript-times";
@@ -53,7 +53,8 @@ export default async function SourcePage({
   const isTranscript = doc.kind === "transcript" && Boolean(doc.parsedText?.trim());
   const speakerNames = isTranscript ? speakerNameChoices(ctx.database.db, id) : [];
   const planned = isTranscript && doc.roundId ? plannedRunOfShow(ctx.database.db, doc.roundId).planned : null;
-  const show = isTranscript ? transcriptShow(doc, planned) : null;
+  const call = isTranscript ? callLength(ctx.database.db, doc.roundId) : null;
+  const show = isTranscript ? transcriptShow(doc, planned, call) : null;
   const hasRecording = isTranscript && transcriptRecording(ctx.database.db, id) !== null;
   const preview = deletePreview(ctx.database.db, id);
   const jobs = jobOptions(ctx.database.db);
@@ -235,7 +236,7 @@ export default async function SourcePage({
                 title={doc.title}
                 importedText={doc.originalText ?? doc.parsedText ?? ""}
                 sections={show?.sections && !show.outdated ? show.sections : undefined}
-                slotEndMs={planned ? planned.reduce((n, seg) => n + seg.minutes, 0) * 60_000 : null}
+                slotEndMs={call ? call.minutes * 60_000 : null}
                 initialSection={section !== undefined && /^\d+$/.test(section) ? Number(section) : undefined}
                 timesAction={
                   hasRecording && !transcriptTimes(doc.speakers.parts).exact ? (

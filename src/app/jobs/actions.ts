@@ -97,6 +97,7 @@ function roundFrom(form: FormData) {
     name: str(form, "roundName") || "Interview",
     date: str(form, "date"),
     time: str(form, "time") || null,
+    durationMinutes: str(form, "durationMinutes") || null,
     interviewers: interviewersFrom(form),
     notes: str(form, "notes") || null,
   };

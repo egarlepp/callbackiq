@@ -476,6 +476,7 @@ describe("calendar sync service", () => {
       ]);
       const panel = invites[0]!;
       expect(panel.match).toContain("cara lin is invited");
+      expect(panel.minutes).toBe(60);
       expect(panel.interviewers).toContainEqual({ name: "Cara Lin", role: "Hiring manager", known: true });
       expect(panel.interviewers.map((p) => p.name)).not.toContain("Eric Sample");
     });
@@ -486,7 +487,7 @@ describe("calendar sync service", () => {
       const stepId = addStep(ctx.database.db, roleId, { name: "Panel interview" });
       const roundId = bookStepFromInvite(ctx, stepId, { uid: PANEL.uid, interviewers: [{ name: "Cara Lin", role: "Peer" }], notes: "Bring the demo" }, deps());
       const round = getJob(ctx.database.db, roleId)!.rounds.find((r) => r.id === roundId)!;
-      expect(round).toMatchObject({ name: "Panel interview", date: "2026-12-15", time: "11:00", interviewers: ["Cara Lin"], notes: "Bring the demo" });
+      expect(round).toMatchObject({ name: "Panel interview", date: "2026-12-15", time: "11:00", durationMinutes: 60, interviewers: ["Cara Lin"], notes: "Bring the demo" });
       expect(roundCalendarInfo(ctx.database.db, [roundId]).get(roundId)).toMatchObject({ state: "ok", meetingUrl: "https://zoom.us/j/123456789?pwd=synthetic" });
       const step = listProcess(ctx.database.db, roleId, "2026-12-11").find((s) => s.id === stepId)!;
       expect(step.interview?.id).toBe(roundId);
@@ -496,8 +497,22 @@ describe("calendar sync service", () => {
       // The invite moves: the booked round follows it and is flagged.
       feedText = ics([{ ...PANEL, start: "DTSTART;TZID=Pacific Standard Time:20261216T090000", end: "DTEND;TZID=Pacific Standard Time:20261216T100000", extra: `${PANEL.extra}\nSEQUENCE:2` }]);
       await refreshFeeds(ctx, deps());
-      expect(getJob(ctx.database.db, roleId)!.rounds.find((r) => r.id === roundId)).toMatchObject({ date: "2026-12-16" });
+      expect(getJob(ctx.database.db, roleId)!.rounds.find((r) => r.id === roundId)).toMatchObject({ date: "2026-12-16", durationMinutes: 60 });
       expect(calendarAttentionCount(ctx.database.db)).toBe(1);
+
+      // The invite is shortened: the call length follows it and the change is noted.
+      feedText = ics([{ ...PANEL, start: "DTSTART;TZID=Pacific Standard Time:20261216T090000", end: "DTEND;TZID=Pacific Standard Time:20261216T094500", extra: `${PANEL.extra}\nSEQUENCE:3` }]);
+      await refreshFeeds(ctx, deps());
+      expect(getJob(ctx.database.db, roleId)!.rounds.find((r) => r.id === roundId)).toMatchObject({ date: "2026-12-16", durationMinutes: 45 });
+      expect(roundCalendarInfo(ctx.database.db, [roundId]).get(roundId)?.note).toContain("Now 45 minutes long.");
+    });
+
+    it("gives an all-day invite no call length", async () => {
+      const roleId = await newJob();
+      await addFeed(ctx, { name: "Gmail", url: LINK }, deps());
+      const stepId = addStep(ctx.database.db, roleId, { name: "Onsite" });
+      const roundId = bookStepFromInvite(ctx, stepId, { uid: ALL_DAY.uid, interviewers: [], notes: null }, deps());
+      expect(getJob(ctx.database.db, roleId)!.rounds.find((r) => r.id === roundId)?.durationMinutes).toBeNull();
     });
 
     it("refuses an invite already on a job, a gone one, and a round already booked, without leaving a half booking", async () => {
