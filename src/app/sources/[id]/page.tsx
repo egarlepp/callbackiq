@@ -10,6 +10,7 @@ import { QUESTION_CATEGORIES } from "@/lib/db/schema";
 import { DUPLICATE_THRESHOLD } from "@/lib/services/dedup";
 import { prepareReview } from "@/lib/services/review";
 import { CategoryPicker } from "@/components/category-picker";
+import { roleCategoriesForJob } from "@/lib/services/role-library";
 import { listCategories } from "@/lib/services/work-categories";
 import { similarityLabel } from "@/lib/services/similar";
 import { getSource } from "@/lib/services/sources";
@@ -72,6 +73,8 @@ export default async function SourcePage({
   const { doc } = row;
   const review = doc.status === "parsed" ? prepareReview(ctx.database.db, id) : null;
   const categoryOptions = review ? listCategories(ctx.database.db).map(({ id: cid, name, hex }) => ({ id: cid, name, hex })) : [];
+  // The job's role lists its categories first in each picker.
+  const roleCategories = review ? roleCategoriesForJob(ctx.database.db, doc.roleId) : null;
   const hasKey = (await claudeStatus()).ready;
   const hasInterview = Boolean(doc.roundId);
   const picks = pickedOptions(doc.extractPlan);
@@ -221,6 +224,8 @@ export default async function SourcePage({
                     selected={suggestedCategories.map((c) => c.id)}
                     suggested={suggestedCategories.map((c) => c.id)}
                     proposed={proposedCategories}
+                    preferred={roleCategories?.ids}
+                    preferredLabel={roleCategories ? `For ${roleCategories.roleName}` : undefined}
                   />
                 </div>
                 <details className="mt-2 text-sm">

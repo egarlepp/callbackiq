@@ -1,10 +1,13 @@
 import { Archive, ArchiveRestore, GitMerge, Plus, Save, Tags, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { CategoryDot } from "@/components/category-picker";
+import { RolesTabs } from "@/components/roles-tabs";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, buttonClass, Card, inputClass, PageHeader, selectClass } from "@/components/ui";
 import { requireUnlocked } from "@/lib/app/server";
 import { COMPANY_COLOR_KEYS, COMPANY_COLORS } from "@/lib/jobs/company-look";
+import { categoryRoleGrid } from "@/lib/services/role-library";
+import { listSavedProfiles } from "@/lib/services/role-profiles";
 import { CATEGORY_DESCRIPTION_MAX, CATEGORY_NAME_MAX, listCategoriesWithCounts } from "@/lib/services/work-categories";
 import { addCategoryAction, archiveCategoryAction, deleteCategoryAction, mergeCategoriesAction, updateCategoryAction } from "./actions";
 
@@ -25,10 +28,28 @@ function ColorSelect({ value }: { value?: string }) {
   );
 }
 
+/** Which of your roles a category belongs to: core ones in bold. */
+function RoleWeights({ weights, names }: { weights?: Map<string, "core" | "sometimes">; names: Map<string, string> }) {
+  const list = [...(weights ?? new Map()).entries()].filter(([id]) => names.has(id)).sort((a, b) => (a[1] === b[1] ? 0 : a[1] === "core" ? -1 : 1));
+  if (!list.length) return <span className="basis-full pl-5 text-xs text-muted">Roles: none yet</span>;
+  return (
+    <span className="flex basis-full flex-wrap items-center gap-1 pl-5 text-xs" title="Your roles that test this category: core, or sometimes">
+      <span className="text-muted">Roles:</span>
+      {list.map(([id, w]) => (
+        <Link key={id} href={`/roles/${id}#categories`} title={`${names.get(id)}: ${w === "core" ? "core" : "sometimes"}. Open the role.`} className={`rounded-full px-2 py-0.5 ${w === "core" ? "bg-accent font-bold text-on-accent" : "border border-line-2 text-muted"}`}>
+          {names.get(id)}
+        </Link>
+      ))}
+    </span>
+  );
+}
+
 export default async function CategoriesPage({ searchParams }: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
   const ctx = await requireUnlocked();
   const all = listCategoriesWithCounts(ctx.database.db);
+  const grid = categoryRoleGrid(ctx.database.db);
+  const roleNames = new Map(listSavedProfiles(ctx.database.db).map((r) => [r.id, r.name]));
   const showAll = sp.show === "all";
   const active = all.filter((c) => !c.archived);
   const archivedCount = all.length - active.length;
@@ -43,6 +64,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
         type (behavioral, situational…), which says how it is asked and scored. Claude picks from this list when it pulls questions out of a
         transcript, and only suggests a new one, which you add from the review screen.
       </PageHeader>
+      <RolesTabs active="categories" />
 
       {sp.error ? <Banner tone="error">{sp.error}</Banner> : null}
       {sp.added ? <Banner tone="ok">Added {named(sp.added) ? `“${named(sp.added)}”` : "the category"}.</Banner> : null}
@@ -151,6 +173,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
                     </button>
                   </form>
                 </details>
+                <RoleWeights weights={grid.get(c.id)} names={roleNames} />
               </li>
             ))}
           </ul>
