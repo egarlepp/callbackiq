@@ -174,6 +174,20 @@ export async function transcribeWithModel(audioPath: string, opts: TranscribeCpp
   });
 }
 
+/**
+ * Loads a model fully (weights included) and keeps it as the cached model, so
+ * the Settings test can show a load failure on its own. Returns the seconds
+ * it took; 0 when it was already loaded.
+ */
+export function preloadModel(modelPath: string): Promise<number> {
+  return serialize(async () => {
+    const started = process.hrtime.bigint();
+    const already = globalCache[cacheKey]?.path === modelPath;
+    await loadModel(modelPath);
+    return already ? 0 : Number(process.hrtime.bigint() - started) / 1e9;
+  });
+}
+
 /** Unloads the cached model, e.g. when the user picks another one. */
 export function unloadModel(): Promise<void> {
   return serialize(async () => {

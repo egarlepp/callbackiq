@@ -1,5 +1,6 @@
 import { Check, Mic } from "lucide-react";
 import { pickSpeechModelAction } from "./actions";
+import { SpeechTest } from "./speech-test";
 import { SubmitButton } from "@/components/submit-button";
 import {
   Banner,
@@ -264,6 +265,8 @@ export default async function SpeechSettingsPage({
             </span>
           </div>
         </form>
+
+        <SpeechTest />
 
         <section className="space-y-2 rounded-xl border border-line bg-surface p-5 text-sm text-text">
           <h2 className="text-lg font-bold text-ink">Getting more models</h2>
