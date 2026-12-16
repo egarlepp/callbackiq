@@ -128,6 +128,10 @@ smallest Parakeet model, then Whisper "small", any Whisper, Qwen3-ASR, then anyt
 | Whisper | Widely used; small to large-v3 | Pace and fillers; pauses only between sentences |
 | Qwen3-ASR | Accurate, 30 languages | Pace and fillers; no pause figures |
 
+Each use can have its own model (spoken answers, recorded interviews, transcript times), and
+**Compare models** runs one clip of your own recording through up to four models side by side,
+with timings and, when you paste what was said, a word error rate for each.
+
 Without any model, practice still works: the transcript comes from the browser's live captions
 (Chrome sends that audio to Google, Edge to Microsoft) and fillers are not counted. You can point
 `WHISPER_MODEL` at a ggml file to use the [whisper.cpp](https://github.com/ggml-org/whisper.cpp)

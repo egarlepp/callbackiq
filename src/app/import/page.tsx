@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/ui";
 import { appConfig, claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { importInterviewChoices } from "@/lib/services/interview-link";
 import { interviewerRoleOptions, jobOptions } from "@/lib/services/jobs";
-import { getPickedSpeechModel } from "@/lib/services/settings";
+import { getSpeechModelFor } from "@/lib/services/settings";
 import { transcriberStatus } from "@/lib/speech/adapter";
 
 // Kept here: a constant imported from the client panel would arrive as a client reference.
@@ -15,7 +15,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
   const jobs = jobOptions(db);
   const { job, interview, mode } = await searchParams;
   const defaultJob = jobs.some((j) => j.roleId === job) ? (job ?? "") : "";
-  const speech = await transcriberStatus(appConfig().speech, getPickedSpeechModel(db));
+  const speech = await transcriberStatus(appConfig().speech, getSpeechModelFor(db, "recording-import"));
   const choices = importInterviewChoices(db);
   // Links such as Home's "Import the recording" open on one interview, in one mode.
   const defaultInterview = defaultJob && (choices.interviews[defaultJob] ?? []).some((o) => o.id === interview) ? (interview ?? "") : "";

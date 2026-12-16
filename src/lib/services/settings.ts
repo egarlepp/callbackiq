@@ -6,8 +6,10 @@ import type { AppDatabase } from "../db/client";
 import { appSettings } from "../db/schema";
 import { discoverSpeechModels, type SpeechModelFile } from "../speech/catalog";
 import { inspectModel, unloadModel, type ModelInfo } from "../speech/transcribe-cpp";
+import { parseSpeechUseModels, type SpeechUse, type SpeechUseModels } from "../speech/uses";
 
 const SPEECH_MODEL_KEY = "speech.model";
+const SPEECH_USE_MODELS_KEY = "speech.models";
 const PRACTICE_TIMER_KEY = "practice.timer";
 const USAGE_LIMIT_KEY = "claude.monthlyLimitUsd";
 const AI_ROUTING_KEY = "ai.routing";
@@ -43,9 +45,19 @@ function setSetting(db: AppDatabase, key: string, value: string | null): void {
     .run();
 }
 
-/** The model path picked in Settings > Speech, or null for the automatic choice. */
+/** The model path picked at the top of Settings > Speech, or null for the automatic choice. */
 export function getPickedSpeechModel(db: AppDatabase): string | null {
   return getSetting(db, SPEECH_MODEL_KEY);
+}
+
+/** The models picked for single uses; a use left out follows getPickedSpeechModel. */
+export function getSpeechUseModels(db: AppDatabase): SpeechUseModels {
+  return parseSpeechUseModels(getSetting(db, SPEECH_USE_MODELS_KEY));
+}
+
+/** The model path for one use: its own pick, else the main pick, else null (automatic). */
+export function getSpeechModelFor(db: AppDatabase, use: SpeechUse): string | null {
+  return getSpeechUseModels(db)[use] ?? getPickedSpeechModel(db);
 }
 
 /** Everything the model picker can offer: discovered files plus WHISPER_MODEL when it is set. */
@@ -54,28 +66,19 @@ export async function listSpeechModels(config: SpeechConfig): Promise<SpeechMode
 }
 
 /**
- * Saves the user's model choice. Only a discovered model file or the
- * WHISPER_MODEL file can be picked, so the form cannot point the engine at an
- * arbitrary path. Null returns to the automatic choice.
+ * Checks that a path is one the user may pick: the WHISPER_MODEL file, or a
+ * discovered file the engine reads as speech-to-text. The forms only ever
+ * send a path, so this keeps them from pointing the engine anywhere else.
  */
-export async function pickSpeechModel(
-  db: AppDatabase,
+export async function checkSpeechModelChoice(
   config: SpeechConfig,
-  modelPath: string | null,
+  modelPath: string,
   inspect: (p: string) => Promise<ModelInfo> = inspectModel,
+  models?: readonly SpeechModelFile[],
 ): Promise<void> {
-  if (modelPath === null) {
-    setSetting(db, SPEECH_MODEL_KEY, null);
-    await unloadModel();
-    return;
-  }
-  if (config.whisperModel && modelPath === config.whisperModel) {
-    setSetting(db, SPEECH_MODEL_KEY, modelPath);
-    await unloadModel();
-    return;
-  }
-  const models = await listSpeechModels(config);
-  if (!models.some((m) => m.path === modelPath)) throw new SettingsError("UNKNOWN_MODEL");
+  if (config.whisperModel && modelPath === config.whisperModel) return;
+  const found = models ?? (await listSpeechModels(config));
+  if (!found.some((m) => m.path === modelPath)) throw new SettingsError("UNKNOWN_MODEL");
   let info: ModelInfo;
   try {
     info = await inspect(modelPath);
@@ -83,8 +86,39 @@ export async function pickSpeechModel(
     throw new SettingsError("UNREADABLE_MODEL", { cause });
   }
   if (!info.isAsr) throw new SettingsError("NOT_A_SPEECH_MODEL");
+}
+
+/**
+ * Saves the user's main model choice. Null returns to the automatic choice.
+ */
+export async function pickSpeechModel(
+  db: AppDatabase,
+  config: SpeechConfig,
+  modelPath: string | null,
+  inspect: (p: string) => Promise<ModelInfo> = inspectModel,
+): Promise<void> {
+  if (modelPath !== null) await checkSpeechModelChoice(config, modelPath, inspect);
   setSetting(db, SPEECH_MODEL_KEY, modelPath);
   await unloadModel();
+}
+
+/**
+ * Saves the model for each use in one go. A use set to null (or left out)
+ * follows the main pick. Every path is checked like the main pick, and
+ * nothing is saved when one fails.
+ */
+export async function pickSpeechUseModels(
+  db: AppDatabase,
+  config: SpeechConfig,
+  picks: SpeechUseModels,
+  inspect: (p: string) => Promise<ModelInfo> = inspectModel,
+): Promise<void> {
+  const chosen = Object.entries(picks).filter((e): e is [SpeechUse, string] => typeof e[1] === "string" && e[1] !== "");
+  if (chosen.length > 0) {
+    const models = await listSpeechModels(config);
+    for (const path of new Set(chosen.map(([, p]) => p))) await checkSpeechModelChoice(config, path, inspect, models);
+  }
+  setSetting(db, SPEECH_USE_MODELS_KEY, chosen.length > 0 ? JSON.stringify(Object.fromEntries(chosen)) : null);
 }
 
 // ── Practice timer ──────────────────────────────────────────────────────────

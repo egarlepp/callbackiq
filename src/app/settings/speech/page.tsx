@@ -1,20 +1,34 @@
-import { Check, Mic } from "lucide-react";
-import { pickSpeechModelAction } from "./actions";
+import { Check, GitCompareArrows, ListChecks, Mic } from "lucide-react";
+import { pickSpeechModelAction, pickSpeechUsesAction } from "./actions";
+import { SpeechCompare, type CompareChoice } from "./speech-compare";
 import { SpeechTest } from "./speech-test";
 import { SubmitButton } from "@/components/submit-button";
 import {
   Banner,
   ButtonLink,
+  Card,
   Chip,
   PageHeader,
   SectionLabel,
+  selectClass,
 } from "@/components/ui";
 import { SettingsShell } from "../settings-nav";
 import { appConfig, requireUnlocked } from "@/lib/app/server";
 import {
   getPickedSpeechModel,
+  getSpeechUseModels,
   listSpeechModels,
 } from "@/lib/services/settings";
+import {
+  COMPARE_CLIP_SECONDS,
+  DEFAULT_COMPARE_CLIP,
+  MAX_COMPARE_MODELS,
+} from "@/lib/speech/compare";
+import {
+  SPEECH_USE_LABELS,
+  SPEECH_USE_NOTES,
+  SPEECH_USES,
+} from "@/lib/speech/uses";
 import { FAMILY_TIMING, transcriberStatus } from "@/lib/speech/adapter";
 import {
   AUTOMATIC_ORDER_TEXT,
@@ -53,9 +67,9 @@ const mb = (bytes: number) =>
 export default async function SpeechSettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; saved?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string; usesSaved?: string }>;
 }) {
-  const { error, saved } = await searchParams;
+  const { error, saved, usesSaved } = await searchParams;
   const ctx = await requireUnlocked();
   const config = appConfig();
   const picked = getPickedSpeechModel(ctx.database.db);
@@ -68,6 +82,18 @@ export default async function SpeechSettingsPage({
       : status.engine.model.path
     : null;
   const selected = picked && current === picked ? picked : "auto";
+  const useModels = getSpeechUseModels(ctx.database.db);
+  const choices: CompareChoice[] = [
+    ...(config.speech.whisperModel
+      ? [{ path: config.speech.whisperModel, label: "WHISPER_MODEL (whisper.cpp)", familyLabel: FAMILY_LABELS.whisper }]
+      : []),
+    ...models.map((m) => ({ path: m.path, label: m.label, familyLabel: FAMILY_LABELS[m.family] })),
+  ];
+  const mainLabel = status.ready
+    ? status.engine.kind === "whisper-cli"
+      ? status.name
+      : status.engine.model.label
+    : "browser captions";
   const handyDir = defaultHandyModelDirs()[0] ?? "";
   const modelsDir = `${config.dataDir}/models`;
   const sourceText =
@@ -86,7 +112,7 @@ export default async function SpeechSettingsPage({
       {error ? <Banner tone="error">{error}</Banner> : null}
       {saved ? (
         <Banner tone="ok">
-          Saved. The next answer you record uses this model.
+          Saved. Every use set to &quot;Same as above&quot; uses this model from the next recording on.
         </Banner>
       ) : null}
       {status.pickedMissing ? (
@@ -267,6 +293,74 @@ export default async function SpeechSettingsPage({
         </form>
 
         <SpeechTest />
+
+        <Card id="uses" title="Model for each use" icon={<ListChecks />}>
+          {usesSaved ? (
+            <Banner tone="ok">Saved. Each use runs its own model from the next recording on.</Banner>
+          ) : null}
+          <p className="mb-4 text-sm text-text">
+            Use a different model where it does better, for example a fast
+            Parakeet for practice answers and a larger, slower model for whole
+            recorded interviews. &quot;Same as above&quot; follows the model
+            picked at the top of this page ({mainLabel}). Only one model stays
+            loaded, so switching between uses reloads it, which can take a few
+            seconds.
+          </p>
+          <form action={pickSpeechUsesAction} className="space-y-3">
+            {SPEECH_USES.map((use) => {
+              const own = useModels[use];
+              const ownMissing = own !== undefined && !choices.some((c) => c.path === own);
+              return (
+                <div key={use} className="grid gap-2 border-t border-line pt-3 first:border-t-0 first:pt-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center">
+                  <label htmlFor={`use-${use}`} className="text-sm">
+                    <span className="font-bold text-ink">{SPEECH_USE_LABELS[use]}</span>
+                    <span className="block text-xs text-muted">{SPEECH_USE_NOTES[use]}</span>
+                    {ownMissing ? (
+                      <span className="block text-xs font-bold text-danger">
+                        The model picked here is no longer found, so it follows the model above.
+                      </span>
+                    ) : null}
+                  </label>
+                  <select
+                    id={`use-${use}`}
+                    name={`use:${use}`}
+                    defaultValue={own && !ownMissing ? own : "same"}
+                    className={`${selectClass} w-full`}
+                  >
+                    <option value="same">Same as above ({mainLabel})</option>
+                    {choices.map((c) => (
+                      <option key={c.path} value={c.path}>
+                        {c.label} · {c.familyLabel}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              );
+            })}
+            <div className="pt-2">
+              <SubmitButton title="Check each picked model and use it for that kind of recording" icon={<Check />} pending="Checking the models…">
+                Save models for each use
+              </SubmitButton>
+            </div>
+          </form>
+        </Card>
+
+        <Card id="compare" title="Compare models" icon={<GitCompareArrows />}>
+          <p className="mb-4 text-sm text-text">
+            Not sure which model hears you best? Run the same clip of one of
+            your recordings through up to {MAX_COMPARE_MODELS} models and see
+            their transcripts side by side, with how long each took. Paste what
+            was actually said to get each model&apos;s word error rate. The
+            clip is decoded in the vault&apos;s private temp folder and deleted
+            when the run ends; nothing is saved.
+          </p>
+          <SpeechCompare
+            choices={choices}
+            maxModels={MAX_COMPARE_MODELS}
+            clipOptions={COMPARE_CLIP_SECONDS}
+            defaultClip={DEFAULT_COMPARE_CLIP}
+          />
+        </Card>
 
         <section className="space-y-2 rounded-xl border border-line bg-surface p-5 text-sm text-text">
           <h2 className="text-lg font-bold text-ink">Getting more models</h2>

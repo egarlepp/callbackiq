@@ -45,6 +45,8 @@ Zod, Tailwind v4 and Vitest. Claude calls go through `src/lib/ai/`. The reposito
 - **New Claude calls** get a feature id in `src/lib/ai/features.ts`, a row in SECURITY.md's
   "What is sent to Claude" table and a row in the Settings list of what is sent
   (`src/app/settings/page.tsx`). Suggested answers cite verified facts only, or mark a gap.
+- **Speech-to-text** call sites get their model with `getSpeechModelFor(db, use)`
+  (`src/lib/services/settings.ts`); a new kind of recording adds a use in `src/lib/speech/uses.ts`.
 - **Navigation** is capped by a test; add new pages inside an existing group in
   `src/components/nav.ts`.
 - Shared UI pieces live in `src/components/ui.tsx`; links and breadcrumbs helpers in

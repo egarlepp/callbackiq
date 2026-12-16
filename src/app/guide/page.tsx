@@ -12,7 +12,7 @@ import { listMocks } from "@/lib/services/mock";
 import { lastScoredAnswer } from "@/lib/services/overview";
 import { listFacts } from "@/lib/services/profile";
 import { listResearchCompanies } from "@/lib/services/research";
-import { getPickedSpeechModel } from "@/lib/services/settings";
+import { getSpeechModelFor } from "@/lib/services/settings";
 import { listSources } from "@/lib/services/sources";
 import { listTargetRoles } from "@/lib/services/targeting";
 import { localIsoDate } from "@/lib/jobs/calendar";
@@ -51,7 +51,7 @@ async function snapshot(): Promise<GuideSnapshot> {
   const ctx = runtime.require();
   const { db } = ctx.database;
   const config = appConfig();
-  const [claude, speech] = await Promise.all([claudeStatus(), transcriberStatus(config.speech, getPickedSpeechModel(db))]);
+  const [claude, speech] = await Promise.all([claudeStatus(), transcriberStatus(config.speech, getSpeechModelFor(db, "practice"))]);
   const sources = listSources(db);
   const facts = listFacts(db);
   const library = listLibrary(db);

@@ -5,7 +5,7 @@ import { sameOrigin } from "@/lib/app/same-origin";
 import { extractOptionsFromForm } from "@/lib/ingest/extract-options";
 import { InterviewLinkError, interviewLinkFromForm } from "@/lib/services/interview-link";
 import { importRecording, MAX_RECORDING_BYTES, RecordingImportError, recordingMetaSchema } from "@/lib/services/recording-import";
-import { getPickedSpeechModel } from "@/lib/services/settings";
+import { getSpeechModelFor } from "@/lib/services/settings";
 import { createTranscriber } from "@/lib/speech/adapter";
 import { VaultError } from "@/lib/vault/errors";
 import { ZodError } from "zod";
@@ -57,7 +57,7 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const config = appConfig();
-    const transcriber = await createTranscriber(config.speech, getPickedSpeechModel(ctx.database.db));
+    const transcriber = await createTranscriber(config.speech, getSpeechModelFor(ctx.database.db, "recording-import"));
     const result = await importRecording(ctx, config.dataDir, transcriber, {
       audio: Buffer.from(await audio.arrayBuffer()),
       mimeType: audio.type,
