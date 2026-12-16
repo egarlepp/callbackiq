@@ -1,4 +1,4 @@
-import { finishRun, insertRun, runningRun, type RunSpec } from "../services/ai-runs";
+import { finishRun, insertRun, markRunsSeen, runningRun, type RunSpec } from "../services/ai-runs";
 import type { UnlockedContext } from "./runtime";
 import { friendlyError } from "./server";
 
@@ -54,4 +54,32 @@ export function startBackgroundRun(ctx: UnlockedContext, spec: RunSpec, work: ()
     }
   })();
   return { id, started: true };
+}
+
+/**
+ * Runs a short Claude call the page waits for (a mock interview's follow-up),
+ * recorded like a background run so the header pill shows it while it runs,
+ * also after a reload. The result lands on the page the user is waiting on,
+ * so the finished run is marked seen at once and leaves no notice behind.
+ * Errors are rethrown for the caller to show.
+ */
+export async function trackRun<T>(ctx: UnlockedContext, spec: RunSpec, work: () => Promise<T>, message: (result: T) => string): Promise<T> {
+  const db = ctx.database.db;
+  const id = insertRun(db, spec);
+  const close = (outcome: { status: "done" | "failed"; message: string }) => {
+    try {
+      finishRun(db, id, { ...outcome, resultHref: null });
+      markRunsSeen(db, [id]);
+    } catch (err) {
+      console.warn(`[runs] could not record the end of a ${spec.feature} run: ${err instanceof Error ? err.name : "error"}`);
+    }
+  };
+  try {
+    const result = await work();
+    close({ status: "done", message: message(result) });
+    return result;
+  } catch (err) {
+    close({ status: "failed", message: friendlyError(err) });
+    throw err;
+  }
 }

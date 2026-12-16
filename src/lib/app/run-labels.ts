@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { AppDatabase } from "../db/client";
-import { companies, interviewers, interviewRounds, roles, sourceDocuments } from "../db/schema";
+import { attempts, companies, interviewers, interviewRounds, questions, roles, sourceDocuments } from "../db/schema";
 
 /*
  * Short names for background-run labels ("Research brief: Northwind Ledger").
@@ -37,4 +37,17 @@ export function documentLabel(db: AppDatabase, docId: string): string {
 
 export function personLabel(db: AppDatabase, personId: string): string {
   return db.select({ name: interviewers.name }).from(interviewers).where(eq(interviewers.id, personId)).get()?.name ?? "person";
+}
+
+/** The question an attempt answers, cut to a header-sized label. */
+export function attemptQuestionLabel(db: AppDatabase, attemptId: string): string {
+  const text =
+    db.select({ text: questions.text }).from(attempts).innerJoin(questions, eq(questions.id, attempts.questionId)).where(eq(attempts.id, attemptId)).get()?.text ??
+    "your answer";
+  return text.length > 60 ? `${text.slice(0, 59).trimEnd()}…` : text;
+}
+
+/** One scoring run per practice answer; the session page checks it to show that Claude is scoring. */
+export function scoreRunKey(attemptId: string): string {
+  return `practice-score:${attemptId}`;
 }

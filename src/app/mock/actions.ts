@@ -1,6 +1,6 @@
 "use server";
 
-import { startBackgroundRun } from "@/lib/app/background-runs";
+import { startBackgroundRun, trackRun } from "@/lib/app/background-runs";
 import { redirect } from "@/lib/app/fresh-redirect";
 import { claudeClient, friendlyError, requireUnlocked, rubrics } from "@/lib/app/server";
 import { finishMock, startMock, submitMockAnswer, skipMockTurn } from "@/lib/services/mock";
@@ -32,7 +32,16 @@ export async function submitMockAnswerAction(sessionId: string, attemptId: strin
   const ctx = await requireUnlocked();
   try {
     // No key simply means no follow-ups; the interview carries on.
-    await submitMockAnswer(ctx, await claudeClient(), attemptId, str(form, "transcript"));
+    const client = await claudeClient();
+    const transcript = str(form, "transcript");
+    if (!client) await submitMockAnswer(ctx, null, attemptId, transcript);
+    else
+      await trackRun(
+        ctx,
+        { feature: "mock-follow-up", key: `mock-follow-up:${attemptId}`, label: "Mock interview: reading your answer", href: `/mock/${sessionId}` },
+        () => submitMockAnswer(ctx, client, attemptId, transcript),
+        (r) => (r.followUp ? "The interviewer has a follow-up." : "Answer saved."),
+      );
   } catch (err) {
     redirect(withError(`/mock/${sessionId}`, err));
   }
