@@ -9,18 +9,22 @@ import { kindForName, roundKind, type RoundKind } from "../jobs/round-catalog";
  * it writes for a round that should have none is dropped in code.
  */
 
-export const PLAN_KINDS = ["ninety", "case"] as const;
+export const PLAN_KINDS = ["ninety", "case", "pov"] as const;
 export type PlanKind = (typeof PLAN_KINDS)[number];
 
 /** The band section's heading for each kind. Fixed here, never written by Claude. */
 export const PLAN_TITLES: Record<PlanKind, string> = {
   ninety: "First 90 days",
   case: "Likely prompt and structure",
+  pov: "Your point of view",
 };
 
 export interface SheetStage {
   /** The catalog kind's label, such as "Hiring manager interview"; null when the round fits none. */
   kind: string | null;
+  /** The catalog kind's key and group, for the role profile's rules; null when the round fits none. */
+  kindKey: string | null;
+  group: string | null;
   /** What this kind of round usually tests. */
   tests: string | null;
   /** 1 for the first round of the process; null when the interview is not one of the job's rounds. */
@@ -34,6 +38,11 @@ export interface SheetStage {
   plan: PlanKind | null;
   /** Which page to write: the company page for first screens, the interviewer page from the hiring manager on. */
   focus: SheetFocus;
+  /**
+   * The band as the job's role profile sets it (see role-profile.ts): its
+   * heading and steps, in the user's saved words. Absent with no profile.
+   */
+  band?: { title: string; steps: string[] };
 }
 
 export type SheetFocus = "company" | "interviewer";
@@ -89,6 +98,8 @@ export function stageOf(round: { name: string }, step: { kind: string | null; na
   const total = process.length || null;
   return {
     kind: kind?.label ?? null,
+    kindKey: kind?.key ?? null,
+    group: kind?.group ?? null,
     tests: kind?.tests ?? null,
     position,
     total,
@@ -104,6 +115,7 @@ const PLAN_ASK: Record<PlanKind, string> = {
   ninety:
     "Write the plan section as the candidate's first 90 days: one line each for days 1-30, 31-60 and 61-90 (label is the span), then one line labeled Metrics with the measures the candidate would report, phrased in this interviewer's terms.",
   case: "Write the plan section for a case-study round: the likely prompt (label Likely prompt), then a structure for working through it, one step per line (label is the step).",
+  pov: "Write the plan section as the candidate's point of view for a senior interviewer: where the function is today, what they would change, and how they would measure it, one line each (label is the step).",
 };
 
 const FOCUS_ASK: Record<SheetFocus, string> = {
@@ -121,7 +133,8 @@ export function stageLines(stage: SheetStage | null): string[] {
     `Stage: ${[stage.kind ?? "kind of round not recorded", where].filter(Boolean).join(", ")}`,
     stage.tests ? `This kind of round usually tests: ${stage.tests}` : null,
     stage.process.length > 1 ? `The process: ${stage.process.map((n, i) => `${i + 1}. ${n}`).join("; ")}` : null,
-    stage.plan ? PLAN_ASK[stage.plan] : "Leave the plan section empty: this round does not call for one.",
+    // With a role profile the band's instruction comes with the profile's lines (see profileBrief), not from here.
+    stage.band ? null : stage.plan ? PLAN_ASK[stage.plan] : "Leave the plan section empty: this round does not call for one.",
     FOCUS_ASK[stage.focus],
     `The whole sheet must print on one landscape page: about ${PAGE_WORDS} words in all. Spend them where this round is decided, and leave a section short rather than pad it.`,
   ].filter((l): l is string => l !== null);

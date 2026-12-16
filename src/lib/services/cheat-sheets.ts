@@ -22,6 +22,7 @@ import { parseSheetText, SheetImportError, type ParsedSheet } from "../cheatshee
 import { clip, enforceRules, hasCompanyLines, isClipped, item, markedLines, normalizeContent, normalizeSources, pruneSources, OTHER_SECTION, SECTIONS } from "../cheatsheet/model";
 import type { SheetContext, SheetInterviewer } from "../cheatsheet/prompt";
 import { earlierClaims, numbersIn, type EarlierAnswer } from "../cheatsheet/said";
+import { profileBrief } from "../cheatsheet/role-profile";
 import { stageOf, type SheetStage } from "../cheatsheet/stage";
 import { codeChecks, mergeProblems } from "../cheatsheet/checks";
 import { ARRANGEMENT_LABELS } from "../jobs/labels";
@@ -56,6 +57,7 @@ import {
 import { extractDocumentText } from "../ingest/parse";
 import { localIsoDate } from "../jobs/calendar";
 import { jobBriefText } from "./job-prep";
+import { getJobProfile } from "./role-profiles";
 import { saveSheetDraft, verifiedFactIds } from "./library";
 import { upsertCompany } from "./sources";
 import { redactContactDetails } from "./linkedin-import";
@@ -220,9 +222,15 @@ export function sheetContext(db: AppDatabase, round: RoundRef): SheetContext {
         .map((q) => q.text),
     ),
   ];
+  // The job's saved role profile decides the band (kind, heading, steps) and which sections are off, in code.
+  const roundStage = sheetStage(db, round);
+  const profile = profileBrief(getJobProfile(db, round.roleId), { kindKey: roundStage.kindKey, group: roundStage.group, plan: roundStage.plan === "pov" ? "ninety" : roundStage.plan });
+  const stage: SheetStage =
+    profile?.band === undefined ? roundStage : profile.band ? { ...roundStage, plan: profile.band.kind, band: { title: profile.band.title, steps: profile.band.steps } } : { ...roundStage, plan: null };
   return {
     earlierClaims: earlierClaims(earlierAnswers(db, round)),
-    stage: sheetStage(db, round),
+    stage,
+    profile,
     company: round.company,
     roleTitle: round.roleTitle,
     round: { name: round.name, date: round.date, time: round.time, notes: round.notes },
@@ -558,8 +566,10 @@ export async function buildSheet(
   const round = roundRef(db, ref.roleId, ref.roundId);
   // The sections the user added: this build's choice, or with none given (a rebuild from a banner) the ones the sheet already has.
   const before = getSheet(db, ref.roundId)?.content;
-  const extras = normalizeExtras(opts.extras ?? { keys: before?.extras, custom: before?.custom });
-  const ctx: SheetContext = { ...sheetContext(db, round), extras };
+  const base = sheetContext(db, round);
+  // With no choice made and no sheet yet, a job with a role profile starts from the sections the profile turns on.
+  const extras = opts.extras ? normalizeExtras(opts.extras) : before ? normalizeExtras({ keys: before.extras, custom: before.custom }) : (base.profile?.extras ?? normalizeExtras(null));
+  const ctx: SheetContext = { ...base, extras };
   let extrasSearched = false;
   let research: SheetResearch = { items: [], sources: [], searchCount: 0 };
   let researchAt: Date | null = null;
@@ -786,6 +796,7 @@ function applyEdits(sheet: Pick<SheetView, "content" | "sources">, input: z.inpu
       pills: edit.pills.split(/[,·]/).map((p) => p.trim()).filter(Boolean),
       sections,
       planKind: sheet.content.planKind,
+      planTitle: sheet.content.planTitle,
       focus: sheet.content.focus,
       person: sheet.content.person,
       extras: sheet.content.extras,

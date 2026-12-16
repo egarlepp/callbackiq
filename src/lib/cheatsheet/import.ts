@@ -61,6 +61,8 @@ const HEADING_RULES: readonly [RegExp, string][] = [
   [/(their|company) language|phrases they use|how they talk/, "language"],
   [/compliance|regulation and/, "compliance"],
   [/tech(nology)? stack|their stack/, "stack"],
+  [/topics and depth/, "topics"],
+  [/fundamentals to refresh/, "fundamentals"],
   [/(team|org|services|department) (likely )?owns|what .* owns/, "org"],
   [/your stories|^stories/, "stories"],
   [/first 90 days|30.?60.?90|90 day plan|likely prompt/, "plan"],

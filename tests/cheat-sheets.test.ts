@@ -763,7 +763,7 @@ describe("sections the user adds", () => {
   });
 
   it("keeps only catalog sections, in catalog order, and a custom section only when it says what it should hold", () => {
-    expect(EXTRA_KEYS).toEqual(["terms", "language", "compliance", "customers", "stack", "numbers", "competitors"]);
+    expect(EXTRA_KEYS).toEqual(["terms", "language", "compliance", "customers", "stack", "numbers", "topics", "fundamentals", "competitors"]);
     const picked = normalizeExtras({ keys: ["competitors", "nonsense", "compliance", "compliance", 7], custom: { title: "  ", ask: "  their   main resellers " } });
     expect(picked).toEqual({ keys: ["compliance", "competitors"], custom: { title: CUSTOM_DEFAULT_TITLE, ask: "their main resellers" } });
     expect(normalizeExtras({ keys: [], custom: { title: "Partners", ask: "" } })).toEqual({ keys: [], custom: null });

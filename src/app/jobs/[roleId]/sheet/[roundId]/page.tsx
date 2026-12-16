@@ -38,6 +38,8 @@ import {
   saveSheetPartsAction,
   undoSheetAction,
 } from "./actions";
+import { profileLabel } from "@/lib/cheatsheet/role-profile";
+import { getJobProfile } from "@/lib/services/role-profiles";
 import { PrintButton } from "@/components/sheet-print-button";
 import { SHEET_CSS, SheetView } from "@/components/sheet-view";
 import { SheetEditor } from "@/components/sheet-editor";
@@ -202,8 +204,11 @@ export default async function CheatSheetPage({
   const people = roundInterviewerViews(db, roundId);
   const sheet = getSheet(db, roundId);
   const original = sheet ? getSheetById(db, sheet.id)?.original ?? null : null;
-  const extras = normalizeExtras({ keys: sheet?.content.extras, custom: sheet?.content.custom });
-  const prompt = promptPackText({ ...sheetContext(db, round), extras });
+  const context = sheetContext(db, round);
+  const jobProfile = getJobProfile(db, roleId);
+  // A sheet keeps its own sections; a first build starts from the ones the job's role profile turns on.
+  const extras = sheet ? normalizeExtras({ keys: sheet.content.extras, custom: sheet.content.custom }) : (context.profile?.extras ?? normalizeExtras(null));
+  const prompt = promptPackText({ ...context, extras });
   const nothingFound = sheet && (sheet.mode === "generate" || sheet.mode === "app_data") ? emptyExtras(sheet.content) : [];
   const stored = storedResearch(db, round.companyId);
   const when = [formatDate(round.date, true), formatTime(round.time)].filter(Boolean).join(", ");
@@ -251,6 +256,12 @@ export default async function CheatSheetPage({
 
       {sp.error ? <Banner tone="error">{sp.error}</Banner> : null}
       {sp.ok ? <Banner tone="ok">{sp.ok}</Banner> : null}
+      <p className="text-sm text-muted">
+        {jobProfile?.active ? `Written for: ${profileLabel(jobProfile)}. ` : jobProfile ? "This job's role profile is not saved yet, so sheets use the standard layout. " : "Sheets use the standard layout. "}
+        <Link href={`/jobs/${roleId}/sheet-profile`} title="Set the role, industry and level this job's cheat sheets are written for" className="font-bold text-accent-text">
+          {jobProfile ? "Change the structure" : "Set the structure by role"}
+        </Link>
+      </p>
 
       <Card title="Who you're meeting" icon={<Users />}>
         {people.length ? (
