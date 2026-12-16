@@ -26,7 +26,7 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
-    version: "0.97.0",
+    version: "0.98.0",
     date: "2026-12-16",
     summary: "Every Claude run shows in the header until you open its result.",
     groups: [
@@ -44,6 +44,22 @@ export const RELEASES: readonly Release[] = [
           "Scoring an answer now runs in the background: the page says Claude is scoring and opens the feedback when it is ready, or you can leave and come back through the header pill.",
           "Your typed or edited answer is kept before scoring starts, so a failed run never loses it.",
           "A mock interview's follow-up question shows in the header pill while Claude reads your answer.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "0.96.0",
+    date: "2026-12-16",
+    summary: "Who said what shows when each part was said, and filters by time.",
+    groups: [
+      {
+        area: "Transcripts",
+        items: [
+          "Who said what now shows a time beside each name and splits the transcript under time headings: 5-minute steps, or 10-minute steps once an interview runs past an hour.",
+          "Time chips above Find narrow the transcript to one or more stretches of the interview, and work together with the name pills and Find.",
+          "Recordings you import from now on keep when every word was said. For recordings imported earlier, Get times from the recording reads the stored audio again on this computer (nothing is sent anywhere). Pasted or typed transcripts get estimated times, marked about.",
+          "Export has a new version with a time at each turn.",
         ],
       },
     ],

@@ -4,6 +4,7 @@ import { CheckCircle2, ChevronDown, ExternalLink, LoaderCircle, X, XCircle } fro
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LOCAL_RUN_FEATURES } from "@/lib/app/local-runs";
 import { agoLabel, belongsTo, newlyFinished, openHref, pathOf, pillState, shouldRefresh, splitRuns, type RunNotice } from "@/lib/app/run-notices";
 
 /*
@@ -127,8 +128,8 @@ export function BackgroundRuns() {
     const isRunning = pill.kind === "running";
     const text = isRunning ? (pill.label ?? `${pill.count} running`) : `${pill.count} finished${pill.failed ? `, ${pill.failed} failed` : ""}`;
     const title = isRunning
-      ? `Claude is working on ${pill.count === 1 ? "this" : `${pill.count} things`}. It keeps going if you leave the page. Click to see what.`
-      : "Claude has finished. Click to open the results.";
+      ? `${pill.count === 1 ? "This is" : `${pill.count} things are`} running in the background and keep going if you leave the page. Click to see what.`
+      : "Finished in the background. Click to open the results.";
     pillNode = (
       <button
         type="button"
@@ -158,7 +159,7 @@ export function BackgroundRuns() {
             <div className="absolute right-0 z-50 mt-2 w-80 rounded-lg border border-line bg-surface p-2 text-text shadow-lg">
               {running.length ? (
                 <>
-                  <p className="px-2 pt-1 pb-2 text-xs text-muted">Claude keeps working if you leave the page. This pill shows when each one is done.</p>
+                  <p className="px-2 pt-1 pb-2 text-xs text-muted">Work keeps going if you leave the page. This pill shows when each one is done.</p>
                   <ul className="space-y-1">
                     {running.map((r) => (
                       <li key={r.id}>
@@ -230,7 +231,7 @@ export function BackgroundRuns() {
               <div className="min-w-0 text-sm">
                 <p className="font-bold text-ink">{r.label}</p>
                 <p className="text-muted">
-                  Claude is working, started {agoLabel(r.startedAt, now)}. You can leave this page: the pill in the header shows when it is done and
+                  {r.feature && r.feature in LOCAL_RUN_FEATURES ? "Working on this computer" : "Claude is working"}, started {agoLabel(r.startedAt, now)}. You can leave this page: the pill in the header shows when it is done and
                   takes you to the result.
                 </p>
               </div>

@@ -11,6 +11,8 @@ export interface SpeakerState {
   assign: string[];
   /** The words of each part, in order, as the user has edited them. */
   texts: string[];
+  /** When each part starts, in ms, when the times are known. Follows its part when one is removed. */
+  times?: number[];
 }
 
 const same = (a: string, b: string) =>
@@ -105,6 +107,7 @@ export function deletePart(state: SpeakerState, index: number): SpeakerState {
     speakers: state.speakers,
     assign: state.assign.filter((_, i) => i !== index),
     texts: state.texts.filter((_, i) => i !== index),
+    ...(state.times ? { times: state.times.filter((_, i) => i !== index) } : {}),
   });
 }
 

@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import type { AiFeature } from "../ai/features";
+import type { LocalRunFeature } from "../app/local-runs";
 import type { AppDatabase } from "../db/client";
 import { aiRuns, type AiRunStatus } from "../db/schema";
 
@@ -18,7 +19,7 @@ export const KEEP_RUNS_MS = 30 * 24 * 60 * 60_000;
 export const INTERRUPTED_MESSAGE = "Stopped before it finished: the app locked or restarted. Start it again.";
 
 export interface RunSpec {
-  feature: AiFeature;
+  feature: AiFeature | LocalRunFeature;
   /** One running run per key, such as "research-company:<companyId>". */
   key: string;
   label: string;

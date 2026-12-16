@@ -21,6 +21,7 @@ import {
   sameWords,
   sentencesWithBreaks,
 } from "../ingest/transcript-speakers";
+import { timedWords, timeParts } from "../ingest/transcript-times";
 
 /*
  * Speaker labels on an imported transcript. Claude can label who said what, or
@@ -132,11 +133,17 @@ function save(
 ): void {
   if (!value.textEdited && !sameWords(words, value))
     throw new SpeakerError("CHANGED");
+  const doc = db
+    .select({ wordTimes: sourceDocuments.wordTimes })
+    .from(sourceDocuments)
+    .where(eq(sourceDocuments.id, docId))
+    .get();
+  const timed = timeParts(value, timedWords(base, doc?.wordTimes));
   db.update(sourceDocuments)
     .set({
-      speakers: value,
+      speakers: timed,
       originalText: base,
-      parsedText: renderSpeakers(value),
+      parsedText: renderSpeakers(timed),
     })
     .where(eq(sourceDocuments.id, docId))
     .run();

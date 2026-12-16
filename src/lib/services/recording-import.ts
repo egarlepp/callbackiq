@@ -8,6 +8,7 @@ import { audioExtension } from "./practice";
 import { checkInterviewLink, fileUnderInterview, interviewerHints, newInterviewSchema, panelSchema } from "./interview-link";
 import { resolveJobLink } from "./sources";
 import { PARAGRAPH_MAX_WORDS, PARAGRAPH_TARGET_WORDS, tidyParagraphs } from "../ingest/transcript-speakers";
+import { alignWordTimes } from "../ingest/transcript-times";
 
 /*
  * Importing a whole recorded interview: the audio is encrypted on arrival,
@@ -135,7 +136,9 @@ export async function importRecording(
       throw new RecordingImportError("TRANSCRIPTION_FAILED", { cause });
     }
     const text = paragraphsFromWords(run.words, run.text);
-    if (text.split(/\s+/).filter(Boolean).length < 20) throw new RecordingImportError("EMPTY_TRANSCRIPT");
+    const textWords = text.split(/\s+/).filter(Boolean);
+    if (textWords.length < 20) throw new RecordingImportError("EMPTY_TRANSCRIPT");
+    const wordTimes = run.words.length ? alignWordTimes(textWords, run.words) : null;
     const { db } = ctx.database;
     const docId = db.transaction((tx) => {
       tx.insert(encryptedFiles)
@@ -157,6 +160,7 @@ export async function importRecording(
           title: meta.title,
           fileId: stored.id,
           parsedText: text,
+          wordTimes,
           status: "pending",
           companyId,
           roleId,
