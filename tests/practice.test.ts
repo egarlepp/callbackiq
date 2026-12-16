@@ -21,6 +21,7 @@ import {
   pickWeighted,
   PracticeError,
   rerecordAttempt,
+  saveAnswerForScoring,
   retryQuestion,
   scorePracticeAttempt,
   sessionAttempts,
@@ -350,6 +351,20 @@ describe("practice loop", () => {
     await expect(attachRecording(ctx, dir, null, attemptId, { ...base, audio: Buffer.from("x"), mimeType: "text/html", fileName: "a.html" })).rejects.toMatchObject({ code: "AUDIO_TYPE" });
     await expect(scorePracticeAttempt(ctx, fakeClient().client, rubrics, attemptId, "  hi  ")).rejects.toMatchObject({ code: "EMPTY_TRANSCRIPT" });
     expect(db.select().from(encryptedFiles).all()).toHaveLength(0);
+  });
+
+  it("keeps a typed answer on the attempt before background scoring, so a failed run never loses it", async () => {
+    const { db } = ctx.database;
+    const sessionId = startSession(db, {});
+    const cur = ensureCurrentAttempt(db, sessionId);
+    const attemptId = cur.kind === "attempt" ? cur.attemptId : "";
+    expect(() => saveAnswerForScoring(db, attemptId, "  hi  ")).toThrow(expect.objectContaining({ code: "EMPTY_TRANSCRIPT" }));
+    saveAnswerForScoring(db, attemptId, "I led the migration\r\nand shipped it on time.");
+    expect(getAttemptView(db, attemptId)?.attempt).toMatchObject({ status: "pending", transcript: "I led the migration\nand shipped it on time.", transcriptSource: "typed" });
+    // Retrying after a failed run with an edit stays "typed": it was never spoken.
+    saveAnswerForScoring(db, attemptId, "I led the migration and shipped it early.");
+    expect(getAttemptView(db, attemptId)?.attempt.transcriptSource).toBe("typed");
+    expect(ensureCurrentAttempt(db, sessionId)).toEqual({ kind: "attempt", attemptId });
   });
 
   it("reports a transcription failure without leaving plaintext behind", async () => {

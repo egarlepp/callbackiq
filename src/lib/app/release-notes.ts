@@ -43,6 +43,29 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    version: "0.98.0",
+    date: "2026-12-16",
+    summary: "Every Claude run shows in the header until you open its result.",
+    groups: [
+      {
+        area: "Claude runs",
+        items: [
+          "While Claude works, a pill in the header names what it is doing on every page, and the card at the bottom right stays on the page you started from.",
+          "When a run ends the pill turns green (or red if it failed). Click it to open the result, and it goes away. With several runs it counts them and opens a list, with Clear all.",
+          "Done and failed notices at the bottom right now show only on the page the run belongs to; everywhere else the header pill carries them.",
+        ],
+      },
+      {
+        area: "Practice",
+        items: [
+          "Scoring an answer now runs in the background: the page says Claude is scoring and opens the feedback when it is ready, or you can leave and come back through the header pill.",
+          "Your typed or edited answer is kept before scoring starts, so a failed run never loses it.",
+          "A mock interview's follow-up question shows in the header pill while Claude reads your answer.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.97.1",
     date: "2026-12-16",
     summary: "Fold parts of a transcript shut, and see the time a call ran over in amber.",

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AiError } from "@/lib/ai/client";
-import { startBackgroundRun } from "@/lib/app/background-runs";
-import { agoLabel, elapsedLabel, newlyFinished, pathOf, shouldRefresh, splitRuns, type RunNotice } from "@/lib/app/run-notices";
+import { startBackgroundRun, trackRun } from "@/lib/app/background-runs";
+import { agoLabel, belongsTo, elapsedLabel, newlyFinished, openHref, pathOf, pillState, shouldRefresh, splitRuns, type RunNotice } from "@/lib/app/run-notices";
 import { AppRuntime } from "@/lib/app/runtime";
 import { loadConfig } from "@/lib/config";
 import { aiRuns } from "@/lib/db/schema";
@@ -139,6 +139,27 @@ describe("background Claude runs", () => {
     expect(safeHref("/\\example.com")).toBe("/");
   });
 
+  it("tracks a run the page waits for, leaving no notice behind, and rethrows failures", async () => {
+    const ctx = runtime.require();
+    const waited = { feature: "mock-follow-up" as const, key: "mock-follow-up:a1", label: "Mock interview: reading your answer", href: "/mock/m1" };
+    let whileRunning: string[] = [];
+    const result = await trackRun(
+      ctx,
+      waited,
+      async () => {
+        whileRunning = listActiveRuns(ctx.database.db).map((r) => r.status);
+        return { followUp: true };
+      },
+      (r) => (r.followUp ? "Follow-up ready." : "Saved."),
+    );
+    expect(result).toEqual({ followUp: true });
+    expect(whileRunning).toEqual(["running"]);
+    expect(listActiveRuns(ctx.database.db)).toEqual([]);
+    const failing = trackRun(ctx, waited, () => Promise.reject(new AiError("RATE_LIMITED", "429")), () => "");
+    await expect(failing).rejects.toThrow(AiError);
+    expect(listActiveRuns(ctx.database.db)).toEqual([]);
+  });
+
   it("peek() reads the context without counting as activity", () => {
     expect(runtime.peek()).not.toBeNull();
     runtime.lock();
@@ -181,6 +202,24 @@ describe("run notices", () => {
     expect(agoLabel("2026-12-14T12:00:00.000Z", t0 + 3 * 60_000)).toBe("3 min ago");
     expect(splitRuns([n("a", "done"), n("b", "running")]).running.map((r) => r.id)).toEqual(["b"]);
   });
+
+  it("keeps the header pill while anything runs, then turns it into a done pill until opened", () => {
+    expect(pillState([])).toEqual({ kind: "none" });
+    expect(pillState([n("a", "running")])).toEqual({ kind: "running", count: 1, label: "a", finished: 0 });
+    expect(pillState([n("a", "running"), n("b", "running"), n("c", "done")])).toEqual({ kind: "running", count: 2, label: null, finished: 1 });
+    const one = pillState([n("a", "done", "/practice/s1", "/practice/attempts/t1")]);
+    expect(one).toMatchObject({ kind: "finished", count: 1, failed: 0 });
+    expect(one.kind === "finished" && one.run ? openHref(one.run) : null).toBe("/practice/attempts/t1");
+    expect(pillState([n("a", "done"), n("b", "failed")])).toEqual({ kind: "finished", count: 2, run: null, failed: 1 });
+    expect(openHref(n("x", "failed", "/jobs/j1#rounds"))).toBe("/jobs/j1#rounds");
+  });
+
+  it("shows bottom-right notices only on the page a run started on or the page its result opens", () => {
+    const run = n("a", "done", "/practice/s1", "/practice/attempts/t1?suggestion=x");
+    expect(belongsTo(run, "/practice/s1")).toBe(true);
+    expect(belongsTo(run, "/practice/attempts/t1")).toBe(true);
+    expect(belongsTo(run, "/questions")).toBe(false);
+  });
 });
 
 describe("Claude actions run in the background", () => {
@@ -188,8 +227,6 @@ describe("Claude actions run in the background", () => {
   const INLINE = new Set([
     "src/app/settings/actions.ts saveClaudeSettingsAction",
     "src/app/settings/actions.ts testClaudeConnectionAction",
-    "src/app/practice/actions.ts scoreAction",
-    "src/app/mock/actions.ts submitMockAnswerAction",
   ]);
 
   it("every server action that makes a Claude client starts a background run, or is listed as inline", async () => {
@@ -209,7 +246,7 @@ describe("Claude actions run in the background", () => {
       const src = readFileSync(file, "utf8");
       for (const m of src.matchAll(/^export async function (\w+)\([\s\S]*?^}$/gm)) {
         const name = `${file} ${m[1]}`;
-        if (m[0].includes("claudeClient(") && !m[0].includes("startBackgroundRun(") && !INLINE.has(name)) missing.push(name);
+        if (m[0].includes("claudeClient(") && !m[0].includes("startBackgroundRun(") && !m[0].includes("trackRun(") && !INLINE.has(name)) missing.push(name);
       }
     }
     expect(missing).toEqual([]);
