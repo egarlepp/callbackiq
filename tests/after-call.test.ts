@@ -1,9 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type Anthropic from "@anthropic-ai/sdk";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ClaudeClient } from "@/lib/ai/client";
 import { synopsisInput } from "@/lib/ai/debrief-synopsis";
 import { AppRuntime, type UnlockedContext } from "@/lib/app/runtime";
 import { loadConfig } from "@/lib/config";
 import { askQuestions, companies, interviewRounds, roles, sourceDocuments } from "@/lib/db/schema";
-import { callTiming, compareQuestions, couldHaveAskedFor, liveUse, markLiveUsed, questionMatchesFor, recordTranscriptAsks, setQuestionMatch } from "@/lib/services/after-call";
+import { callTiming, compareQuestions, readRoundOwnQuestions, couldHaveAskedFor, liveUse, markLiveUsed, questionMatchesFor, recordTranscriptAsks, setQuestionMatch } from "@/lib/services/after-call";
 import { askedBackFor, saveAskedBack } from "@/lib/services/ask-library";
 import type { RecapQuestion } from "@/lib/services/round-prep";
 import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
@@ -121,6 +123,23 @@ describe("after the call", () => {
     recordTranscriptAsks(db, round.id, extraction);
     db.insert(askQuestions).values({ text: "What is behind the move to a pilot-first motion?" }).run();
     expect(couldHaveAskedFor(db, round.id)[0]?.inLibrary).toBe(true);
+  });
+
+  it("reads the user's own questions from an interview's transcript on request", async () => {
+    const { db } = ctx.database;
+    const { job, round } = seed();
+    const inputs: string[] = [];
+    const parse = vi.fn(async (body: { messages: { content: string }[] }) => {
+      inputs.push(body.messages[0]?.content ?? "");
+      return { stop_reason: "end_turn", model: "claude-opus-5-5", usage: { input_tokens: 1, output_tokens: 1 }, parsed_output: extraction };
+    });
+    const client = new ClaudeClient({ sdk: { beta: { messages: { parse } } } as unknown as Anthropic });
+    await expect(readRoundOwnQuestions(db, client, round.id)).rejects.toThrow(/Attach/);
+    db.insert(sourceDocuments).values({ kind: "transcript", format: "pasted", title: "Call", roleId: job.id, roundId: round.id, consentConfirmed: true, parsedText: "Robin Hale: Any questions?" }).run();
+    expect(await readRoundOwnQuestions(db, client, round.id)).toBe(2);
+    expect(inputs[0]).toContain("- Where do security reviews stall most?");
+    expect(inputs[0]).toContain("Robin Hale: Any questions?");
+    expect(askedBackFor(db, round.id, []).map((r) => r.question)).toContain("How big is the team today?");
   });
 
   it("stores and forgets a pairing, and refuses another job's interview", () => {

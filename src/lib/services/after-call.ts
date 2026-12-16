@@ -1,6 +1,8 @@
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
+import type { ClaudeClient } from "../ai/client";
+import { readOwnQuestions } from "../ai/own-questions";
 import type { AppDatabase } from "../db/client";
-import { askedBack, askQuestions, type CouldHaveAsked, interviewRounds, type QuestionMatch, sourceDocuments, type StoredExtraction } from "../db/schema";
+import { askedBack, askQuestions, type CouldHaveAsked, interviewers, interviewRounds, type QuestionMatch, roundInterviewers, sourceDocuments, type StoredExtraction } from "../db/schema";
 import { minutesOf } from "../ingest/transcript-sections";
 import { transcriptTimes } from "../ingest/transcript-times";
 import type { CallLength } from "../jobs/call-length";
@@ -81,6 +83,38 @@ export function recordTranscriptAsks(db: AppDatabase, roundId: string, extractio
     tx.update(interviewRounds).set({ couldHaveAsked: could.length ? could : null }).where(eq(interviewRounds.id, roundId)).run();
     return recorded;
   });
+}
+
+/**
+ * Has Claude read the interview's transcripts and notes for the questions the
+ * user asked and could have asked, for a transcript whose extraction did not
+ * return them (extracted before it did, or already reviewed). Returns how many
+ * asked questions it found.
+ */
+export async function readRoundOwnQuestions(db: AppDatabase, client: ClaudeClient, roundId: string): Promise<number> {
+  const round = db.select({ name: interviewRounds.name }).from(interviewRounds).where(eq(interviewRounds.id, roundId)).get();
+  if (!round) throw new Error("That interview no longer exists.");
+  const documents = db
+    .select({ title: sourceDocuments.title, text: sourceDocuments.parsedText, kind: sourceDocuments.kind })
+    .from(sourceDocuments)
+    .where(eq(sourceDocuments.roundId, roundId))
+    .orderBy(asc(sourceDocuments.createdAt))
+    .all()
+    .flatMap((d) => ((d.kind === "transcript" || d.kind === "notes") && d.text?.trim() ? [{ title: d.title, text: d.text }] : []));
+  if (!documents.length) throw new Error("Attach this interview's transcript or notes first.");
+  const people = db
+    .select({ name: interviewers.name, role: interviewers.interviewRole })
+    .from(roundInterviewers)
+    .innerJoin(interviewers, eq(roundInterviewers.interviewerId, interviewers.id))
+    .where(eq(roundInterviewers.roundId, roundId))
+    .all();
+  const found = await readOwnQuestions(client, {
+    roundName: round.name,
+    interviewers: people.map((p) => (p.role ? `${p.name} (${p.role})` : p.name)),
+    prepared: preparedAsks(db, roundId),
+    documents,
+  });
+  return recordTranscriptAsks(db, roundId, found);
 }
 
 /** The questions the transcript suggests the user could have asked, minus ones saved to the library since. */

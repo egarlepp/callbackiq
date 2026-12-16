@@ -53,6 +53,7 @@ export const RELEASES: readonly Release[] = [
           "Once an interview is over, a second row of cards shows the questions they asked (and how many of your likely ones came up), the questions you asked (prepared and on the spot), how far the call went over its booked length, and whether the Live view was used.",
           "The likely questions card has two new pills. Asked during lists the questions asked in this call. Compare sets them beside the likely ones: same, similar, did not come up, or not on your list. Attach one the wording missed to its likely question, or mark a wrong match as not the same.",
           "What they said to your questions fills in when you extract the transcript's questions: the questions you asked with a short summary of what they said, the prepared ones you did not ask, and up to five you could have asked, which you can save to your Questions to ask library. Your prepared list is still there as its own tab.",
+          "For a transcript you already extracted, Read my questions from the transcript on that card has Claude read just your questions, their answers and the ones you could have asked.",
           "The Live tab says Used or Not used: it is marked used when you start its timer or type notes there.",
         ],
       },

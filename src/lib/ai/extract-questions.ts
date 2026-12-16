@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { QUESTION_CATEGORIES } from "../db/schema";
 import type { ClaudeClient, Effort } from "./client";
+import { cleanOwnQuestions, MAX_CANDIDATE_QUESTIONS, MAX_COULD_HAVE_ASKED } from "./own-questions";
 
 export const extractedQuestionSchema = z.object({
   /** The question rewritten as one clean, self-contained question. */
@@ -22,9 +23,6 @@ export const extractedQuestionSchema = z.object({
   context: z.string(),
 });
 export type ExtractedQuestion = z.input<typeof extractedQuestionSchema>;
-
-export const MAX_CANDIDATE_QUESTIONS = 20;
-export const MAX_COULD_HAVE_ASKED = 5;
 
 export const extractionResultSchema = z.object({
   questions: z.array(extractedQuestionSchema),
@@ -122,20 +120,11 @@ export async function extractQuestions(
   return validateFollowUps(data);
 }
 
-const clean = (text: string, max: number) => text.replace(/\s+/g, " ").trim().slice(0, max);
-
 /** Drops follow-up links that point forward or out of range, which would break the review screen. */
 export function validateFollowUps(result: ExtractionResult): ExtractionResult {
   return {
     ...result,
-    candidateQuestions: (result.candidateQuestions ?? [])
-      .map((q) => ({ question: clean(q.question, 300), answer: clean(q.answer, 1200), answeredBy: q.answeredBy?.trim() || null }))
-      .filter((q) => q.question)
-      .slice(0, MAX_CANDIDATE_QUESTIONS),
-    couldHaveAsked: (result.couldHaveAsked ?? [])
-      .map((q) => ({ question: clean(q.question, 300), why: clean(q.why, 300) }))
-      .filter((q) => q.question)
-      .slice(0, MAX_COULD_HAVE_ASKED),
+    ...cleanOwnQuestions(result),
     questions: result.questions.map((q, i) =>
       q.followUpOf !== null && (q.followUpOf >= i || q.followUpOf < 0) ? { ...q, followUpOf: null } : q,
     ),

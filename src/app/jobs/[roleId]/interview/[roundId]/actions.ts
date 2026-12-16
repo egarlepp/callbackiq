@@ -1,14 +1,16 @@
 "use server";
 
 import { redirect } from "@/lib/app/fresh-redirect";
-import { friendlyError, requireUnlocked } from "@/lib/app/server";
+import { startBackgroundRun } from "@/lib/app/background-runs";
+import { roundLabel } from "@/lib/app/run-labels";
+import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { formatTime } from "@/lib/jobs/calendar";
 import { MAX_SEGMENTS } from "@/lib/jobs/run-of-show";
 import { logRoundActivity } from "@/lib/services/job-activity";
 import { addPrepStep, deletePrepStep, roundPrep, setPrepDone } from "@/lib/services/job-prep";
 import { addAskToInterview, saveAskedBack, saveInterviewAsksToLibrary } from "@/lib/services/ask-library";
 import { interviewPage, saveAskQuestions, saveLiveNotes, saveRunOfShow } from "@/lib/services/interview-page";
-import { markLiveUsed, setQuestionMatch } from "@/lib/services/after-call";
+import { markLiveUsed, readRoundOwnQuestions, setQuestionMatch } from "@/lib/services/after-call";
 import type { SaveNotesResult } from "@/components/interview/live-cockpit";
 
 /*
@@ -188,4 +190,19 @@ export async function saveCouldAsksAction(roleId: string, roundId: string, form:
     redirect(`${withError(roleId, roundId, err)}&tab=after#asked-back`);
   }
   redirect(okTo(roleId, roundId, `Saved ${plural(n, "question", "questions")} to your library.`, "asked-back", "after"));
+}
+
+/** Has Claude read this interview's transcript for the questions you asked and could have asked, in the background. */
+export async function readOwnQuestionsAction(roleId: string, roundId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  const client = await claudeClient({ roleId });
+  const href = `${pagePath(roleId, roundId)}?tab=after#asked-back`;
+  if (!client) redirect(`${withError(roleId, roundId, new Error("Add a Claude API key in Settings to read the transcript."))}&tab=after#asked-back`);
+  const { db } = ctx.database;
+  startBackgroundRun(ctx, { feature: "own-questions", key: `own-questions:${roundId}`, label: `Your questions: ${roundLabel(db, roundId)}`, href }, async () => {
+    const n = await readRoundOwnQuestions(db, client, roundId);
+    logRoundActivity(db, roundId, `Read your questions from the transcript (${n})`);
+    return { message: `${plural(n, "question", "questions")} you asked found in the transcript.`, href };
+  });
+  redirect(href);
 }
