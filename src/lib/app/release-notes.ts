@@ -1930,6 +1930,21 @@ export const RELEASES: readonly Release[] = [
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * The highest minor number. A feature release after x.99.y is (x+1).0.0, never x.100.0,
+ * so v0.99.0 is followed by v1.0.0 (Eric's rule, Dec 2026).
+ */
+export const MAX_MINOR = 99;
+
+/** The version a new release takes after `current`: a patch, a feature (minor) or a major. */
+export function nextVersion(current: string, kind: "patch" | "minor" | "major"): string {
+  if (!SEMVER.test(current)) throw new Error(`"${current}" is not MAJOR.MINOR.PATCH.`);
+  const [major = 0, minor = 0, patch = 0] = current.split(".").map(Number);
+  if (kind === "patch") return `${major}.${minor}.${patch + 1}`;
+  if (kind === "major" || minor >= MAX_MINOR) return `${major + 1}.0.0`;
+  return `${major}.${minor + 1}.0`;
+}
+
 function compareVersions(a: string, b: string): number {
   const pa = a.split(".").map(Number);
   const pb = b.split(".").map(Number);
@@ -1953,6 +1968,8 @@ export function releaseProblems(releases: readonly Release[]): string[] {
     if (!SEMVER.test(r.version)) problems.push(`Release ${i}: version "${r.version}" is not MAJOR.MINOR.PATCH.`);
     if (!ISO_DATE.test(r.date) || Number.isNaN(Date.parse(r.date)))
       problems.push(`Release ${r.version}: date "${r.date}" is not YYYY-MM-DD.`);
+    if (SEMVER.test(r.version) && Number(r.version.split(".")[1]) > MAX_MINOR)
+      problems.push(`Release ${r.version}: minor is above ${MAX_MINOR}; after x.${MAX_MINOR}.y the next feature release is the next major (x+1).0.0.`);
     if (seen.has(r.version)) problems.push(`Release ${r.version} is listed twice.`);
     seen.add(r.version);
     if (r.summary.trim() === "") problems.push(`Release ${r.version} has no summary.`);
