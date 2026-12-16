@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { UnlockedContext } from "../app/runtime";
 import { sourceDocuments, type SpeakerLevelFit } from "../db/schema";
-import { recordingFrameLevels } from "../speech/loudness";
+import { MAX_CLIP_MS, recordingClip, recordingFrameLevels } from "../speech/loudness";
 import { withPlaintextFile, withTempDir } from "../vault/temp";
 import { speakerAudioFrom } from "./recording-import";
 import { transcriptRecording } from "./transcript-times";
@@ -69,4 +69,33 @@ export async function measureSpeakerAudio(
 /** One line on a fit that can't tell the speakers apart, for the run's outcome. */
 export function notSeparableMessage(fit: SpeakerLevelFit): string {
   return `The recording's two sides are too close in loudness to tell apart (${Math.round(fit.gapDb)} dB apart; at least 10 is needed). That usually means it was recorded by the meeting service rather than on your computer. Label the speakers with Claude or by hand.`;
+}
+
+/** A line's clip starts this long before the line, so its first word isn't cut. */
+export const CLIP_LEAD_MS = 1_000;
+/** And runs this long, enough for a short reply and a little after. */
+export const CLIP_LENGTH_MS = 5_000;
+
+/**
+ * A few seconds of a transcript's stored recording around `atMs`, as WAV,
+ * for checking who said a line. Decoded on this computer; the plaintext is
+ * deleted before this returns. Null when the transcript has no recording.
+ */
+export async function transcriptClip(
+  ctx: UnlockedContext,
+  dataDir: string,
+  ffmpeg: string,
+  docId: string,
+  atMs: number,
+  lengthMs = CLIP_LENGTH_MS,
+): Promise<Buffer | null> {
+  const recording = transcriptRecording(ctx.database.db, docId);
+  if (!recording) return null;
+  const from = Math.max(0, atMs - CLIP_LEAD_MS);
+  const length = Math.min(MAX_CLIP_MS, Math.max(1_000, lengthMs));
+  return withTempDir(dataDir, (workDir) =>
+    withPlaintextFile(ctx.files, dataDir, recording.fileId, recording.extension, (plain) =>
+      recordingClip(ffmpeg, plain, workDir, from, length),
+    ),
+  );
 }

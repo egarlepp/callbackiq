@@ -318,6 +318,8 @@ export const speakerEditSchema = z.object({
   texts: z.array(z.string().max(20_000)).max(20_000).optional(),
   /** partsFingerprint of the parts the editor loaded, so a save over newer labels is refused. */
   loaded: z.string().max(40).optional(),
+  /** Each part's check mark as the editor has it (null: checked or never marked). Left out: marks follow the parts as before. */
+  reviews: z.array(z.enum(["unclear", "disagree"]).nullable()).max(20_000).optional(),
 });
 export type SpeakerEdit = z.infer<typeof speakerEditSchema>;
 
@@ -342,12 +344,25 @@ export function saveSpeakerEdit(
   const ids = new Set(edit.speakers.map((s) => s.id));
   if (!edit.assign.every((id) => ids.has(id)))
     throw new SpeakerError("BAD_ASSIGNMENT");
-  const parts = carryMarks(
+  if (edit.reviews && edit.reviews.length !== edit.assign.length)
+    throw new SpeakerError("BAD_ASSIGNMENT");
+  const edited = edit.assign.map((speaker, i) => ({
+    speaker,
+    text: texts?.[i] ?? current.parts[i]?.text ?? "",
+    review: edit.reviews?.[i] ?? null,
+  }));
+  const kept = edited.filter((p) => p.text);
+  const carried = carryMarks(
     current.parts,
-    edit.assign
-      .map((speaker, i) => ({ speaker, text: texts?.[i] ?? current.parts[i]?.text ?? "" }))
-      .filter((p) => p.text),
+    kept.map(({ speaker, text }) => ({ speaker, text })),
   );
+  // The editor's marks win when it sent them: it knows which parts the user checked or split.
+  const parts = edit.reviews
+    ? carried.map(({ review: _, ...p }, i) => {
+        const review = kept[i]?.review;
+        return review ? { ...p, review } : p;
+      })
+    : carried;
   if (!parts.length) throw new SpeakerError("NO_TEXT");
   const textEdited =
     current.textEdited === true ||

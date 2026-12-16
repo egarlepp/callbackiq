@@ -95,6 +95,41 @@ export function nameOnePart(
   });
 }
 
+/** Takes the check mark off a part, keeping its speaker: the user listened and it was right. */
+export function confirmPart(state: SpeakerState, index: number): SpeakerState {
+  if (!state.reviews?.[index]) return state;
+  return { ...state, reviews: state.reviews.map((r, i) => (i === index ? null : r)) };
+}
+
+/** How many parts are still marked to check. */
+export function reviewCount(state: SpeakerState): number {
+  return state.reviews?.filter(Boolean).length ?? 0;
+}
+
+/**
+ * Cuts one part in two before its word number `at` (1 to the word count
+ * less one), so each half can be given its own speaker. Both halves keep the
+ * part's speaker, time, section and check mark; the times are put right
+ * from the recording when the speakers are saved.
+ */
+export function splitPart(state: SpeakerState, index: number, at: number): SpeakerState {
+  const words = state.texts[index]?.split(/\s+/).filter(Boolean) ?? [];
+  if (index < 0 || index >= state.assign.length || at < 1 || at >= words.length) return state;
+  const twice = <T,>(xs: readonly T[] | undefined) => (xs ? xs.flatMap((x, i) => (i === index ? [x, x] : [x])) : undefined);
+  const texts = state.texts.flatMap((t, i) => (i === index ? [words.slice(0, at).join(" "), words.slice(at).join(" ")] : [t]));
+  const times = twice(state.times);
+  const sections = twice(state.sections);
+  const reviews = twice(state.reviews);
+  return {
+    ...state,
+    assign: twice(state.assign) ?? state.assign,
+    texts,
+    ...(times ? { times } : {}),
+    ...(sections ? { sections } : {}),
+    ...(reviews ? { reviews } : {}),
+  };
+}
+
 /** How many parts each speaker said. */
 export function partCounts(state: SpeakerState): Map<string, number> {
   const counts = new Map<string, number>();
