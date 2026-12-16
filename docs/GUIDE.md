@@ -298,11 +298,14 @@ Everything starts from the job: add it first, and the rest of the work for that 
 its page.
 
 **Claude works in the background.** Buttons that send Claude off to work (research briefs, cheat
-sheets, extraction, debrief fill-in, thank-you notes and the like) return at once. A **running**
-chip in the header shows what is going, and a notice in the bottom right corner says when each run
-is done or why it failed. You can use the rest of the app meanwhile. Locking the app stops a run
-that is still going; start it again after you unlock. Practice scoring, mock interview follow-ups
-and the Settings connection test still wait on the page.
+sheets, extraction, scoring a practice answer, debrief fill-in, thank-you notes and the like)
+return at once. On the page you started from, a card in the bottom right corner says Claude is
+working. On every page, a pill in the header names what is running. When a run ends the pill
+turns green (or red if it failed); click it to open the result and it goes away. With several
+runs the pill counts them and opens a list. You can use the rest of the app meanwhile. Locking the
+app stops a run that is still going; start it again after you unlock. A mock interview's
+follow-up shows in the pill too, but the interview waits for it; only the Settings connection
+test runs without a pill.
 
 ### Step 1. Add the job, then its interviews
 

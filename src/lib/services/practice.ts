@@ -570,6 +570,26 @@ export interface ScoreOutcome {
 }
 
 /**
+ * Checks an answer can be scored and keeps its text on the attempt before
+ * scoring starts in the background, so a failed run never loses what was
+ * typed or edited. The attempt stays pending until the score is saved.
+ */
+export function saveAnswerForScoring(db: AppDatabase, attemptId: string, transcriptInput: string): void {
+  const attempt = loadAttempt(db, attemptId);
+  if (attempt.status !== "pending") throw new PracticeError("NOT_PENDING");
+  requireOpenSession(db, attempt.session.id);
+  const transcript = transcriptInput.replace(/\r\n/g, "\n").trim().slice(0, MAX_TRANSCRIPT_CHARS);
+  if (wordCount(transcript) < 3) throw new PracticeError("EMPTY_TRANSCRIPT");
+  const source =
+    attempt.transcript === null || attempt.transcriptSource === "typed"
+      ? "typed"
+      : transcript === attempt.transcript.trim()
+        ? (attempt.transcriptSource ?? "typed")
+        : "edited";
+  db.update(attempts).set({ transcript, transcriptSource: source }).where(eq(attempts.id, attemptId)).run();
+}
+
+/**
  * Scores an attempt's answer (the edited transcript, if the user changed it)
  * with the newest rubric for the session's methodology, then writes a
  * suggested answer from verified facts only. The score is saved even if the
