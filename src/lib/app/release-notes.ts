@@ -26,7 +26,7 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
-    version: "0.98.0",
+    version: "0.97.0",
     date: "2026-12-16",
     summary: "See how the call actually went against the run of show you planned.",
     groups: [
