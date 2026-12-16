@@ -1,6 +1,6 @@
 import { appConfig, appRuntime, friendlyError } from "@/lib/app/server";
 import { MAX_AUDIO_BYTES, attachRecording, PracticeError } from "@/lib/services/practice";
-import { getPickedSpeechModel } from "@/lib/services/settings";
+import { getSpeechModelFor } from "@/lib/services/settings";
 import { createTranscriber } from "@/lib/speech/adapter";
 import { VaultError } from "@/lib/vault/errors";
 import { sameOrigin } from "@/lib/app/same-origin";
@@ -43,7 +43,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ att
 
   try {
     const config = appConfig();
-    const result = await attachRecording(ctx, config.dataDir, await createTranscriber(config.speech, getPickedSpeechModel(ctx.database.db)), attemptId, {
+    const result = await attachRecording(ctx, config.dataDir, await createTranscriber(config.speech, getSpeechModelFor(ctx.database.db, "practice")), attemptId, {
       audio: Buffer.from(await audio.arrayBuffer()),
       mimeType: audio.type,
       fileName: audio.name,

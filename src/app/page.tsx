@@ -25,7 +25,7 @@ import { dueAcrossJobs } from "@/lib/services/home-due";
 import { lastAnswerCard, rubricPreview } from "@/lib/services/last-answer";
 import { hasEnded, roundEnds } from "@/lib/services/finished-interviews";
 import { listFacts } from "@/lib/services/profile";
-import { getPickedSpeechModel } from "@/lib/services/settings";
+import { getSpeechModelFor } from "@/lib/services/settings";
 import { listSources } from "@/lib/services/sources";
 import { transcriberStatus } from "@/lib/speech/adapter";
 import { WatermarkMark } from "@/components/brand-mark";
@@ -87,7 +87,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const config = appConfig();
   const claude = await claudeStatus();
   const { db } = ctx.database;
-  const speech = await transcriberStatus(config.speech, getPickedSpeechModel(db));
+  const speech = await transcriberStatus(config.speech, getSpeechModelFor(db, "practice"));
   const now = new Date();
   const todayIso = localIsoDate(now);
   const month = parseMonth(sp.month, todayIso);

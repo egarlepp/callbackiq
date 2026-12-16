@@ -20,7 +20,7 @@ import {
 import { appConfig, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { getAttemptView } from "@/lib/services/practice";
 import { deliverySummary, ensureMockTurn, getMock, type ConversationTurn, type MockView } from "@/lib/services/mock";
-import { getPickedSpeechModel, getPracticeTimer } from "@/lib/services/settings";
+import { getSpeechModelFor, getPracticeTimer } from "@/lib/services/settings";
 import { transcriberStatus } from "@/lib/speech/adapter";
 
 export default async function MockSessionPage({
@@ -75,7 +75,7 @@ export default async function MockSessionPage({
   const mainsAsked = mock.turns.filter((t) => !t.isFollowUp && t.status !== "pending").length;
   const position = isFollowUp ? mainsAsked : mainsAsked + 1;
   const config = appConfig();
-  const speech = await transcriberStatus(config.speech, getPickedSpeechModel(db));
+  const speech = await transcriberStatus(config.speech, getSpeechModelFor(db, "practice"));
   const timer = getPracticeTimer(db);
 
   return (
