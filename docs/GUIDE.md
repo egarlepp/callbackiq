@@ -474,6 +474,10 @@ and questions are tagged with them. With no interview picked, the names only hel
 - **Review** before anything reaches your bank: untick anything you were not asked and fix wording.
   A question worded like one you already have shows up to three look-alikes, with how alike each
   is: merge it into one of them or keep it as a new question.
+- **Suggest categories** (above the questions) asks Claude to tick the categories from your list
+  that fit each question, the same way extraction does. Use it on a review extracted before you had
+  categories, or after you add some. It adds to what you picked and keeps your edits and ticks.
+  Add a question has the same button for the question you are typing.
 - **Combine a follow-up** with the question it followed (the box beside **Keep**, which lists the
   question it followed first): when they asked for more on your answer, the two are saved as one
   question. Your answers join in order, each follow-up's question in brackets before your reply, so

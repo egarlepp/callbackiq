@@ -1,6 +1,6 @@
 "use server";
 
-import { startBackgroundRun } from "@/lib/app/background-runs";
+import { startBackgroundRun, trackRun } from "@/lib/app/background-runs";
 import { documentLabel } from "@/lib/app/run-labels";
 import { revalidatePath } from "next/cache";
 import { redirect } from "@/lib/app/fresh-redirect";
@@ -201,13 +201,19 @@ function reviewDecisionsFrom(form: FormData, count: number): ReviewDecision[] {
 
 /** Asks Claude for categories for the questions under review, keeping what is on the screen. */
 export async function suggestReviewCategoriesAction(docId: string, count: number, form: FormData): Promise<void> {
-  const { db } = (await requireUnlocked()).database;
+  const ctx = await requireUnlocked();
+  const { db } = ctx.database;
   const href = `/sources/${docId}`;
   const client = await claudeClient();
   if (!client) redirect(`${href}?error=NO_API_KEY`);
   let touched = 0;
   try {
-    touched = await suggestReviewCategories(db, client, docId, reviewDecisionsFrom(form, count));
+    touched = await trackRun(
+      ctx,
+      { feature: "suggest-categories", key: `suggest-categories:${docId}`, label: `Suggest categories: ${documentLabel(db, docId)}`, href },
+      () => suggestReviewCategories(db, client, docId, reviewDecisionsFrom(form, count)),
+      (n) => `Categories suggested for ${n} ${n === 1 ? "question" : "questions"}.`,
+    );
   } catch (err) {
     redirect(`${href}?error=${encodeURIComponent(friendlyError(err))}`);
   }

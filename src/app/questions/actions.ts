@@ -1,6 +1,6 @@
 "use server";
 
-import { startBackgroundRun } from "@/lib/app/background-runs";
+import { startBackgroundRun, trackRun } from "@/lib/app/background-runs";
 import { redirect } from "@/lib/app/fresh-redirect";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { METHODOLOGIES, type Methodology, type PrepStatus, type QuestionCategory } from "@/lib/db/schema";
@@ -170,7 +170,12 @@ export async function suggestQuestionCategoriesAction(question: string, answer: 
   const client = await claudeClient();
   if (!client) return { error: friendlyError("NO_API_KEY") };
   try {
-    return await suggestCategoriesForQuestion(ctx.database.db, client, { question: question.slice(0, 1000), answer: answer.slice(0, 20_000) });
+    return await trackRun(
+      ctx,
+      { feature: "suggest-categories", key: "suggest-categories:add-question", label: "Suggest categories: a new question", href: "/questions?add=1" },
+      () => suggestCategoriesForQuestion(ctx.database.db, client, { question: question.slice(0, 1000), answer: answer.slice(0, 20_000) }),
+      (out) => `${out.ids.length + out.proposed.length} categories suggested.`,
+    );
   } catch (err) {
     return { error: friendlyError(err) };
   }
