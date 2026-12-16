@@ -64,6 +64,18 @@ function useBackgroundRuns() {
     const t = setInterval(() => void poll(), anyRunning ? FAST_MS : SLOW_MS);
     return () => clearInterval(t);
   }, [poll, anyRunning, pathname]);
+  // A form submit may have just started a run (often redirecting back to the same page), so look again soon.
+  useEffect(() => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const onSubmit = () => {
+      for (const ms of [400, 1_500]) timers.push(setTimeout(() => void poll(), ms));
+    };
+    document.addEventListener("submit", onSubmit, true);
+    return () => {
+      document.removeEventListener("submit", onSubmit, true);
+      timers.forEach(clearTimeout);
+    };
+  }, [poll]);
 
   const dismiss = useCallback((ids: string[]) => {
     markSeen(ids);
@@ -75,7 +87,7 @@ function useBackgroundRuns() {
 }
 
 /** Fixed colors, not theme tokens: the header is navy in both themes. */
-const PILL = "flex h-9 max-w-[18rem] items-center gap-1.5 rounded-full border px-3 text-sm font-semibold";
+const PILL = "flex h-9 max-w-[13rem] items-center gap-1.5 rounded-full border px-3 text-sm font-semibold";
 const DONE_PILL = "border-emerald-400/60 bg-emerald-400/15 text-white hover:bg-emerald-400/25";
 const FAILED_PILL = "border-red-400/60 bg-red-400/15 text-white hover:bg-red-400/25";
 

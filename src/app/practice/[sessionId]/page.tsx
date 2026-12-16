@@ -126,7 +126,7 @@ export default async function SessionPage({
       ) : null}
 
       {scoring ? (
-        <ScoringPanel runId={scoring.id} question={question.text} />
+        <ScoringPanel runId={scoring.id} question={question.text} pagePath={`/practice/${sessionId}`} />
       ) : (
         <>
           <Recorder

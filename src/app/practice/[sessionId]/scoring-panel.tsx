@@ -12,16 +12,18 @@ const POLL_MS = 1_500;
  * When the score is saved it opens the feedback, as the old waiting button did;
  * the user can also leave, and the header pill takes them there later.
  */
-export function ScoringPanel({ runId, question }: { runId: string; question: string }) {
+export function ScoringPanel({ runId, question, pagePath }: { runId: string; question: string; pagePath: string }) {
   const router = useRouter();
   useEffect(() => {
     let stopped = false;
     const check = async () => {
       try {
         const res = await fetch("/api/runs", { cache: "no-store" });
-        if (!res.ok || stopped) return;
+        // Gone elsewhere already (a click still loading counts): the header pill takes over.
+        if (!res.ok || stopped || window.location.pathname !== pagePath) return;
         const body = (await res.json()) as { locked: boolean; runs: RunNotice[] };
         const run = body.runs.find((r) => r.id === runId);
+        if (stopped || window.location.pathname !== pagePath) return;
         if (!run) {
           router.refresh();
           return;
@@ -36,12 +38,19 @@ export function ScoringPanel({ runId, question }: { runId: string; question: str
         // The next tick tries again.
       }
     };
+    // A link click starts leaving before the address changes; never pull the user back here after that.
+    const onClick = (e: MouseEvent) => {
+      const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+      if (a && new URL(a.getAttribute("href") ?? "", window.location.href).pathname !== pagePath) stopped = true;
+    };
+    document.addEventListener("click", onClick, true);
     const t = setInterval(() => void check(), POLL_MS);
     return () => {
       stopped = true;
       clearInterval(t);
+      document.removeEventListener("click", onClick, true);
     };
-  }, [runId, router]);
+  }, [runId, router, pagePath]);
 
   return (
     <section role="status" className="flex items-start gap-3 rounded-xl border border-line bg-surface p-5">
