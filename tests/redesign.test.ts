@@ -26,7 +26,7 @@ describe("Claude settings store", () => {
 
   it("reads empty settings when nothing is saved", async () => {
     const store = new ClaudeSettingsStore(dir, fileKey);
-    expect(await store.read()).toEqual({ apiKey: null, model: null });
+    expect(await store.read()).toEqual({ apiKey: null, model: null, connections: [] });
   });
 
   it("round-trips the key and model, sealed on disk with owner-only permissions", async () => {
@@ -38,9 +38,9 @@ describe("Claude settings store", () => {
     if (process.platform !== "win32") expect(statSync(store.file).mode & 0o777).toBe(0o600);
 
     const again = new ClaudeSettingsStore(dir, fileKey);
-    expect(await again.read()).toEqual({ apiKey: FAKE_KEY, model: "claude-sonnet-5-5" });
-    expect(await again.update({ model: null })).toEqual({ apiKey: FAKE_KEY, model: null });
-    expect(await again.read()).toEqual({ apiKey: FAKE_KEY, model: null });
+    expect(await again.read()).toEqual({ apiKey: FAKE_KEY, model: "claude-sonnet-5-5", connections: [] });
+    expect(await again.update({ model: null })).toEqual({ apiKey: FAKE_KEY, model: null, connections: [] });
+    expect(await again.read()).toEqual({ apiKey: FAKE_KEY, model: null, connections: [] });
   });
 
   it("refuses to open the file under another vault's key", async () => {

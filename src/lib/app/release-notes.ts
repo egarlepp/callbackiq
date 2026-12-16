@@ -27,6 +27,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.0.0",
+    date: "2026-12-16",
+    summary: "Claude Fable 5.2, your own AI services and local models, and a model for each task.",
+    groups: [
+      {
+        area: "AI models",
+        items: [
+          "Claude Fable 5.2 is in the model list: the most capable Claude model, and the most expensive.",
+          "Add other AI services under Settings, AI models: OpenAI, OpenRouter, Groq, Google Gemini, xAI, any OpenAI-compatible server, or a model on this computer in Ollama or LM Studio. Keys are stored encrypted in the vault and only sent to the address you give.",
+          "Pick the model for each task, or a default for all of them: for example Fable 5.2 for cheat sheets and a local model for speaker labels. Company research and cheat sheet research search the web, so they stay on Claude.",
+          "AI usage (was Claude usage) logs every run with the model that answered. Models on this computer cost $0.",
+          "Claude Haiku 5.5 is no longer sent the refusal fallback it does not support.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.99.0",
     date: "2026-12-16",
     summary: "Over time is measured from the call's real length, taken from the calendar invite or set when you book it.",

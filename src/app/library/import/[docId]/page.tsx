@@ -37,7 +37,7 @@ export default async function AnswerImportReviewPage({ params, searchParams }: {
   if (!review) notFound();
   const { doc, items, methodology } = review;
   const facts = new Map([...review.citedFacts].map(([id, text]) => [id, { text, verified: true }]));
-  const hasKey = (await claudeStatus()).keySource !== null;
+  const hasKey = (await claudeStatus()).ready;
 
   return (
     <>

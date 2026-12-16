@@ -16,7 +16,7 @@ import { companyHref, interviewHref, jobHref, personHref } from "@/lib/links";
 import { KeepSortFields } from "@/components/keep-sort-fields";
 import { RowPanelToggle } from "@/components/row-panels";
 import { SortableTable } from "@/components/sortable-table";
-import { claudeStatus, requireUnlocked } from "@/lib/app/server";
+import { claudeClient, claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { aiAnswerReadiness, AI_ANSWER_CONCURRENCY, answersOf, estimateAiAnswerCost, questionAnswers } from "@/lib/services/bank-answers";
 import { listFacts } from "@/lib/services/profile";
 import { modelLabel } from "@/lib/ai/pricing";
@@ -148,9 +148,10 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
   const factMap = new Map(allFacts.map((f) => [f.id, { text: f.text, verified: f.verified }]));
   const readiness = aiAnswerReadiness(db);
   const claude = await claudeStatus();
+  const answerModel = (await claudeClient())?.modelFor("bank-answer") ?? claude.model;
   const estimate = estimateAiAnswerCost(
     db,
-    claude.model,
+    answerModel,
     allFacts.filter((f) => f.verified).reduce((n, f) => n + f.text.length + 12, 0),
   );
   const filtersOn = Boolean(sp.q || sp.company || sp.role || sp.interviewer || sp.status || sp.category || sp.theme || sp.round || sp.region || sp.prep || sp.detail || sp.tailor);
@@ -369,13 +370,13 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
         where={whereOptions(db)}
         texts={Object.fromEntries(rows.map((q) => [q.id, q.text]))}
         ai={{
-          hasKey: claude.keySource !== null,
+          hasKey: claude.ready,
           verifiedFacts: readiness.verifiedFacts,
           unverifiedFacts: readiness.unverifiedFacts,
           answered: readiness.answered,
           perQuestionUsd: estimate?.perQuestionUsd ?? null,
           costBasis: estimate?.basis ?? null,
-          modelLabel: estimate?.modelLabel ?? modelLabel(claude.model),
+          modelLabel: estimate?.modelLabel ?? modelLabel(answerModel),
           concurrency: AI_ANSWER_CONCURRENCY,
         }}
       />

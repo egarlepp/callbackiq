@@ -28,7 +28,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
   const ctx = await requireUnlocked();
   const { db } = ctx.database;
   const config = appConfig();
-  const hasKey = (await claudeStatus()).keySource !== null;
+  const hasKey = (await claudeStatus()).ready;
   const opts = filterOptions(db);
   const questionCount = listQuestions(db).length;
   const sessions = listPracticeSessions(db);

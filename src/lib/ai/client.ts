@@ -2,7 +2,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
 import type { AiFeature } from "./features";
+import { CompatError, compatStructured, type FetchLike } from "./openai-compatible";
 import { estimateRequestCost, PRICE_TABLE_VERSION, type RequestTokens } from "./pricing";
+import type { ResolvedTarget } from "./providers";
 
 export const DEFAULT_MODEL = "claude-opus-5-5";
 
@@ -12,13 +14,31 @@ export type AiErrorCode = "NO_API_KEY" | "REFUSED" | "TRUNCATED" | "INVALID_OUTP
 export class AiError extends Error {
   readonly code: AiErrorCode;
   readonly retryable: boolean;
+  /** The user's connection that failed, by name; undefined when the error came from Claude. */
+  readonly provider: string | undefined;
 
-  constructor(code: AiErrorCode, message: string, options?: { cause?: unknown; retryable?: boolean }) {
+  constructor(code: AiErrorCode, message: string, options?: { cause?: unknown; retryable?: boolean; provider?: string }) {
     super(message, { cause: options?.cause });
     this.name = "AiError";
     this.code = code;
     this.retryable = options?.retryable ?? false;
+    this.provider = options?.provider;
   }
+}
+
+/**
+ * Claude models that take the server-side refusal fallback. Others (Claude
+ * Haiku 5.5, older models, a model named in CLAUDE_MODEL) are sent without it.
+ */
+const FALLBACK_MODELS = new Set(["claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"]);
+
+export function supportsServerFallback(model: string): boolean {
+  return FALLBACK_MODELS.has(model.trim().toLowerCase());
+}
+
+/** How a connection's model is named in the usage log and on screen: "Ollama · qwen3:14b". */
+export function connectionModelLabel(connectionName: string, model: string): string {
+  return `${connectionName} · ${model}`;
 }
 
 /** Upper bound for one structured call. Extraction of a long interview can take several minutes. */
@@ -103,6 +123,14 @@ export interface ClaudeClientOptions {
   sdk?: Anthropic;
   /** Where each run's token counts and estimated cost go (the usage log). */
   onUsage?: UsageSink;
+  /**
+   * Which model answers each task (Settings, Model for each task). Without it
+   * every task uses `model` on Claude. With it the client works without a
+   * Claude key, as long as the tasks it is asked for go to a connection.
+   */
+  route?: (feature: AiFeature) => ResolvedTarget;
+  /** Inject fetch for connections (tests). */
+  fetch?: FetchLike;
 }
 
 type ResponseUsage = Anthropic.Beta.BetaUsage;
@@ -145,12 +173,16 @@ class UsageTally {
   ) {}
 
   add(response: { model: string; usage: ResponseUsage }): void {
-    this.requests += 1;
-    this.servedModel = response.model;
     const t = tokensFromUsage(response.usage);
+    this.addTokens(response.model, t, estimateRequestCost(response.model, t));
+  }
+
+  /** One request with its tokens and cost already worked out (connections). */
+  addTokens(servedModel: string, t: RequestTokens, cost: number | null): void {
+    this.requests += 1;
+    this.servedModel = servedModel;
     for (const k of Object.keys(t) as (keyof RequestTokens)[]) this.tokens[k] += t[k];
-    const c = estimateRequestCost(response.model, t);
-    this.cost = this.cost === null || c === null ? null : this.cost + c;
+    this.cost = this.cost === null || cost === null ? null : this.cost + cost;
   }
 
   /** A request that failed before a response came back (rate limit, network). Billed nothing. */
@@ -186,23 +218,50 @@ class UsageTally {
  * data or throws an AiError; it never logs prompt or response text.
  */
 export class ClaudeClient {
-  private readonly sdk: Anthropic;
+  private readonly sdkOrNull: Anthropic | null;
   private readonly onUsage: UsageSink | undefined;
+  private readonly route: ((feature: AiFeature) => ResolvedTarget) | undefined;
+  private readonly fetchImpl: FetchLike | undefined;
+  /** The Claude model: used by every task that has no other choice, and by web search. */
   readonly model: string;
 
   constructor(opts: ClaudeClientOptions = {}) {
     const apiKey = opts.apiKey ?? process.env.ANTHROPIC_API_KEY;
-    if (!opts.sdk && !apiKey) {
+    if (!opts.sdk && !apiKey && !opts.route) {
       throw new AiError("NO_API_KEY", "ANTHROPIC_API_KEY is not set. Add it to .env.local.");
     }
-    this.sdk = opts.sdk ?? new Anthropic({ apiKey });
+    this.sdkOrNull = opts.sdk ?? (apiKey ? new Anthropic({ apiKey }) : null);
     this.model = opts.model ?? process.env.CLAUDE_MODEL ?? DEFAULT_MODEL;
     this.onUsage = opts.onUsage;
+    this.route = opts.route;
+    this.fetchImpl = opts.fetch;
   }
 
-  /** Runs one app action against Claude and reports its usage, whether it succeeds or fails. */
-  private async tracked<T>(feature: AiFeature, run: (tally: UsageTally) => Promise<T>): Promise<T> {
-    const tally = new UsageTally(feature, this.model, this.onUsage);
+  private get sdk(): Anthropic {
+    if (!this.sdkOrNull) throw new AiError("NO_API_KEY", "No Claude API key is set for a task that runs on Claude");
+    return this.sdkOrNull;
+  }
+
+  /** Where a task goes: its own choice, the default choice, or the Claude model. */
+  targetFor(feature: AiFeature): ResolvedTarget {
+    return this.route?.(feature) ?? { kind: "claude", model: this.model };
+  }
+
+  /** The model that answers a task, as the usage log names it. */
+  modelFor(feature: AiFeature): string {
+    const t = this.targetFor(feature);
+    return t.kind === "claude" ? t.model : connectionModelLabel(t.connection.name, t.model);
+  }
+
+  /** The Claude model a web-search task uses. Other services have no web search tool. */
+  private claudeModelFor(feature: AiFeature): string {
+    const t = this.targetFor(feature);
+    return t.kind === "claude" ? t.model : this.model;
+  }
+
+  /** Runs one app action and reports its usage, whether it succeeds or fails. */
+  private async tracked<T>(feature: AiFeature, model: string, run: (tally: UsageTally) => Promise<T>): Promise<T> {
+    const tally = new UsageTally(feature, model, this.onUsage);
     try {
       const result = await run(tally);
       tally.finish("ok");
@@ -227,18 +286,60 @@ export class ClaudeClient {
   }
 
   async generateStructured<S extends z.ZodType>(req: StructuredRequest<S>): Promise<StructuredResult<z.infer<S>>> {
-    return this.tracked(req.feature, (tally) => this.runStructured(req, tally));
+    const target = this.targetFor(req.feature);
+    if (target.kind === "conn") {
+      const label = connectionModelLabel(target.connection.name, target.model);
+      return this.tracked(req.feature, label, (tally) => this.runCompat(req, target, tally));
+    }
+    return this.tracked(req.feature, target.model, (tally) => this.runStructured(req, target.model, tally));
   }
 
-  private async runStructured<S extends z.ZodType>(req: StructuredRequest<S>, tally: UsageTally): Promise<StructuredResult<z.infer<S>>> {
+  /**
+   * A structured call on one of the user's connections. Local models get the
+   * JSON wrong more often than Claude, so an unreadable or off-schema reply is
+   * asked for once more before giving up.
+   */
+  private async runCompat<S extends z.ZodType>(
+    req: StructuredRequest<S>,
+    target: Extract<ResolvedTarget, { kind: "conn" }>,
+    tally: UsageTally,
+  ): Promise<StructuredResult<z.infer<S>>> {
+    const { connection } = target;
+    const compat = { name: connection.name, baseUrl: connection.baseUrl, apiKey: connection.apiKey, model: target.model };
+    const record = (model: string, u: { inputTokens: number; outputTokens: number; cacheReadTokens: number }) => {
+      const tokens: RequestTokens = { ...u, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0, webSearches: 0 };
+      tally.addTokens(connectionModelLabel(connection.name, model), tokens, connection.local ? 0 : null);
+    };
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        const result = await compatStructured(compat, { system: req.system, input: req.input, schema: req.schema, timeoutMs: REQUEST_TIMEOUT_MS }, this.fetchImpl);
+        record(result.model, result.usage);
+        const parsed = req.schema.safeParse(result.json);
+        if (parsed.success) {
+          return { data: parsed.data, model: connectionModelLabel(connection.name, result.model), usage: result.usage };
+        }
+        if (attempt >= 1) throw new AiError("INVALID_OUTPUT", `${connection.name} replied in the wrong shape`, { retryable: true, provider: connection.name });
+      } catch (err) {
+        if (err instanceof AiError) throw err;
+        if (!(err instanceof CompatError)) throw new AiError("API_ERROR", `Unexpected error calling ${connection.name}`, { cause: err, provider: connection.name });
+        const extra = err as CompatError & { usage?: { inputTokens: number; outputTokens: number; cacheReadTokens: number }; model?: string };
+        if (extra.usage) record(extra.model ?? target.model, extra.usage);
+        else tally.failedRequest();
+        if (err.code !== "INVALID_OUTPUT" || attempt >= 1) {
+          throw new AiError(err.code, err.message, { cause: err, retryable: err.retryable, provider: connection.name });
+        }
+      }
+    }
+  }
+
+  private async runStructured<S extends z.ZodType>(req: StructuredRequest<S>, model: string, tally: UsageTally): Promise<StructuredResult<z.infer<S>>> {
     let response;
     try {
       response = await this.sdk.beta.messages.parse({
-        model: this.model,
+        model,
         max_tokens: req.maxTokens ?? 16_000,
         // On a policy decline, the API re-runs the request on a fallback model.
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
+        ...(supportsServerFallback(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
         thinking: { type: "adaptive" },
         system: [{ type: "text", text: req.system, cache_control: { type: "ephemeral" } }],
         messages: [{ role: "user", content: req.input }],
@@ -280,26 +381,26 @@ export class ClaudeClient {
    * cited sources. Never logs prompt, result or response text.
    */
   async generateWithWebSearch(req: WebSearchRequest): Promise<WebSearchResult> {
-    return this.tracked(req.feature, (tally) => this.runWebSearch(req, tally));
+    const model = this.claudeModelFor(req.feature);
+    return this.tracked(req.feature, model, (tally) => this.runWebSearch(req, model, tally));
   }
 
-  private async runWebSearch(req: WebSearchRequest, tally: UsageTally): Promise<WebSearchResult> {
+  private async runWebSearch(req: WebSearchRequest, requestModel: string, tally: UsageTally): Promise<WebSearchResult> {
     const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: req.input }];
     const textParts: string[] = [];
     const cited = new Map<string, string>();
     const found = new Map<string, string>();
     const segments: { text: string; urls: string[] }[] = [];
     let searchCount = 0;
-    let model = this.model;
+    let model = requestModel;
     for (let turn = 0; turn <= MAX_PAUSE_RESUMES; turn += 1) {
       let response: Anthropic.Beta.BetaMessage;
       try {
         response = await this.sdk.beta.messages.create(
           {
-            model: this.model,
+            model: requestModel,
             max_tokens: req.maxTokens ?? 16_000,
-            betas: ["server-side-fallback-2026-07-01"],
-            fallbacks: "default",
+            ...(supportsServerFallback(requestModel) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
             thinking: { type: "adaptive" },
             system: [{ type: "text", text: req.system, cache_control: { type: "ephemeral" } }],
             messages,
@@ -346,6 +447,7 @@ export class ClaudeClient {
 }
 
 function toAiError(err: unknown): AiError {
+  if (err instanceof AiError) return err;
   if (err instanceof Anthropic.RateLimitError) {
     return new AiError("RATE_LIMITED", "Rate limited by the Claude API", { cause: err, retryable: true });
   }

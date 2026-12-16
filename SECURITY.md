@@ -77,6 +77,17 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   change that. Every call is listed under
   [What is sent to Claude](#what-is-sent-to-claude). Each happens only when you
   press the button for it. Audio is never sent.
+- **Other AI services.** In Settings, AI models you can add other services
+  with an OpenAI-style API (OpenAI, OpenRouter, Groq, Gemini, xAI, or a server
+  of your own) and models on this computer (Ollama, LM Studio), then pick a
+  model for each task. A task sent to one of them sends that service exactly
+  what the table below lists for Claude, instead of Claude; a model on this
+  computer keeps it on this computer. Their keys are sealed with the Claude
+  key in `data/settings/claude.json`, are sent only to the address you gave,
+  and are never sent over plain http except to this computer (localhost or
+  127.0.0.1). The two web-search tasks (company brief, cheat sheet research)
+  always run on Claude. Adding a service, or Refresh models, fetches its
+  `/models` list, which sends only the key.
 - **Web search.** A company brief sends only the company name and, if you
   pick one, the role title. The research step of a generated cheat sheet also
   sends the round's name and each interviewer's name, title and current public
@@ -136,7 +147,7 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
 ## What is sent to Claude
 
 Every Claude call names one of the features in `src/lib/ai/features.ts`, and
-the same names appear on Settings, Claude usage. When a call is for a job, that
+the same names appear on Settings, AI usage. When a call is for a job, that
 job's short brief (What Claude sees, on the job page, which you can read, edit
 and switch off by section) goes with it. Answer scoring never gets the brief.
 Pay, cover letters, the CV picked for a job, calendar data and the card at the

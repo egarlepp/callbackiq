@@ -32,7 +32,7 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
   const run = latestCalibration(db, methodology);
   const nextUp = answers.find((a) => a.grades === null);
   const byId = new Map(answers.map((a) => [a.attemptId, a]));
-  const hasKey = (await claudeStatus()).keySource !== null;
+  const hasKey = (await claudeStatus()).ready;
 
   return (
     <>

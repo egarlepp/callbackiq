@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Trash2 } from "lucide-react";
+import { Cable, KeyRound, ListChecks, Trash2 } from "lucide-react";
 import {
   Banner,
   Chip,
@@ -11,7 +11,19 @@ import {
 } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { claudeStatus, requireUnlocked } from "@/lib/app/server";
-import { CLAUDE_MODELS } from "@/lib/settings/claude-settings";
+import { connectionModelLabel } from "@/lib/ai/client";
+import { AI_PRESETS, claudeRef, connectionRef, FEATURE_GROUPS, featureName, parseTargetRef, WEB_SEARCH_FEATURES } from "@/lib/ai/providers";
+import { getAiRouting } from "@/lib/services/settings";
+import { CLAUDE_MODELS, publicConnection } from "@/lib/settings/claude-settings";
+import {
+  addConnectionAction,
+  refreshConnectionAction,
+  removeConnectionAction,
+  saveConnectionModelsAction,
+  saveTaskModelsAction,
+} from "./ai-actions";
+import { AddConnectionForm, ConnectionCard } from "./ai-connections";
+import { TaskModelsForm, type ModelChoiceGroup } from "./task-models-form";
 import {
   removeClaudeKeyAction,
   saveClaudeSettingsAction,
@@ -126,8 +138,11 @@ export default async function SettingsPage({
   searchParams: Promise<{ removed?: string }>;
 }) {
   const sp = await searchParams;
-  await requireUnlocked();
+  const ctx = await requireUnlocked();
   const status = await claudeStatus();
+  const saved = await ctx.settings.read();
+  const connections = saved.connections.map(publicConnection);
+  const routing = getAiRouting(ctx.database.db);
   const known = CLAUDE_MODELS.some((m) => m.id === status.model);
   const models = known
     ? CLAUDE_MODELS
@@ -138,13 +153,45 @@ export default async function SettingsPage({
   const modelLabel =
     models.find((m) => m.id === status.model)?.label ?? status.model;
 
+  const claudeGroups: ModelChoiceGroup[] = [
+    { label: "Claude", choices: models.map((m) => ({ value: claudeRef(m.id), label: `${m.label} · ${m.hint}` })) },
+  ];
+  const allGroups: ModelChoiceGroup[] = [
+    ...claudeGroups,
+    ...connections
+      .filter((c) => c.models.length)
+      .map((c) => ({
+        label: c.local ? `${c.name} (this computer)` : c.name,
+        choices: c.models.map((m) => ({ value: connectionRef(c.id, m), label: connectionModelLabel(c.name, m) })),
+      })),
+  ];
+  const refLabel = (ref: string | null): string | null => {
+    const t = ref ? parseTargetRef(ref) : null;
+    if (!t) return null;
+    if (t.kind === "claude") return models.find((m) => m.id === t.model)?.label ?? t.model;
+    const c = connections.find((x) => x.id === t.connectionId);
+    return c ? connectionModelLabel(c.name, t.model) : null;
+  };
+  const defaultLabel = refLabel(routing.default) ?? modelLabel;
+  const ownChoices = Object.keys(routing.features).length;
+  const taskSections = FEATURE_GROUPS.map((g) => ({
+    title: g.title,
+    rows: g.features.map((f) => ({
+      feature: f,
+      label: featureName(f),
+      webSearch: WEB_SEARCH_FEATURES.has(f),
+      current: routing.features[f] ?? "",
+    })),
+  }));
+
   return (
     <>
-      <PageHeader title="Claude API" eyebrow="Settings">
-        Question extraction, fact extraction, scoring and suggested answers use
-        your own Anthropic API key. See what they use and cost under{" "}
+      <PageHeader title="AI models" eyebrow="Settings">
+        Question extraction, scoring, suggested answers and the other AI tasks
+        run on Claude with your own Anthropic API key, or on other services you
+        add, including models on this computer. See what they use and cost under{" "}
         <Link href="/settings/usage" className="font-semibold text-accent-text hover:underline">
-          Claude usage
+          AI usage
         </Link>
         .
       </PageHeader>
@@ -154,7 +201,9 @@ export default async function SettingsPage({
       <SettingsShell current="/settings">
         <section className="overflow-hidden rounded-xl border border-line bg-surface">
           <div className="flex flex-wrap items-center justify-between gap-3 bg-navy-2 px-5 py-4 text-white">
-            <h2 className="text-lg font-bold text-white">Connection</h2>
+            <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+              <KeyRound className="size-5" aria-hidden /> Claude connection
+            </h2>
             {status.keySource ? (
               <span className="rounded-full bg-[#12302A] px-3 py-1 text-[13px] font-bold text-[#7FD6A8]">
                 ● Key set
@@ -203,6 +252,70 @@ export default async function SettingsPage({
           </div>
         </section>
 
+        <section className="overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-navy-2 px-5 py-4 text-white">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+              <Cable className="size-5" aria-hidden /> Other AI services
+            </h2>
+            <span className="rounded-full bg-[#1F3A55] px-3 py-1 text-[13px] font-bold text-[#C9D6E3]">
+              {connections.length} {connections.length === 1 ? "connection" : "connections"}
+            </span>
+          </div>
+          <div className="flex flex-col gap-5 p-5">
+            <p className="text-sm">
+              Add any service with an OpenAI-style API: OpenAI, OpenRouter,
+              Groq, Gemini, or a model running on this computer in Ollama or LM
+              Studio. Then pick it for the tasks below. Adding checks that the
+              service answers by asking for its model list, which costs
+              nothing.
+            </p>
+            {connections.map((c) => (
+              <ConnectionCard
+                key={c.id}
+                connection={c}
+                saveModelsAction={saveConnectionModelsAction}
+                refreshAction={refreshConnectionAction}
+                removeAction={removeConnectionAction}
+              />
+            ))}
+            <AddConnectionForm presets={AI_PRESETS} action={addConnectionAction} startOpen={connections.length === 0} />
+            <p className="text-[13px] text-muted">
+              Local models: long transcripts need a large context window. In
+              Ollama, raise the context length (for example
+              OLLAMA_CONTEXT_LENGTH=32768) or long texts are cut off without
+              warning. Answers from other models are checked against the same
+              shapes as Claude&apos;s; a model that gets the shape wrong twice
+              shows an error.
+            </p>
+          </div>
+        </section>
+
+        <section className="overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-navy-2 px-5 py-4 text-white">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+              <ListChecks className="size-5" aria-hidden /> Model for each task
+            </h2>
+            <span className="rounded-full bg-[#1F3A55] px-3 py-1 text-[13px] font-bold text-[#C9D6E3]">
+              {ownChoices ? `${ownChoices} with their own model` : "All on the default"}
+            </span>
+          </div>
+          <div className="flex flex-col gap-4 p-5">
+            <p className="text-sm">
+              Try a stronger model where quality matters most (scoring, cheat
+              sheets) and a cheaper or local one for routine work (speaker
+              labels, sorting). Compare the results and costs under AI usage.
+            </p>
+            <TaskModelsForm
+              action={saveTaskModelsAction}
+              defaultLabel={defaultLabel}
+              currentDefault={routing.default ?? ""}
+              allGroups={allGroups}
+              claudeGroups={claudeGroups}
+              sections={taskSections}
+            />
+          </div>
+        </section>
+
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="rounded-xl border border-navy-line bg-navy-2 p-5 text-white">
             <div className="text-[13px] text-[#C9D6E3]">Key in use</div>
@@ -218,10 +331,12 @@ export default async function SettingsPage({
             </div>
           </div>
           <div className="rounded-xl bg-steel p-5 text-white">
-            <div className="text-[13px] text-[#E6EEF7]">Model</div>
-            <div className="mt-1 text-xl font-bold">{modelLabel}</div>
+            <div className="text-[13px] text-[#E6EEF7]">Default model</div>
+            <div className="mt-1 text-xl font-bold">{defaultLabel}</div>
             <div className="mt-1 text-[13px] text-[#E6EEF7]">
-              Used for every Claude call
+              {ownChoices
+                ? `${ownChoices} ${ownChoices === 1 ? "task uses" : "tasks use"} another model`
+                : "Used for every task"}
             </div>
           </div>
           <div className="rounded-xl bg-teal p-5 text-navy">
@@ -237,6 +352,11 @@ export default async function SettingsPage({
           <h2 className="mb-2.5 text-lg font-bold">
             What goes to Claude, and when
           </h2>
+          <p className="mb-2.5 text-sm">
+            A task you send to another service sends that service the same
+            content instead of Claude. A connection on this computer keeps it on
+            this computer.
+          </p>
           <div className={tableWrapClass}>
             <table className={tableClass}>
               <thead>

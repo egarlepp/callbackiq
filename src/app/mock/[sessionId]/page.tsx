@@ -36,7 +36,7 @@ export default async function MockSessionPage({
   const { db } = ctx.database;
   const mock = getMock(db, sessionId);
   if (!mock) notFound();
-  const hasKey = (await claudeStatus()).keySource !== null;
+  const hasKey = (await claudeStatus()).ready;
   const forLabel = mock.role ? (mock.role.company ? `${mock.role.title} at ${mock.role.company}` : mock.role.title) : "Any role";
 
   if (mock.debrief || mock.endedAt) return <Debrief mock={mock} error={error ?? null} hasKey={hasKey} forLabel={forLabel} />;

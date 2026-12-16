@@ -13,6 +13,7 @@ import { VaultError } from "../vault/errors";
  */
 
 export const CLAUDE_MODELS = [
+  { id: "claude-fable-5-2", label: "Claude Fable 5.2", hint: "Most capable, costs most" },
   { id: "claude-opus-5-5", label: "Claude Opus 5.5", hint: "Best feedback" },
   { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5", hint: "Faster and cheaper" },
   { id: "claude-haiku-5-5", label: "Claude Haiku 5.5", hint: "Quick drafts" },
@@ -22,16 +23,41 @@ const SETTINGS_INFO = "callbackiq/settings/v1";
 const AAD = "callbackiq/settings/v1/claude";
 const FILE_VERSION = 1;
 
+/**
+ * Another AI service the user added: anything that speaks the OpenAI-style
+ * chat completions API, such as OpenAI, OpenRouter, Groq, or a model running
+ * on this computer in Ollama or LM Studio. Kept in the same sealed file as the
+ * Claude key, because it can hold a key too.
+ */
+export const aiConnectionSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]{6,40}$/),
+  name: z.string().trim().min(1).max(60),
+  /** A preset id from AI_PRESETS, or "custom". */
+  preset: z.string().trim().min(1).max(30),
+  /** Ends before /chat/completions, e.g. "http://127.0.0.1:11434/v1". */
+  baseUrl: z.string().trim().url().max(300),
+  apiKey: z.string().trim().min(1).max(500).nullable(),
+  /** Model ids the user chose to offer in the task pickers. */
+  models: z.array(z.string().trim().min(1).max(200)).max(50),
+  /** What the service listed at its /models address when last checked. */
+  available: z.array(z.string().trim().min(1).max(200)).max(2000).default([]),
+  /** Runs on this computer and costs nothing per run, so the usage log records $0. */
+  local: z.boolean(),
+});
+export type AiConnection = z.infer<typeof aiConnectionSchema>;
+
 export const claudeSettingsSchema = z.object({
   apiKey: z.string().trim().min(1).max(500).nullable(),
   /** Null means use CLAUDE_MODEL from the environment, or the default. */
   model: z.string().trim().min(1).max(100).nullable(),
+  /** Older settings files have none. */
+  connections: z.array(aiConnectionSchema).max(20).default([]),
 });
-export type ClaudeSettings = z.infer<typeof claudeSettingsSchema>;
+export type ClaudeSettings = z.output<typeof claudeSettingsSchema>;
 
 const fileSchema = z.object({ v: z.literal(FILE_VERSION), box: sealedBoxSchema });
 
-export const EMPTY_CLAUDE_SETTINGS: ClaudeSettings = { apiKey: null, model: null };
+export const EMPTY_CLAUDE_SETTINGS: ClaudeSettings = { apiKey: null, model: null, connections: [] };
 
 export class ClaudeSettingsStore {
   readonly file: string;
@@ -74,7 +100,7 @@ export class ClaudeSettingsStore {
   }
 
   /** Writes the settings atomically with owner-only permissions. */
-  async write(settings: ClaudeSettings): Promise<void> {
+  async write(settings: z.input<typeof claudeSettingsSchema>): Promise<void> {
     const valid = claudeSettingsSchema.parse(settings);
     const plain = Buffer.from(JSON.stringify(valid), "utf8");
     const box = seal(this.key, plain, AAD);
@@ -97,7 +123,8 @@ export class ClaudeSettingsStore {
   }
 
   async update(patch: Partial<ClaudeSettings>): Promise<ClaudeSettings> {
-    const next = { ...(await this.read()), ...patch };
+    const current = await this.read();
+    const next = { ...current, ...patch, connections: patch.connections ?? current.connections };
     await this.write(next);
     return next;
   }
@@ -107,4 +134,14 @@ export class ClaudeSettingsStore {
 export function maskApiKey(key: string): string {
   const tail = key.slice(-4);
   return `${key.startsWith("sk-ant-") ? "sk-ant-" : ""}…${tail}`;
+}
+
+/** A connection with its key replaced by a masked hint, safe to hand to a page. */
+export interface PublicAiConnection extends Omit<AiConnection, "apiKey"> {
+  maskedKey: string | null;
+}
+
+export function publicConnection(c: AiConnection): PublicAiConnection {
+  const { apiKey, ...rest } = c;
+  return { ...rest, maskedKey: apiKey ? maskApiKey(apiKey) : null };
 }

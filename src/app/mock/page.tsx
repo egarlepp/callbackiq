@@ -28,7 +28,7 @@ export default async function MockPage({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const ctx = await requireUnlocked();
   const { db } = ctx.database;
-  const hasKey = (await claudeStatus()).keySource !== null;
+  const hasKey = (await claudeStatus()).ready;
   const roles = listTargetRoles(db).filter((r) => r.questions > 0);
   const questionCount = listQuestions(db).length;
   const mocks = listMocks(db);

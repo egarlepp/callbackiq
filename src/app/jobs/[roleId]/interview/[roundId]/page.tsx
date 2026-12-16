@@ -637,7 +637,7 @@ export default async function InterviewPageView({
   const sp = await searchParams;
   const ctx = await requireUnlocked();
   const p = loadInterview(ctx.database.db, roleId, roundId);
-  const hasKey = (await claudeStatus()).keySource !== null;
+  const hasKey = (await claudeStatus()).ready;
   const tab: Tab = sp.tab === "live" || sp.tab === "after" || sp.tab === "before" ? sp.tab : p.round.date < p.today ? "after" : "before";
   const base = interviewPath(p.job.id, p.round.id);
   const prepDone = p.prep.filter((s) => s.done).length;
