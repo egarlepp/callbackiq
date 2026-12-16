@@ -1,7 +1,8 @@
 "use client";
 
 import { Plus, Sparkles, X } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { BADGE_INK } from "@/lib/jobs/company-look";
 
 /** A category as the pickers need it. */
@@ -66,7 +67,9 @@ export function CategoryPicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const anchorRef = useRef<HTMLSpanElement>(null);
   const listId = useId();
+  const place = useListPlace(open, anchorRef);
   const byId = useMemo(() => new Map(options.map((o) => [o.id, o])), [options]);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
@@ -138,7 +141,7 @@ export function CategoryPicker({
           </button>
         </span>
       ))}
-      <span className="relative">
+      <span ref={anchorRef} className="relative">
         {open ? (
           <input
             ref={inputRef}
@@ -173,8 +176,9 @@ export function CategoryPicker({
             Category
           </button>
         )}
-        {open ? (
-          <div id={listId} className="absolute left-0 top-full z-30 mt-1 max-h-72 w-72 overflow-auto rounded-lg border border-line-2 bg-surface py-1 text-sm shadow-lg">
+        {open && place
+          ? createPortal(
+          <div id={listId} style={place} className="fixed z-[60] w-72 overflow-auto rounded-lg border border-line-2 bg-surface py-1 text-sm shadow-lg">
             {pref.length ? <p className="px-3 pt-1 text-[11px] font-bold uppercase tracking-wide text-muted">{preferredLabel ?? "Suggested"}</p> : null}
             {pref.map((o) => (
               <Option key={o.id} option={o} onPick={() => add(o.id)} />
@@ -196,11 +200,51 @@ export function CategoryPicker({
               </button>
             ) : null}
             {!matches.length && (!q || exact) ? <p className="px-3 py-1.5 text-muted">Nothing left to pick.</p> : null}
-          </div>
-        ) : null}
+          </div>,
+          document.body,
+        )
+          : null}
       </span>
     </div>
   );
+}
+
+const LIST_WIDTH = 288;
+const LIST_MAX = 288;
+const GAP = 4;
+
+/**
+ * Where the open list sits on screen. It is drawn in a portal with fixed
+ * position, so a card or table with overflow hidden can never clip it. It
+ * opens below the search box, or above it when there is more room there, and
+ * follows the box as the page or a table scrolls.
+ */
+function useListPlace(open: boolean, anchor: RefObject<HTMLElement | null>): CSSProperties | null {
+  const [place, setPlace] = useState<CSSProperties | null>(null);
+  useLayoutEffect(() => {
+    if (!open) {
+      setPlace(null);
+      return;
+    }
+    const update = () => {
+      const r = anchor.current?.getBoundingClientRect();
+      if (!r) return;
+      const below = window.innerHeight - r.bottom - GAP * 2;
+      const above = r.top - GAP * 2;
+      const up = below < Math.min(LIST_MAX, 160) && above > below;
+      const maxHeight = Math.max(120, Math.min(LIST_MAX, up ? above : below));
+      const left = Math.max(GAP, Math.min(r.left, window.innerWidth - LIST_WIDTH - GAP));
+      setPlace(up ? { left, bottom: window.innerHeight - r.top + GAP, maxHeight } : { left, top: r.bottom + GAP, maxHeight });
+    };
+    update();
+    window.addEventListener("scroll", update, true);
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update, true);
+      window.removeEventListener("resize", update);
+    };
+  }, [open, anchor]);
+  return place;
 }
 
 function Option({ option, onPick }: { option: CategoryOption; onPick: () => void }) {

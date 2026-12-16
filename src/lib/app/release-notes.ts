@@ -27,6 +27,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.14.1",
+    date: "2026-12-16",
+    summary: "The category picker's list is no longer cut off.",
+    groups: [
+      {
+        area: "Categories",
+        items: [
+          "Picking a category opens a list that is no longer hidden behind the edge of its card, such as Add a category to this role on a role's page. It opens above the box when there is more room there, and stays with the box as you scroll.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.14.0",
     date: "2026-12-16",
     summary: "See whether you followed your lessons learned in a real call, lesson by lesson.",
