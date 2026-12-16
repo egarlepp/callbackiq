@@ -53,6 +53,12 @@ export const reviewDecisionSchema = z.object({
   mergeInto: z.string().uuid().nullable(),
   /** Category picks: ids, or "new:<name>" for one to add to the list. Merged questions gain them. */
   categories: categoryPicksSchema.default([]),
+  /**
+   * Index of an earlier question in the same review to fold this one into: its
+   * wording and answer join that question's, so a follow-up and the question it
+   * followed are saved, and graded, as one.
+   */
+  combineWith: z.number().int().nonnegative().nullable().default(null),
 });
 export type ReviewDecision = z.input<typeof reviewDecisionSchema>;
 
@@ -60,6 +66,57 @@ export interface ReviewSummary {
   created: number;
   merged: number;
   answers: number;
+  /** Ticked questions folded into another question. */
+  combined: number;
+}
+
+type ParsedDecision = z.output<typeof reviewDecisionSchema>;
+
+/**
+ * For each ticked question, the review index it is saved under: itself, or the
+ * question it was combined into, followed through chains (#6 into #5 into #4
+ * saves under #4). Combining only points backwards, so a chain always ends.
+ */
+export function combineTargets(decisions: readonly Pick<ParsedDecision, "include" | "combineWith">[]): Map<number, number> {
+  const roots = new Map<number, number>();
+  decisions.forEach((d, i) => {
+    if (!d.include) return;
+    const target = d.combineWith;
+    if (target === null) {
+      roots.set(i, i);
+      return;
+    }
+    if (target >= i) throw new Error(`#${i + 1} can only be combined with a question asked before it`);
+    if (!decisions[target]?.include) throw new Error(`Tick #${target + 1} to combine #${i + 1} with it, or keep #${i + 1} as its own question`);
+    roots.set(i, roots.get(target) ?? target);
+  });
+  return roots;
+}
+
+/** One part of a combined question: what was asked and what was answered. */
+export interface CombinedPart {
+  question: string;
+  verbatim: string;
+  answer: string;
+  context?: string;
+}
+
+/**
+ * Joins a question and the follow-ups combined into it. The answer keeps each
+ * follow-up's question in line, so a grader reads the whole exchange in order.
+ */
+export function joinCombined(parts: readonly CombinedPart[]): { verbatim: string; answer: string; context: string | null } {
+  const [first, ...rest] = parts;
+  if (!first) return { verbatim: "", answer: "", context: null };
+  const verbatim = [first.verbatim, ...rest.map((p) => p.verbatim)].map((v) => v.trim()).filter(Boolean).join("\n…\n");
+  const answers: string[] = [];
+  if (first.answer.trim()) answers.push(first.answer.trim());
+  for (const part of rest) {
+    const reply = part.answer.trim();
+    answers.push(`(Follow-up: ${part.question.trim()})${reply ? `\n${reply}` : ""}`);
+  }
+  const context = first.context?.trim() || null;
+  return { verbatim, answer: answers.join("\n\n"), context };
 }
 
 /** Finds an interviewer by name at a company, or adds them. */
@@ -87,6 +144,7 @@ export function saveReview(ctx: UnlockedContext, docId: string, decisions: reado
     const extracted = doc.extraction.questions;
     if (parsed.length !== extracted.length) throw new Error("Review does not match the extracted questions");
 
+    const roots = combineTargets(parsed);
     const mergeIds = parsed.filter((d) => d.include && d.mergeInto).map((d) => d.mergeInto as string);
     if (mergeIds.length > 0) {
       const found = tx.select({ id: questions.id }).from(questions).where(inArray(questions.id, mergeIds)).all();
@@ -107,12 +165,25 @@ export function saveReview(ctx: UnlockedContext, docId: string, decisions: reado
 
     let session: string | null = null;
     const sourceIdByIndex = new Map<number, string>();
-    const summary: ReviewSummary = { created: 0, merged: 0, answers: 0 };
+    const summary: ReviewSummary = { created: 0, merged: 0, answers: 0, combined: 0 };
+    const combinedInto = new Map<number, number[]>();
+    for (const [i, root] of roots) {
+      if (i === root) continue;
+      combinedInto.set(root, [...(combinedInto.get(root) ?? []), i]);
+      summary.combined += 1;
+    }
 
     parsed.forEach((d, i) => {
-      if (!d.include) return;
-      const q = extracted[i];
-      if (!q) return;
+      if (!d.include || roots.get(i) !== i) return;
+      const own = extracted[i];
+      if (!own) return;
+      const extras = (combinedInto.get(i) ?? []).map((j) => ({ decision: parsed[j], extracted: extracted[j] }));
+      const joined = joinCombined([
+        { question: d.text, verbatim: own.verbatim, answer: own.answer, context: own.context },
+        ...extras.flatMap((e) => (e.extracted && e.decision ? [{ question: e.decision.text, verbatim: e.extracted.verbatim, answer: e.extracted.answer }] : [])),
+      ]);
+      const q = { ...own, verbatim: joined.verbatim, answer: joined.answer, context: joined.context ?? undefined };
+      const picks = [...new Set([d.categories, ...extras.map((e) => e.decision?.categories ?? [])].flat())];
       let questionId: string;
       if (d.mergeInto) {
         questionId = d.mergeInto;
@@ -125,8 +196,8 @@ export function saveReview(ctx: UnlockedContext, docId: string, decisions: reado
           .get().id;
         summary.created += 1;
       }
-      if (d.categories.length) addQuestionCategoryIds(tx, questionId, resolveCategoryPicks(tx, d.categories));
-      const followUpOf = q.followUpOf === null ? null : (sourceIdByIndex.get(q.followUpOf) ?? null);
+      if (picks.length) addQuestionCategoryIds(tx, questionId, resolveCategoryPicks(tx, picks));
+      const followUpOf = q.followUpOf === null ? null : (sourceIdByIndex.get(roots.get(q.followUpOf) ?? q.followUpOf) ?? null);
       const sourceId = tx
         .insert(questionSources)
         .values({
@@ -141,6 +212,7 @@ export function saveReview(ctx: UnlockedContext, docId: string, decisions: reado
         .returning({ id: questionSources.id })
         .get().id;
       sourceIdByIndex.set(i, sourceId);
+      for (const e of combinedInto.get(i) ?? []) sourceIdByIndex.set(e, sourceId);
       inheritJobRegions(tx, questionId, doc.roleId);
 
       const answer = q.answer.trim();

@@ -25,6 +25,7 @@ import { RunOfShowCompare } from "@/components/run-of-show-compare";
 import { transcriptRecording } from "@/lib/services/transcript-times";
 import { transcriptTimes } from "@/lib/ingest/transcript-times";
 import { SpeakerEditor } from "./speaker-editor";
+import { CombineSelect } from "./combine-select";
 import { TranscriptExport } from "./transcript-export";
 import { partsFingerprint } from "@/lib/ingest/speaker-edits";
 import { moveSourceAction, unlinkSourceAction } from "./manage-actions";
@@ -217,7 +218,9 @@ export default async function SourcePage({
         <form action={saveReviewAction.bind(null, id, review.length)} className="space-y-4">
           <p className="text-sm">
             <span className="font-bold text-ink">{review.length} questions found.</span> Untick anything you were not really asked and fix the wording. Categories say what part of the job each question tests; Claude ticks the ones it thinks fit (marked with a spark) and may suggest a new one, which joins your list only if you add it. Where a
-            question is like one already in your bank, choose to merge it into that one or keep it as a new question.
+            question is like one already in your bank, choose to merge it into that one or keep it as a new question. Where they asked
+            for more on your answer, combine the follow-up with the question it followed, so the question and your whole answer are saved
+            and graded as one.
           </p>
           <ol className="space-y-4">
             {review.map(({ index, extracted, duplicate, similar, suggestedCategories, proposedCategories }) => (
@@ -228,6 +231,11 @@ export default async function SourcePage({
                     Keep #{index + 1}
                   </label>
                   {extracted.followUpOf !== null ? <Chip>Follow-up to #{extracted.followUpOf + 1}</Chip> : null}
+                  <CombineSelect
+                    index={index}
+                    followUpOf={extracted.followUpOf}
+                    choices={review.slice(0, index).map((r) => ({ index: r.index, text: r.extracted.question }))}
+                  />
                   <select name={`q${index}_category`} defaultValue={extracted.category} className={selectClass} aria-label="Type" title="Type: how the question is asked and scored">
                     {QUESTION_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
