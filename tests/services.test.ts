@@ -145,14 +145,14 @@ describe("import, extraction, review and grading", () => {
     const review = prepareReview(ctx.database.db, first)!;
     const decisions = review.map(keep);
     decisions[1]!.include = false;
-    expect(saveReview(ctx, first, decisions)).toEqual({ created: 1, merged: 0, answers: 1 });
+    expect(saveReview(ctx, first, decisions)).toEqual({ created: 1, merged: 0, answers: 1, combined: 0 });
     expect(prepareReview(ctx.database.db, first)).toBeNull();
 
     const second = await importSource(ctx, input({ title: "Second round", interviewers: [], role: "Head of Ops" }));
     await runExtraction(ctx, fakeClient([extraction]).client, second);
     const review2 = prepareReview(ctx.database.db, second)!;
     expect(review2[0]?.duplicate).not.toBeNull();
-    expect(saveReview(ctx, second, review2.map(keep))).toEqual({ created: 1, merged: 1, answers: 1 });
+    expect(saveReview(ctx, second, review2.map(keep))).toEqual({ created: 1, merged: 1, answers: 1, combined: 0 });
 
     const bank = listQuestions(ctx.database.db);
     expect(bank).toHaveLength(2);

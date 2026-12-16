@@ -474,6 +474,10 @@ and questions are tagged with them. With no interview picked, the names only hel
 - **Review** before anything reaches your bank: untick anything you were not asked and fix wording.
   A question worded like one you already have shows up to three look-alikes, with how alike each
   is: merge it into one of them or keep it as a new question.
+- **Combine a follow-up** with the question it followed (the box beside **Keep**, which lists the
+  question it followed first): when they asked for more on your answer, the two are saved as one
+  question. Your answers join in order, each follow-up's question in brackets before your reply, so
+  grading and practice see the whole exchange. Edit the main question's wording to cover both.
 - **Recorded interviews** (Recording on Import): upload a whole interview recording (`.m4a`, `.mp3`,
   `.wav`, `.webm`, `.ogg`, `.flac`). It is encrypted, transcribed on this PC, split into paragraphs
   at long pauses, then goes through the same extraction and review. Only import recordings everyone

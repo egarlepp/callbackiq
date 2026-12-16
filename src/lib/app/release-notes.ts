@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.9.0",
+    date: "2026-12-16",
+    summary: "Combine a follow-up with the question it followed when you review a transcript.",
+    groups: [
+      {
+        area: "Importing interviews",
+        items: [
+          "On the review after extraction, each question has a box beside Keep: Combine with an earlier question. A follow-up lists the question it followed first.",
+          "Combined questions are saved as one question with one answer: your answers join in order, with each follow-up's question in brackets before your reply, so grading sees the whole exchange.",
+          "The follow-up's categories are added to the main question. Edit the main question's wording to cover both before you save.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.8.1",
     date: "2026-12-16",
     summary: "The project page has fresh screenshots of today's app.",

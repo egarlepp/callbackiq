@@ -193,13 +193,15 @@ export async function saveReviewAction(docId: string, count: number, form: FormD
       // The review screen offers the similar questions in one list; an empty value keeps the question new.
       mergeInto: optional(form, `q${i}_mergeId`),
       categories: form.getAll(`q${i}_categories`).filter((v): v is string => typeof v === "string"),
+      combineWith: /^\d+$/.test(str(form, `q${i}_combine`)) ? Number(str(form, `q${i}_combine`)) : null,
     });
   }
   const { db } = ctx.database;
   try {
     const summary = saveReview(ctx, docId, decisions);
     const saved = summary.created + summary.merged;
-    logSourceActivity(db, docId, (title) => `Saved ${saved} ${saved === 1 ? "question" : "questions"} from ${title} to the bank`);
+    const joined = summary.combined ? ` (${summary.combined} follow-up${summary.combined === 1 ? "" : "s"} combined into ${summary.combined === 1 ? "its question" : "their questions"})` : "";
+    logSourceActivity(db, docId, (title) => `Saved ${saved} ${saved === 1 ? "question" : "questions"} from ${title} to the bank${joined}`);
   } catch (err) {
     redirect(`/sources/${docId}?error=${encodeURIComponent(friendlyError(err))}`);
   }
