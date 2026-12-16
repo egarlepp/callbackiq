@@ -9,9 +9,11 @@ import {
   sourceDocuments,
   type TranscriptSpeakers,
 } from "../db/schema";
+import { partsFingerprint, tidyPartText } from "../ingest/speaker-edits";
 import {
   CANDIDATE_NAME,
   manualSpeakers,
+  partsText,
   renderSpeakers,
   sameWords,
   splitSentences,
@@ -21,7 +23,9 @@ import {
  * Speaker labels on an imported transcript. Claude can label who said what, or
  * the user can name speakers by hand; either way the source's text is rebuilt
  * from the transcript's own words with names at each turn, and the text as
- * imported is kept so the labels can be undone.
+ * imported is kept so the labels can be undone. Once labelled, the user can
+ * also fix words the transcription got wrong; those edits are kept when Claude
+ * labels again, and undoing the labels puts back the text as imported.
  */
 
 export type SpeakerErrorCode =
@@ -36,7 +40,7 @@ const MESSAGES: Record<SpeakerErrorCode, string> = {
   NOT_TRANSCRIPT: "Speaker labels are for interview transcripts.",
   NO_TEXT: "This source has no text to label.",
   CHANGED:
-    "The transcript changed while the labels were being made. Try again.",
+    "The transcript changed in the meantime (new labels or another save). Reload the page and try again.",
   BAD_ASSIGNMENT:
     "Those speaker changes could not be saved. Reload the page and try again.",
 };
@@ -60,7 +64,9 @@ function transcriptRow(db: AppDatabase, docId: string) {
   if (doc.kind !== "transcript") throw new SpeakerError("NOT_TRANSCRIPT");
   const base = (doc.originalText ?? doc.parsedText ?? "").trim();
   if (!base) throw new SpeakerError("NO_TEXT");
-  return { doc, base };
+  /** The words labels are made from: the user's edited text once they have changed any, else the text as imported. */
+  const words = doc.speakers?.textEdited ? partsText(doc.speakers) : base;
+  return { doc, base, words };
 }
 
 /**
@@ -113,13 +119,16 @@ export function speakerNameChoices(
   );
 }
 
+/** Stores the labels. `base` is the text as imported, kept for undo; `words` what the labels must hold word for word, unless the user edited the text. */
 function save(
   db: AppDatabase,
   docId: string,
   base: string,
   value: TranscriptSpeakers,
+  words: string = base,
 ): void {
-  if (!sameWords(base, value)) throw new SpeakerError("CHANGED");
+  if (!value.textEdited && !sameWords(words, value))
+    throw new SpeakerError("CHANGED");
   db.update(sourceDocuments)
     .set({
       speakers: value,
@@ -136,19 +145,22 @@ export async function labelTranscriptSpeakers(
   client: ClaudeClient,
   docId: string,
 ): Promise<number> {
-  const { base } = transcriptRow(db, docId);
+  const { base, words, doc } = transcriptRow(db, docId);
+  const edited = doc.speakers?.textEdited === true;
   // The interview's panel and the names typed at import, not everyone at the company.
   const names = speakerNameChoices(db, docId, { company: false }).filter(
     (n) => n !== CANDIDATE_NAME,
   );
   const value = await labelSpeakers(client, {
-    sentences: splitSentences(base),
+    sentences: splitSentences(words),
     names: names.slice(0, 20),
   });
   // The text may have been edited or labelled by hand while Claude worked.
   const now = transcriptRow(db, docId);
-  if (now.base !== base) throw new SpeakerError("CHANGED");
-  save(db, docId, base, value);
+  if (now.base !== base || now.words !== words)
+    throw new SpeakerError("CHANGED");
+  if (!sameWords(words, value)) throw new SpeakerError("CHANGED");
+  save(db, docId, base, edited ? { ...value, textEdited: true } : value, words);
   return value.speakers.length;
 }
 
@@ -168,37 +180,54 @@ export const speakerEditSchema = z.object({
     )
     .min(1)
     .max(40),
-  /** The speaker of each part, in order; the parts' words come from the stored labels, never the browser. */
-  assign: z.array(z.string().regex(/^s\d{1,3}$/)).max(20_000),
+  /** The speaker of each part, in order. */
+  assign: z.array(z.string().regex(/^s\d{1,3}$/)).min(1).max(20_000),
+  /** Each part's words, when the user edited them. Left out: the stored words stay as they are. */
+  texts: z.array(z.string().max(20_000)).max(20_000).optional(),
+  /** partsFingerprint of the parts the editor loaded, so a save over newer labels is refused. */
+  loaded: z.string().max(40).optional(),
 });
 export type SpeakerEdit = z.infer<typeof speakerEditSchema>;
 
-/** Saves who said each part and what each speaker is called. Speakers no part uses are dropped. */
+/**
+ * Saves who said each part, what each speaker is called and, when given, each
+ * part's words. Speakers no part uses are dropped, and so are parts left empty.
+ */
 export function saveSpeakerEdit(
   db: AppDatabase,
   docId: string,
   input: SpeakerEdit,
 ): void {
   const edit = speakerEditSchema.parse(input);
-  const { doc, base } = transcriptRow(db, docId);
+  const { doc, base, words } = transcriptRow(db, docId);
   const current = doc.speakers;
-  if (!current || current.parts.length !== edit.assign.length)
+  if (!current) throw new SpeakerError("BAD_ASSIGNMENT");
+  if (edit.loaded !== undefined && edit.loaded !== partsFingerprint(current.parts))
+    throw new SpeakerError("CHANGED");
+  const texts = edit.texts?.map(tidyPartText);
+  if (texts ? texts.length !== edit.assign.length : current.parts.length !== edit.assign.length)
     throw new SpeakerError("BAD_ASSIGNMENT");
   const ids = new Set(edit.speakers.map((s) => s.id));
   if (!edit.assign.every((id) => ids.has(id)))
     throw new SpeakerError("BAD_ASSIGNMENT");
-  const used = new Set(edit.assign);
+  const parts = edit.assign
+    .map((speaker, i) => ({ speaker, text: texts?.[i] ?? current.parts[i]?.text ?? "" }))
+    .filter((p) => p.text);
+  if (!parts.length) throw new SpeakerError("NO_TEXT");
+  const textEdited =
+    current.textEdited === true ||
+    parts.length !== current.parts.length ||
+    parts.some((p, i) => p.text !== current.parts[i]?.text);
+  const used = new Set(parts.map((p) => p.speaker));
   const value: TranscriptSpeakers = {
     speakers: edit.speakers
       .filter((s) => used.has(s.id))
       .map((s, i) => ({ id: s.id, name: s.name || `Speaker ${i + 1}` })),
-    parts: current.parts.map((p, i) => ({
-      speaker: edit.assign[i] ?? p.speaker,
-      text: p.text,
-    })),
+    parts,
     labeledBy: current.labeledBy,
+    ...(textEdited ? { textEdited: true } : {}),
   };
-  save(db, docId, base, value);
+  save(db, docId, base, value, words);
 }
 
 /** Takes the speaker labels off and puts back the text as imported. */
