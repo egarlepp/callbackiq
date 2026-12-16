@@ -42,6 +42,7 @@ export const RELEASES: readonly Release[] = [
         items: [
           "A transcript's page has How the call went, with Split into sections with Claude. Each section becomes a Part of the call filter in Who said what, and the time headings name the section.",
           "Click a section on the interview page to open Who said what showing only that section.",
+          "Each time or section heading in Who said what folds its parts shut and open again, with Collapse all and Expand all above the transcript. Jumping to a Find match opens its heading.",
         ],
       },
     ],
