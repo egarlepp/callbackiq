@@ -193,7 +193,7 @@ describe("questions to ask library", () => {
       { question: "What is next?", asked: false, answer: "" },
     ])).toBe(1);
     let view = askedBackFor(db, hm.id, lines);
-    expect(view).toEqual([
+    expect(view).toMatchObject([
       { question: "How is the team organized?", asked: true, answer: "Two pods by region", askQuestionId: lib },
       { question: "What is next?", asked: false, answer: "", askQuestionId: null },
     ]);

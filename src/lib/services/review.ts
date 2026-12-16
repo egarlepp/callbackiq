@@ -15,6 +15,7 @@ import {
 import { bankCandidates } from "./question-links";
 import { findSimilar, type DuplicateMatch } from "./dedup";
 import { inheritJobRegions } from "../jobs/job-regions";
+import { addQuestionCategoryIds, categoryPicksSchema, listCategories, resolveCategoryPicks, sortSuggestions, type WorkCategory } from "./work-categories";
 
 export interface ReviewItem {
   index: number;
@@ -23,6 +24,10 @@ export interface ReviewItem {
   duplicate: DuplicateMatch | null;
   /** Up to three existing questions worded like this one, best first, to pick from. */
   similar: DuplicateMatch[];
+  /** Categories Claude picked from the list, ticked to start with. */
+  suggestedCategories: WorkCategory[];
+  /** New category names Claude proposed: offered, added to the list only if ticked. */
+  proposedCategories: string[];
 }
 
 /** The extracted questions for one source, each with the closest existing question if it looks like a repeat. */
@@ -31,9 +36,11 @@ export function prepareReview(db: AppDatabase, docId: string): ReviewItem[] | nu
   if (!doc?.extraction || doc.status !== "parsed") return null;
   // Includes "Also asked as" wordings, each under its main question.
   const existing = bankCandidates(db);
+  const categories = listCategories(db);
   return doc.extraction.questions.map((extracted, index) => {
     const similar = findSimilar(extracted.question, existing, { limit: 3 });
-    return { index, extracted, duplicate: similar[0] ?? null, similar };
+    const { known, proposed } = sortSuggestions(categories, extracted.categories);
+    return { index, extracted, duplicate: similar[0] ?? null, similar, suggestedCategories: known, proposedCategories: proposed };
   });
 }
 
@@ -44,8 +51,10 @@ export const reviewDecisionSchema = z.object({
   askedBy: z.string().trim().max(120).nullable(),
   /** Existing question to file this under instead of creating a new one. */
   mergeInto: z.string().uuid().nullable(),
+  /** Category picks: ids, or "new:<name>" for one to add to the list. Merged questions gain them. */
+  categories: categoryPicksSchema.default([]),
 });
-export type ReviewDecision = z.infer<typeof reviewDecisionSchema>;
+export type ReviewDecision = z.input<typeof reviewDecisionSchema>;
 
 export interface ReviewSummary {
   created: number;
@@ -116,6 +125,7 @@ export function saveReview(ctx: UnlockedContext, docId: string, decisions: reado
           .get().id;
         summary.created += 1;
       }
+      if (d.categories.length) addQuestionCategoryIds(tx, questionId, resolveCategoryPicks(tx, d.categories));
       const followUpOf = q.followUpOf === null ? null : (sourceIdByIndex.get(q.followUpOf) ?? null);
       const sourceId = tx
         .insert(questionSources)

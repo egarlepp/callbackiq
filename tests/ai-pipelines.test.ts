@@ -18,6 +18,8 @@ const behavioral = getRubric(loadRubrics(), "behavioral");
 describe("question extraction", () => {
   const sample: ExtractionResult = {
     interviewers: [{ name: "Priya Okafor", title: "VP Product" }],
+    candidateQuestions: [{ question: "  Where do   deals stall? ", answer: "In security review.", answeredBy: " Priya Okafor " }, { question: " ", answer: "", answeredBy: null }],
+    couldHaveAsked: [{ question: "What changed after the reorg?", why: "Priya mentioned a reorg in passing." }],
     questions: [
       { question: "Tell me about a time...", verbatim: "Tell me about a time...", answer: "At Halcyon I...", askedBy: "Priya Okafor", category: "behavioral", competencies: ["stakeholder management"], followUpOf: null, difficulty: 3, context: "" },
       { question: "What data did you use?", verbatim: "What data did you use?", answer: "", askedBy: "Priya Okafor", category: "behavioral", competencies: [], followUpOf: 0, difficulty: 3, context: "" },
@@ -28,6 +30,8 @@ describe("question extraction", () => {
     const { client, parse } = clientReturning(sample);
     const result = await extractQuestions(client, "transcript body", { format: "markdown", company: "Fernbrook" });
     expect(result.questions).toHaveLength(2);
+    expect(result.candidateQuestions).toEqual([{ question: "Where do deals stall?", answer: "In security review.", answeredBy: "Priya Okafor" }]);
+    expect(result.couldHaveAsked).toHaveLength(1);
     const body = (parse.mock.calls[0] as unknown as [{ messages: { content: string }[] }])[0];
     expect(body.messages[0]?.content).toContain("<source>\ntranscript body\n</source>");
     expect(body.messages[0]?.content).toContain("Company: Fernbrook");
@@ -35,7 +39,7 @@ describe("question extraction", () => {
 
   it("skips the API for empty sources", async () => {
     const { client, parse } = clientReturning(sample);
-    expect(await extractQuestions(client, "  \n", { format: "text" })).toEqual({ questions: [], interviewers: [] });
+    expect(await extractQuestions(client, "  \n", { format: "text" })).toEqual({ questions: [], interviewers: [], candidateQuestions: [], couldHaveAsked: [] });
     expect(parse).not.toHaveBeenCalled();
   });
 

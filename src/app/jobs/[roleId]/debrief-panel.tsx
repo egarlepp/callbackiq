@@ -108,6 +108,9 @@ export function DebriefPanel({
             maxLength={4000}
             placeholder="- Have a salary range ready"
           />
+          {draft && !draft.improve?.trim() && !d?.improve?.trim() ? (
+            <p className="text-xs text-product md:col-start-2">Claude came back with nothing for this box. Fill in again from the transcript, or write your own.</p>
+          ) : null}
         </div>
         <Field label="Next steps they mentioned">
           <input name="nextSteps" maxLength={2000} defaultValue={nextSteps} className={inputClass} placeholder="Panel next week; decision by the 20th" />

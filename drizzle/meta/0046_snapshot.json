@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "5ea79b1b-d4f6-4f30-8ede-d4301f4dcbc1",
+  "id": "f88064a5-5e34-47ec-9304-7a6fd8c86dc9",
   "prevId": "43368941-1130-42dc-a29b-f90027aa3dd5",
   "tables": {
     "ai_answers": {
@@ -599,6 +599,28 @@
         },
         "answer": {
           "name": "answer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "origin": {
+          "name": "origin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'mine'"
+        },
+        "asked_as": {
+          "name": "asked_as",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "answered_by": {
+          "name": "answered_by",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -2236,6 +2258,27 @@
         "live_notes_at": {
           "name": "live_notes_at",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "live_used_at": {
+          "name": "live_used_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "could_have_asked": {
+          "name": "could_have_asked",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "question_matches": {
+          "name": "question_matches",
+          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -3981,13 +4024,6 @@
         },
         "word_times": {
           "name": "word_times",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "speaker_audio": {
-          "name": "speaker_audio",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

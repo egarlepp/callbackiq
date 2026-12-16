@@ -1,13 +1,16 @@
 "use server";
 
 import { redirect } from "@/lib/app/fresh-redirect";
-import { friendlyError, requireUnlocked } from "@/lib/app/server";
+import { startBackgroundRun } from "@/lib/app/background-runs";
+import { roundLabel } from "@/lib/app/run-labels";
+import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { formatTime } from "@/lib/jobs/calendar";
 import { MAX_SEGMENTS } from "@/lib/jobs/run-of-show";
 import { logRoundActivity } from "@/lib/services/job-activity";
 import { addPrepStep, deletePrepStep, roundPrep, setPrepDone } from "@/lib/services/job-prep";
 import { addAskToInterview, saveAskedBack, saveInterviewAsksToLibrary } from "@/lib/services/ask-library";
-import { interviewPage, saveAskQuestions, saveLiveNotes, saveRunOfShow } from "@/lib/services/interview-page";
+import { interviewPage, saveAskQuestions, saveLiveLayout, saveLiveNotes, saveRunOfShow } from "@/lib/services/interview-page";
+import { markLiveUsed, readRoundOwnQuestions, setQuestionMatch } from "@/lib/services/after-call";
 import type { SaveNotesResult } from "@/components/interview/live-cockpit";
 
 /*
@@ -153,4 +156,77 @@ export async function saveAskedBackAction(roleId: string, roundId: string, form:
     redirect(`${withError(roleId, roundId, err)}&tab=after#asked-back`);
   }
   redirect(okTo(roleId, roundId, `Saved: ${plural(n, "question", "questions")} asked.`, "asked-back", "after"));
+}
+
+/** Called by the Live view when its timer first starts, so the page can say the view was used. */
+export async function markLiveUsedAction(roleId: string, roundId: string): Promise<void> {
+  try {
+    const ctx = await requireUnlocked();
+    markLiveUsed(ctx.database.db, roleId, roundId);
+  } catch {
+    // The timer must keep running whatever happens here.
+  }
+}
+
+/** Attaches a question asked in the call to a likely question, or marks it as not one of them. */
+export async function attachAskedQuestionAction(roleId: string, roundId: string, tab: "before" | "after", form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const before = str(form, "before");
+  try {
+    setQuestionMatch(ctx.database.db, roleId, roundId, str(form, "askedId"), before === "auto" ? undefined : before === "" ? null : before);
+  } catch (err) {
+    redirect(`${withError(roleId, roundId, err)}&tab=${tab}#likely`);
+  }
+  redirect(`${pagePath(roleId, roundId)}?tab=${tab}&view=compare#likely`);
+}
+
+/** Saves the ticked "you could have asked" questions to the Questions to ask library. */
+export async function saveCouldAsksAction(roleId: string, roundId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  let n = 0;
+  try {
+    n = saveInterviewAsksToLibrary(ctx.database.db, roleId, roundId, form.getAll("text").filter((v): v is string => typeof v === "string"));
+  } catch (err) {
+    redirect(`${withError(roleId, roundId, err)}&tab=after#asked-back`);
+  }
+  redirect(okTo(roleId, roundId, `Saved ${plural(n, "question", "questions")} to your library.`, "asked-back", "after"));
+}
+
+/** Has Claude read this interview's transcript for the questions you asked and could have asked, in the background. */
+export async function readOwnQuestionsAction(roleId: string, roundId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  const client = await claudeClient({ roleId });
+  const href = `${pagePath(roleId, roundId)}?tab=after#asked-back`;
+  if (!client) redirect(`${withError(roleId, roundId, new Error("Add a Claude API key in Settings to read the transcript."))}&tab=after#asked-back`);
+  const { db } = ctx.database;
+  startBackgroundRun(ctx, { feature: "own-questions", key: `own-questions:${roundId}`, label: `Your questions: ${roundLabel(db, roundId)}`, href }, async () => {
+    const n = await readRoundOwnQuestions(db, client, roundId);
+    logRoundActivity(db, roundId, `Read your questions from the transcript (${n})`);
+    return { message: `${plural(n, "question", "questions")} you asked found in the transcript.`, href };
+  });
+  redirect(href);
+}
+
+/** Saves the Live view the user built for this interview. */
+export async function saveLiveLayoutAction(roleId: string, roundId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    const raw = str(form, "layout");
+    if (raw.length > 200_000) throw new Error("That layout is too large to save.");
+    saveLiveLayout(ctx.database.db, roleId, roundId, JSON.parse(raw));
+    logRoundActivity(ctx.database.db, roundId, "Built the Live view");
+  } catch (err) {
+    redirect(`${pagePath(roleId, roundId)}?tab=live&error=${encodeURIComponent(err instanceof SyntaxError ? "That layout could not be read. Try again." : friendlyError(err))}#live-builder`);
+  }
+  redirect(`${pagePath(roleId, roundId)}?tab=live&ok=${encodeURIComponent("Live view saved.")}`);
+}
+
+export async function resetLiveLayoutAction(roleId: string, roundId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    saveLiveLayout(ctx.database.db, roleId, roundId, null);
+  } catch (err) {
+    redirect(`${withError(roleId, roundId, err)}&tab=live`);
+  }
+  redirect(`${pagePath(roleId, roundId)}?tab=live&ok=${encodeURIComponent("Back to the suggested Live view.")}`);
 }
