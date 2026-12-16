@@ -6,7 +6,7 @@ import { CALL_MINUTES } from "@/lib/jobs/call-length";
  * Over-time on a transcript is measured against it; blank leaves the run of
  * show's total to stand in.
  */
-export function CallLengthField({ defaultValue, hint = "minutes, optional" }: { defaultValue?: number | null; hint?: string }) {
+export function CallLengthField({ defaultValue, hint = "min, optional" }: { defaultValue?: number | null; hint?: string }) {
   return (
     <Field label="Length" hint={hint}>
       <input

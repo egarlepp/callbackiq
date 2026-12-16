@@ -261,7 +261,7 @@ function RoundFields({
 }) {
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto_8rem]">
+      <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto_9rem]">
         <Field label="Interview">
           <input name="roundName" list="round-names" required maxLength={80} defaultValue={round?.name ?? "Hiring manager"} className={inputClass} />
         </Field>
