@@ -457,7 +457,7 @@ describe("role profiles in the database", () => {
     const parse = vi.fn(async (_body: { system?: unknown; messages: { content: string }[] }) => ({ stop_reason: "end_turn", model: "claude-opus-5-5", usage, parsed_output: proposal }));
     const client = new ClaudeClient({ sdk: { beta: { messages: { parse, create: vi.fn() } } } as unknown as Anthropic });
 
-    const kept = await updateStructure(db, client, roleId, "keep");
+    const kept = await updateStructure(db, client, { kind: "job", id: roleId }, "keep");
     expect(kept.byClaude).toBe(true);
     expect(line(kept.profile, "stories")).toMatchObject({ text: "Detections and investigations", source: "claude" });
     expect(line(kept.profile, "risks").text).toBe("Depth in cloud detections");
@@ -467,14 +467,14 @@ describe("role profiles in the database", () => {
     expect(sent).not.toContain("999,999");
     expect(sent).not.toContain("Sam Okoro");
 
-    undoStructure(db, roleId);
+    undoStructure(db, { kind: "job", id: roleId });
     expect(line(getJobProfile(db, roleId) as SheetProfile, "stories").text).toBe("Work you delivered");
 
-    const over = await updateStructure(db, client, roleId, "overwrite");
+    const over = await updateStructure(db, client, { kind: "job", id: roleId }, "overwrite");
     expect(line(over.profile, "risks").text).toBe("Scale of the alert pipeline");
 
     // With no Claude client the app's own list is used.
-    const local = await updateStructure(db, null, roleId, "overwrite");
+    const local = await updateStructure(db, null, { kind: "job", id: roleId }, "overwrite");
     expect(local.byClaude).toBe(false);
     expect(line(local.profile, "stories").text).toBe("Work you delivered");
     expect(parse).toHaveBeenCalledTimes(2);
@@ -491,7 +491,7 @@ describe("docs and wiring for the role structure call", () => {
   });
 
   it("shows both update buttons, and runs Claude in the background", () => {
-    const page = read("src/app/jobs/[roleId]/sheet-profile/page.tsx");
+    const page = read("src/app/jobs/[roleId]/sheet-profile/builder.tsx");
     expect(page).toContain("Update, keep my edits and ticks");
     expect(page).toContain("Update, overwrite everything");
     const actions = read("src/app/jobs/[roleId]/sheet-profile/actions.ts");
