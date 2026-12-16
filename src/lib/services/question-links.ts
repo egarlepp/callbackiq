@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { addQuestionCategoryIds, questionCategoryIds } from "./work-categories";
 import { z } from "zod";
 import type { AppDatabase, DbExecutor } from "../db/client";
 import { aiAnswers, answerLibrary, attempts, questions, questionSources, questionStats, roleQuestionTargets } from "../db/schema";
@@ -136,6 +137,7 @@ export function linkQuestions(db: AppDatabase, input: z.input<typeof linkQuestio
       tip ??= other.tip;
       for (const r of other.askedIn) askedIn.add(r);
       for (const r of other.regions) regions.add(r);
+      addQuestionCategoryIds(tx, main.id, questionCategoryIds(tx, other.id));
       tx.update(questions).set({ canonicalId: main.id }).where(eq(questions.id, other.id)).run();
     }
     tx.update(questions).set({ theme, tip, askedIn: [...askedIn], regions: [...regions] }).where(eq(questions.id, main.id)).run();

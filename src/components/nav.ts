@@ -16,6 +16,7 @@ import {
   Mic,
   Settings,
   Star,
+  Tags,
   Target,
   Upload,
   UserRound,
@@ -95,6 +96,7 @@ export const NAV: readonly NavEntry[] = [
       {
         items: [
           { href: "/questions", label: "Question bank", hint: "Every question you were asked, by company, round and interviewer", icon: MessageCircleQuestion },
+          { href: "/questions/categories", label: "Categories", hint: "Your list of what each question tests: hiring, coaching, demos…", icon: Tags },
           { href: "/sources", label: "Imported sources", hint: "Everything you have imported, and what came out of it", icon: FolderOpen },
         ],
       },

@@ -9,6 +9,7 @@ import { upsertCompany } from "./sources";
 import { DEFAULT_REGIONS, regionsMatch } from "../questions/regions";
 import { inheritJobRegions } from "../jobs/job-regions";
 import { addWordings, MAX_WORDINGS, wordingsByQuestion, type QuestionWording } from "./question-links";
+import { addQuestionCategoryIds, categoriesByQuestion, categoryPicksSchema, listCategories, removeQuestionCategoryIds, resolveCategoryPicks, setQuestionCategoryIds } from "./work-categories";
 
 export interface BankFilters {
   category?: QuestionCategory;
@@ -25,6 +26,8 @@ export interface BankFilters {
   roundNumber?: number;
   /** Playbook theme, matched exactly. */
   theme?: string;
+  /** A question category's id (Hiring, Coaching...); "none" matches questions in no category. */
+  categoryId?: string;
   /** Kind of round, such as "Technical round", matched exactly. */
   askedIn?: string;
   /** Region, such as "EMEA", matched exactly. */
@@ -62,6 +65,8 @@ export interface BankQuestion {
    */
   rounds: BankRound[];
   theme: string | null;
+  /** The user's categories it is in (Hiring, Coaching...), alphabetical. Archived ones included. */
+  categories: { id: string; name: string; hex: string }[];
   askedIn: string[];
   regions: string[];
   prepStatus: PrepStatus | null;
@@ -163,6 +168,13 @@ export function listQuestions(db: AppDatabase, filters: BankFilters = {}): BankQ
     searchText.set(questionId, list);
   };
   const wordings = wordingsByQuestion(db);
+  const categoryList = new Map(listCategories(db, { includeArchived: true }).map((c) => [c.id, { id: c.id, name: c.name, hex: c.hex }]));
+  const categoryIds = categoriesByQuestion(db);
+  const categoriesOf = (id: string) =>
+    (categoryIds.get(id) ?? [])
+      .map((c) => categoryList.get(c))
+      .filter((c): c is { id: string; name: string; hex: string } => Boolean(c))
+      .sort((a, b) => a.name.localeCompare(b.name));
   const search = filters.search?.trim().toLowerCase();
   if (search) {
     for (const [id, list] of wordings) for (const w of list) addSearch(id, w.text);
@@ -189,6 +201,7 @@ export function listQuestions(db: AppDatabase, filters: BankFilters = {}): BankQ
     .filter((q) => !filters.questionId || q.id === filters.questionId)
     .filter((q) => !filters.category || q.category === filters.category)
     .filter((q) => !filters.theme || q.theme === filters.theme)
+    .filter((q) => !filters.categoryId || (filters.categoryId === "none" ? !categoryIds.get(q.id)?.length : (categoryIds.get(q.id) ?? []).includes(filters.categoryId)))
     .filter((q) => !filters.askedIn || q.askedIn.includes(filters.askedIn))
     .filter((q) => !filters.region || regionsMatch(q.regions, filters.region))
     .filter((q) => !filters.prep || (filters.prep === "none" ? q.prepStatus === null : q.prepStatus === filters.prep))
@@ -234,6 +247,7 @@ export function listQuestions(db: AppDatabase, filters: BankFilters = {}): BankQ
         .filter((r): r is BankRound => Boolean(r))
         .sort((a, b) => a.date.localeCompare(b.date) || a.number - b.number),
       theme: q.theme,
+      categories: categoriesOf(q.id),
       askedIn: q.askedIn,
       regions: q.regions,
       prepStatus: q.prepStatus,
@@ -290,6 +304,8 @@ export const addQuestionSchema = z.object({
   answer: z.string().trim().max(20000).optional(),
   /** Where the answer came from: said in an interview, or written for prep. */
   answerKind: z.enum(["interview", "prep"]).default("prep"),
+  /** Category picks (ids, or "new:<name>"). On a question already in the bank they are added to its own. */
+  categories: categoryPicksSchema.optional(),
   /** File the answer (and job) under this existing bank question instead of adding a new one. */
   mergeInto: z
     .string()
@@ -337,6 +353,7 @@ export function addQuestion(db: AppDatabase, input: z.input<typeof addQuestionSc
         .returning({ id: questions.id })
         .get().id;
     }
+    if (v.categories?.length) addQuestionCategoryIds(tx, questionId, resolveCategoryPicks(tx, v.categories));
     const extra = (v.wordings ?? []).filter(Boolean);
     const wordingsAdded = extra.length ? addWordings(tx, questionId, extra) : 0;
     if (v.roleId) {
@@ -381,17 +398,22 @@ export const questionTagsSchema = z.object({
   askedIn: z.array(z.string().trim().min(1).max(200)).max(30).transform((a) => [...new Set(a)]),
   /** Left out = keep the question's regions. */
   regions: z.array(z.string().trim().min(1).max(60)).max(20).transform((a) => [...new Set(a)]).optional(),
+  /** Category picks (ids, or "new:<name>"); left out = keep the question's categories. */
+  categories: categoryPicksSchema.optional(),
 });
 
-/** Sets a question's theme and rounds, whatever it was imported from. A blank theme clears it. */
+/** Sets a question's theme, rounds, regions and categories, whatever it was imported from. A blank theme clears it. */
 export function setQuestionTags(db: AppDatabase, questionId: string, input: z.input<typeof questionTagsSchema>): void {
   const valid = questionTagsSchema.parse(input);
-  const res = db
-    .update(questions)
-    .set({ theme: valid.theme, askedIn: valid.askedIn, ...(valid.regions ? { regions: valid.regions } : {}) })
-    .where(eq(questions.id, questionId))
-    .run();
-  if (res.changes === 0) throw new Error("That question no longer exists.");
+  db.transaction((tx) => {
+    const res = tx
+      .update(questions)
+      .set({ theme: valid.theme, askedIn: valid.askedIn, ...(valid.regions ? { regions: valid.regions } : {}) })
+      .where(eq(questions.id, questionId))
+      .run();
+    if (res.changes === 0) throw new Error("That question no longer exists.");
+    if (valid.categories) setQuestionCategoryIds(tx, questionId, resolveCategoryPicks(tx, valid.categories));
+  });
 }
 
 export function filterOptions(db: AppDatabase) {
@@ -439,6 +461,9 @@ export const bulkTagSchema = z
     /** Same modes as rounds, for regions such as "EMEA". */
     regionsMode: z.enum(["keep", "add", "remove", "replace"]).default("keep"),
     regions: z.array(z.string().trim().min(1).max(60)).max(20).default([]).transform((a) => [...new Set(a)]),
+    /** Same modes as rounds, for the user's categories (ids, or "new:<name>" to add one to the list). */
+    categoriesMode: z.enum(["keep", "add", "remove", "replace"]).default("keep"),
+    categories: categoryPicksSchema.default([]),
     /** Blank leaves each question's prep status as is; "clear" removes it. */
     prepStatus: z.union([z.enum(PREP_STATUSES), z.literal("clear")]).optional(),
     /**
@@ -462,11 +487,13 @@ export const bulkTagSchema = z
   .superRefine((v, ctx) => {
     if (v.themeMode === "set" && !v.theme) ctx.addIssue({ code: "custom", path: ["theme"], message: "Type or pick the theme to set." });
     if ((v.roundsMode === "add" || v.roundsMode === "remove") && v.rounds.length === 0) ctx.addIssue({ code: "custom", path: ["rounds"], message: "Tick the rounds to add or remove." });
+    if ((v.categoriesMode === "add" || v.categoriesMode === "remove") && v.categories.length === 0)
+      ctx.addIssue({ code: "custom", path: ["categories"], message: "Pick the categories to add or remove." });
     if ((v.regionsMode === "add" || v.regionsMode === "remove") && v.regions.length === 0) ctx.addIssue({ code: "custom", path: ["regions"], message: "Tick the regions to add or remove." });
     if (v.whereMode !== "keep" && !v.roleId && !v.companyId && !v.newCompany) ctx.addIssue({ code: "custom", path: ["companyId"], message: "Pick the company or job it was asked for." });
     if (v.roundId && !v.roleId) ctx.addIssue({ code: "custom", path: ["roundId"], message: "Pick the job to choose one of its rounds." });
-    if (v.themeMode === "keep" && v.roundsMode === "keep" && v.regionsMode === "keep" && !v.category && !v.prepStatus && v.whereMode === "keep")
-      ctx.addIssue({ code: "custom", message: "Choose something to change: a theme, rounds, regions, a type, a prep status or where it was asked." });
+    if (v.themeMode === "keep" && v.roundsMode === "keep" && v.regionsMode === "keep" && v.categoriesMode === "keep" && !v.category && !v.prepStatus && v.whereMode === "keep")
+      ctx.addIssue({ code: "custom", message: "Choose something to change: categories, a theme, rounds, regions, a type, a prep status or where it was asked." });
   });
 
 type BulkWhere = { roleId: string | null; companyId: string | null; roundId: string | null; interviewerId: string | null };
@@ -551,6 +578,7 @@ export function bulkTagQuestions(db: AppDatabase, input: z.input<typeof bulkTagS
   const v = bulkTagSchema.parse(input);
   return db.transaction((tx) => {
     const where = v.whereMode === "keep" ? null : resolveWhere(tx, v);
+    const categoryIds = v.categoriesMode === "keep" ? [] : resolveCategoryPicks(tx, v.categories);
     let changed = 0;
     for (const id of v.questionIds) {
       const q = tx
@@ -563,8 +591,11 @@ export function bulkTagQuestions(db: AppDatabase, input: z.input<typeof bulkTagS
       const askedIn = applyTags(q.askedIn, v.roundsMode, v.rounds);
       const regions = applyTags(q.regions, v.regionsMode, v.regions);
       const category = v.category ?? q.category;
-            const prepStatus = v.prepStatus === "clear" ? null : (v.prepStatus ?? q.prepStatus);
+      const prepStatus = v.prepStatus === "clear" ? null : (v.prepStatus ?? q.prepStatus);
       tx.update(questions).set({ theme, askedIn, regions, category, prepStatus }).where(eq(questions.id, id)).run();
+      if (v.categoriesMode === "add") addQuestionCategoryIds(tx, id, categoryIds);
+      else if (v.categoriesMode === "remove") removeQuestionCategoryIds(tx, id, categoryIds);
+      else if (v.categoriesMode === "replace") setQuestionCategoryIds(tx, id, categoryIds);
       if (where) {
         if (v.whereMode === "replace") tx.delete(questionSources).where(eq(questionSources.questionId, id)).run();
         if (v.whereMode === "replace" || !hasAsking(tx, id, where)) {

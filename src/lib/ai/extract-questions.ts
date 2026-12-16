@@ -13,13 +13,15 @@ export const extractedQuestionSchema = z.object({
   askedBy: z.string().nullable(),
   category: z.enum(QUESTION_CATEGORIES),
   competencies: z.array(z.string()),
+  /** Names from the user's category list (or, when none fits, one new name it proposes). */
+  categories: z.array(z.string()).default([]),
   /** Zero-based index of the earlier question in this list that this one follows up on. */
   followUpOf: z.number().int().min(0).nullable(),
   difficulty: z.number().int().min(1).max(5),
   /** What the interviewer said just before asking, copied from the source; empty when there is nothing relevant. */
   context: z.string(),
 });
-export type ExtractedQuestion = z.infer<typeof extractedQuestionSchema>;
+export type ExtractedQuestion = z.input<typeof extractedQuestionSchema>;
 
 export const MAX_CANDIDATE_QUESTIONS = 20;
 export const MAX_COULD_HAVE_ASKED = 5;
@@ -43,7 +45,7 @@ export const extractionResultSchema = z.object({
   /** Questions the candidate did not ask but the call left open. */
   couldHaveAsked: z.array(z.object({ question: z.string(), why: z.string() })).default([]),
 });
-export type ExtractionResult = z.infer<typeof extractionResultSchema>;
+export type ExtractionResult = z.input<typeof extractionResultSchema>;
 
 export interface SourceMetadata {
   company?: string;
@@ -53,6 +55,8 @@ export interface SourceMetadata {
   format: "markdown" | "text" | "notes" | "recording";
   /** Speaker names were added at each turn ("Name: ..."), by Claude or by the user. */
   speakersLabeled?: boolean;
+  /** The user's question categories, such as "Hiring: finding and closing people". */
+  categories?: { name: string; description: string | null }[];
 }
 
 const LABELED_NOTE = `Speaker names were added at the start of each turn, as "Name: ...". "You" is the candidate; the other names are interviewers ("Unknown speaker" or "Speaker 1" when no one knew who it was). The labels were made after the interview and can be wrong now and then: when a line plainly doesn't fit its label (an interviewer "answering" with the candidate's own story), trust what is said. A turn often runs across several paragraphs; a paragraph with no name continues the turn above it. The candidate's answer is all of their paragraphs until an interviewer asks the next question; leave out short acknowledgements from the other side ("Mm-hmm.", "Right.") in between.`;
@@ -75,6 +79,7 @@ Return every question an interviewer asked the candidate. Rules:
 - askedBy is the interviewer's name when the source shows it, otherwise null. Never guess a name.
 - category: behavioral (past experience), technical (knowledge or design), situational (hypothetical "what would you do"), motivation (why this company or role), curveball (estimation, brain teasers, unusual questions), closing (the end-of-interview invitation, such as "what questions do you have for us?" or "what do you want to understand more about?").
 - competencies: 1 to 3 short skill labels the question tests, such as "stakeholder management".
+- categories: 0 to 3 names from the user's category list (given before the source) for the part of the job the question tests, such as hiring or coaching, copied exactly as listed. Only when nothing on the list fits, give one short new name (one to three words) instead. With no list given, return an empty array.
 - difficulty: 1 (warm-up) to 5 (very hard).
 - context: the interviewer's own words from the turns just before the question that the candidate could refer back to, such as a problem the team has or a goal they mentioned; at most about 80 words, copied without rewording. Use an empty string when there is nothing relevant.
 - interviewers: everyone who asked at least one question, with their title if the source gives it.
@@ -99,6 +104,9 @@ export async function extractQuestions(
     metadata.company ? `Company: ${metadata.company}` : null,
     metadata.role ? `Role: ${metadata.role}` : null,
     metadata.interviewers?.length ? `Known interviewers: ${metadata.interviewers.join(", ")}` : null,
+    metadata.categories?.length
+      ? `The user's question categories:\n${metadata.categories.map((c) => `- ${c.name}${c.description ? `: ${c.description}` : ""}`).join("\n")}`
+      : null,
   ]
     .filter(Boolean)
     .join("\n");

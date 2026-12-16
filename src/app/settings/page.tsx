@@ -37,7 +37,7 @@ export const dynamic = "force-dynamic";
 const SENT = [
   [
     "Extract questions",
-    "The transcript or notes text",
+    "The transcript or notes text, and the names and descriptions of your question categories",
     "When you click Extract questions",
   ],
   [

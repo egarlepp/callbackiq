@@ -192,6 +192,7 @@ export async function saveReviewAction(docId: string, count: number, form: FormD
       askedBy: optional(form, `q${i}_askedBy`),
       // The review screen offers the similar questions in one list; an empty value keeps the question new.
       mergeInto: optional(form, `q${i}_mergeId`),
+      categories: form.getAll(`q${i}_categories`).filter((v): v is string => typeof v === "string"),
     });
   }
   const { db } = ctx.database;

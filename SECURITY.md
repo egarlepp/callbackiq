@@ -158,7 +158,7 @@ the GitHub and portfolio links themselves) are never sent. (A CV's text goes to 
 
 | Feature | Sent | Optional? |
 | --- | --- | --- |
-| Question extraction | The transcript or notes text. Claude also returns the questions you asked the interviewers with a short summary of what they said, and up to five questions you could have asked; for a transcript filed under an interview these show on the interview page | Needed to fill the bank from a transcript |
+| Question extraction | The transcript or notes text, and the names and descriptions of your question categories. Claude also returns the questions you asked the interviewers with a short summary of what they said, and up to five questions you could have asked; for a transcript filed under an interview these show on the interview page | Needed to fill the bank from a transcript |
 | Answer extraction (seed the library) | The answers document, your verified facts, your bank's question wording. A playbook `.html` page is read locally and sends nothing | Yes |
 | Profile facts | CV text, or LinkedIn profile PDF text with contact details removed. For a LinkedIn ZIP, only job descriptions and About, and only if you tick the box | ZIP split is optional |
 | Fact linking (Link my facts) | Imported answer sentences and your verified facts | Yes |

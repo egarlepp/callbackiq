@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.3.0",
+    date: "2026-12-16",
+    summary: "Your own question categories: what part of the job each question tests, such as Hiring, Coaching or Demo capability.",
+    groups: [
+      {
+        area: "Questions",
+        items: [
+          "Questions can be in one or more categories from your own list: Hiring, Coaching, Mentoring, Enablement, Strategy, Demo capability, Collaboration and a few more to start. Type stays as it was: how a question is asked and scored.",
+          "Questions, Categories is the list: add, rename, recolor, describe, merge two near-duplicates (the old name still finds it), archive or delete.",
+          "When Claude pulls questions out of a transcript it ticks the categories it thinks fit, marked with a spark. If nothing fits it suggests a new one, which joins your list only if you click Add.",
+          "The Question bank has a Categories column and filter, a category picker on each question and on Add a question, and Tag selected can add, remove or replace categories on many questions at once.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.2.0",
     date: "2026-12-16",
     summary: "The interview page after the call: what was really asked beside what you expected, your own questions and their answers from the transcript, and how the call went against its plan.",

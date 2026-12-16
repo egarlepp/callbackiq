@@ -4,6 +4,7 @@ import { extractQuestions } from "../ai/extract-questions";
 import type { UnlockedContext } from "../app/runtime";
 import { companies, roles, sourceDocuments } from "../db/schema";
 import { recordTranscriptAsks } from "./after-call";
+import { listCategories } from "./work-categories";
 
 export type ExtractionOutcome = { ok: true; questionCount: number } | { ok: false; code: string };
 
@@ -32,6 +33,7 @@ export async function runExtraction(ctx: UnlockedContext, client: ClaudeClient, 
       role: row.role ?? undefined,
       interviewers: row.doc.interviewerHints,
       speakersLabeled: row.doc.speakers !== null,
+      categories: listCategories(db).map((c) => ({ name: c.name, description: c.description })),
     });
     db.update(sourceDocuments)
       .set({ extraction: result, status: "parsed", errorCode: null })
