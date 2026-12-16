@@ -75,6 +75,8 @@ export function overtimeOf(startMs: number, endMs: number, slotEndMs: number | n
 export function compareRunOfShow(
   planned: readonly RunOfShowSegment[],
   views: readonly SectionView[],
+  /** How long the call was booked for; null = the plan's total. */
+  callMinutes: number | null = null,
 ): { rows: ShowRow[]; plannedMinutes: number; actualMinutes: number; overtimeMinutes: number; slotEndMs: number | null } {
   let at = 0;
   const plan = planned.map((s, index) => {
@@ -85,7 +87,8 @@ export function compareRunOfShow(
   const spent = new Map<number, number>();
   for (const v of views) if (v.plannedIndex !== null) spent.set(v.plannedIndex, (spent.get(v.plannedIndex) ?? 0) + (v.endMs - v.startMs));
   const shown = new Set<number>();
-  const slotEndMs = at > 0 ? (views[0]?.startMs ?? 0) + at * 60_000 : null;
+  const slot = callMinutes !== null && callMinutes > 0 ? callMinutes : at;
+  const slotEndMs = slot > 0 ? (views[0]?.startMs ?? 0) + slot * 60_000 : null;
   const rows: ShowRow[] = views.map((v) => {
     const overtimeMs = overtimeOf(v.startMs, v.endMs, slotEndMs);
     const p = v.plannedIndex !== null ? plan[v.plannedIndex] : undefined;
@@ -97,5 +100,5 @@ export function compareRunOfShow(
   for (const p of plan) if (!shown.has(p.index)) rows.push({ planned: p, actual: null, again: false, overMinutes: -p.minutes, overtimeMs: 0 });
   const last = views.at(-1);
   const actualMinutes = last ? minutesOf(last.endMs - (views[0]?.startMs ?? 0)) : 0;
-  return { rows, plannedMinutes: at, actualMinutes, overtimeMinutes: at > 0 ? Math.max(0, actualMinutes - at) : 0, slotEndMs };
+  return { rows, plannedMinutes: at, actualMinutes, overtimeMinutes: slot > 0 ? Math.max(0, actualMinutes - slot) : 0, slotEndMs };
 }

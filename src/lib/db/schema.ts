@@ -369,6 +369,12 @@ export const interviewRounds = sqliteTable(
     name: text("name").notNull(),
     date: text("date").notNull(),
     time: text("time"),
+    /**
+     * How long the call is booked for, in minutes: from the calendar invite
+     * (end minus start) or typed when the interview is set. Null = not known,
+     * and the run of show's total stands in for it.
+     */
+    durationMinutes: integer("duration_minutes"),
     notes: text("notes"),
     /** The user's notes after the interview. */
     debrief: text("debrief", { mode: "json" }).$type<RoundDebrief>(),
