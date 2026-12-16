@@ -27,6 +27,30 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.14.0",
+    date: "2026-12-16",
+    summary: "See whether you followed your lessons learned in a real call, lesson by lesson.",
+    groups: [
+      {
+        area: "Lessons learned",
+        items: [
+          "Each lesson can have a check: what counts as kept, what counts as missed, which answers it applies to, and whether it is judged in each answer or across the whole call. A lesson that is a belief stays a reminder and is never scored.",
+          "Nothing is scored until you turn scoring on for a lesson. Draft checks writes a first version for lessons without one and saves it switched off for you to read.",
+          "The Lessons learned page shows how each lesson has gone across your checked calls, and every checked call with its score and weakest lesson.",
+        ],
+      },
+      {
+        area: "Interviews",
+        items: [
+          "After the call has a new Lessons in this interview card: press Check this call against your lessons to see, per lesson, how many of your answers kept it, where it was missed with the time and your own words, and the best example.",
+          "A new Lessons followed card sits with the other after-call numbers. It is the average of the lessons that came up, each counting the same, and is separate from practice scores.",
+          "Answer lengths are measured from the transcript, so a lesson about keeping answers short is judged on real times. A quote is shown only when your transcript really says it.",
+          "The job page's Lessons learned card lists the score of each of that job's checked calls.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.13.0",
     date: "2026-12-16",
     summary: "Suggest categories: Claude ticks the categories that fit before a question reaches your bank.",

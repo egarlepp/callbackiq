@@ -14,6 +14,7 @@ import {
   FileText,
   Hourglass,
   Layers,
+  Lightbulb,
   LayoutDashboard,
   MessagesSquare,
   MonitorPlay,
@@ -46,6 +47,11 @@ import { FoldCard } from "@/components/fold-card";
 import { RunOfShowCompare } from "@/components/run-of-show-compare";
 import { roundShows, type TranscriptShow } from "@/lib/services/transcript-sections";
 import { splitSectionsAction } from "@/app/sources/[id]/speaker-actions";
+import { FollowedPercent, LessonBreakdown } from "@/components/lessons-followed";
+import { roundLessonCheck, type RoundLessonCheck } from "@/lib/services/lesson-score";
+import { transcriptTimes } from "@/lib/ingest/transcript-times";
+import { sourceDocuments } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 import { Banner, inputClass, MetricCard, PageHeader, selectClass } from "@/components/ui";
 import { claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { backToJobLabel, jobCrumbs } from "@/lib/links";
@@ -68,6 +74,7 @@ import {
   markLiveUsedAction,
   resetLiveLayoutAction,
   saveLiveLayoutAction,
+  scoreLessonsAction,
   readOwnQuestionsAction,
   saveCouldAsksAction,
   resetRunOfShowAction,
@@ -685,9 +692,13 @@ function After({
   shows,
   after,
   view,
+  lessons,
+  lessonTimes,
 }: {
   p: InterviewPage;
   ask: AskExtras;
+  lessons: RoundLessonCheck;
+  lessonTimes: { startMs: number[]; exact: boolean };
   after: AfterCallView | undefined;
   view: LikelyView;
   hasKey: boolean;
@@ -713,6 +724,7 @@ function After({
         />
       </FoldCard>
       <ActualRunOfShow p={p} shows={shows} hasKey={hasKey} />
+      <LessonsInCall p={p} lessons={lessons} times={lessonTimes} hasKey={hasKey} />
       {after ? <LikelyCard p={p} after={after} view={view} /> : null}
       <AskedBackCard p={p} ask={ask} hasKey={hasKey} />
       <FoldCard storageKey="interview-transcript" title={p.recap.sources.length ? "Transcript and questions" : "Attach a transcript"} icon={<FileText />}>
@@ -783,6 +795,72 @@ function ActualRunOfShow({ p, shows, hasKey }: { p: InterviewPage; shows: readon
   );
 }
 
+/** The call checked against the lessons learned: one row per lesson, and where each was kept or missed. */
+function LessonsInCall({ p, lessons, times, hasKey }: { p: InterviewPage; lessons: RoundLessonCheck; times: { startMs: number[]; exact: boolean }; hasKey: boolean }) {
+  const { check, followed } = lessons;
+  const stale = lessons.outdated || lessons.lessonsChanged;
+  return (
+    <FoldCard
+      storageKey="interview-lessons"
+      id="lessons"
+      className="scroll-mt-4"
+      title="Lessons in this interview"
+      icon={<Lightbulb />}
+      actions={
+        <Link href="/lessons" title="Open your lessons learned and their checks" className="text-sm font-semibold text-accent-text hover:underline">
+          {lessons.scoredLessons} of {lessons.lessons} lessons scored
+        </Link>
+      }
+    >
+      <div className="space-y-4">
+        {check && followed ? (
+          <>
+            <p className="text-sm text-muted">
+              <FollowedPercent percent={followed.percent} className="text-base font-extrabold" />
+              {followed.percent !== null ? " of your lessons followed. " : ". "}
+              From your {check.answers} answers in{" "}
+              <Link href={`/sources/${check.docId}#speakers`} title={`Open ${check.title}`} className="font-semibold text-accent-text underline">
+                {check.title}
+              </Link>
+              . Each lesson that came up counts the same; the rest are left out. Judged by {check.model}, not calibrated against your own grading: read the quotes before you trust a number.
+            </p>
+            {lessons.outdated ? <Banner tone="warn">The transcript changed after this check, so times and quotes may sit a little off. Check the call again.</Banner> : null}
+            {!lessons.outdated && lessons.lessonsChanged ? <Banner tone="info">Your lessons or their checks changed after this check. Check the call again to score it against them as they are now.</Banner> : null}
+            <LessonBreakdown results={check.results} startMs={times.startMs} exact={times.exact} />
+          </>
+        ) : lessons.scoredLessons === 0 ? (
+          <p className="text-sm text-muted">
+            None of your lessons is scored yet. On{" "}
+            <Link href="/lessons" className="font-semibold text-accent-text underline">
+              Lessons learned
+            </Link>
+            , give a lesson a check (what counts as kept, what counts as missed) and turn scoring on. Then this card shows how the call went against each one.
+          </p>
+        ) : !lessons.hasTranscript ? (
+          <p className="text-sm text-muted">Attach the call&apos;s transcript or recording below. Once who said what is labeled, your answers can be checked against your {lessons.scoredLessons} scored lessons.</p>
+        ) : !lessons.docId ? (
+          <p className="text-sm text-muted">Label who said what on the transcript first; your answers are found from the labeled parts.</p>
+        ) : (
+          <p className="text-sm text-muted">This call has not been checked against your lessons yet.</p>
+        )}
+        {lessons.scoredLessons > 0 && lessons.docId ? (
+          <form action={scoreLessonsAction.bind(null, p.job.id, p.round.id)}>
+            <SubmitButton
+              variant={check && !stale ? "ghost" : "primary"}
+              disabled={!hasKey}
+              title={hasKey ? "Checks your answers in this call against the lessons you turned scoring on for (sends your answers, what was said just before each, and those lessons; uses your API key)" : "Add your Claude API key in Settings first"}
+              icon={<Lightbulb />}
+              pending="Starting…"
+            >
+              {check ? "Check this call again" : "Check this call against your lessons"}
+            </SubmitButton>
+          </form>
+        ) : null}
+      </div>
+    </FoldCard>
+  );
+}
+
 /** Best answers under the transcript's questions; their actions return to the After tab. */
 function bestAnswers(db: AppDatabase, p: InterviewPage, sp: BestAnswerParams): ComponentProps<typeof RoundPanel>["best"] {
   const details = getLibraryEntryDetails(db, p.recap.questions.flatMap((q) => (q.best ? [q.best.id] : [])));
@@ -803,13 +881,14 @@ function liveUseLine(use: LiveUse, over: boolean): string {
 }
 
 /** After the call: what was actually asked, what you asked, how long it ran, and whether the Live view was used. */
-function AfterMetrics({ p, base, cameUp, myAsked, prepared, timing, use }: { p: InterviewPage; base: string; cameUp: number; myAsked: AskedBackView[]; prepared: number; timing: CallTiming | null; use: LiveUse }) {
+function AfterMetrics({ p, base, cameUp, myAsked, prepared, timing, use, lessons }: { p: InterviewPage; base: string; cameUp: number; myAsked: AskedBackView[]; prepared: number; timing: CallTiming | null; use: LiveUse; lessons: RoundLessonCheck }) {
+  const followed = lessons.followed;
   const asked = p.recap.questions.length;
   const onList = myAsked.filter((a) => a.prepared).length;
   const spot = myAsked.length - onList;
   const overBy = timing?.overMinutes ?? null;
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
       <MetricCard
         label="Questions they asked"
         value={asked || "None yet"}
@@ -838,6 +917,21 @@ function AfterMetrics({ p, base, cameUp, myAsked, prepared, timing, use }: { p: 
         href={`${base}?tab=after#actual-run-of-show`}
       />
       <MetricCard label="Live view" value={use.used ? "Used" : "Not used"} detail={use.used ? liveUseLine(use, true).replace("The Live view was used for this call: ", "").replace(/\.$/, "") : "Timer never started, no notes typed"} icon={<MonitorPlay />} href={`${base}?tab=live`} />
+      <MetricCard
+        label="Lessons followed"
+        value={followed ? <FollowedPercent percent={followed.percent} /> : "Not checked"}
+        detail={
+          followed
+            ? followed.counted
+              ? `${followed.fullyKept} of ${followed.counted} fully kept${followed.weakest ? ` · weakest: ${followed.weakest}` : ""}`
+              : "None of your scored lessons applied"
+            : lessons.scoredLessons
+              ? `Check the call against your ${lessons.scoredLessons} scored lessons`
+              : "Turn scoring on for a lesson first"
+        }
+        icon={<Lightbulb />}
+        href={`${base}?tab=after#lessons`}
+      />
     </div>
   );
 }
@@ -872,6 +966,9 @@ export default async function InterviewPageView({
   const use = liveUse(db, p.round.id);
   const timing = over ? callTiming(db, p.round.id) : null;
   const myAsked = ask.askedBack.filter((a) => a.asked);
+  const lessons = roundLessonCheck(db, p.round.id);
+  const lessonDoc = lessons.check ? db.select({ speakers: sourceDocuments.speakers }).from(sourceDocuments).where(eq(sourceDocuments.id, lessons.check.docId)).get() : undefined;
+  const lessonTimes = transcriptTimes(lessonDoc?.speakers?.parts ?? []);
   const showAfterMetrics = over && (p.recap.sources.length > 0 || myAsked.length > 0 || use.used || p.isPast);
 
   return (
@@ -919,7 +1016,7 @@ export default async function InterviewPageView({
         />
       </div>
 
-      {showAfterMetrics ? <AfterMetrics p={p} base={base} cameUp={afterCall?.cameUp ?? 0} myAsked={myAsked} prepared={ask.askedBack.filter((a) => a.prepared).length} timing={timing} use={use} /> : null}
+      {showAfterMetrics ? <AfterMetrics p={p} base={base} cameUp={afterCall?.cameUp ?? 0} myAsked={myAsked} prepared={ask.askedBack.filter((a) => a.prepared).length} timing={timing} use={use} lessons={lessons} /> : null}
 
       <nav aria-label="Interview phase" className="flex gap-1 border-b border-line">
         {TABS.map((t) => (
@@ -985,6 +1082,8 @@ export default async function InterviewPageView({
           shows={roundShows(db, p.round.id)}
           after={afterCall?.view}
           view={view}
+          lessons={lessons}
+          lessonTimes={lessonTimes}
         />
       ) : null}
     </div>

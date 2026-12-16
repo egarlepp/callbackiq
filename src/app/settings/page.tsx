@@ -56,6 +56,16 @@ const SENT = [
     "When you click Split into sections with Claude or Compare the call with your plan",
   ],
   [
+    "Lessons followed in a call",
+    "Your own answers from the labeled transcript with their start times and lengths, the interviewer's words just before each, the round's name, and the lessons you turned scoring on for with their checks",
+    "When you click Check this call against your lessons",
+  ],
+  [
+    "Lesson check drafts",
+    "The headline and detail of each lesson that has no check yet",
+    "When you click Draft checks on the Lessons learned page",
+  ],
+  [
     "Extract facts",
     "Your CV text, or your LinkedIn profile PDF text with email, phone and links removed",
     "When you click Extract facts or import a PDF",

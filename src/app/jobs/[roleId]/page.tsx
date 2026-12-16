@@ -101,7 +101,9 @@ import { FoldCard } from "@/components/fold-card";
 import type { StepArtifact } from "./process/process-card";
 import { MODE_SHORT } from "@/lib/cheatsheet/model";
 import { AttachSheetForm } from "@/components/attach-sheet-form";
-import { listLessons } from "@/lib/services/lessons";
+import { isScored, listLessons } from "@/lib/services/lessons";
+import { callLessonScores, lessonTrends } from "@/lib/services/lesson-score";
+import { FollowedPercent } from "@/components/lessons-followed";
 import { ExpandableItem } from "@/components/expandable-item";
 import { getProposal, jobPeople, listProcess, processCounts, questionsByKind } from "@/lib/services/hiring-process";
 import type { CalendarPickData } from "./process/calendar-pick";
@@ -427,6 +429,8 @@ export default async function JobPage({
   const cvs = listCvOptions(ctx.database.db);
   const brief = getJobBrief(ctx.database.db, job.id, today);
   const lessons = listLessons(ctx.database.db);
+  const lessonCalls = callLessonScores(ctx.database.db, job.id);
+  const lessonTrend = lessonTrends(callLessonScores(ctx.database.db));
   const about = job.companyId ? companyAbout(ctx.database.db, job.companyId, job.id, today) : null;
   const nextRound = upcoming[0];
   const now = new Date();
@@ -611,12 +615,34 @@ export default async function JobPage({
                   <li key={l.id}>
                     <ExpandableItem title={l.title} titleClassName="font-bold text-ink">
                       {l.text ? <p className="text-muted">{l.text}</p> : null}
+                      {lessonTrend.get(l.id) ? (
+                        <p className="text-xs text-muted">
+                          Kept {lessonTrend.get(l.id)?.percent}% across {lessonTrend.get(l.id)?.calls} checked {lessonTrend.get(l.id)?.calls === 1 ? "call" : "calls"}.
+                        </p>
+                      ) : isScored(l) ? null : (
+                        <p className="text-xs text-muted">Not scored in calls.</p>
+                      )}
                     </ExpandableItem>
                   </li>
                 ))}
               </ul>
+              {lessonCalls.length ? (
+                <div className="mt-4 border-t border-line pt-3">
+                  <p className="text-xs font-bold tracking-wider text-muted uppercase">Followed in this job&apos;s calls</p>
+                  <ul className="mt-1.5 space-y-1 text-sm">
+                    {lessonCalls.map((c) => (
+                      <li key={c.roundId} className="flex items-baseline justify-between gap-3">
+                        <Link href={`/jobs/${job.id}/interview/${c.roundId}?tab=after#lessons`} title={`Open the lessons breakdown for ${c.round}`} className="font-semibold text-ink hover:underline">
+                          {c.round}
+                        </Link>
+                        <FollowedPercent percent={c.followed.percent} className="font-bold" />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               <p className="mt-3 text-xs">
-                <Link href="/lessons" className="font-semibold text-accent-text underline">Edit lessons</Link>
+                <Link href="/lessons" className="font-semibold text-accent-text underline">Edit lessons and checks</Link>
               </p>
             </CollapsibleCard>
           ) : null}

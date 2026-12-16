@@ -151,6 +151,54 @@ export interface TranscriptSections {
   createdAt: string;
 }
 
+/** How a lesson is checked against a call: in each answer, across the whole call, or never (a reminder). */
+export const LESSON_CHECK_KINDS = ["answer", "call", "reminder"] as const;
+export type LessonCheckKind = (typeof LESSON_CHECK_KINDS)[number];
+
+/** One place in the call a lesson check points at. */
+export interface LessonFinding {
+  /** Index of the speaker part the answer starts at. */
+  part: number;
+  /** A short quote from that answer, checked to be in the transcript. Empty when none was given or it was not found. */
+  quote: string;
+  /** One sentence on what happened. */
+  note: string;
+}
+
+/** How one lesson went in one call. */
+export interface LessonCallResult {
+  /** The lesson as it was when scored; it may have been deleted since, and the title below still shows. */
+  lessonId: string | null;
+  /** The lesson's headline and check as they were when the call was scored. */
+  title: string;
+  kind: Exclude<LessonCheckKind, "reminder">;
+  /** Answers (or, for a whole-call check, 1) the lesson applied to. 0: it never came up. */
+  applicable: number;
+  /** Of those, how many kept the lesson. */
+  kept: number;
+  /** One sentence on where it showed. */
+  summary: string;
+  /** Where the lesson was missed, in call order. */
+  missed: LessonFinding[];
+  /** The clearest place it was kept, when there is one. */
+  best: LessonFinding | null;
+}
+
+/**
+ * A call scored against the user's lessons learned. Stored on the transcript
+ * it was read from; the words stay in the transcript, only short quotes are kept here.
+ */
+export interface TranscriptLessonCheck {
+  results: LessonCallResult[];
+  /** How many of the user's answers the call had. */
+  answers: number;
+  /** partsFingerprint of the speaker parts it was scored from. */
+  partsKey: string;
+  /** The model that answered. */
+  model: string;
+  createdAt: string;
+}
+
 export const SOURCE_KINDS = ["cv", "linkedin", "transcript", "notes", "job_description", "answers", "web_profile"] as const;
 /** "audio" is a whole recorded interview, transcribed on this computer before extraction. "html" is an interview playbook page. */
 export const SOURCE_FORMATS = ["markdown", "text", "docx", "pdf", "linkedin_zip", "pasted", "audio", "html"] as const;
@@ -836,6 +884,8 @@ export const sourceDocuments = sqliteTable(
     fixesApplied: text("fixes_applied", { mode: "json" }).$type<{ heard: string; replacement: string; count: number }[]>(),
     /** The call split into the parts that happened, against the planned run of show. Null: not split yet. */
     sections: text("sections", { mode: "json" }).$type<TranscriptSections>(),
+    /** The call scored against the lessons learned. Null: not scored yet. */
+    lessonCheck: text("lesson_check", { mode: "json" }).$type<TranscriptLessonCheck>(),
     /** Raw extraction output awaiting review. Cleared once the review is saved. */
     extraction: text("extraction", { mode: "json" }).$type<StoredExtraction>(),
     /** Model answers awaiting review, for "answers" documents. Cleared once the review is saved. */
@@ -1501,6 +1551,16 @@ export const lessons = sqliteTable("lessons", {
   title: text("title").notNull(),
   text: text("text").notNull().default(""),
   sourceDocId: text("source_doc_id").references(() => sourceDocuments.id, { onDelete: "set null" }),
+  /** How a call is checked for this lesson. Null: no check written yet. */
+  checkKind: text("check_kind", { enum: LESSON_CHECK_KINDS }),
+  /** What counts as keeping the lesson, in the user's words. */
+  keptWhen: text("kept_when").notNull().default(""),
+  /** What counts as missing it. */
+  missedWhen: text("missed_when").notNull().default(""),
+  /** Which answers it applies to, such as "Technical questions". Empty: every answer. */
+  appliesTo: text("applies_to").notNull().default(""),
+  /** The user approved the check, so calls are scored against it. A drafted check starts off. */
+  checkOn: integer("check_on", { mode: "boolean" }).notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

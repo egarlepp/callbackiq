@@ -34,6 +34,8 @@ export const AI_FEATURES = {
   "transcript-sections": "Run of show from a transcript",
   "own-questions": "Your questions from a transcript",
   "suggest-categories": "Suggest question categories",
+  "lesson-score": "Lessons followed in a call",
+  "lesson-checks": "Lesson check drafts",
 } as const satisfies Record<string, string>;
 
 export type AiFeature = keyof typeof AI_FEATURES;

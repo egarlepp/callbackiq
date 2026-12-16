@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { AppDatabase, DbExecutor } from "../db/client";
-import { lessons } from "../db/schema";
+import { LESSON_CHECK_KINDS, lessons } from "../db/schema";
 import { normalizeText, rankSimilar, type MatchLevel } from "./similar";
 
 /*
@@ -18,6 +18,33 @@ export const lessonSchema = z.object({
 });
 
 export type Lesson = typeof lessons.$inferSelect;
+
+/**
+ * A lesson's check: how a call is judged for it. "reminder" lessons are never
+ * scored. A check counts toward the score only once the user turns it on, and
+ * only with something to judge by.
+ */
+export const lessonCheckSchema = z
+  .object({
+    kind: z.enum(LESSON_CHECK_KINDS),
+    keptWhen: z.string().trim().max(500).default(""),
+    missedWhen: z.string().trim().max(500).default(""),
+    appliesTo: z.string().trim().max(200).default(""),
+    on: z.boolean().default(false),
+  })
+  .transform((c) => (c.kind === "reminder" ? { ...c, keptWhen: "", missedWhen: "", appliesTo: "", on: false } : c))
+  .refine((c) => !c.on || Boolean(c.keptWhen || c.missedWhen), { message: "Say what counts as kept or missed before you turn scoring on." });
+
+/** The lesson is scored in calls: its check is on and says how to judge it. */
+export function isScored(l: Pick<Lesson, "checkKind" | "checkOn" | "keptWhen" | "missedWhen">): boolean {
+  return l.checkOn && (l.checkKind === "answer" || l.checkKind === "call") && Boolean(l.keptWhen.trim() || l.missedWhen.trim());
+}
+
+export function saveLessonCheck(db: AppDatabase, id: string, input: z.input<typeof lessonCheckSchema>): void {
+  const c = lessonCheckSchema.parse(input);
+  const res = db.update(lessons).set({ checkKind: c.kind, keptWhen: c.keptWhen, missedWhen: c.missedWhen, appliesTo: c.appliesTo, checkOn: c.on }).where(eq(lessons.id, id)).run();
+  if (res.changes === 0) throw new Error("That lesson no longer exists.");
+}
 
 export function listLessons(db: DbExecutor): Lesson[] {
   return db.select().from(lessons).orderBy(asc(lessons.createdAt)).all();

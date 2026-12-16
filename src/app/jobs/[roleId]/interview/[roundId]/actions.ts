@@ -11,6 +11,7 @@ import { addPrepStep, deletePrepStep, roundPrep, setPrepDone } from "@/lib/servi
 import { addAskToInterview, saveAskedBack, saveInterviewAsksToLibrary } from "@/lib/services/ask-library";
 import { interviewPage, saveAskQuestions, saveLiveLayout, saveLiveNotes, saveRunOfShow } from "@/lib/services/interview-page";
 import { markLiveUsed, readRoundOwnQuestions, setQuestionMatch } from "@/lib/services/after-call";
+import { scoreRoundLessons } from "@/lib/services/lesson-score";
 import type { SaveNotesResult } from "@/components/interview/live-cockpit";
 
 /*
@@ -203,6 +204,24 @@ export async function readOwnQuestionsAction(roleId: string, roundId: string): P
     const n = await readRoundOwnQuestions(db, client, roundId);
     logRoundActivity(db, roundId, `Read your questions from the transcript (${n})`);
     return { message: `${plural(n, "question", "questions")} you asked found in the transcript.`, href };
+  });
+  redirect(href);
+}
+
+/** Checks this interview's labeled transcript against the lessons learned that have scoring on, in the background. */
+export async function scoreLessonsAction(roleId: string, roundId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  const client = await claudeClient({ roleId });
+  const href = `${pagePath(roleId, roundId)}?tab=after#lessons`;
+  if (!client) redirect(`${withError(roleId, roundId, new Error("Add a Claude API key in Settings to check the call."))}&tab=after#lessons`);
+  const { db } = ctx.database;
+  startBackgroundRun(ctx, { feature: "lesson-score", key: `lesson-score:${roundId}`, label: `Lessons followed: ${roundLabel(db, roundId)}`, href }, async () => {
+    const followed = await scoreRoundLessons(db, client, roundId);
+    logRoundActivity(db, roundId, "Checked the call against your lessons learned");
+    return {
+      message: followed.percent === null ? "None of your scored lessons came up in this call." : `Lessons followed: ${followed.percent}% (${followed.fullyKept} of ${followed.counted} fully kept).`,
+      href,
+    };
   });
   redirect(href);
 }

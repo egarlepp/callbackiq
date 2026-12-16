@@ -893,6 +893,17 @@ library as a draft (one per question per methodology).
   wait under Similar facts on your Profile), a lesson like one of yours (keep yours, use the new one
   instead, or keep both), and an upgrade that would replace the one a question has. After saving, **Link my facts** asks Claude which verified facts back each imported
   sentence. It never changes the wording.
+- **Lessons followed.** On **Interviews, Lessons learned** open a lesson and give it a check: what
+  counts as kept, what counts as missed, which answers it applies to, and whether it is judged in each
+  answer or across the whole call. A lesson that is a belief ("Technical depth decides close calls")
+  is a reminder and is never scored. Tick **Score calls against this lesson** to turn it on; **Draft
+  checks** writes a first version for lessons without one and saves it switched off. Then, on a past
+  interview's **After the call** tab, **Check this call against your lessons** reads your own answers
+  from the labeled transcript (their lengths are measured, not guessed) and shows, per lesson, how
+  many answers kept it, where it was missed with the time and your words, and the best example. The
+  **Lessons followed** card is the average of the lessons that came up, each counting the same. It is
+  separate from practice scores, it is not calibrated against your own grading, and a quote appears
+  only when the transcript really says it. The Lessons learned page lists every checked call.
 - **Settings, Practice timer** sets when the recording clock turns amber and red (60 and 90 seconds
   by default). **Random question** on the Question bank practices one question from the current list.
 
