@@ -284,6 +284,8 @@ export function clearSpeakers(db: AppDatabase, docId: string): void {
       speakers: null,
       parsedText: doc.originalText ?? doc.parsedText,
       originalText: null,
+      // Sections point at speaker parts, which are gone now.
+      sections: null,
     })
     .where(eq(sourceDocuments.id, docId))
     .run();
