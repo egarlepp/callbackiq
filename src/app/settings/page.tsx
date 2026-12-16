@@ -69,6 +69,11 @@ const SENT = [
     "When you build or import one. The prompt pack sends nothing: you paste it into claude.ai yourself",
   ],
   [
+    "Cheat sheet structure",
+    "The role, industry, level and hands-on share you chose for a job, the specification you typed, the current structure lines, and the job's title and competencies. Once saved, the profile also goes with that job's cheat sheet builds",
+    "When you press an Update button on a job's Cheat sheet structure page",
+  ],
+  [
     "GitHub and portfolio",
     "The text of your public GitHub profile (profile, repositories you own, top READMEs) or your portfolio page, read on this computer first",
     "When you click Read GitHub or Read portfolio on Profile",

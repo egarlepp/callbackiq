@@ -1,7 +1,6 @@
 import type { CheatSheetContent, SheetItem, SheetSource } from "@/lib/db/schema";
 import { sheetColumns } from "@/lib/cheatsheet/layout";
-import { FLAG_LABELS, OTHER_SECTION, type SectionDef, sectionTitle } from "@/lib/cheatsheet/model";
-import { PLAN_TITLES } from "@/lib/cheatsheet/stage";
+import { FLAG_LABELS, OTHER_SECTION, planTitle, type SectionDef, sectionTitle } from "@/lib/cheatsheet/model";
 
 /*
  * The printed cheat sheet: a title block with the 20-second intro, three
@@ -272,7 +271,7 @@ export function SheetView({
       {basics.length || plan.length || maps.length || other.length ? (
         <div className="cs-band">
           <BandGrid title="Industry basics" items={basics} sources={sources} />
-          <BandGrid title={PLAN_TITLES[content.planKind ?? "ninety"]} items={plan} sources={sources} />
+          <BandGrid title={planTitle(content)} items={plan} sources={sources} />
           {maps.map((it, i) => (
             <p key={i} className="cs-maps">
               <b>Maps to you: </b>

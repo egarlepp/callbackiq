@@ -625,6 +625,37 @@ questions to ask, industry basics and a first-90-days plan. It prints on one lan
   - *Prompt pack for claude.ai:* copy the prompt into claude.ai, then paste the reply (or upload the
     HTML or PDF it made) back. This also imports cheat sheets you made before.
   - *From what's in the app:* no web search; uses the company research already saved.
+- **Structure by role:** a job's sheets can be written for the kind of job it is, instead of
+  assuming a sales leadership role. On the job page, under Cheat sheets, open **Set the structure
+  by role** (or the link above a sheet). Six numbered steps, closed until you open one:
+  1. **Role:** pick a listed role (Sales Engineer, Network Engineer, Security Engineer, Forward
+     Deployed Engineer, Professional Services Consultant, Teacher and more), one of your saved
+     profiles, or enter your own.
+  2. **Industry** (optional): adds that industry's terms, its rules and who the customer is.
+  3. **Level:** Individual contributor, Player coach, Manager of people or Executive, each with
+     example titles, and a **hands-on share** you can set for any level. The share decides how many
+     story cards are about your own work and how many about leading, and whether technical
+     sections start on.
+  4. **Specification** (optional): what the work is, what interviews test, what good looks like and
+     what to leave out, in your words. This is what Claude builds the structure from.
+  5. **Sections:** a tick and an editable line for each part: what stories are called, proof
+     numbers, knockout risks, the band for hiring-manager rounds, the band for technical rounds,
+     Your point of view for executive rounds, Topics and depth, Fundamentals to refresh, Compliance,
+     Industry terms, Their tech stack, what "meet the team" means, and one section of your own.
+  6. **Review and save:** save it for this job only, or as a role profile that is listed under
+     Role on later jobs.
+  - Two update buttons appear when you change the role or industry, and in steps 4 and 5:
+    **Update, keep my edits and ticks** rewrites only the lines you have not edited and leaves
+    every tick alone; **Update, overwrite everything** replaces all of it. With a Claude API key
+    the proposal is Claude's and runs in the background; without one the app's own list for the
+    role is used. **Undo the last update** puts the old structure back.
+  - Sheets follow the profile only after you save step 6, and an update needs a fresh save. Sheets
+    already built stay as they are until you build them again. What is decided in code from the
+    saved profile, never by Claude at build time: which sections are on or off, the band's kind
+    and heading, and the story split. The rules for figures, sources and verified facts do not
+    change with a profile.
+  - Two new sections can also be ticked on any sheet under Add sections: **Topics and depth** and
+    **Fundamentals to refresh**.
 - **Add sections:** on Generate and on From what's in the app, tick what this sheet should also
   have: **Industry terms**, **Company language** (their product names, phrases and values wording),
   **Compliance and regulation**, **Their customers**, **Their tech stack**, **Numbers to know**
@@ -920,6 +951,7 @@ organization at [Anthropic's API prices](https://www.anthropic.com/pricing#api).
 | Mock interview | Each answer to decide on a follow-up, then everything for the debrief | Larger, per interview |
 | Company brief | Company name and role title; up to 5 web searches | About $0.05 for searches plus tokens |
 | Cheat sheet, Generate | Company name, role title, round name, each interviewer's name, title and current public role and any sections you added (with your own section's title and request) for up to 12 web searches, up to 6 more for added sections; then the job's brief, the interview and its stage, interviewer profiles, verified facts, verified best answers, what you said in this job's earlier interviews (pay talk removed) and the research; then the finished lines about you for a small check | About $1.20 to $1.70 the first time, about $0.40 when research is reused, about $0.60 when only a new interviewer is searched |
+| Cheat sheet structure, Update (job page) | The role, industry, level and hands-on share you chose, your specification, the current structure lines, the job's title and competencies | Small, one request |
 | Cheat sheet, From what's in the app | The same, without web searches | About $0.35 to $0.45 |
 | Read GitHub or Read portfolio (Profile) | The text read from your public GitHub profile or portfolio page | Small to medium, once per import |
 | Interviewer LinkedIn PDF | The profile text with email, phone and links removed | A few cents |

@@ -13,7 +13,7 @@ import { SECTIONS, type SectionDef } from "./model";
 const LOPSIDED = 1.15;
 
 /** The reading order of an interviewer page's columns. */
-const INTERVIEWER_ORDER = ["people", "read", "common", "org", "customers", "competitors", "news", "snapshot", "terms", "language", "compliance", "stack", "stories", "numbers", "said", "risks", "custom", "expected", "ask", "flow"];
+const INTERVIEWER_ORDER = ["people", "read", "common", "org", "customers", "competitors", "news", "snapshot", "terms", "language", "compliance", "stack", "topics", "fundamentals", "stories", "numbers", "said", "risks", "custom", "expected", "ask", "flow"];
 
 /** Sections shown in the title block, not in a column. */
 const HEAD_KEYS = new Set(["intro", "lead"]);

@@ -93,6 +93,8 @@ import { roundRecaps } from "@/lib/services/round-prep";
 import { getLibraryEntryDetails, listVerifiedFacts } from "@/lib/services/library";
 import { pathKeeping, type BestAnswerParams } from "@/components/best-answer-panel";
 import { sheetIndex, stepLabel, type SheetIndexRow } from "@/lib/services/cheat-sheets";
+import { profileLabel } from "@/lib/cheatsheet/role-profile";
+import { getJobProfile } from "@/lib/services/role-profiles";
 import { FoldCard } from "@/components/fold-card";
 import type { StepArtifact } from "./process/process-card";
 import { MODE_SHORT } from "@/lib/cheatsheet/model";
@@ -446,6 +448,8 @@ export default async function JobPage({
   // Best answer actions return to the round's open transcript panel, keeping the page's own view settings.
   const bestHere = (roundId: string) => pathKeeping(`/jobs/${job.id}`, sp, ["about", "cal", "isort", "idir", "prep"], { open: `transcript-${roundId}` });
   const sheetRows = sheetIndex(ctx.database.db, { roleId: job.id });
+  const jobProfile = getJobProfile(ctx.database.db, job.id);
+  const sheetStructure = jobProfile?.active ? profileLabel(jobProfile) : null;
   const sheets = new Set(sheetRows.filter((r) => r.sheet).map((r) => r.roundId));
   const calMonth = parseMonth(sp.cal, today);
   const calRange = gridRange(calMonth);
@@ -1014,6 +1018,7 @@ export default async function JobPage({
               roleId={job.id}
               company={job.company}
               rows={sheetRows}
+              structure={sheetStructure}
               rounds={job.rounds.map((r) => ({ id: r.id, name: r.name, date: r.date, hasSheet: sheets.has(r.id) }))}
               steps={process.map((st) => ({ id: st.id, number: st.number, name: st.name, interview: st.interview ? (job.rounds.find((r) => r.id === st.interview?.id)?.name ?? null) : null }))}
               today={today}
@@ -1119,9 +1124,12 @@ function SheetsSection({
   today,
   open,
   initialTie,
+  structure,
 }: {
   roleId: string;
   company: string | null;
+  /** The job's role profile as one line, or null when it has none or it is not saved yet. */
+  structure: string | null;
   rows: readonly SheetIndexRow[];
   rounds: readonly { id: string; name: string; date: string; hasSheet?: boolean }[];
   steps: readonly { id: string; number: number; name: string; interview: string | null }[];
@@ -1136,7 +1144,12 @@ function SheetsSection({
   const attached = rows.length - interviews.length;
   return (
     <div className="border-t border-line">
-      <SectionHeading icon={<ClipboardList />} title="Cheat sheets" id="cheat-sheets" />
+      <SectionHeading icon={<ClipboardList />} title="Cheat sheets" id="cheat-sheets">
+        <Link href={`/jobs/${roleId}/sheet-profile`} title="Set the role, industry and level this job's cheat sheets are written for" className="ml-auto inline-flex items-center gap-1.5 text-sm font-bold text-accent-text">
+          <Layers className="size-4" aria-hidden />
+          {structure ? `Structure: ${structure}` : "Set the structure by role"}
+        </Link>
+      </SectionHeading>
       {rows.length ? (
         <ul className="divide-y divide-line">
           {[...upcoming, ...past].map((r) => {

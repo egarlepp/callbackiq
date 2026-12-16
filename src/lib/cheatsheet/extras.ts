@@ -63,6 +63,18 @@ export const EXTRA_SECTIONS: readonly ExtraDef[] = [
     coverage: null,
   },
   {
+    key: "topics",
+    label: "Topics and depth",
+    hint: "What a technical round is likely to cover, and how deep.",
+    coverage: null,
+  },
+  {
+    key: "fundamentals",
+    label: "Fundamentals to refresh",
+    hint: "The basics to have ready before a technical round.",
+    coverage: null,
+  },
+  {
     key: "competitors",
     label: "Competitors",
     hint: "Each main competitor: how they differ and the line to use.",

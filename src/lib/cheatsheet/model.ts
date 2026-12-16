@@ -1,6 +1,6 @@
 import type { CheatSheetContent, CheatSheetMode, SheetFlag, SheetItem, SheetSource } from "../db/schema";
 import { CUSTOM_DEFAULT_TITLE, CUSTOM_KEY, normalizeExtras } from "./extras";
-import { PLAN_TITLES } from "./stage";
+import { PLAN_KINDS, PLAN_TITLES, type PlanKind } from "./stage";
 
 /*
  * The cheat sheet's fixed shape. Every way of making a sheet (generated in the
@@ -178,6 +178,29 @@ export const SECTIONS: readonly SectionDef[] = [
       "The few figures worth having ready. Label is \"Theirs\" for a company figure from the research (cite it) or \"Yours\" for one of the candidate's figures (tag the verified fact, and give the figure exactly as the fact does).",
   },
   {
+    key: "topics",
+    title: "Topics and depth",
+    kind: "plan",
+    column: 1,
+    label: "Topic",
+    maxItems: 6,
+    maxChars: 160,
+    optional: true,
+    guidance:
+      "What this round is likely to test, from the job description, the interviewer's background and the role profile. Label is the topic; text starts with Deep, Medium or Light and says why, and where the candidate's strongest proof is. No claims about the candidate beyond the verified facts.",
+  },
+  {
+    key: "fundamentals",
+    title: "Fundamentals to refresh",
+    kind: "plan",
+    column: 2,
+    label: "Topic",
+    maxItems: 6,
+    maxChars: 160,
+    optional: true,
+    guidance: "The basics this kind of round assumes, for the candidate to refresh beforehand. Label is the topic; text is what to be able to explain or do, in one line. A study list, not facts about the company.",
+  },
+  {
     key: CUSTOM_KEY,
     title: CUSTOM_DEFAULT_TITLE,
     kind: "company",
@@ -329,9 +352,17 @@ export const SECTIONS: readonly SectionDef[] = [
 export const SECTION_KEYS = SECTIONS.map((s) => s.key);
 export const sectionByKey = new Map(SECTIONS.map((s) => [s.key, s]));
 
-/** A section's heading on one sheet: the plan's follows the round, and the custom section's is the user's own. */
-export function sectionTitle(def: Pick<SectionDef, "key" | "title">, content: Pick<CheatSheetContent, "planKind" | "custom">): string {
-  if (def.key === "plan" && content.planKind) return PLAN_TITLES[content.planKind];
+/** The longest band heading a role profile may give. */
+export const PLAN_TITLE_MAX = 48;
+
+/** The band's heading on one sheet: the job's role profile's own, or else the round kind's. */
+export function planTitle(content: Pick<CheatSheetContent, "planKind" | "planTitle">): string {
+  return content.planTitle?.trim() || PLAN_TITLES[content.planKind ?? "ninety"];
+}
+
+/** A section's heading on one sheet: the plan's follows the round and the role profile, and the custom section's is the user's own. */
+export function sectionTitle(def: Pick<SectionDef, "key" | "title">, content: Pick<CheatSheetContent, "planKind" | "planTitle" | "custom">): string {
+  if (def.key === "plan" && (content.planKind || content.planTitle)) return planTitle(content);
   if (def.key === CUSTOM_KEY && content.custom?.title) return content.custom.title;
   return def.title;
 }
@@ -445,7 +476,8 @@ export function normalizeContent(content: CheatSheetContent, sourceCount: number
     if (capped.length) sections.intro = capped;
     else delete sections.intro;
   }
-  const planKind = content.planKind === "ninety" || content.planKind === "case" ? content.planKind : undefined;
+  const planKind = (PLAN_KINDS as readonly unknown[]).includes(content.planKind) ? (content.planKind as PlanKind) : undefined;
+  const bandTitle = typeof content.planTitle === "string" ? clip(content.planTitle.replace(/\s+/g, " ").trim(), PLAN_TITLE_MAX) : "";
   const focus = content.focus === "interviewer" || content.focus === "company" ? content.focus : undefined;
   const person = typeof content.person === "string" && sections.people ? clip(content.person, 80) : "";
   const extras = normalizeExtras({ keys: content.extras, custom: content.custom });
@@ -454,6 +486,7 @@ export function normalizeContent(content: CheatSheetContent, sourceCount: number
     pills: (content.pills ?? []).map((p) => clip(p, MAX_PILL_CHARS)).filter(Boolean).slice(0, MAX_PILLS),
     sections,
     ...(planKind && sections.plan ? { planKind } : {}),
+    ...(bandTitle && sections.plan ? { planTitle: bandTitle } : {}),
     ...(focus ? { focus } : {}),
     ...(person ? { person } : {}),
     ...(extras.keys.length ? { extras: extras.keys } : {}),

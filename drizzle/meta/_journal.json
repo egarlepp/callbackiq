@@ -295,6 +295,13 @@
       "when": 1797380481647,
       "tag": "0041_speaker_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "6",
+      "when": 1797434792064,
+      "tag": "0042_sheet_profiles",
+      "breakpoints": true
     }
   ]
 }

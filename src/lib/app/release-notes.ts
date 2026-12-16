@@ -26,6 +26,28 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.93.0",
+    date: "2026-12-16",
+    summary: "Cheat sheets written for the role, industry and level of the job, with a step-by-step structure builder.",
+    groups: [
+      {
+        area: "Cheat sheets",
+        items: [
+          "A job's cheat sheets no longer assume a sales leadership role. On the job page, under Cheat sheets, open Set the structure by role: six numbered steps, closed until you open one, each showing its answer on one line.",
+          "Role: pick a listed role (Sales Engineer, Solutions Architect, Network Engineer, Security Engineer, Forward Deployed Engineer, Professional Services Consultant, Customer Success Manager, Account Executive, Software Engineer, Product Manager, Teacher), one of your saved profiles, or enter your own.",
+          "Industry (optional): Cybersecurity, Physical security, Software, Networking and telecom, Financial services, Healthcare, Education, Public sector, Manufacturing, or your own. It adds the industry's terms, rules and who the customer is.",
+          "Level: Individual contributor, Player coach, Manager of people or Executive, each with example titles, plus a hands-on share you can set for any level. The share sets how many story cards are about your own work and how many about leading.",
+          "Specification (optional): describe a role in your own words (what the work is, what interviews test, what good looks like, what to leave out). Claude builds the structure from it.",
+          "Sections: tick each part on or off and edit its line: what stories are called, proof numbers, knockout risks, the band for hiring-manager rounds, the band for technical rounds, Your point of view for executive rounds, Topics and depth, Fundamentals to refresh, Compliance, Industry terms, Their tech stack, what meet the team means, and one section of your own.",
+          "Two update buttons when you change the role or industry, and in the Specification and Sections steps: Update, keep my edits and ticks, and Update, overwrite everything. Undo the last update puts the old structure back.",
+          "Review and save: use it for this job only, or save it as a role profile that is listed under Role on later jobs. Sheets follow a structure only after you save it; sheets already built stay as they are until you build them again.",
+          "Two new sections under Add sections on any sheet: Topics and depth, and Fundamentals to refresh.",
+          "Update: git pull, npm ci, npm run dev. The database adds one table and one column on its own (migration 0042).",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.92.0",
     date: "2026-12-16",
     summary: "Fix a transcript's words in Who said what, find and replace across it, and filter it by speaker.",
