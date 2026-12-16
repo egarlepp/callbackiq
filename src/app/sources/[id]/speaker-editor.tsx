@@ -83,6 +83,16 @@ export function SpeakerEditor({
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
 
+  /** Names offered when changing a speaker: the transcript's own speakers, you, the panel and the company's people. */
+  const choices = useMemo(() => {
+    const seen = new Set<string>();
+    return [...names, ...state.speakers.map((sp) => sp.name)].filter((n) => {
+      const key = n.trim().toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [names, state.speakers]);
   const nameOf = (id: string) =>
     state.speakers.find((s) => s.id === id)?.name ?? "Unknown speaker";
   const counts = partCounts(state);
@@ -183,11 +193,6 @@ export function SpeakerEditor({
 
   return (
     <div>
-      <datalist id={listId}>
-        {names.map((n) => (
-          <option key={n} value={n} />
-        ))}
-      </datalist>
       <ul className="mb-3 flex flex-wrap gap-2 text-sm" aria-label="Show parts by speaker">
         <li>
           <SpeakerPill
@@ -314,13 +319,31 @@ export function SpeakerEditor({
                   </label>
                   <input
                     id={`${listId}-${i}`}
-                    list={listId}
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     maxLength={120}
                     autoFocus
+                    placeholder="Pick a name below or type one"
                     className={`${inputClass} mt-1`}
                   />
+                  <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Names to pick from">
+                    {choices.map((n) => {
+                      const picked = n.trim().toLowerCase() === draft.trim().toLowerCase();
+                      return (
+                        <li key={n}>
+                          <button
+                            type="button"
+                            title={`Put ${n} in the box`}
+                            aria-pressed={picked}
+                            onClick={() => setDraft(n)}
+                            className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${picked ? "bg-accent text-on-accent" : "border border-line bg-surface text-ink hover:border-accent"}`}
+                          >
+                            {n}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button
                       type="button"
@@ -366,6 +389,18 @@ export function SpeakerEditor({
                 >
                   {continues ? `↳ ${name}` : name}
                   <Pencil className="size-3" aria-hidden />
+                </button>
+              )}
+              {isEditing ? null : (
+                <button
+                  type="button"
+                  title={total <= 1 ? "The last part can't be deleted" : "Delete this part from the transcript (Undo last edit brings it back until you save)"}
+                  aria-label="Delete this part"
+                  disabled={total <= 1}
+                  onClick={() => apply(deletePart(state, i))}
+                  className="ml-2 inline-flex items-center rounded p-0.5 align-middle text-muted hover:bg-danger-soft disabled:opacity-40"
+                >
+                  <Trash2 className="size-3.5" aria-hidden />
                 </button>
               )}
               {isEditing && editing.what === "text" ? (

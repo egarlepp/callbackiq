@@ -26,6 +26,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.94.0",
+    date: "2026-12-16",
+    summary: "Delete a transcript part in one click, and pick any name, You included, when changing who is speaking.",
+    groups: [
+      {
+        area: "Transcripts",
+        items: [
+          "Each part in Who said what has a red delete button next to the speaker's name. Undo last edit brings a part back until you save.",
+          "Changing who is speaking now lists every name as a button to pick: You, the transcript's speakers, the panel and the company's people. Before, the list only showed names matching what was already in the box, so You never appeared.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.92.0",
     date: "2026-12-16",
     summary: "Fix a transcript's words in Who said what, find and replace across it, and filter it by speaker.",
