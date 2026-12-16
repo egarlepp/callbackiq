@@ -33,6 +33,7 @@ export const AI_FEATURES = {
   "role-structure": "Cheat sheet role structure",
   "transcript-sections": "Run of show from a transcript",
   "own-questions": "Your questions from a transcript",
+  "suggest-categories": "Suggest question categories",
   "lesson-score": "Lessons followed in a call",
   "lesson-checks": "Lesson check drafts",
 } as const satisfies Record<string, string>;

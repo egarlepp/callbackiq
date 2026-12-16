@@ -41,6 +41,11 @@ const SENT = [
     "When you click Extract questions",
   ],
   [
+    "Suggest categories",
+    "The questions under review (or the one you are adding), the start of your answer to each, and your question categories' names and descriptions",
+    "When you click Suggest categories on a transcript review or Add a question",
+  ],
+  [
     "Speaker labels",
     "The transcript text in numbered sentences, the company, job and round, and the panel's names, interview roles and job titles",
     "When you click Label speakers with Claude or Label again with Claude",

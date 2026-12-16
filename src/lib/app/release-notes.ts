@@ -27,7 +27,7 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
-    version: "1.13.0",
+    version: "1.14.0",
     date: "2026-12-16",
     summary: "See whether you followed your lessons learned in a real call, lesson by lesson.",
     groups: [
@@ -47,6 +47,24 @@ export const RELEASES: readonly Release[] = [
           "Answer lengths are measured from the transcript, so a lesson about keeping answers short is judged on real times. A quote is shown only when your transcript really says it.",
           "The job page's Lessons learned card lists the score of each of that job's checked calls.",
         ],
+      },
+    ],
+  },
+  {
+    version: "1.13.0",
+    date: "2026-12-16",
+    summary: "Suggest categories: Claude ticks the categories that fit before a question reaches your bank.",
+    groups: [
+      {
+        area: "Importing interviews",
+        items: [
+          "The review after extraction has a Suggest categories button. Claude ticks the categories from your list that fit each question, marked with a spark, added to anything you already picked. Handy for a review extracted before you had categories.",
+          "Your edits, ticks, combines and merge choices stay as they were when the page comes back.",
+        ],
+      },
+      {
+        area: "Question bank",
+        items: ["Add a question has Suggest categories too, for the question you are typing. Nothing is saved until you save the question."],
       },
     ],
   },

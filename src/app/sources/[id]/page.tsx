@@ -1,8 +1,8 @@
-import { ArrowRightLeft, AudioLines, Clock, ListTree, SpellCheck, GitCompareArrows, Link2Off, Save, Sparkles, Undo2, UserCheck, UserPen, Users } from "lucide-react";
+import { ArrowRightLeft, AudioLines, Clock, ListTree, SpellCheck, GitCompareArrows, Link2Off, Save, Sparkles, Tags, Undo2, UserCheck, UserPen, Users } from "lucide-react";
 import { backToJobLabel, jobCrumbs } from "@/lib/links";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { extractAction, saveReviewAction } from "../../actions";
+import { extractAction, saveReviewAction, suggestReviewCategoriesAction } from "../../actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, CATEGORY_LABELS, Chip, inputClass, PageHeader, selectClass } from "@/components/ui";
 import { appConfig, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
@@ -71,10 +71,10 @@ export default async function SourcePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; saved?: string; moved?: string; unlinked?: string; section?: string; learned?: string; fixed?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string; moved?: string; unlinked?: string; section?: string; learned?: string; fixed?: string; suggested?: string }>;
 }) {
   const { id } = await params;
-  const { error, saved, moved, unlinked, section, learned, fixed } = await searchParams;
+  const { error, saved, moved, unlinked, section, learned, fixed, suggested } = await searchParams;
   const ctx = await requireUnlocked();
   const row = getSource(ctx.database.db, id);
   if (!row) notFound();
@@ -237,25 +237,49 @@ export default async function SourcePage({
       ) : null}
 
       {review ? (
-        <form action={saveReviewAction.bind(null, id, review.length)} className="space-y-4">
+        <form id="review" action={saveReviewAction.bind(null, id, review.length)} className="scroll-mt-24 space-y-4">
           <p className="text-sm">
             <span className="font-bold text-ink">{review.length} questions found.</span> Untick anything you were not really asked and fix the wording. Categories say what part of the job each question tests; Claude ticks the ones it thinks fit (marked with a spark) and may suggest a new one, which joins your list only if you add it. Where a
             question is like one already in your bank, choose to merge it into that one or keep it as a new question. Where they asked
             for more on your answer, combine the follow-up with the question it followed, so the question and your whole answer are saved
             and graded as one.
           </p>
+          {suggested !== undefined ? (
+            <Banner tone="ok">
+              {Number(suggested) > 0
+                ? `Claude suggested categories for ${suggested} ${suggested === "1" ? "question" : "questions"}, marked with a spark and added to what you had picked. Your edits and ticks are kept.`
+                : "Claude found no category on your list that fits these questions. Your edits and ticks are kept."}
+            </Banner>
+          ) : null}
+          {categoryOptions.length ? (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <SubmitButton
+                variant="secondary"
+                formAction={suggestReviewCategoriesAction.bind(null, id, review.length)}
+                disabled={!hasKey}
+                title="Send these questions, the start of your answers and your category list to the AI model picked for Suggest question categories; it ticks the categories that fit. Your edits and ticks stay as they are"
+                icon={<Tags />}
+                pending="Suggesting categories…"
+              >
+                Suggest categories
+              </SubmitButton>
+              <span className="text-muted">Ticks the categories from your list that fit each question, added to anything you picked.</span>
+            </div>
+          ) : null}
           <ol className="space-y-4">
             {review.map(({ index, extracted, duplicate, similar, suggestedCategories, proposedCategories }) => (
-              <li key={index} className="rounded-xl border border-line bg-surface p-5">
+              // Keyed by the suggestions too, so the pickers show new ones after Suggest categories reloads the page.
+              <li key={`${index}:${(extracted.chosen ?? []).join(",")}:${(extracted.categories ?? []).join(",")}`} className="rounded-xl border border-line bg-surface p-5">
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="flex items-center gap-2 text-sm font-bold text-ink">
-                    <input type="checkbox" name={`q${index}_include`} defaultChecked className="size-4 accent-[var(--accent)]" />
+                    <input type="checkbox" name={`q${index}_include`} defaultChecked={!extracted.excluded} className="size-4 accent-[var(--accent)]" />
                     Keep #{index + 1}
                   </label>
                   {extracted.followUpOf !== null ? <Chip>Follow-up to #{extracted.followUpOf + 1}</Chip> : null}
                   <CombineSelect
                     index={index}
                     followUpOf={extracted.followUpOf}
+                    initial={extracted.combineWith ?? null}
                     choices={review.slice(0, index).map((r) => ({ index: r.index, text: r.extracted.question }))}
                   />
                   <select name={`q${index}_category`} defaultValue={extracted.category} className={selectClass} aria-label="Type" title="Type: how the question is asked and scored">
@@ -272,9 +296,9 @@ export default async function SourcePage({
                   <CategoryPicker
                     name={`q${index}_categories`}
                     options={categoryOptions}
-                    selected={suggestedCategories.map((c) => c.id)}
+                    selected={extracted.chosen ?? suggestedCategories.map((c) => c.id)}
                     suggested={suggestedCategories.map((c) => c.id)}
-                    proposed={proposedCategories}
+                    proposed={proposedCategories.filter((n) => !(extracted.chosen ?? []).some((c) => c.toLowerCase() === `new:${n.toLowerCase()}`))}
                     preferred={roleCategories?.ids}
                     preferredLabel={roleCategories ? `For ${roleCategories.roleName}` : undefined}
                   />
@@ -294,7 +318,7 @@ export default async function SourcePage({
                     </p>
                     <select
                       name={`q${index}_mergeId`}
-                      defaultValue={(duplicate?.score ?? 0) >= MERGE_BY_DEFAULT ? duplicate?.id : ""}
+                      defaultValue={extracted.mergeInto ?? ((duplicate?.score ?? 0) >= MERGE_BY_DEFAULT ? duplicate?.id : "")}
                       className={`${selectClass} mt-2 w-full`}
                       aria-label="Merge into an existing question"
                     >

@@ -1,10 +1,11 @@
 "use server";
 
-import { startBackgroundRun } from "@/lib/app/background-runs";
+import { startBackgroundRun, trackRun } from "@/lib/app/background-runs";
 import { redirect } from "@/lib/app/fresh-redirect";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { METHODOLOGIES, type Methodology, type PrepStatus, type QuestionCategory } from "@/lib/db/schema";
 import { addQuestion, bulkTagQuestions, setQuestionTags, type AddQuestionResult } from "@/lib/services/bank";
+import { suggestCategoriesForQuestion } from "@/lib/services/review";
 import { addWordings, deleteWording, linkQuestions, makeWordingMain, unlinkWording } from "@/lib/services/question-links";
 import { deleteAiAnswer, MAX_AI_ANSWERS_PER_RUN, saveAiAnswerToLibrary, writeAiAnswers } from "@/lib/services/bank-answers";
 
@@ -161,6 +162,23 @@ export async function addQuestionAction(form: FormData): Promise<void> {
   if (result.wordingsAdded) next = withParam(next, "addedWordings", String(result.wordingsAdded));
   if (another) next = withParam(next, "add", "1");
   redirect(next);
+}
+
+/** Claude's category picks for the question typed on Add a question; nothing is saved. */
+export async function suggestQuestionCategoriesAction(question: string, answer: string): Promise<{ ids: string[]; proposed: string[] } | { error: string }> {
+  const ctx = await requireUnlocked();
+  const client = await claudeClient();
+  if (!client) return { error: friendlyError("NO_API_KEY") };
+  try {
+    return await trackRun(
+      ctx,
+      { feature: "suggest-categories", key: "suggest-categories:add-question", label: "Suggest categories: a new question", href: "/questions?add=1" },
+      () => suggestCategoriesForQuestion(ctx.database.db, client, { question: question.slice(0, 1000), answer: answer.slice(0, 20_000) }),
+      (out) => `${out.ids.length + out.proposed.length} categories suggested.`,
+    );
+  } catch (err) {
+    return { error: friendlyError(err) };
+  }
 }
 
 /** Links the ticked questions as one question asked in other words, under the wording picked as the main one. */
