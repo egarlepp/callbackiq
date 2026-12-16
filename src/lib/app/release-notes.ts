@@ -27,6 +27,26 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.5.0",
+    date: "2026-12-16",
+    summary: "A Roles page: the kinds of job you go for, the question categories each is tested on, how much of that you have answered, and one cheat sheet structure every job of the role follows.",
+    groups: [
+      {
+        area: "Roles",
+        items: [
+          "Jobs › Roles lists your roles with their core categories, jobs, questions, gaps and how many questions have a verified answer. Add a role from a listed one or your own name, with a level and industry; it starts with the categories that role and level usually test.",
+          "Each role's page has its categories as Core or Sometimes, in your order, with how many questions each has, how often they were asked in your interviews, coverage and a Practice button. A Gaps card names the core categories with no questions or under half answered.",
+          "The cheat sheet structure now lives on the role. Jobs that use the role follow it, and change when you edit it; a job can keep its own version and go back to the role's at any time. Your saved profiles became roles, and jobs that used one are linked to it.",
+          "When you review questions from a job's transcript, the job's role categories are listed first in each picker.",
+        ],
+      },
+      {
+        area: "Categories",
+        items: ["Roles and Categories sit side by side as two tabs, and each category shows which of your roles test it, core ones highlighted.", "Random question in the Question bank now keeps a Category filter."],
+      },
+    ],
+  },
+  {
     version: "1.4.0",
     date: "2026-12-16",
     summary: "Build your own Live view for each interview: keep the suggested panels you want, add any block the app has, write your own, and move them around.",

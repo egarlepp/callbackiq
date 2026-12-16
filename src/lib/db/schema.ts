@@ -312,6 +312,13 @@ export const roles = sqliteTable(
      * review step. Null until the user starts one.
      */
     sheetProfile: text("sheet_profile", { mode: "json" }).$type<SheetProfile>(),
+    /**
+     * The role from the Roles page this job is for. With no sheet_profile of
+     * its own the job's cheat sheets follow the role's structure; a
+     * sheet_profile here is the job's own version and wins. The role's
+     * question categories come first when tagging this job's questions.
+     */
+    roleProfileId: text("role_profile_id").references((): AnySQLiteColumn => roleProfiles.id, { onDelete: "set null" }),
     /** The company's website (http or https only). */
     companyUrl: text("company_url"),
     /** The job posting (http or https only). */
@@ -1512,8 +1519,9 @@ export type AiRunStatus = (typeof AI_RUN_STATUSES)[number];
 // ── Saved role profiles for cheat sheets ────────────────────────────────────
 
 /**
- * Role profiles the user saved from a job's review step, offered under Role
- * on every later job. Each holds the user's own structure for one kind of
+ * The user's roles (the Roles page): each a role profile for cheat sheets,
+ * offered under Role on every job, and the question categories it is about.
+ * Jobs link to one with roles.role_profile_id. Each holds the user's own structure for one kind of
  * work; nothing here comes from another person's data.
  */
 export const roleProfiles = sqliteTable("role_profiles", {
@@ -1525,6 +1533,29 @@ export const roleProfiles = sqliteTable("role_profiles", {
   /** The whole profile as saved from a job's review step (see lib/cheatsheet/role-profile.ts). */
   profile: text("profile", { mode: "json" }).$type<SheetProfile>().notNull(),
 });
+
+export const ROLE_CATEGORY_WEIGHTS = ["core", "sometimes"] as const;
+export type RoleCategoryWeight = (typeof ROLE_CATEGORY_WEIGHTS)[number];
+
+/**
+ * The question categories a role is about, in the user's order: "core" for
+ * what every interview for the role tests, "sometimes" for what comes up in
+ * some. Coverage and gaps on the Roles page are counted over these.
+ */
+export const roleWorkCategories = sqliteTable(
+  "role_work_categories",
+  {
+    roleProfileId: text("role_profile_id")
+      .notNull()
+      .references(() => roleProfiles.id, { onDelete: "cascade" }),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => workCategories.id, { onDelete: "cascade" }),
+    weight: text("weight", { enum: ROLE_CATEGORY_WEIGHTS }).notNull().default("core"),
+    position: integer("position").notNull().default(0),
+  },
+  (t) => [uniqueIndex("role_work_categories_uq").on(t.roleProfileId, t.categoryId), index("role_work_categories_category_idx").on(t.categoryId)],
+);
 
 export const aiRuns = sqliteTable(
   "ai_runs",
