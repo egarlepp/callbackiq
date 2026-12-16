@@ -26,6 +26,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.97.1",
+    date: "2026-12-16",
+    summary: "Fold parts of a transcript shut in Who said what.",
+    groups: [
+      {
+        area: "Transcripts",
+        items: [
+          "Each time or section heading in Who said what folds its parts shut and open again, and shows how many parts it holds. Collapse all and Expand all sit above the transcript.",
+          "Jumping to a Find match inside a folded heading opens it.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.97.0",
     date: "2026-12-16",
     summary: "See how the call actually went against the run of show you planned.",
@@ -42,7 +56,6 @@ export const RELEASES: readonly Release[] = [
         items: [
           "A transcript's page has How the call went, with Split into sections with Claude. Each section becomes a Part of the call filter in Who said what, and the time headings name the section.",
           "Click a section on the interview page to open Who said what showing only that section.",
-          "Each time or section heading in Who said what folds its parts shut and open again, with Collapse all and Expand all above the transcript. Jumping to a Find match opens its heading.",
         ],
       },
     ],
