@@ -140,7 +140,8 @@ describe("job projects", () => {
     const panel = addRound(db, roleId, { name: "Panel", date: "2027-01-06", time: null, interviewers: ["Ben Ko", "Cara Lin"], notes: "Bring the demo." });
     expect(getJob(db, roleId)!.rounds.map((r) => r.name)).toEqual(["Recruiter screen", "Panel"]);
 
-    updateRound(db, panel, { name: "Panel", date: "2026-12-20", time: "14:00", interviewers: ["Cara Lin"], notes: null });
+    updateRound(db, panel, { name: "Panel", date: "2026-12-20", time: "14:00", durationMinutes: "45", interviewers: ["Cara Lin"], notes: null });
+    expect(getJob(db, roleId)!.rounds.find((r) => r.id === panel)?.durationMinutes).toBe(45);
     const dec = calendarEvents(db, "2026-12-01", "2026-12-31");
     expect(dec.map((e) => [e.date, e.name, e.interviewers])).toEqual([
       ["2026-12-15", "Recruiter screen", ["Ana Ruiz"]],
@@ -152,6 +153,10 @@ describe("job projects", () => {
     expect(deleteRound(db, panel)).toBe(roleId);
     expect(getJob(db, roleId)!.rounds).toHaveLength(1);
     expect(() => addRound(db, roleId, { name: "x", date: "2026-02-30", time: null, interviewers: [], notes: null })).toThrow("Pick the interview date");
+    expect(() => addRound(db, roleId, { name: "x", date: "2026-12-20", time: null, durationMinutes: 2, interviewers: [], notes: null })).toThrow("at least 5 minutes");
+    expect(() => addRound(db, roleId, { name: "x", date: "2026-12-20", time: null, durationMinutes: "45.5", interviewers: [], notes: null })).toThrow("whole minutes");
+    const blank = addRound(db, roleId, { name: "x", date: "2026-12-20", time: null, durationMinutes: "", interviewers: [], notes: null });
+    expect(getJob(db, roleId)!.rounds.find((r) => r.id === blank)?.durationMinutes).toBeNull();
   });
 
   it("lists jobs as a history: upcoming first, then past, then undated", async () => {

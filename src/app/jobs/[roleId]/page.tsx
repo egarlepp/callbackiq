@@ -1,4 +1,5 @@
 import { roundCountDetail } from "@/lib/jobs/round-count";
+import { CallLengthField } from "@/components/call-length-field";
 import { JobRegionCell } from "@/components/job-region-cell";
 import { JobRegionFields } from "@/components/job-region-fields";
 import { RegionChips } from "@/components/region-chips";
@@ -260,7 +261,7 @@ function RoundFields({
 }) {
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto]">
+      <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto_8rem]">
         <Field label="Interview">
           <input name="roundName" list="round-names" required maxLength={80} defaultValue={round?.name ?? "Hiring manager"} className={inputClass} />
         </Field>
@@ -270,6 +271,7 @@ function RoundFields({
         <Field label="Time">
           <input name="time" type="time" defaultValue={round?.time ?? ""} className={inputClass} />
         </Field>
+        <CallLengthField defaultValue={round?.durationMinutes} />
       </div>
       <InterviewerRows initial={round?.people ?? []} roles={roles} people={people} company={company} />
       <Field label="Notes" hint="optional">
@@ -667,7 +669,9 @@ export default async function JobPage({
                             <div className={`font-bold ${r.date >= today ? "text-ink" : "text-muted"}`}>
                               {weekdayShort(r.date)} {Number(r.date.slice(8))} {monthYearShort(r.date)}
                             </div>
-                            <div className="text-xs text-muted">{r.time ? formatTime(r.time) : "No time set"}</div>
+                            <div className="text-xs text-muted">{r.time ? formatTime(r.time) : "No time set"}
+                              {r.durationMinutes ? ` · ${r.durationMinutes} min` : null}
+                            </div>
                           </td>
                           <td className="px-3 py-3">
                             <CellLink href={interviewHref(job.id, r.id)} className="font-bold">

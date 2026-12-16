@@ -208,7 +208,18 @@ function RunOfShow({ p }: { p: InterviewPage }) {
       icon={<Clock />}
       className="scroll-mt-4"
       padded={false}
-      actions={<span className="text-sm text-muted">{p.runOfShowIsDefault ? `Suggested for "${p.round.name}"` : "Your plan"} · drives the Live timer</span>}
+      actions={
+        <span className="text-sm text-muted">
+          {p.runOfShowIsDefault ? `Suggested for "${p.round.name}"` : "Your plan"} · drives the Live timer
+          {p.round.durationMinutes ? (
+            <span className={p.round.durationMinutes < totalMinutes(p.runOfShow) ? "font-bold text-product" : undefined}>
+              {" "}
+              · the call is booked for {p.round.durationMinutes} min
+              {p.round.durationMinutes < totalMinutes(p.runOfShow) ? `, ${totalMinutes(p.runOfShow) - p.round.durationMinutes} min less than this plan` : ""}
+            </span>
+          ) : null}
+        </span>
+      }
     >
       <ol>
         {timed.map((s, i) => (

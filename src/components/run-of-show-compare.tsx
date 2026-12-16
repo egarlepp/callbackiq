@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { tableClass, tableWrapClass, tdClass, thClass } from "@/components/ui";
 import { formatClock } from "@/lib/ingest/transcript-times";
+import { callLengthPhrase } from "@/lib/jobs/call-length";
 import type { TranscriptShow } from "@/lib/services/transcript-sections";
 
 /*
@@ -45,7 +46,7 @@ export function RunOfShowCompare({ show }: { show: TranscriptShow }) {
         ) : null}
         {"."}
         {show.exact ? " Times from the recording." : " Times are estimated from the word count, so they drift."}
-        {hasPlan ? " The call's length is your plan's total; anything after it is marked over time." : null}
+        {show.call ? ` Over time is measured from ${callLengthPhrase(show.call)}.` : null}
         {show.outdated ? " The transcript changed since it was split; split it again to line the sections up." : null}
         {show.planChanged ? " Your plan changed since; split again to compare with the new one." : null}
       </p>

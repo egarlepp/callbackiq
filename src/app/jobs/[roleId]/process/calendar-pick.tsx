@@ -116,6 +116,7 @@ export function CalendarPick({
                   <span className="block text-[13px] text-ink">
                     {i.when}
                     {i.allDay ? " (all day)" : ""}
+                    {i.minutes ? `, ${i.minutes} min` : ""}
                     {i.theirTime ? <span className="text-muted"> · {i.theirTime} their time</span> : null}
                     <span className="text-muted"> · {i.feedName}</span>
                   </span>

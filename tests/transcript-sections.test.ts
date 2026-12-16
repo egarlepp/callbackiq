@@ -8,6 +8,7 @@ import { loadConfig } from "@/lib/config";
 import { interviewRounds, sourceDocuments, type RunOfShowSegment } from "@/lib/db/schema";
 import { deletePart } from "@/lib/ingest/speaker-edits";
 import { compareRunOfShow, overtimeOf, sectionOfPart, sectionViews } from "@/lib/ingest/transcript-sections";
+import { callLengthOf, callLengthPhrase } from "@/lib/jobs/call-length";
 import { createJob, getJob } from "@/lib/services/jobs";
 import { importSource } from "@/lib/services/sources";
 import { clearSpeakers, saveSpeakerEdit, startManualSpeakers } from "@/lib/services/speakers";
@@ -93,6 +94,10 @@ describe("sections of a call", () => {
     expect(overtimeOf(25 * MIN, 35 * MIN, 30 * MIN)).toBe(5 * MIN);
     expect(overtimeOf(31 * MIN, 35 * MIN, 30 * MIN)).toBe(4 * MIN);
     expect(overtimeOf(0, 35 * MIN, null)).toBe(0);
+    // A call booked for 25 minutes runs 6 over; one booked for 45 runs none, whatever the plan says.
+    expect(compareRunOfShow(PLAN, views, 25)).toMatchObject({ plannedMinutes: 30, overtimeMinutes: 6, slotEndMs: 25 * MIN });
+    expect(compareRunOfShow(PLAN, views, 45)).toMatchObject({ overtimeMinutes: 0, slotEndMs: 45 * MIN });
+    expect(compareRunOfShow(PLAN, views, 45).rows.every((r) => r.overtimeMs === 0)).toBe(true);
     expect(rows.map((r) => [r.planned?.title ?? null, r.actual?.title ?? null, r.again, r.overMinutes])).toEqual([
       ["Rapport and intro", "Intro", false, -2],
       // 22 minutes plus the 3 + a few seconds when they came back to it.
@@ -101,6 +106,14 @@ describe("sections of a call", () => {
       ["Their questions", "More questions", true, null],
       ["Your questions and close", null, false, -10],
     ]);
+  });
+
+  it("measures over time from the booked call length, else the plan's total", () => {
+    expect(callLengthOf(60, true, 45)).toEqual({ minutes: 60, source: "invite" });
+    expect(callLengthOf(50, false, 45)).toEqual({ minutes: 50, source: "set" });
+    expect(callLengthOf(null, false, 45)).toEqual({ minutes: 45, source: "plan" });
+    expect(callLengthOf(null, false, 0)).toBeNull();
+    expect(callLengthPhrase({ minutes: 60, source: "invite" })).toContain("60-min slot on your calendar invite");
   });
 
   it("keeps each part's section with it when a part is deleted in the editor", () => {
@@ -175,6 +188,10 @@ describe("splitting a transcript against the interview's plan", () => {
     expect(show?.sections?.map((s) => s.title)).toEqual(["Rapport and intro", "Their questions"]);
     expect(show?.rows.at(-1)).toMatchObject({ planned: { title: "Your questions and close" }, actual: null });
     expect(show).toMatchObject({ outdated: false, planChanged: false, exact: false });
+    expect(show?.call).toEqual({ minutes: 30, source: "plan" });
+    db.update(interviewRounds).set({ durationMinutes: 60 }).where(eq(interviewRounds.id, roundId)).run();
+    expect(roundShows(db, roundId)[0]?.call).toEqual({ minutes: 60, source: "set" });
+    expect(roundShows(db, roundId)[0]?.slotEndMs).toBe(60 * MIN);
 
     // Editing the transcript or the plan marks the comparison as out of date.
     const speakers = db.select().from(sourceDocuments).where(eq(sourceDocuments.id, docId)).get()?.speakers;
