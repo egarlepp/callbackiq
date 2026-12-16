@@ -36,7 +36,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
         companyOfJob={choices.companyOfJob}
         roles={interviewerRoleOptions(db)}
         transcriber={speech.ready ? speech.name : null}
-        claudeReady={(await claudeStatus()).keySource !== null}
+        claudeReady={(await claudeStatus()).ready}
       />
     </>
   );

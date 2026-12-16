@@ -42,7 +42,7 @@ export default async function RoleTargetingPage({
   const t = getRoleTargeting(ctx.database.db, roleId);
   if (!t) notFound();
   const { role, analysis, coverage, questions } = t;
-  const hasKey = (await claudeStatus()).keySource !== null;
+  const hasKey = (await claudeStatus()).ready;
   const title = role.company ? `${role.title} at ${role.company}` : role.title;
   const details = getLibraryEntryDetails(
     ctx.database.db,

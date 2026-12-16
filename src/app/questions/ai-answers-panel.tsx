@@ -110,7 +110,7 @@ export function AiAnswersPanel({ info, checkedIds, allIds, onClose }: { info: Ai
           <>
             {toWrite} {toWrite === 1 ? "answer" : "answers"} with {info.modelLabel}:{" "}
             <strong>{cost === null ? "cost unknown for this model" : `${usd(cost)} at list price`}</strong>
-            {cost !== null ? (info.costBasis === "measured" ? " (from your recent answer runs)" : " (a typical answer; the real figure shows in Settings, Claude usage)") : null}, about {minutes}{" "}
+            {cost !== null ? (info.costBasis === "measured" ? " (from your recent answer runs)" : " (a typical answer; the real figure shows in Settings, AI usage)") : null}, about {minutes}{" "}
             {minutes === 1 ? "minute" : "minutes"}. It runs in the background: you can keep using the app, and each answer is saved as it lands. Locking the app
             stops it; start it again with Skip ticked to finish the rest.
           </>

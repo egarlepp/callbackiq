@@ -236,7 +236,7 @@ export async function runCalibration(
       passed: report.answerAgreement >= CALIBRATION_GATE,
       perDimension: report.perDimension,
       disagreements: report.disagreements.map((d) => ({ attemptId: d.id, key: d.key, human: d.human, model: d.model })),
-      model: client.model,
+      model: client.modelFor("score-answer"),
     })
     .returning()
     .get();

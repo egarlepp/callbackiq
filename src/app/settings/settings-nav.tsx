@@ -5,12 +5,12 @@ import type { ReactNode } from "react";
 const SECTIONS = [
   {
     href: "/settings",
-    label: "Claude API",
+    label: "AI models",
     icon: <KeyRound className="size-4" aria-hidden />,
   },
   {
     href: "/settings/usage",
-    label: "Claude usage",
+    label: "AI usage",
     icon: <Gauge className="size-4" aria-hidden />,
   },
   {

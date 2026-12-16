@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { parseRouting, routingSchema, type AiRouting } from "../ai/providers";
 import type { SpeechConfig } from "../config";
 import type { AppDatabase } from "../db/client";
 import { appSettings } from "../db/schema";
@@ -9,6 +10,7 @@ import { inspectModel, unloadModel, type ModelInfo } from "../speech/transcribe-
 const SPEECH_MODEL_KEY = "speech.model";
 const PRACTICE_TIMER_KEY = "practice.timer";
 const USAGE_LIMIT_KEY = "claude.monthlyLimitUsd";
+const AI_ROUTING_KEY = "ai.routing";
 
 export class SettingsError extends Error {
   constructor(
@@ -141,4 +143,19 @@ export function setMonthlyUsageLimit(db: AppDatabase, usd: number | null): numbe
   const rounded = Math.round(usd * 100) / 100;
   setSetting(db, USAGE_LIMIT_KEY, String(rounded));
   return rounded;
+}
+
+// ── Model for each task ─────────────────────────────────────────────────────
+
+/** Which model answers each task (Settings, AI models). Unknown or broken records read as "Claude for everything". */
+export function getAiRouting(db: AppDatabase): AiRouting {
+  return parseRouting(getSetting(db, AI_ROUTING_KEY));
+}
+
+/** Saves the choices; an empty record is removed so the default applies again. */
+export function setAiRouting(db: AppDatabase, routing: z.input<typeof routingSchema>): AiRouting {
+  const valid = parseRouting(JSON.stringify(routingSchema.parse(routing)));
+  const empty = valid.default === null && Object.keys(valid.features).length === 0;
+  setSetting(db, AI_ROUTING_KEY, empty ? null : JSON.stringify(valid));
+  return valid;
 }

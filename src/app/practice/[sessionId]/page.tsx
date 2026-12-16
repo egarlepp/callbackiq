@@ -70,7 +70,7 @@ export default async function SessionPage({
   const config = appConfig();
   const speech = await transcriberStatus(config.speech, getPickedSpeechModel(db));
   const timer = getPracticeTimer(db);
-  const hasKey = (await claudeStatus()).keySource !== null;
+  const hasKey = (await claudeStatus()).ready;
   const { attempt, question } = view;
   const best = view.history.filter((h) => h.methodology === session.methodology).map((h) => h.overallScore ?? 0);
 

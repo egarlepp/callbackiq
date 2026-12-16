@@ -124,7 +124,7 @@ export default async function SheetProfilePage({ params, searchParams }: { param
   if (!job) notFound();
   const profile = getJobProfile(db, roleId);
   const saved = listSavedProfiles(db);
-  const hasKey = (await claudeStatus()).keySource !== null;
+  const hasKey = (await claudeStatus()).ready;
   const step = Number(sp.step) || 0;
   const specCount = profile ? SPEC_FIELDS.filter((f) => profile.spec[f.key]).length : 0;
   const onCount = profile ? profile.lines.filter((l) => l.on).length + (profile.custom ? 1 : 0) : 0;

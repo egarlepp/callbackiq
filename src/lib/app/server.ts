@@ -3,6 +3,8 @@ import { ZodError } from "zod";
 import { LinkedInExportError } from "../ingest/linkedin";
 import { UnsupportedFileError } from "../ingest/parse";
 import { AiError, ClaudeClient, type UsageEvent } from "../ai/client";
+import { EMPTY_ROUTING, resolveTarget, type AiRouting, type RouteConnection } from "../ai/providers";
+import { getAiRouting } from "../services/settings";
 import { recordClaudeUsage } from "../services/claude-usage";
 import { loadConfig, type AppConfig } from "../config";
 import { loadRubrics, type Rubric } from "../rubrics";
@@ -44,6 +46,11 @@ export interface ClaudeStatus {
   model: string;
   /** The end of the key in use, for display only. */
   maskedKey: string | null;
+  /**
+   * True when AI tasks can run: a Claude key is set, or some task goes to one
+   * of the user's other connections. Web-search tasks still need the key.
+   */
+  ready: boolean;
 }
 
 /**
@@ -51,21 +58,33 @@ export interface ClaudeStatus {
  * a model chosen in Settings wins over CLAUDE_MODEL. Needs the vault unlocked
  * to read Settings; when locked, only the environment is considered.
  */
-async function resolveClaude(): Promise<{ status: ClaudeStatus; apiKey: string | null }> {
+async function resolveClaude(): Promise<{ status: ClaudeStatus; apiKey: string | null; connections: RouteConnection[]; routing: AiRouting }> {
   const config = appConfig();
   const runtime = appRuntime();
-  let saved: ClaudeSettings = { apiKey: null, model: null };
-  if ((await runtime.status()) === "unlocked") saved = await runtime.require().settings.read();
+  let saved: ClaudeSettings = { apiKey: null, model: null, connections: [] };
+  let routing: AiRouting = EMPTY_ROUTING;
+  if ((await runtime.status()) === "unlocked") {
+    const ctx = runtime.require();
+    saved = await ctx.settings.read();
+    routing = getAiRouting(ctx.database.db);
+  }
   const envKey = process.env.ANTHROPIC_API_KEY?.trim() || null;
   const apiKey = saved.apiKey ?? envKey;
   return {
     apiKey,
+    connections: saved.connections.map(({ id, name, baseUrl, apiKey: key, local }) => ({ id, name, baseUrl, apiKey: key, local })),
+    routing,
     status: {
       keySource: saved.apiKey ? "vault" : envKey ? "env" : null,
       model: saved.model ?? config.claudeModel,
       maskedKey: apiKey ? maskApiKey(apiKey) : null,
+      ready: Boolean(apiKey) || usesConnection(routing, saved.connections.length),
     },
   };
+}
+
+function usesConnection(routing: AiRouting, connectionCount: number): boolean {
+  return connectionCount > 0 && [routing.default, ...Object.values(routing.features)].some((ref) => ref?.startsWith("conn:"));
 }
 
 export async function claudeStatus(): Promise<ClaudeStatus> {
@@ -73,14 +92,21 @@ export async function claudeStatus(): Promise<ClaudeStatus> {
 }
 
 /**
- * A Claude client, or null when no API key is saved in Settings or set in the
- * environment. Every run it makes is written to the usage log (Settings,
- * Claude usage); pass the job's id when the action belongs to one.
+ * The AI client, or null when nothing can answer: no Claude key saved in
+ * Settings or set in the environment, and no task sent to one of the user's
+ * own connections. Each task goes to the model picked for it in Settings.
+ * Every run is written to the usage log (Settings, AI usage); pass the job's
+ * id when the action belongs to one.
  */
 export async function claudeClient(opts: { roleId?: string | null } = {}): Promise<ClaudeClient | null> {
-  const { apiKey, status } = await resolveClaude();
-  if (!apiKey) return null;
-  return new ClaudeClient({ apiKey, model: status.model, onUsage: usageSink(opts.roleId ?? null) });
+  const { apiKey, status, connections, routing } = await resolveClaude();
+  if (!apiKey && !usesConnection(routing, connections.length)) return null;
+  return new ClaudeClient({
+    apiKey: apiKey ?? undefined,
+    model: status.model,
+    onUsage: usageSink(opts.roleId ?? null),
+    route: (feature) => resolveTarget(routing, feature, status.model, connections),
+  });
 }
 
 /** Writes each run to the usage log. A locked vault or a write error drops the row and logs no content. */
@@ -127,8 +153,20 @@ const AI_MESSAGES: Partial<Record<string, string>> = {
 };
 
 /** A message safe to show the user: never contains source text or key material. */
+const CONNECTION_MESSAGES: Partial<Record<string, (name: string) => string>> = {
+  NO_API_KEY: (n) => `${n} rejected the key. Check the connection in Settings, AI models.`,
+  RATE_LIMITED: (n) => `${n} is rate limiting requests. Wait a minute and try again.`,
+  NETWORK: (n) => `Could not reach ${n}. If it runs on this computer, check that its server is started.`,
+  TRUNCATED: (n) => `${n} stopped before finishing. The model's context or output limit may be too small for this text (in Ollama, raise the context length).`,
+  INVALID_OUTPUT: (n) => `${n} did not reply in the shape the app needs. Try again, or pick a larger model for this task in Settings, AI models.`,
+  REFUSED: (n) => `${n} declined this request.`,
+};
+
 export function friendlyError(err: unknown): string {
   if (err instanceof VaultError) return VAULT_MESSAGES[err.code] ?? "Vault error.";
+  if (err instanceof AiError && err.provider) {
+    return CONNECTION_MESSAGES[err.code]?.(err.provider) ?? `${err.provider} returned an error. Check the connection in Settings, AI models.`;
+  }
   if (err instanceof AiError) return AI_MESSAGES[err.code] ?? "Claude API error.";
   if (typeof err === "string") return AI_MESSAGES[err] ?? err;
   if (err instanceof UnsupportedFileError || err instanceof LinkedInExportError) return err.message;

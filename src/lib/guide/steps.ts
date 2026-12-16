@@ -70,10 +70,11 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     section: "setup",
     title: "Add your Claude API key",
     href: "/settings",
-    action: "Open Claude settings",
+    action: "Open AI models",
     what: "Paste a key from the Claude Console and pick a model. The key is checked, then stored encrypted in the vault.",
     tips: [
-      "Opus 5.5 gives the best feedback; Sonnet 5.5 is faster and cheaper for everyday practice.",
+      "Fable 5.2 is the most capable and costs most; Opus 5.5 gives the best feedback for the price; Sonnet 5.5 is faster and cheaper for everyday practice.",
+      "You can also add other services (OpenAI, OpenRouter, Groq, Gemini) or a model on this computer (Ollama, LM Studio), and pick a model for each task.",
       "Set a monthly spend limit in the Claude Console before you start.",
     ],
   },

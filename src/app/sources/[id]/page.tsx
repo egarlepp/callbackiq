@@ -45,7 +45,7 @@ export default async function SourcePage({
   if (!row) notFound();
   const { doc } = row;
   const review = doc.status === "parsed" ? prepareReview(ctx.database.db, id) : null;
-  const hasKey = (await claudeStatus()).keySource !== null;
+  const hasKey = (await claudeStatus()).ready;
   const hasInterview = Boolean(doc.roundId);
   const picks = pickedOptions(doc.extractPlan);
   const interviewHref = doc.roleId && doc.roundId ? `/jobs/${doc.roleId}#round-${doc.roundId}` : null;
@@ -132,7 +132,7 @@ export default async function SourcePage({
             long interview takes a few minutes.
           </p>
           <ExtractOptionsFields picked={picks} available={hasInterview} showCore />
-          <SubmitButton title="Claude pulls the interview questions out of this source (uses your API key)" disabled={!hasKey} icon={<Sparkles />} pending="Extracting… this can take a few minutes">
+          <SubmitButton title="The AI model picked for Question extraction pulls the interview questions out of this source" disabled={!hasKey} icon={<Sparkles />} pending="Extracting… this can take a few minutes">
             {doc.status === "failed" ? "Try extraction again" : "Extract questions"}
           </SubmitButton>
           {!hasKey ? (

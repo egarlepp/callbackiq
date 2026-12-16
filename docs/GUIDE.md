@@ -109,13 +109,30 @@ it to be added if you need it.
 
 ### 2.2 Add your Claude API key
 
-Open the menu under your photo at the top right, then **Settings**, **Claude API**.
+Open the menu under your photo at the top right, then **Settings**, **AI models**.
 
-1. Paste your key and choose a model. **Claude Opus 5.5** gives the best feedback; **Sonnet 5.5**
-   is faster and cheaper; **Haiku 5.5** is for quick drafts.
+1. Paste your key and choose a model. **Claude Fable 5.2** is the most capable and costs the most;
+   **Claude Opus 5.5** gives the best feedback for the price; **Sonnet 5.5** is faster and cheaper;
+   **Haiku 5.5** is for quick drafts.
 2. Save. The app checks the key with Claude before storing it (the check costs nothing), then keeps
    it encrypted in the vault.
 3. The page also lists exactly what is sent to Claude, and when.
+
+The page is called **AI models**. Below the Claude connection you can:
+
+- **Add other AI services.** Under **Other AI services**, open **Add a connection** and pick a
+  service: Ollama or LM Studio on this computer, OpenAI, OpenRouter, Groq, Google Gemini, xAI, or any
+  other server with an OpenAI-style API. Paste its key if it needs one and press **Add connection**.
+  The app asks the service for its model list (free) and only saves a connection that answers. Then
+  tick the models to offer, or type a model name, and press **Save models**.
+- **Pick a model for each task.** Under **Model for each task**, set the default and, where you want
+  something else, a model per task: for example Fable 5.2 for cheat sheets, Opus 5.5 for scoring and
+  a local model for speaker labels. Company research and cheat sheet research search the web, so
+  they only take Claude models. Compare the results and the costs under **Settings**, **AI usage**.
+
+For a local model, give it a large context window: Ollama's default is small, and a long transcript
+would be cut off. Set `OLLAMA_CONTEXT_LENGTH=32768` (or more) before starting Ollama. If a model
+answers in the wrong shape twice, the task shows an error; pick a larger model for that task.
 
 In the [Claude Console](https://console.anthropic.com/settings/limits), set a monthly spend limit
 before you start, so a mistake cannot run up a bill.
@@ -970,7 +987,7 @@ comparable across jobs and with your agreement check.
 
 To spend less, switch to Sonnet 5.5 in Settings for everyday practice.
 
-**Settings, Claude usage** shows this month's and all-time estimated cost, the average per run,
+**Settings, AI usage** shows this month's and all-time estimated cost, the average per run,
 tokens, and a **By feature** table of what the money went on. Every run is listed with its time,
 feature, job, model, tokens, web searches, duration and estimated cost; filter by month and
 feature, and **Export CSV**. Set an optional monthly warning amount and the page tells you at 80%

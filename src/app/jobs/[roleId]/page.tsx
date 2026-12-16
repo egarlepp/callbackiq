@@ -428,7 +428,7 @@ export default async function JobPage({
   const nextRound = upcoming[0];
   const now = new Date();
   const nextSteps = nextRound ? roundPrep(ctx.database.db, nextRound.id, today, now) : [];
-  const hasKey = (await claudeStatus()).keySource !== null;
+  const hasKey = (await claudeStatus()).ready;
   const past = job.rounds.filter((r) => r.date <= today);
   const fromCalendar = roundCalendarInfo(ctx.database.db, job.rounds.map((r) => r.id));
   const importPreviews = new Map(job.sources.map((s) => [s.id, deletePreview(ctx.database.db, s.id)]));

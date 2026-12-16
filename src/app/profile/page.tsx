@@ -116,7 +116,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const unverified = allFacts.filter((f) => !f.verified);
   const pairs = listSimilarPairs(db);
   const looksLike = new Map(pairs.map((p) => [p.fact.id, p.similarTo.text]));
-  const hasKey = (await claudeStatus()).keySource !== null;
+  const hasKey = (await claudeStatus()).ready;
   const me = getUserProfile(db);
   const stats = profileStats(db, localIsoDate(new Date()));
   const proof = listProofPoints(db);

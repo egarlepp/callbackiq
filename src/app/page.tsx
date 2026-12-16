@@ -162,10 +162,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     { key: "vault", state: "done", content: `Vault created, auto-lock ${Math.round(config.idleLockMs / 60_000)} min` },
     {
       key: "claude",
-      state: claude.keySource ? "done" : "warn",
+      state: claude.ready ? "done" : "warn",
       content: (
         <>
-          Claude API key missing.{" "}
+          No AI model connected (a Claude key or another service).{" "}
           <Link href="/settings" className="font-bold text-accent-text underline">
             Add it
           </Link>

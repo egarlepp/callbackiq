@@ -176,9 +176,10 @@ export default async function UsageSettingsPage({
 
   return (
     <>
-      <PageHeader title="Claude usage" eyebrow="Settings">
-        Every time the app asks Claude for something it logs the tokens used and an estimated cost. Nothing you wrote is stored here, only
-        counts.
+      <PageHeader title="AI usage" eyebrow="Settings">
+        Every time the app asks Claude, or another AI service you added, for something it logs the model, the tokens used and an estimated
+        cost. Models on this computer cost $0; online services other than Claude have no price table, so their cost shows as unknown.
+        Nothing you wrote is stored here, only counts.
       </PageHeader>
       {sp.saved ? <Banner tone="ok">Monthly warning saved.</Banner> : null}
       {sp.error ? <Banner tone="error">{sp.error}</Banner> : null}

@@ -24,7 +24,7 @@ export default async function InterviewThankYouPage({
   const { db } = ctx.database;
   const info = thankYouRound(db, roundId);
   if (!info) notFound();
-  const hasKey = (await claudeStatus()).keySource !== null;
+  const hasKey = (await claudeStatus()).ready;
   const { round } = info;
   return (
     <>

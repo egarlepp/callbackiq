@@ -59,7 +59,7 @@ async function snapshot(): Promise<GuideSnapshot> {
   const past = calendarEvents(db, "0000-01-01", today).filter((r) => r.date < today || r.debrief !== null);
   return {
     unlocked: true,
-    claudeKey: claude.keySource !== null,
+    claudeKey: claude.ready,
     speechModel: speech.ready ? speech.name : null,
     calendars: (await ctx.calendars.list()).length,
     jobs: listJobs(db, today).length,
@@ -182,7 +182,7 @@ export default async function GuidePage() {
             <h2 className="text-base font-bold text-ink">What it costs</h2>
             <p className="mt-2 text-sm">
               The app is free. Claude API usage is billed to your Console account: mainly scoring practice answers, plus
-              extraction, job analysis, mock debriefs, company briefs and cheat sheets. Settings, Claude usage shows the
+              extraction, job analysis, mock debriefs, company briefs and cheat sheets. Settings, AI usage shows the
               estimated cost of every run. Sonnet 5.5 is the cheaper choice for everyday practice.
             </p>
           </div>

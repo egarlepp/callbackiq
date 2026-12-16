@@ -66,7 +66,7 @@ mixed.
 | App | Next.js + TypeScript + Tailwind, served on `127.0.0.1:3000` only |
 | Database | SQLite (SQLCipher) via Drizzle, WAL mode, `busy_timeout` 5 s; migrations apply on unlock |
 | Encryption | Passphrase (Argon2id) on startup plus a one-time recovery key; files are AES-256-GCM |
-| AI | Claude API (`claude-opus-5-5` by default, selectable in Settings), structured outputs |
+| AI | Claude API (`claude-opus-5-5` by default; Fable 5.2, Sonnet 5.5 and Haiku 5.5 selectable), structured outputs. Optional: other OpenAI-compatible services or local models (Ollama, LM Studio), with a model picked per task |
 | Speech | Browser speech reads questions aloud; a local model you pick (Parakeet, Whisper or Qwen3-ASR via [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp)) makes the transcript that is scored |
 
 See [SECURITY.md](SECURITY.md) for the key hierarchy, every Claude call and what it sends, and
@@ -167,7 +167,7 @@ that.
   or another install with the passphrase in use when it was made, or the recovery key.
 - The same page exports questions and answers as Markdown, CSV or JSON.
   **That export is not encrypted.** Keep it somewhere private, and delete it when you are done.
-- **Settings, Claude usage** shows estimated cost per run at Anthropic's list prices. Your actual
+- **Settings, AI usage** shows estimated cost per run at Anthropic's list prices. Your actual
   bill is on the [Console usage page](https://console.anthropic.com/usage).
 - **If you lose both your passphrase and your recovery key, your data cannot be recovered.**
 
