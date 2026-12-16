@@ -5,6 +5,7 @@ import { redirect } from "@/lib/app/fresh-redirect";
 import { appConfig, claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { startBackgroundRun } from "@/lib/app/background-runs";
 import { speakerLabelRun } from "@/lib/app/speaker-run";
+import { sectionsRun } from "@/lib/app/sections-run";
 import {
   clearSpeakers,
   saveSpeakerEdit,
@@ -92,4 +93,14 @@ export async function timesFromRecordingAction(docId: string): Promise<void> {
     },
   );
   redirect(`${page(docId)}#speakers`);
+}
+
+/** Claude splits the call into its sections against the interview's run of show, in the background. */
+export async function splitSectionsAction(docId: string, returnTo?: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  const client = await claudeClient();
+  const back = returnTo?.startsWith("/") && !returnTo.startsWith("//") ? returnTo : `${page(docId)}#sections`;
+  if (!client) redirect(`${back.split("#")[0]}${back.includes("?") ? "&" : "?"}error=NO_API_KEY`);
+  startBackgroundRun(ctx, ...sectionsRun(ctx.database.db, client, docId, back));
+  redirect(back);
 }

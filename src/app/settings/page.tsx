@@ -34,6 +34,11 @@ const SENT = [
     "When you click Label speakers with Claude or Label again with Claude",
   ],
   [
+    "Run of show from a transcript",
+    "The labelled transcript in numbered parts with each part's start time and speaker name, the round's name, and the run of show you planned for it",
+    "When you click Split into sections with Claude or Compare the call with your plan",
+  ],
+  [
     "Extract facts",
     "Your CV text, or your LinkedIn profile PDF text with email, phone and links removed",
     "When you click Extract facts or import a PDF",

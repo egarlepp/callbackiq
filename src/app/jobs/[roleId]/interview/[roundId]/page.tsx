@@ -9,6 +9,7 @@ import {
   Circle,
   ClipboardList,
   Clock,
+  ListTree,
   ExternalLink,
   FileText,
   Layers,
@@ -31,6 +32,9 @@ import { LiveCockpit } from "@/components/interview/live-cockpit";
 import { QuestionCards } from "@/components/interview/question-cards";
 import { SubmitButton } from "@/components/submit-button";
 import { FoldCard } from "@/components/fold-card";
+import { RunOfShowCompare } from "@/components/run-of-show-compare";
+import { roundShows, type TranscriptShow } from "@/lib/services/transcript-sections";
+import { splitSectionsAction } from "@/app/sources/[id]/speaker-actions";
 import { Banner, inputClass, MetricCard, PageHeader, selectClass } from "@/components/ui";
 import { claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { backToJobLabel, jobCrumbs } from "@/lib/links";
@@ -504,10 +508,12 @@ function After({
   hasKey,
   thankYouDetails,
   best,
+  shows,
 }: {
   p: InterviewPage;
   ask: AskExtras;
   hasKey: boolean;
+  shows: readonly TranscriptShow[];
   thankYouDetails?: readonly (string | null)[];
   best: ComponentProps<typeof RoundPanel>["best"];
 }) {
@@ -528,11 +534,73 @@ function After({
           thankYouDetails={thankYouDetails}
         />
       </FoldCard>
+      <ActualRunOfShow p={p} shows={shows} hasKey={hasKey} />
       <AskedBackCard p={p} ask={ask} />
       <FoldCard storageKey="interview-transcript" title={p.recap.sources.length ? "Transcript and questions" : "Attach a transcript"} icon={<FileText />}>
         <RoundPanel roleId={p.job.id} roundId={p.round.id} recap={p.recap} prepQuestions={p.round.prepQuestions} hasKey={hasKey} isPast={p.isPast || p.round.date <= p.today} best={best} />
       </FoldCard>
     </div>
+  );
+}
+
+/** The run of show you planned beside the one each transcript of this interview shows the call had. */
+function ActualRunOfShow({ p, shows, hasKey }: { p: InterviewPage; shows: readonly TranscriptShow[]; hasKey: boolean }) {
+  const back = `${interviewPath(p.job.id, p.round.id)}?tab=after#actual-run-of-show`;
+  return (
+    <FoldCard
+      storageKey="interview-actual-run-of-show"
+      id="actual-run-of-show"
+      className="scroll-mt-4"
+      title="Run of show: planned and actual"
+      icon={<Clock />}
+      actions={
+        <Link href={`${interviewPath(p.job.id, p.round.id)}?tab=before#run-of-show`} title="Open the plan on the Before the call tab" className="text-sm font-semibold text-accent-text hover:underline">
+          Your plan · {totalMinutes(p.runOfShow)} min
+        </Link>
+      }
+    >
+      {shows.length === 0 ? (
+        <p className="text-sm text-muted">
+          Attach the call&apos;s transcript or recording below. Once who said what is labelled, Claude can split the call into the sections it actually had and set them beside your plan.
+        </p>
+      ) : (
+        <div className="space-y-6">
+          {shows.map((show) => (
+            <div key={show.docId} className="space-y-2">
+              {shows.length > 1 ? (
+                <h3 className="font-bold text-ink">
+                  <Link href={`/sources/${show.docId}#sections`} title={`Open ${show.title}`} className="hover:underline">
+                    {show.title}
+                  </Link>
+                </h3>
+              ) : null}
+              {show.sections ? <RunOfShowCompare show={show} /> : null}
+              {!show.labelled ? (
+                <p className="text-sm text-muted">
+                  Label who said what on{" "}
+                  <Link href={`/sources/${show.docId}#speakers`} className="font-semibold text-accent-text underline">
+                    the transcript
+                  </Link>{" "}
+                  first; the sections are made from the labelled parts.
+                </p>
+              ) : (
+                <form action={splitSectionsAction.bind(null, show.docId, back)}>
+                  <SubmitButton
+                    variant={show.sections ? "ghost" : "primary"}
+                    disabled={!hasKey}
+                    title={hasKey ? "Claude splits the call into its sections and compares them with your plan (sends the labelled transcript, the speakers' names and the plan; uses your API key)" : "Add your Claude API key in Settings first"}
+                    icon={<ListTree />}
+                    pending="Starting…"
+                  >
+                    {show.sections ? "Split again with Claude" : "Compare the call with your plan"}
+                  </SubmitButton>
+                </form>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </FoldCard>
   );
 }
 
@@ -653,6 +721,7 @@ export default async function InterviewPageView({
           hasKey={hasKey}
           thankYouDetails={p.round.thankYou?.length ? noteRecipients(ctx.database.db, p.round.id) : undefined}
           best={bestAnswers(db, p, sp)}
+          shows={roundShows(db, p.round.id)}
         />
       ) : null}
     </div>

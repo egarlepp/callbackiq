@@ -309,6 +309,13 @@
       "when": 1797442043400,
       "tag": "0043_transcript_times",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "6",
+      "when": 1797442543280,
+      "tag": "0044_transcript_sections",
+      "breakpoints": true
     }
   ]
 }

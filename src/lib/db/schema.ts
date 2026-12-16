@@ -79,6 +79,29 @@ export interface TranscriptSpeakers {
   textEdited?: boolean;
 }
 
+/**
+ * How a transcript's call actually went, split by Claude into the parts that
+ * happened, each matched to the run of show planned for the interview when it
+ * fits one. Parts are pointed at by index into the speaker parts; times are
+ * worked out from those parts when shown.
+ */
+export interface TranscriptSections {
+  /** The run of show the sections were compared with, as it was then. Empty when the transcript had no interview. */
+  planned: RunOfShowSegment[];
+  sections: {
+    title: string;
+    /** Index into planned, or null when this part of the call wasn't in the plan. */
+    plannedIndex: number | null;
+    /** Index of the speaker part this section starts at. */
+    startPart: number;
+    /** One sentence on what happened in it. */
+    summary: string;
+  }[];
+  /** partsFingerprint of the speaker parts the sections were made from: a different one means the transcript changed since. */
+  partsKey: string;
+  createdAt: string;
+}
+
 export const SOURCE_KINDS = ["cv", "linkedin", "transcript", "notes", "job_description", "answers", "web_profile"] as const;
 /** "audio" is a whole recorded interview, transcribed on this computer before extraction. "html" is an interview playbook page. */
 export const SOURCE_FORMATS = ["markdown", "text", "docx", "pdf", "linkedin_zip", "pasted", "audio", "html"] as const;
@@ -662,6 +685,8 @@ export const sourceDocuments = sqliteTable(
     originalText: text("original_text"),
     /** When each word of the text as imported was said, in ms from the start of the recording. Null: no timed recording. */
     wordTimes: text("word_times", { mode: "json" }).$type<number[]>(),
+    /** The call split into the parts that happened, against the planned run of show. Null: not split yet. */
+    sections: text("sections", { mode: "json" }).$type<TranscriptSections>(),
     /** Raw extraction output awaiting review. Cleared once the review is saved. */
     extraction: text("extraction", { mode: "json" }).$type<StoredExtraction>(),
     /** Model answers awaiting review, for "answers" documents. Cleared once the review is saved. */

@@ -13,6 +13,8 @@ export interface SpeakerState {
   texts: string[];
   /** When each part starts, in ms, when the times are known. Follows its part when one is removed. */
   times?: number[];
+  /** Which section of the call each part is in, when the call has been split. Follows its part like times. */
+  sections?: number[];
 }
 
 const same = (a: string, b: string) =>
@@ -108,6 +110,7 @@ export function deletePart(state: SpeakerState, index: number): SpeakerState {
     assign: state.assign.filter((_, i) => i !== index),
     texts: state.texts.filter((_, i) => i !== index),
     ...(state.times ? { times: state.times.filter((_, i) => i !== index) } : {}),
+    ...(state.sections ? { sections: state.sections.filter((_, i) => i !== index) } : {}),
   });
 }
 

@@ -26,6 +26,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.97.0",
+    date: "2026-12-16",
+    summary: "See how the call actually went against the run of show you planned.",
+    groups: [
+      {
+        area: "Interviews",
+        items: [
+          "After the call has a new Run of show: planned and actual card. Claude splits the transcript into the sections the call really had and sets them beside your plan, with how long each took and how many minutes each planned part ran over or under.",
+          "Sections that weren't in your plan are marked, a part the call came back to shows as Back to, and planned parts that never came up are listed at the end.",
+        ],
+      },
+      {
+        area: "Transcripts",
+        items: [
+          "A transcript's page has How the call went, with Split into sections with Claude. Each section becomes a Part of the call filter in Who said what, and the time headings name the section.",
+          "Click a section on the interview page to open Who said what showing only that section.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.96.0",
     date: "2026-12-16",
     summary: "Who said what shows when each part was said, and filters by time.",
