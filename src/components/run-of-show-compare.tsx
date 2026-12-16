@@ -33,8 +33,19 @@ export function RunOfShowCompare({ show }: { show: TranscriptShow }) {
       <p className="text-sm text-muted">
         {hasPlan ? `Planned ${show.plannedMinutes} min, ` : null}
         the call ran {about}
-        {show.actualMinutes} min in {show.sections.length} {show.sections.length === 1 ? "section" : "sections"}.
+        {show.actualMinutes} min in {show.sections.length} {show.sections.length === 1 ? "section" : "sections"}
+        {show.overtimeMinutes > 0 ? (
+          <>
+            ,{" "}
+            <span className="rounded bg-product-soft px-1.5 py-0.5 font-bold text-product">
+              {about}
+              {show.overtimeMinutes} min over time
+            </span>
+          </>
+        ) : null}
+        {"."}
         {show.exact ? " Times from the recording." : " Times are estimated from the word count, so they drift."}
+        {hasPlan ? " The call's length is your plan's total; anything after it is marked over time." : null}
         {show.outdated ? " The transcript changed since it was split; split it again to line the sections up." : null}
         {show.planChanged ? " Your plan changed since; split again to compare with the new one." : null}
       </p>
@@ -51,7 +62,7 @@ export function RunOfShowCompare({ show }: { show: TranscriptShow }) {
           </thead>
           <tbody>
             {show.rows.map((r, k) => (
-              <tr key={k}>
+              <tr key={k} className={r.overtimeMs > 0 && r.actual && r.overtimeMs >= r.actual.endMs - r.actual.startMs ? "!bg-product-soft" : undefined}>
                 {hasPlan ? (
                   <td className={tdClass}>
                     {r.planned ? (
@@ -66,7 +77,7 @@ export function RunOfShowCompare({ show }: { show: TranscriptShow }) {
                         )}
                       </>
                     ) : (
-                      <span className="text-xs font-semibold text-product">Not in the plan</span>
+                      <span className="text-xs font-semibold text-accent-text">Not in the plan</span>
                     )}
                   </td>
                 ) : null}
@@ -88,6 +99,11 @@ export function RunOfShowCompare({ show }: { show: TranscriptShow }) {
                 </td>
                 <td className={`${tdClass} whitespace-nowrap tabular-nums`}>
                   {r.actual ? `${about}${formatClock(r.actual.startMs)}–${formatClock(r.actual.endMs)}` : "·"}
+                  {r.overtimeMs > 0 ? (
+                    <div className="mt-0.5 text-xs font-bold text-product" title="How much of this section ran past the planned end of the call">
+                      {r.actual && r.overtimeMs >= r.actual.endMs - r.actual.startMs ? "Over time" : `${mins(r.overtimeMs)} min over time`}
+                    </div>
+                  ) : null}
                 </td>
                 <td className={`${tdClass} whitespace-nowrap tabular-nums`}>{r.actual ? `${mins(r.actual.endMs - r.actual.startMs)} min` : "·"}</td>
                 {hasPlan ? (

@@ -77,6 +77,10 @@ export interface TranscriptShow {
   rows: ShowRow[];
   plannedMinutes: number;
   actualMinutes: number;
+  /** Minutes the call ran past the planned length. */
+  overtimeMinutes: number;
+  /** When the planned call ended, in ms into the transcript; null with no plan. */
+  slotEndMs: number | null;
   /** Times came from a recording rather than the word count. */
   exact: boolean;
   /** The speaker parts changed after the call was split, so sections may sit a little off. */
@@ -93,7 +97,7 @@ export function transcriptShow(
   const parts = doc.speakers?.parts ?? [];
   const base = { docId: doc.id, title: doc.title, labelled: parts.length > 0 };
   if (!doc.sections || !parts.length) {
-    return { ...base, sections: null, rows: [], plannedMinutes: 0, actualMinutes: 0, exact: transcriptTimes(parts).exact, outdated: false, planChanged: false };
+    return { ...base, sections: null, rows: [], plannedMinutes: 0, actualMinutes: 0, overtimeMinutes: 0, slotEndMs: null, exact: transcriptTimes(parts).exact, outdated: false, planChanged: false };
   }
   const { views, exact } = sectionViews(doc.sections.sections, parts);
   const compared = compareRunOfShow(doc.sections.planned, views);
