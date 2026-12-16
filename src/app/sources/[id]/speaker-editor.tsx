@@ -18,6 +18,9 @@ import {
   Users,
   X,
   Flag,
+  Play,
+  Scissors,
+  UserRound,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
@@ -42,6 +45,9 @@ import {
   partsFingerprint,
   replaceAll,
   type SpeakerState,
+  confirmPart,
+  reviewCount,
+  splitPart,
   type ReviewMark,
 } from "@/lib/ingest/speaker-edits";
 import { renderSpeakers } from "@/lib/ingest/transcript-speakers";
@@ -58,7 +64,7 @@ import { TranscriptExport } from "./transcript-export";
 /** How many earlier versions "Undo last edit" can step back through. */
 const HISTORY_LIMIT = 50;
 
-type Editing = { index: number; what: "name" | "text" } | null;
+type Editing = { index: number; what: "name" | "text" | "split" } | null;
 
 /**
  * The transcript with a name at each turn. Click a name to change it: for
@@ -79,6 +85,7 @@ export function SpeakerEditor({
   sections,
   initialSection,
   slotEndMs,
+  clipUrl,
 }: {
   docId: string;
   /** The source's title, for export file names. */
@@ -99,6 +106,8 @@ export function SpeakerEditor({
   initialSection?: number;
   /** When the call was planned to end (the run of show's total), in ms. Parts after it are marked over time. */
   slotEndMs?: number | null;
+  /** Where to fetch a few seconds of the recording (add ?at=ms), when there is one and the parts have real times. */
+  clipUrl?: string | null;
 }) {
   const router = useRouter();
   const listId = useId();
@@ -136,6 +145,9 @@ export function SpeakerEditor({
   const sectionOf = (i: number) => state.sections?.[i] ?? 0;
   /** Time windows picked; empty shows every time. */
   const [when, setWhen] = useState<ReadonlySet<number>>(() => new Set());
+  /** Show only the parts marked to check. */
+  const [onlyCheck, setOnlyCheck] = useState(false);
+  const player = useRef<HTMLAudioElement | null>(null);
   const [history, setHistory] = useState<SpeakerState[]>([]);
   const [editing, setEditing] = useState<Editing>(null);
   const [draft, setDraft] = useState("");
@@ -213,12 +225,15 @@ export function SpeakerEditor({
         (!filtering || shown.has(id)) &&
         (!timeFiltering ||
           when.has(windowIndex(state.times?.[i] ?? 0, windows))) &&
-        (!sectionFiltering || inSection.has(state.sections?.[i] ?? 0))
+        (!sectionFiltering || inSection.has(state.sections?.[i] ?? 0)) &&
+        (!onlyCheck || Boolean(state.reviews?.[i]))
       )
         out.add(i);
     });
     return out;
   }, [
+    onlyCheck,
+    state.reviews,
     state.assign,
     state.times,
     shown,
@@ -309,6 +324,15 @@ export function SpeakerEditor({
     setEditing({ index, what: "text" });
     setDraft(state.texts[index] ?? "");
   };
+  const toCheck = reviewCount(state);
+  /** Plays a few seconds of the recording from just before a part starts. */
+  const play = (index: number) => {
+    if (!clipUrl) return;
+    player.current?.pause();
+    const audio = new Audio(`${clipUrl}?at=${Math.round(times[index] ?? 0)}`);
+    player.current = audio;
+    audio.play().catch(() => setError("The clip could not be played. Check that ffmpeg is installed (Settings, Speech)."));
+  };
   const toggleSpeaker = (id: string) =>
     setShown((s) => {
       const next = new Set(s);
@@ -351,6 +375,7 @@ export function SpeakerEditor({
         assign: state.assign,
         texts: state.texts,
         loaded,
+        ...(state.reviews ? { reviews: state.reviews.map((r) => r ?? null) } : {}),
       });
       if (result.error) {
         setError(result.error);
@@ -380,6 +405,23 @@ export function SpeakerEditor({
               </span>
             </SpeakerPill>
           </li>
+          {toCheck > 0 || onlyCheck ? (
+            <li>
+              <SpeakerPill
+                active={onlyCheck}
+                title={
+                  onlyCheck
+                    ? "Show every part again"
+                    : "Show only the parts the recording couldn't settle, to check them one by one"
+                }
+                onClick={() => setOnlyCheck((on) => !on)}
+              >
+                <Flag className="mr-1 inline size-3.5 align-[-2px]" aria-hidden />
+                <span className="font-semibold">To check</span>{" "}
+                <span className="opacity-80">{toCheck}</span>
+              </SpeakerPill>
+            </li>
+          ) : null}
           {state.speakers.map((s) => {
             const on = shown.has(s.id);
             const n = counts.get(s.id) ?? 0;
@@ -904,16 +946,64 @@ export function SpeakerEditor({
                     </span>
                   )}
                   {isEditing || !state.reviews?.[i] ? null : (
-                    <span
-                      className="ml-2 inline-flex items-center gap-1 rounded-full bg-product-soft px-2 py-0.5 text-xs font-semibold text-product"
-                      title={
-                        state.reviews[i] === "disagree"
-                          ? "The recording and Claude disagree on who said this. Click the name to set it; that takes the mark off."
-                          : "The recording couldn't tell who said this. Click the name to set it; that takes the mark off."
-                      }
-                    >
-                      <Flag className="size-3" aria-hidden />
-                      Check
+                    <span className="ml-2 inline-flex flex-wrap items-center gap-1.5 align-middle">
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full bg-product-soft px-2 py-0.5 text-xs font-semibold text-product"
+                        title={
+                          state.reviews[i] === "disagree"
+                            ? "The recording and Claude disagree on who said this. Pick who said it, or keep it as it is."
+                            : "The recording couldn't tell who said this. Pick who said it, or keep it as it is."
+                        }
+                      >
+                        <Flag className="size-3" aria-hidden />
+                        Check
+                      </span>
+                      {clipUrl ? (
+                        <button
+                          type="button"
+                          title="Play a few seconds of the recording from just before this part"
+                          onClick={() => play(i)}
+                          className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-xs font-semibold text-ink hover:border-accent"
+                        >
+                          <Play className="size-3" aria-hidden />
+                          Play
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        title={`${name} said this: take the mark off and keep it as it is`}
+                        onClick={() => apply(confirmPart(state, i))}
+                        className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-xs font-semibold text-ink hover:border-accent"
+                      >
+                        <Check className="size-3" aria-hidden />
+                        Keep {name}
+                      </button>
+                      {state.speakers
+                        .filter((sp) => sp.id !== id)
+                        .slice(0, 3)
+                        .map((sp) => (
+                          <button
+                            key={sp.id}
+                            type="button"
+                            title={`${sp.name} said this: move the part to them and take the mark off`}
+                            onClick={() => apply(nameOnePart(state, i, sp.name))}
+                            className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-xs font-semibold text-ink hover:border-accent"
+                          >
+                            <UserRound className="size-3" aria-hidden />
+                            {sp.name}
+                          </button>
+                        ))}
+                      {text.split(/\s+/).filter(Boolean).length > 1 ? (
+                        <button
+                          type="button"
+                          title="Both people speak in this part: cut it in two at a word, then give each half its speaker"
+                          onClick={() => setEditing({ index: i, what: "split" })}
+                          className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 text-xs font-semibold text-ink hover:border-accent"
+                        >
+                          <Scissors className="size-3" aria-hidden />
+                          Split
+                        </button>
+                      ) : null}
                     </span>
                   )}
                   {isEditing ? null : (
@@ -932,7 +1022,41 @@ export function SpeakerEditor({
                       <Trash2 className="size-3.5" aria-hidden />
                     </button>
                   )}
-                  {isEditing && editing.what === "text" ? (
+                  {isEditing && editing.what === "split" ? (
+                    <div className="mt-1 rounded-lg border border-accent bg-surface-2 p-3">
+                      <p className="text-xs font-semibold text-muted">
+                        Click the word where the other person starts speaking.
+                      </p>
+                      <p className="mt-2 flex flex-wrap gap-1 leading-relaxed">
+                        {text
+                          .split(/\s+/)
+                          .filter(Boolean)
+                          .map((word, k) => (
+                            <button
+                              key={k}
+                              type="button"
+                              disabled={k === 0}
+                              title={k === 0 ? "A part can't be cut before its first word" : `Cut the part before “${word}”`}
+                              onClick={() => apply(splitPart(state, i, k))}
+                              className="rounded px-1 text-ink hover:bg-accent hover:text-on-accent disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-ink"
+                            >
+                              {word}
+                            </button>
+                          ))}
+                      </p>
+                      <div className="mt-2">
+                        <button
+                          type="button"
+                          title="Close without cutting the part"
+                          onClick={() => setEditing(null)}
+                          className={buttonClass("ghost")}
+                        >
+                          <X aria-hidden />
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : isEditing && editing.what === "text" ? (
                     <div className="rounded-lg border border-accent bg-surface-2 p-3">
                       <label
                         className="text-xs font-semibold text-muted"

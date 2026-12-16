@@ -281,6 +281,7 @@ export default async function SourcePage({
                 importedText={doc.originalText ?? doc.parsedText ?? ""}
                 sections={show?.sections && !show.outdated ? show.sections : undefined}
                 slotEndMs={call ? call.minutes * 60_000 : null}
+                clipUrl={hasRecording && transcriptTimes(doc.speakers.parts).exact ? `/api/sources/${id}/clip` : null}
                 initialSection={section !== undefined && /^\d+$/.test(section) ? Number(section) : undefined}
                 timesAction={
                   hasRecording && !transcriptTimes(doc.speakers.parts).exact ? (

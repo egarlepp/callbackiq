@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.3.0",
+    date: "2026-12-16",
+    summary: "Check the lines the recording couldn't settle, one by one, by ear.",
+    groups: [
+      {
+        area: "Recorded interviews",
+        items: [
+          "To check on a transcript's speaker pills shows only the lines marked Check, so you can go through them in a few minutes instead of rereading the call.",
+          "Each marked line has Play (a few seconds of the recording from just before it, decoded on this computer), Keep (it was right), a button for each other speaker, and Split, for a line where both people talk: click the word where the other person starts.",
+          "Your choices take the marks off when you save, and labelling again starts fresh.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.2.0",
     date: "2026-12-16",
     summary: "Speaker labels from the recording itself: your voice is told from the other side by how loud each word is.",

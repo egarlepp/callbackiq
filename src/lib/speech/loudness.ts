@@ -85,3 +85,27 @@ export async function recordingFrameLevels(ffmpeg: string, audioPath: string, wo
     await fs.rm(raw, { force: true });
   }
 }
+
+/** A clip is at most this long, so a request can't make the server decode a whole recording. */
+export const MAX_CLIP_MS = 10_000;
+
+/**
+ * A short piece of a recording as 16 kHz mono WAV, decoded by ffmpeg inside
+ * `workDir`, for playing back one line of a transcript. The file is deleted
+ * before this returns.
+ */
+export async function recordingClip(ffmpeg: string, audioPath: string, workDir: string, fromMs: number, lengthMs: number): Promise<Buffer> {
+  const from = Math.max(0, Math.floor(fromMs));
+  const length = Math.min(MAX_CLIP_MS, Math.max(100, Math.floor(lengthMs)));
+  const wav = path.join(workDir, "clip.wav");
+  try {
+    await run(ffmpeg, [
+      "-nostdin", "-loglevel", "error", "-y",
+      "-ss", (from / 1000).toFixed(3), "-t", (length / 1000).toFixed(3),
+      "-i", audioPath, "-ar", String(SAMPLE_RATE), "-ac", "1", "-c:a", "pcm_s16le", wav,
+    ]);
+    return await fs.readFile(wav);
+  } finally {
+    await fs.rm(wav, { force: true });
+  }
+}

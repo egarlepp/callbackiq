@@ -486,6 +486,10 @@ and questions are tagged with them. With no interview picked, the names only hel
     by the meeting service (Zoom, Teams) has both sides at the same level, so it falls back to
     Claude reading the text. For a recording imported before this, use **Tell speakers apart from
     the recording** on its page (it needs the times first: **Get times from the recording**).
+  - **Checking marked lines.** Click **To check** on the speaker pills to see only the marked lines.
+    Each has **Play** (a few seconds of the recording, decoded on this PC), **Keep**, a button for
+    each other speaker, and **Split** for a line where both of you talk (click the word where the
+    other person starts). **Save speakers** to keep your choices.
 - **Questions, Imported sources** lists everything imported and any source still waiting for review.
 
 ### Step 3. Build your profile
