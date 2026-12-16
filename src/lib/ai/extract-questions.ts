@@ -33,10 +33,17 @@ export interface SourceMetadata {
   interviewers?: string[];
   /** "recording" is local speech-to-text of a whole interview: no speaker labels, paragraph breaks at pauses. */
   format: "markdown" | "text" | "notes" | "recording";
+  /** Speaker names were added at each turn ("Name: ..."), by Claude or by the user. */
+  speakersLabeled?: boolean;
 }
+
+const LABELED_NOTE = `Speaker names were added at the start of each turn, as "Name: ...". "You" is the candidate; the other names are interviewers ("Unknown speaker" or "Speaker 1" when no one knew who it was). The labels were made after the interview and can be wrong now and then: when a line plainly doesn't fit its label (an interviewer "answering" with the candidate's own story), trust what is said. A turn often runs across several paragraphs; a paragraph with no name continues the turn above it. The candidate's answer is all of their paragraphs until an interviewer asks the next question; leave out short acknowledgements from the other side ("Mm-hmm.", "Right.") in between.`;
 
 const RECORDING_NOTE =
   "This source is an automatic transcript of a recorded interview. It has no speaker labels and may mishear words; a paragraph break marks a pause. Work out who is speaking from what is said: interviewers ask, the candidate answers about their own experience. Copy answers as transcribed, without correcting them.";
+
+const LABELED_RECORDING_NOTE =
+  "This source is an automatic transcript of a recorded interview and may mishear words; a paragraph break marks a pause. Copy answers as transcribed, without correcting them.";
 
 const SYSTEM = `You extract interview questions from transcripts and notes written by a job candidate.
 
@@ -65,7 +72,8 @@ export async function extractQuestions(
   if (sourceText.trim().length === 0) return { questions: [], interviewers: [] };
   const context = [
     `Source format: ${metadata.format}`,
-    metadata.format === "recording" ? RECORDING_NOTE : null,
+    metadata.format === "recording" ? (metadata.speakersLabeled ? LABELED_RECORDING_NOTE : RECORDING_NOTE) : null,
+    metadata.speakersLabeled ? LABELED_NOTE : null,
     metadata.company ? `Company: ${metadata.company}` : null,
     metadata.role ? `Role: ${metadata.role}` : null,
     metadata.interviewers?.length ? `Known interviewers: ${metadata.interviewers.join(", ")}` : null,

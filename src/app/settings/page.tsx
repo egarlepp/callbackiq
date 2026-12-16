@@ -29,6 +29,11 @@ const SENT = [
     "When you click Extract questions",
   ],
   [
+    "Speaker labels",
+    "The transcript text in numbered sentences, the company, job and round, and the panel's names, interview roles and job titles",
+    "When you click Label speakers with Claude or Label again with Claude",
+  ],
+  [
     "Extract facts",
     "Your CV text, or your LinkedIn profile PDF text with email, phone and links removed",
     "When you click Extract facts or import a PDF",

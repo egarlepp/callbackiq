@@ -16,6 +16,7 @@ import { optionLabel, pickedOptions } from "@/lib/ingest/extract-options";
 import { speakerNameChoices } from "@/lib/services/speakers";
 import { clearSpeakersAction, labelSpeakersAction, manualSpeakersAction } from "./speaker-actions";
 import { SpeakerEditor } from "./speaker-editor";
+import { TranscriptExport } from "./transcript-export";
 import { partsFingerprint } from "@/lib/ingest/speaker-edits";
 import { moveSourceAction, unlinkSourceAction } from "./manage-actions";
 import { DeleteImportForm } from "@/components/delete-import-form";
@@ -224,6 +225,8 @@ export default async function SourcePage({
                 speakers={doc.speakers.speakers}
                 parts={doc.speakers.parts}
                 names={speakerNames}
+                title={doc.title}
+                importedText={doc.originalText ?? doc.parsedText ?? ""}
                 actions={
                   <>
                     {hasKey ? (
@@ -260,7 +263,13 @@ export default async function SourcePage({
                   </SubmitButton>
                 </form>
               </div>
-              <details className="mt-6 text-sm">
+              <div className="mt-6">
+                <TranscriptExport
+                  title={doc.title}
+                  versions={[{ label: "As imported", suffix: "original", text: doc.parsedText ?? "" }]}
+                />
+              </div>
+              <details className="mt-4 text-sm">
                 <summary className="cursor-pointer font-semibold text-accent-text">Source text</summary>
                 <pre className="mt-3 max-h-96 overflow-auto rounded-xl border border-line bg-surface p-4 text-xs whitespace-pre-wrap">{doc.parsedText}</pre>
               </details>

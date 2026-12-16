@@ -38,6 +38,26 @@ export function splitSentences(text: string): string[] {
 }
 
 /**
+ * The same sentences as splitSentences, with which of them start a new
+ * paragraph (in a recording, a paragraph break is a pause in speech).
+ */
+export function sentencesWithBreaks(text: string): {
+  sentences: string[];
+  breakBefore: boolean[];
+} {
+  const sentences: string[] = [];
+  const breakBefore: boolean[] = [];
+  for (const block of text.split(/\n\s*\n/)) {
+    const inBlock = splitSentences(block);
+    inBlock.forEach((sentence, i) => {
+      sentences.push(sentence);
+      breakBefore.push(i === 0 && sentences.length > 1);
+    });
+  }
+  return { sentences, breakBefore };
+}
+
+/**
  * Groups sentences into short paragraphs: each ends at the first sentence end
  * past the target length, and a sentence longer than the cap is cut into
  * pieces. Used for text that has no timings, such as an older import.

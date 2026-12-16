@@ -12,13 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import {
-  type ReactNode,
-  useId,
-  useMemo,
-  useState,
-  useTransition,
-} from "react";
+import { type ReactNode, useId, useMemo, useState, useTransition } from "react";
 import { buttonClass, inputClass } from "@/components/ui";
 import {
   countMatches,
@@ -33,7 +27,9 @@ import {
   replaceAll,
   type SpeakerState,
 } from "@/lib/ingest/speaker-edits";
+import { renderSpeakers } from "@/lib/ingest/transcript-speakers";
 import { saveSpeakersAction } from "./speaker-actions";
+import { TranscriptExport } from "./transcript-export";
 
 /** How many earlier versions "Undo last edit" can step back through. */
 const HISTORY_LIMIT = 50;
@@ -53,8 +49,14 @@ export function SpeakerEditor({
   parts,
   names,
   actions,
+  title,
+  importedText,
 }: {
   docId: string;
+  /** The source's title, for export file names. */
+  title: string;
+  /** The text exactly as imported, offered as an export. */
+  importedText: string;
   speakers: readonly { id: string; name: string }[];
   parts: readonly { speaker: string; text: string }[];
   /** Names offered in the box: you, the panel, then the company's people. */
@@ -118,7 +120,9 @@ export function SpeakerEditor({
     .filter(
       (i) =>
         inFilter.has(i) &&
-        (!onlyMatches || !pattern || (state.texts[i]?.match(pattern)?.length ?? 0) > 0),
+        (!onlyMatches ||
+          !pattern ||
+          (state.texts[i]?.match(pattern)?.length ?? 0) > 0),
     );
 
   const apply = (next: SpeakerState) => {
@@ -193,34 +197,76 @@ export function SpeakerEditor({
 
   return (
     <div>
-      <ul className="mb-3 flex flex-wrap gap-2 text-sm" aria-label="Show parts by speaker">
-        <li>
-          <SpeakerPill
-            active={!filtering}
-            title="Show every part"
-            onClick={() => setShown(new Set())}
-          >
-            <span className="font-semibold">Everyone</span>{" "}
-            <span className="opacity-80">{total} {total === 1 ? "part" : "parts"}</span>
-          </SpeakerPill>
-        </li>
-        {state.speakers.map((s) => {
-          const on = shown.has(s.id);
-          const n = counts.get(s.id) ?? 0;
-          return (
-            <li key={s.id}>
-              <SpeakerPill
-                active={on}
-                title={on ? `Stop showing only ${s.name}'s parts` : `Show only ${s.name}'s parts (click more names to add them)`}
-                onClick={() => toggleSpeaker(s.id)}
-              >
-                <span className="font-semibold">{s.name}</span>{" "}
-                <span className="opacity-80">{n} {n === 1 ? "part" : "parts"}</span>
-              </SpeakerPill>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+        <ul
+          className="flex flex-wrap gap-2 text-sm"
+          aria-label="Show parts by speaker"
+        >
+          <li>
+            <SpeakerPill
+              active={!filtering}
+              title="Show every part"
+              onClick={() => setShown(new Set())}
+            >
+              <span className="font-semibold">Everyone</span>{" "}
+              <span className="opacity-80">
+                {total} {total === 1 ? "part" : "parts"}
+              </span>
+            </SpeakerPill>
+          </li>
+          {state.speakers.map((s) => {
+            const on = shown.has(s.id);
+            const n = counts.get(s.id) ?? 0;
+            return (
+              <li key={s.id}>
+                <SpeakerPill
+                  active={on}
+                  title={
+                    on
+                      ? `Stop showing only ${s.name}'s parts`
+                      : `Show only ${s.name}'s parts (click more names to add them)`
+                  }
+                  onClick={() => toggleSpeaker(s.id)}
+                >
+                  <span className="font-semibold">{s.name}</span>{" "}
+                  <span className="opacity-80">
+                    {n} {n === 1 ? "part" : "parts"}
+                  </span>
+                </SpeakerPill>
+              </li>
+            );
+          })}
+        </ul>
+        <TranscriptExport
+          title={title}
+          versions={[
+            {
+              label: dirty
+                ? "With speaker names (as shown, unsaved edits included)"
+                : "With speaker names",
+              suffix: "speakers",
+              text: renderSpeakers({
+                speakers: state.speakers,
+                parts: state.assign.map((speaker, i) => ({
+                  speaker,
+                  text: state.texts[i] ?? "",
+                })),
+                labeledBy: "manual",
+              }),
+            },
+            {
+              label: "Text only, no names",
+              suffix: "text",
+              text: state.texts.join("\n\n"),
+            },
+            {
+              label: "As imported (original)",
+              suffix: "original",
+              text: importedText,
+            },
+          ]}
+        />
+      </div>
 
       <div
         role="search"
@@ -230,7 +276,10 @@ export function SpeakerEditor({
         <label className="flex min-w-56 flex-1 flex-col gap-1">
           <span className="text-xs font-semibold text-muted">Find</span>
           <span className="relative">
-            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+            />
             <input
               type="search"
               value={find}
@@ -255,16 +304,37 @@ export function SpeakerEditor({
           />
         </label>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pb-2">
-          <label className="inline-flex items-center gap-1.5" title="Only match the same capital letters">
-            <input type="checkbox" checked={matchCase} onChange={(e) => setMatchCase(e.target.checked)} />
+          <label
+            className="inline-flex items-center gap-1.5"
+            title="Only match the same capital letters"
+          >
+            <input
+              type="checkbox"
+              checked={matchCase}
+              onChange={(e) => setMatchCase(e.target.checked)}
+            />
             Match case
           </label>
-          <label className="inline-flex items-center gap-1.5" title="Only match whole words, not part of a longer word">
-            <input type="checkbox" checked={wholeWord} onChange={(e) => setWholeWord(e.target.checked)} />
+          <label
+            className="inline-flex items-center gap-1.5"
+            title="Only match whole words, not part of a longer word"
+          >
+            <input
+              type="checkbox"
+              checked={wholeWord}
+              onChange={(e) => setWholeWord(e.target.checked)}
+            />
             Whole words
           </label>
-          <label className="inline-flex items-center gap-1.5" title="Hide parts that don't contain what you're finding">
-            <input type="checkbox" checked={onlyMatches} onChange={(e) => setOnlyMatches(e.target.checked)} />
+          <label
+            className="inline-flex items-center gap-1.5"
+            title="Hide parts that don't contain what you're finding"
+          >
+            <input
+              type="checkbox"
+              checked={onlyMatches}
+              onChange={(e) => setOnlyMatches(e.target.checked)}
+            />
             Only parts with matches
           </label>
         </div>
@@ -299,12 +369,15 @@ export function SpeakerEditor({
       ) : null}
       <ol className="max-h-[36rem] space-y-3 overflow-auto rounded-xl border border-line bg-surface p-4 text-sm">
         {visible.length === 0 ? (
-          <li className="text-muted">No parts to show. Change the filter above.</li>
+          <li className="text-muted">
+            No parts to show. Change the filter above.
+          </li>
         ) : null}
         {visible.map((i) => {
           const id = state.assign[i] ?? "";
           const text = state.texts[i] ?? "";
-          const continues = i > 0 && state.assign[i - 1] === id && inFilter.has(i - 1);
+          const continues =
+            i > 0 && state.assign[i - 1] === id && inFilter.has(i - 1);
           const name = nameOf(id);
           const isEditing = editing?.index === i;
           return (
@@ -326,9 +399,13 @@ export function SpeakerEditor({
                     placeholder="Pick a name below or type one"
                     className={`${inputClass} mt-1`}
                   />
-                  <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Names to pick from">
+                  <ul
+                    className="mt-2 flex flex-wrap gap-1.5"
+                    aria-label="Names to pick from"
+                  >
                     {choices.map((n) => {
-                      const picked = n.trim().toLowerCase() === draft.trim().toLowerCase();
+                      const picked =
+                        n.trim().toLowerCase() === draft.trim().toLowerCase();
                       return (
                         <li key={n}>
                           <button
@@ -394,7 +471,11 @@ export function SpeakerEditor({
               {isEditing ? null : (
                 <button
                   type="button"
-                  title={total <= 1 ? "The last part can't be deleted" : "Delete this part from the transcript (Undo last edit brings it back until you save)"}
+                  title={
+                    total <= 1
+                      ? "The last part can't be deleted"
+                      : "Delete this part from the transcript (Undo last edit brings it back until you save)"
+                  }
                   aria-label="Delete this part"
                   disabled={total <= 1}
                   onClick={() => apply(deletePart(state, i))}
@@ -405,7 +486,10 @@ export function SpeakerEditor({
               )}
               {isEditing && editing.what === "text" ? (
                 <div className="rounded-lg border border-accent bg-surface-2 p-3">
-                  <label className="text-xs font-semibold text-muted" htmlFor={`${listId}-text-${i}`}>
+                  <label
+                    className="text-xs font-semibold text-muted"
+                    htmlFor={`${listId}-text-${i}`}
+                  >
                     What was said
                   </label>
                   <textarea
@@ -417,7 +501,10 @@ export function SpeakerEditor({
                       if (e.key === "Enter" && (e.ctrlKey || e.metaKey))
                         apply(editPartText(state, i, draft));
                     }}
-                    rows={Math.min(10, Math.max(2, Math.ceil(draft.length / 110)))}
+                    rows={Math.min(
+                      10,
+                      Math.max(2, Math.ceil(draft.length / 110)),
+                    )}
                     maxLength={20_000}
                     autoFocus
                     className={`${inputClass} mt-1 h-auto leading-relaxed`}
@@ -443,7 +530,11 @@ export function SpeakerEditor({
                     </button>
                     <button
                       type="button"
-                      title={total <= 1 ? "The last part can't be deleted" : "Delete this part from the transcript"}
+                      title={
+                        total <= 1
+                          ? "The last part can't be deleted"
+                          : "Delete this part from the transcript"
+                      }
                       disabled={total <= 1}
                       onClick={() => apply(deletePart(state, i))}
                       className={buttonClass("danger")}
@@ -462,7 +553,10 @@ export function SpeakerEditor({
                 >
                   {highlightRuns(text, pattern).map((run, k) =>
                     run.match ? (
-                      <mark key={k} className="rounded-sm bg-product-soft text-ink">
+                      <mark
+                        key={k}
+                        className="rounded-sm bg-product-soft text-ink"
+                      >
                         {run.text}
                       </mark>
                     ) : (

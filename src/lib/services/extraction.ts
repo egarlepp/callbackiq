@@ -30,6 +30,7 @@ export async function runExtraction(ctx: UnlockedContext, client: ClaudeClient, 
       company: row.company ?? undefined,
       role: row.role ?? undefined,
       interviewers: row.doc.interviewerHints,
+      speakersLabeled: row.doc.speakers !== null,
     });
     db.update(sourceDocuments)
       .set({ extraction: result, status: "parsed", errorCode: null })
