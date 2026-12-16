@@ -1,7 +1,7 @@
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { SortableTable } from "@/components/sortable-table";
-import { ButtonLink, CellLink, Chip, PageHeader } from "@/components/ui";
+import { Banner, ButtonLink, CellLink, Chip, PageHeader } from "@/components/ui";
 import { companyHref, interviewHref, jobHref } from "@/lib/links";
 import { requireUnlocked } from "@/lib/app/server";
 import { listSources } from "@/lib/services/sources";
@@ -13,7 +13,8 @@ const STATUS: Record<string, { label: string; tone?: "people" | "process" | "pro
   failed: { label: "Extraction failed", tone: "danger" },
 };
 
-export default async function SourcesPage() {
+export default async function SourcesPage({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
+  const { ok } = await searchParams;
   const ctx = await requireUnlocked();
   const sources = listSources(ctx.database.db);
   return (
@@ -28,6 +29,7 @@ export default async function SourcesPage() {
       >
         Interview transcripts and notes you have imported. Each is encrypted on this computer.
       </PageHeader>
+      {ok ? <Banner tone="ok">{ok}</Banner> : null}
       {sources.length === 0 ? (
         <p className="rounded-xl border border-line bg-surface p-6 text-sm">
           Nothing imported yet. <Link href="/import" className="font-bold text-accent-text underline">Import a transcript</Link>.
