@@ -153,19 +153,30 @@ const AI_MESSAGES: Partial<Record<string, string>> = {
 };
 
 /** A message safe to show the user: never contains source text or key material. */
-const CONNECTION_MESSAGES: Partial<Record<string, (name: string) => string>> = {
-  NO_API_KEY: (n) => `${n} rejected the key. Check the connection in Settings, AI models.`,
-  RATE_LIMITED: (n) => `${n} is rate limiting requests. Wait a minute and try again.`,
-  NETWORK: (n) => `Could not reach ${n}. If it runs on this computer, check that its server is started.`,
-  TRUNCATED: (n) => `${n} stopped before finishing. The model's context or output limit may be too small for this text (in Ollama, raise the context length).`,
-  INVALID_OUTPUT: (n) => `${n} did not reply in the shape the app needs. Try again, or pick a larger model for this task in Settings, AI models.`,
-  REFUSED: (n) => `${n} declined this request.`,
-};
+/** What to say when another AI service fails. A switch, not a lookup table, so no message is chosen by a computed key. */
+function connectionMessage(code: AiError["code"], n: string): string {
+  switch (code) {
+    case "NO_API_KEY":
+      return `${n} rejected the key. Check the connection in Settings, AI models.`;
+    case "RATE_LIMITED":
+      return `${n} is rate limiting requests. Wait a minute and try again.`;
+    case "NETWORK":
+      return `Could not reach ${n}. If it runs on this computer, check that its server is started.`;
+    case "TRUNCATED":
+      return `${n} stopped before finishing. The model's context or output limit may be too small for this text (in Ollama, raise the context length).`;
+    case "INVALID_OUTPUT":
+      return `${n} did not reply in the shape the app needs. Try again, or pick a larger model for this task in Settings, AI models.`;
+    case "REFUSED":
+      return `${n} declined this request.`;
+    default:
+      return `${n} returned an error. Check the connection in Settings, AI models.`;
+  }
+}
 
 export function friendlyError(err: unknown): string {
   if (err instanceof VaultError) return VAULT_MESSAGES[err.code] ?? "Vault error.";
   if (err instanceof AiError && err.provider) {
-    return CONNECTION_MESSAGES[err.code]?.(err.provider) ?? `${err.provider} returned an error. Check the connection in Settings, AI models.`;
+    return connectionMessage(err.code, err.provider);
   }
   if (err instanceof AiError) return AI_MESSAGES[err.code] ?? "Claude API error.";
   if (typeof err === "string") return AI_MESSAGES[err] ?? err;
