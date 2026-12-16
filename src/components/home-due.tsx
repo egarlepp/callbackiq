@@ -10,6 +10,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CompanyBadge } from "@/components/company-badge";
 import { formatTime, relativeDay } from "@/lib/jobs/calendar";
+import { thankYouHref } from "@/lib/links";
 import { DUE_MORE_LIMIT, type DueItem } from "@/lib/services/home-due";
 import type { CalendarEvent } from "@/lib/services/jobs";
 
@@ -78,7 +79,7 @@ function lead(
         : `${when}. Your debrief is done, so the notes can be drafted from it.`,
       actions: (
         <Link
-          href={debriefHref(e)}
+          href={item.afterDebrief ? debriefHref(e) : thankYouHref(e.id)}
           className={PRIMARY}
           title={`Write the thank-you notes for ${who(e)}, ${e.name}`}
         >
@@ -127,7 +128,7 @@ function line(
     };
   if (item.kind === "thanks") {
     return {
-      href: debriefHref(e),
+      href: item.afterDebrief ? debriefHref(e) : thankYouHref(e.id),
       what: "thank-you notes",
       when: item.afterDebrief
         ? "after the debrief"

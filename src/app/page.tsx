@@ -3,15 +3,10 @@ import {
   CircleAlert,
   Circle,
   ClipboardCheck,
-  FileUp,
   ListChecks,
   type LucideIcon,
   Mic,
-  MessageSquareText,
-  Scale,
   Upload,
-  UserRoundCheck,
-  Zap,
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -19,10 +14,12 @@ import { ButtonLink } from "@/components/ui";
 import { appConfig, claudeStatus, requireUnlocked, rubrics } from "@/lib/app/server";
 import { listQuestions } from "@/lib/services/bank";
 import { CALIBRATION_GATE, latestCalibration, listGradable, MIN_GRADED_ANSWERS } from "@/lib/services/grading";
-import { lastScoredAnswer, upNext } from "@/lib/services/overview";
+import { questionProgress } from "@/lib/services/overview";
 import { bankUpNext, homeFocus } from "@/lib/services/home-focus";
 import { HomeUpNext } from "@/components/home-up-next";
 import { HomeDue } from "@/components/home-due";
+import { HomeLoop } from "@/components/home-loop";
+import { homeLoop } from "@/lib/services/home-loop";
 import { HomeLastAnswer } from "@/components/home-last-answer";
 import { dueAcrossJobs } from "@/lib/services/home-due";
 import { lastAnswerCard, rubricPreview } from "@/lib/services/last-answer";
@@ -84,18 +81,6 @@ function CardHeading({ icon: Icon, children, className }: { icon: LucideIcon; ch
   );
 }
 
-function LoopCard({ title, body, href, icon: Icon }: { title: string; body: string; href: string; icon: LucideIcon }) {
-  return (
-    <Link href={href} className="block rounded-lg bg-surface px-4 py-3.5 hover:ring-2 hover:ring-line-2">
-      <div className="flex items-center gap-2 font-bold text-ink">
-        <Icon className="size-4 shrink-0 text-accent-text" aria-hidden />
-        {title}
-      </div>
-      <div className="mt-1 text-sm">{body}</div>
-    </Link>
-  );
-}
-
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ month?: string; calError?: string; job?: string }> }) {
   const sp = await searchParams;
   const ctx = await requireUnlocked();
@@ -141,23 +126,35 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const sources = listSources(db);
   const waiting = sources.filter((s) => s.status === "parsed").length;
   const bank = listQuestions(db);
-  const next = upNext(db, 3, now);
   const focus = homeFocus(db, jobs, sp.job, todayIso, now);
   const bankNext = focus.job ? [] : bankUpNext(db, now);
   const heroNext = (focus.job ? focus.questions : bankNext)[0];
-  const neverPracticed = next.filter((q) => q.progress.status === "new").length;
-  const due = next.filter((q) => q.progress.status === "due").length;
   const gradable = listGradable(db);
   const graded = gradable.filter((g) => g.grades !== null).length;
   const calibration = latestCalibration(db);
   const facts = listFacts(db);
   const verifiedFacts = facts.filter((f) => f.verified).length;
   const hasLinkedIn = listSources(db, ["linkedin"]).length > 0;
-  const last = lastScoredAnswer(db);
   const installedRubrics = rubrics();
   const lastCard = lastAnswerCard(db, installedRubrics);
   const dueItems = dueAcrossJobs(agenda.thisWeek.catchUp);
   const curveballs = bank.filter((q) => q.category === "curveball").length;
+  const loop = homeLoop(
+    db,
+    {
+      focus,
+      progress: questionProgress(db, now),
+      hasLinkedIn,
+      facts: { verified: verifiedFacts, total: facts.length },
+      curveballs,
+      scored: lastCard ? { attemptId: lastCard.attemptId } : null,
+      graded,
+      minGraded: MIN_GRADED_ANSWERS,
+      bankQuestions: bankNext,
+    },
+    todayIso,
+    now,
+  );
   const today = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
   // Only the setup steps still to do; the card disappears once there are none. The Guide keeps the full list.
@@ -315,60 +312,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </div>
         </div>
 
-        <section className="mt-9">
-          <div className="text-[13px] font-bold tracking-[0.14em] text-accent-text uppercase">The loop</div>
-          <h2 className="mt-2 mb-5 text-3xl font-extrabold">
-            Prepare<span className="text-accent">.</span> Practice<span className="text-accent">.</span> Prove<span className="text-accent">.</span>
-          </h2>
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded-xl bg-people-soft p-4.5">
-              <div className="mb-3 text-sm font-extrabold tracking-widest text-people">PREPARE</div>
-              <div className="flex flex-col gap-2.5">
-                <LoopCard
-                  icon={UserRoundCheck}
-                  href={hasLinkedIn ? "/profile" : "/profile#linkedin"}
-                  title={hasLinkedIn ? "Check your profile facts" : "Add your LinkedIn export"}
-                  body={facts.length ? `${verifiedFacts} of ${facts.length} facts verified so far.` : "Suggested answers only cite facts you verify."}
-                />
-                <LoopCard icon={FileUp} href="/import" title="Import your next interview" body="A transcript or your notes, as text, Markdown, Word or PDF." />
-              </div>
-            </div>
-            <div className="rounded-xl bg-process-soft p-4.5">
-              <div className="mb-3 text-sm font-extrabold tracking-widest text-process">PRACTICE</div>
-              <div className="flex flex-col gap-2.5">
-                <LoopCard
-                  icon={Mic}
-                  href="/practice"
-                  title={next.length ? `${next.length} questions up next` : "Nothing to practice yet"}
-                  body={next.length ? `${neverPracticed} never practiced, ${due} due for review.` : "Import a transcript first."}
-                />
-                <LoopCard
-                  icon={Zap}
-                  href="/practice"
-                  title="Curveball warm-up"
-                  body={curveballs ? `${curveballs} estimation and curveball ${curveballs === 1 ? "question" : "questions"} in your bank.` : "No curveball questions in your bank yet."}
-                />
-              </div>
-            </div>
-            <div className="rounded-xl bg-product-soft p-4.5">
-              <div className="mb-3 text-sm font-extrabold tracking-widest text-product">PROVE</div>
-              <div className="flex flex-col gap-2.5">
-                <LoopCard
-                  icon={Scale}
-                  href="/grading"
-                  title={graded >= MIN_GRADED_ANSWERS ? "Run the agreement check" : `Grade ${MIN_GRADED_ANSWERS - graded} more answers`}
-                  body={graded >= MIN_GRADED_ANSWERS ? "See how closely the scorer matches your grades." : "Unlocks the agreement check."}
-                />
-                <LoopCard
-                  icon={MessageSquareText}
-                  href={last ? `/practice/attempts/${last.attemptId}` : "/practice"}
-                  title={last ? "Review your last feedback" : "Score your first answer"}
-                  body={last ? `“${last.questionText.length > 60 ? `${last.questionText.slice(0, 57)}…` : last.questionText}” scored ${last.score}.` : "Answer one question out loud."}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
+        <HomeLoop loop={loop} />
       </div>
     </>
   );

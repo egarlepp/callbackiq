@@ -26,6 +26,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.85.0",
+    date: "2026-12-16",
+    summary: "Prepare. Practice. Prove. on Home now follows the job you pick, shows where you are in the round, and gives each column one next step.",
+    groups: [
+      {
+        area: "Home",
+        items: [
+          "The loop follows the job picked in Up next in practice. A pill shows the stage: Before the round, Day of, or After the round (an interview is over and its debrief isn't written yet). The stage decides which column is marked Focus now.",
+          "Prepare counts the cheat sheet, interviewer profiles, questions to ask and CV for the next booked round, and its next step is the biggest gap. Before a round is booked it asks for the date, then your LinkedIn export and profile facts.",
+          "Practice offers a drill of the Up next questions not yet practiced, then the curveball warm-up. Prove asks for the last round's debrief, then your first scored answer, then grades until the agreement check unlocks.",
+          "Each column shows a ring of what's done, one next step with its button, a Then line, and finished items folded into one ticked line. With no open jobs, the loop shows the general steps.",
+          "In Due across all jobs, thank-you notes whose debrief is done now open the thank-you notes page directly.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.84.0",
     date: "2026-12-16",
     summary: "Home gets a Due across all jobs card, and Last answer now shows every part of the rubric that scored you, your trend and the one fix for next time.",
