@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  ListTree,
   Pencil,
   Replace,
   RotateCcw,
@@ -70,6 +71,8 @@ export function SpeakerEditor({
   title,
   importedText,
   timesAction,
+  sections,
+  initialSection,
 }: {
   docId: string;
   /** The source's title, for export file names. */
@@ -84,6 +87,10 @@ export function SpeakerEditor({
   actions?: ReactNode;
   /** Shown beside the note on estimated times: the button that reads the recording for real ones. */
   timesAction?: ReactNode;
+  /** The sections the call was split into, in order, each with the part it starts at. */
+  sections?: readonly { title: string; startPart: number }[];
+  /** A section to show on its own when the page opens (a link from the run of show). */
+  initialSection?: number;
 }) {
   const router = useRouter();
   const listId = useId();
@@ -94,7 +101,28 @@ export function SpeakerEditor({
     assign: parts.map((p) => p.speaker),
     texts: parts.map((p) => p.text),
     times: timing.startMs,
+    ...(sections?.length
+      ? {
+          sections: parts.map((_, i) =>
+            sections.reduce((at, s, k) => (s.startPart <= i ? k : at), 0),
+          ),
+        }
+      : {}),
   }));
+  /** Sections picked; empty shows the whole call. */
+  const [inSection, setInSection] = useState<ReadonlySet<number>>(
+    () =>
+      new Set(
+        initialSection !== undefined &&
+          sections &&
+          initialSection >= 0 &&
+          initialSection < sections.length
+          ? [initialSection]
+          : [],
+      ),
+  );
+  const sectionFiltering = inSection.size > 0;
+  const sectionOf = (i: number) => state.sections?.[i] ?? 0;
   /** Time windows picked; empty shows every time. */
   const [when, setWhen] = useState<ReadonlySet<number>>(() => new Set());
   const [history, setHistory] = useState<SpeakerState[]>([]);
@@ -144,6 +172,13 @@ export function SpeakerEditor({
   });
   const timeFiltering = when.size > 0;
   const about = timing.exact ? "" : "about ";
+  const toggleSection = (k: number) =>
+    setInSection((s) => {
+      const next = new Set(s);
+      if (next.has(k)) next.delete(k);
+      else next.add(k);
+      return next;
+    });
   const toggleWindow = (w: number) =>
     setWhen((s) => {
       const next = new Set(s);
@@ -163,7 +198,8 @@ export function SpeakerEditor({
       if (
         (!filtering || shown.has(id)) &&
         (!timeFiltering ||
-          when.has(windowIndex(state.times?.[i] ?? 0, windows)))
+          when.has(windowIndex(state.times?.[i] ?? 0, windows))) &&
+        (!sectionFiltering || inSection.has(state.sections?.[i] ?? 0))
       )
         out.add(i);
     });
@@ -176,6 +212,9 @@ export function SpeakerEditor({
     when,
     timeFiltering,
     windows,
+    state.sections,
+    inSection,
+    sectionFiltering,
   ]);
   const found = countMatches(state.texts, pattern, inFilter);
   const visible = state.assign
@@ -372,7 +411,7 @@ export function SpeakerEditor({
 
       <div
         className="mb-3 rounded-xl border border-line bg-surface-2 p-3 text-sm"
-        aria-label="Show parts by time"
+        aria-label="Show parts by time or section"
         role="group"
       >
         <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -421,6 +460,56 @@ export function SpeakerEditor({
             );
           })}
         </ul>
+        {sections?.length ? (
+          <>
+            <div className="mt-3 mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
+                <ListTree className="size-4" aria-hidden />
+                Part of the call
+              </span>
+              <span className="text-xs text-muted">
+                The sections Claude found, as in How the call went below.
+              </span>
+            </div>
+            <ul
+              className="flex flex-wrap gap-1.5"
+              aria-label="Show parts by section of the call"
+            >
+              <li>
+                <SpeakerPill
+                  active={!sectionFiltering}
+                  title="Show every section of the call"
+                  onClick={() => setInSection(new Set())}
+                >
+                  <span className="text-xs font-semibold">Whole call</span>
+                </SpeakerPill>
+              </li>
+              {sections.map((sec, k) => {
+                const on = inSection.has(k);
+                const n = (state.sections ?? []).filter((x) => x === k).length;
+                return (
+                  <li key={k}>
+                    <SpeakerPill
+                      active={on}
+                      title={
+                        on
+                          ? `Stop narrowing to "${sec.title}"`
+                          : `Show only the "${sec.title}" section (click more to add them)`
+                      }
+                      onClick={() => toggleSection(k)}
+                      disabled={!n && !on}
+                    >
+                      <span className="text-xs font-semibold">
+                        {k + 1}. {sec.title}
+                      </span>{" "}
+                      <span className="text-xs opacity-80">{n}</span>
+                    </SpeakerPill>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ) : null}
       </div>
 
       <div
@@ -563,7 +652,10 @@ export function SpeakerEditor({
         </p>
       </div>
 
-      {filtering || timeFiltering || (onlyMatches && pattern) ? (
+      {filtering ||
+      timeFiltering ||
+      sectionFiltering ||
+      (onlyMatches && pattern) ? (
         <p className="mb-2 text-xs text-muted">
           Showing {visible.length} of {total} parts.
         </p>
@@ -580,8 +672,13 @@ export function SpeakerEditor({
         {visible.map((i, v) => {
           const w = windowOf(i);
           const prev = visible[v - 1];
+          const sec = sectionOf(i);
           const heading =
-            prev === undefined || windowOf(prev) !== w ? windows[w] : null;
+            prev === undefined ||
+            windowOf(prev) !== w ||
+            sectionOf(prev) !== sec
+              ? windows[w]
+              : null;
           const id = state.assign[i] ?? "";
           const text = state.texts[i] ?? "";
           const continues =
@@ -598,6 +695,11 @@ export function SpeakerEditor({
                   <Clock className="size-3.5" aria-hidden />
                   {about ? "About " : null}
                   {windowLabel(heading)}
+                  {sections?.[sec] ? (
+                    <span className="font-extrabold text-ink">
+                      · {sec + 1}. {sections[sec]?.title}
+                    </span>
+                  ) : null}
                 </li>
               ) : null}
               <li

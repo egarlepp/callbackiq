@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Clock, GitCompareArrows, Link2Off, Save, Sparkles, Undo2, UserPen, Users } from "lucide-react";
+import { ArrowRightLeft, Clock, ListTree, GitCompareArrows, Link2Off, Save, Sparkles, Undo2, UserPen, Users } from "lucide-react";
 import { backToJobLabel, jobCrumbs } from "@/lib/links";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,7 +14,9 @@ import { getSource } from "@/lib/services/sources";
 import { ExtractOptionsFields } from "@/components/extract-options-fields";
 import { optionLabel, pickedOptions } from "@/lib/ingest/extract-options";
 import { speakerNameChoices } from "@/lib/services/speakers";
-import { clearSpeakersAction, labelSpeakersAction, manualSpeakersAction, timesFromRecordingAction } from "./speaker-actions";
+import { clearSpeakersAction, labelSpeakersAction, manualSpeakersAction, splitSectionsAction, timesFromRecordingAction } from "./speaker-actions";
+import { plannedRunOfShow, transcriptShow } from "@/lib/services/transcript-sections";
+import { RunOfShowCompare } from "@/components/run-of-show-compare";
 import { transcriptRecording } from "@/lib/services/transcript-times";
 import { transcriptTimes } from "@/lib/ingest/transcript-times";
 import { SpeakerEditor } from "./speaker-editor";
@@ -34,10 +36,10 @@ export default async function SourcePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; saved?: string; moved?: string; unlinked?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string; moved?: string; unlinked?: string; section?: string }>;
 }) {
   const { id } = await params;
-  const { error, saved, moved, unlinked } = await searchParams;
+  const { error, saved, moved, unlinked, section } = await searchParams;
   const ctx = await requireUnlocked();
   const row = getSource(ctx.database.db, id);
   if (!row) notFound();
@@ -50,6 +52,7 @@ export default async function SourcePage({
   const results = doc.extractPlan?.results ?? [];
   const isTranscript = doc.kind === "transcript" && Boolean(doc.parsedText?.trim());
   const speakerNames = isTranscript ? speakerNameChoices(ctx.database.db, id) : [];
+  const show = isTranscript ? transcriptShow(doc, doc.roundId ? plannedRunOfShow(ctx.database.db, doc.roundId).planned : null) : null;
   const hasRecording = isTranscript && transcriptRecording(ctx.database.db, id) !== null;
   const preview = deletePreview(ctx.database.db, id);
   const jobs = jobOptions(ctx.database.db);
@@ -230,6 +233,8 @@ export default async function SourcePage({
                 names={speakerNames}
                 title={doc.title}
                 importedText={doc.originalText ?? doc.parsedText ?? ""}
+                sections={show?.sections && !show.outdated ? show.sections : undefined}
+                initialSection={section !== undefined && /^\d+$/.test(section) ? Number(section) : undefined}
                 timesAction={
                   hasRecording && !transcriptTimes(doc.speakers.parts).exact ? (
                     <form action={timesFromRecordingAction.bind(null, id)}>
@@ -294,6 +299,32 @@ export default async function SourcePage({
           <pre className="mt-3 max-h-96 overflow-auto rounded-xl border border-line bg-surface p-4 text-xs whitespace-pre-wrap">{doc.parsedText}</pre>
         </details>
       )}
+
+      {isTranscript && doc.speakers && show ? (
+        <section id="sections" className="mt-10 scroll-mt-24" aria-labelledby="sections-title">
+          <h2 id="sections-title" className="text-lg font-extrabold text-ink">
+            How the call went
+          </h2>
+          <p className="mt-1 mb-4 text-sm text-muted">
+            {doc.roundId
+              ? "Claude splits the call into the sections it actually had and sets them beside the run of show you planned for this interview, so you can see what ran long, what was skipped and what came up that you didn't plan for."
+              : "Claude splits the call into the sections it actually had. File this transcript under an interview to compare them with that interview's run of show."}{" "}
+            Each section becomes a filter in Who said what.
+          </p>
+          <RunOfShowCompare show={show} />
+          <form action={splitSectionsAction.bind(null, id, undefined)} className="mt-3">
+            <SubmitButton
+              variant={show.sections ? "ghost" : "primary"}
+              disabled={!hasKey}
+              title={hasKey ? "Claude splits the call into its sections and compares them with your plan (sends the labelled transcript, the speakers' names and the plan; uses your API key)" : "Add your Claude API key in Settings first"}
+              icon={<ListTree />}
+              pending="Starting…"
+            >
+              {show.sections ? "Split again with Claude" : "Split into sections with Claude"}
+            </SubmitButton>
+          </form>
+        </section>
+      ) : null}
 
       <section id="manage" className="mt-10 scroll-mt-24 rounded-xl border border-line bg-surface p-5 text-sm" aria-labelledby="manage-title">
         <h2 id="manage-title" className="text-lg font-extrabold text-ink">
