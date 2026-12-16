@@ -26,6 +26,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.89.0",
+    date: "2026-12-16",
+    summary: "Settings > Speech has a Test button that checks your speech setup step by step and shows the real error when something fails.",
+    groups: [
+      {
+        area: "Settings",
+        items: [
+          "New Test speech setup section on Settings > Speech. The Test button checks that ffmpeg runs, finds the model in use, loads it fully and transcribes one second of silence.",
+          "Each step shows Passed, Failed or Skipped, how long it took, and what it found. A failed step shows the error exactly as ffmpeg or the speech engine gave it, so you can see what to fix.",
+          "The test uses generated silence, never your recordings, and deletes its temporary files when it's done.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.88.0",
     date: "2026-12-16",
     summary: "A job's transcripts, notes and recordings now show in two clear places on its page: the Artifacts card and each interview's row.",
