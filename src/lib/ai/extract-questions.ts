@@ -21,9 +21,27 @@ export const extractedQuestionSchema = z.object({
 });
 export type ExtractedQuestion = z.infer<typeof extractedQuestionSchema>;
 
+export const MAX_CANDIDATE_QUESTIONS = 20;
+export const MAX_COULD_HAVE_ASKED = 5;
+
 export const extractionResultSchema = z.object({
   questions: z.array(extractedQuestionSchema),
   interviewers: z.array(z.object({ name: z.string(), title: z.string().nullable() })),
+  /** Questions the candidate asked the interviewers, with what was said back. */
+  candidateQuestions: z
+    .array(
+      z.object({
+        /** The candidate's question as one clean question. */
+        question: z.string(),
+        /** What the interviewer said back, in short; empty when it went unanswered. */
+        answer: z.string(),
+        /** The interviewer who answered, or null if the source doesn't say. */
+        answeredBy: z.string().nullable(),
+      }),
+    )
+    .default([]),
+  /** Questions the candidate did not ask but the call left open. */
+  couldHaveAsked: z.array(z.object({ question: z.string(), why: z.string() })).default([]),
 });
 export type ExtractionResult = z.infer<typeof extractionResultSchema>;
 
@@ -60,6 +78,10 @@ Return every question an interviewer asked the candidate. Rules:
 - difficulty: 1 (warm-up) to 5 (very hard).
 - context: the interviewer's own words from the turns just before the question that the candidate could refer back to, such as a problem the team has or a goal they mentioned; at most about 80 words, copied without rewording. Use an empty string when there is nothing relevant.
 - interviewers: everyone who asked at least one question, with their title if the source gives it.
+
+Also return, apart from that list:
+- candidateQuestions: every real question the candidate asked the interviewers about the job, team, company or process, in the order asked, at most ${MAX_CANDIDATE_QUESTIONS}. Leave out small talk, logistics and "does that make sense?" style check-ins. "question" is the candidate's question as one clean question. "answer" is what the interviewer said back, in at most 70 words, keeping their own figures, names and phrases and adding nothing; an empty string when it went unanswered. answeredBy is the interviewer's name when the source shows it, otherwise null.
+- couldHaveAsked: up to ${MAX_COULD_HAVE_ASKED} questions the candidate did not ask but that the call left open, each tied to something an interviewer actually said (a problem, a goal, a number, a change they mentioned and nobody followed up on). "question" is how the candidate could have asked it, at most 30 words. "why" names that moment in at most 25 words. Return fewer, or none, when the source gives nothing to build on; never a generic question that would fit any interview.
 Never invent questions that are not in the source.`;
 
 /** Extracts questions from one transcript or set of notes. The text is sent to the Claude API. */
@@ -69,7 +91,7 @@ export async function extractQuestions(
   metadata: SourceMetadata,
   effort: Effort = "high",
 ): Promise<ExtractionResult> {
-  if (sourceText.trim().length === 0) return { questions: [], interviewers: [] };
+  if (sourceText.trim().length === 0) return { questions: [], interviewers: [], candidateQuestions: [], couldHaveAsked: [] };
   const context = [
     `Source format: ${metadata.format}`,
     metadata.format === "recording" ? (metadata.speakersLabeled ? LABELED_RECORDING_NOTE : RECORDING_NOTE) : null,
@@ -92,10 +114,20 @@ export async function extractQuestions(
   return validateFollowUps(data);
 }
 
+const clean = (text: string, max: number) => text.replace(/\s+/g, " ").trim().slice(0, max);
+
 /** Drops follow-up links that point forward or out of range, which would break the review screen. */
 export function validateFollowUps(result: ExtractionResult): ExtractionResult {
   return {
     ...result,
+    candidateQuestions: (result.candidateQuestions ?? [])
+      .map((q) => ({ question: clean(q.question, 300), answer: clean(q.answer, 1200), answeredBy: q.answeredBy?.trim() || null }))
+      .filter((q) => q.question)
+      .slice(0, MAX_CANDIDATE_QUESTIONS),
+    couldHaveAsked: (result.couldHaveAsked ?? [])
+      .map((q) => ({ question: clean(q.question, 300), why: clean(q.why, 300) }))
+      .filter((q) => q.question)
+      .slice(0, MAX_COULD_HAVE_ASKED),
     questions: result.questions.map((q, i) =>
       q.followUpOf !== null && (q.followUpOf >= i || q.followUpOf < 0) ? { ...q, followUpOf: null } : q,
     ),

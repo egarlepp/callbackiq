@@ -479,6 +479,13 @@ export interface AskedBackView {
   asked: boolean;
   answer: string;
   askQuestionId: string | null;
+  /** On the interview's list of questions to ask; false for one asked on the spot. */
+  prepared: boolean;
+  /** Found in the transcript by question extraction, rather than ticked by the user. */
+  fromTranscript: boolean;
+  /** How it was worded in the call, when that differs. */
+  askedAs: string | null;
+  answeredBy: string | null;
 }
 
 /** The interview's questions to ask, each with whether it was asked and what was said. Asked ones no longer on the list come last. */
@@ -493,11 +500,11 @@ export function askedBackFor(db: DbExecutor, roundId: string, lines: readonly st
     if (!key || seen.has(key)) continue;
     seen.add(key);
     const r = byKey.get(key);
-    out.push({ question: q, asked: Boolean(r), answer: r?.answer ?? "", askQuestionId: r?.askQuestionId ?? lib.get(key) ?? null });
+    out.push({ question: q, asked: Boolean(r), answer: r?.answer ?? "", askQuestionId: r?.askQuestionId ?? lib.get(key) ?? null, prepared: true, fromTranscript: Boolean(r?.askedAs || r?.answeredBy || r?.origin === "transcript"), askedAs: r?.askedAs ?? null, answeredBy: r?.answeredBy ?? null });
   }
   for (const r of rows) {
     if (seen.has(r.questionKey)) continue;
-    out.push({ question: r.question, asked: true, answer: r.answer ?? "", askQuestionId: r.askQuestionId });
+    out.push({ question: r.question, asked: true, answer: r.answer ?? "", askQuestionId: r.askQuestionId, prepared: false, fromTranscript: r.origin === "transcript", askedAs: r.askedAs, answeredBy: r.answeredBy });
   }
   return out;
 }
@@ -533,7 +540,9 @@ export function saveAskedBack(db: AppDatabase, roleId: string, roundId: string, 
         continue;
       }
       asked += 1;
-      const values = { question: it.question, answer: it.answer || null, askQuestionId: row?.askQuestionId ?? lib.get(key) ?? null };
+      // A transcript row the user rewrote is theirs from then on, so a later extraction keeps it.
+      const origin = row && (row.answer ?? "") === it.answer ? row.origin : ("mine" as const);
+      const values = { question: it.question, answer: it.answer || null, askQuestionId: row?.askQuestionId ?? lib.get(key) ?? null, origin };
       if (row) tx.update(askedBack).set(values).where(eq(askedBack.id, row.id)).run();
       else tx.insert(askedBack).values({ ...values, roundId, questionKey: key }).run();
     }

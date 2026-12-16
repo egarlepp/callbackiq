@@ -27,6 +27,29 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.2.0",
+    date: "2026-12-16",
+    summary: "The interview page after the call: what was really asked beside what you expected, your own questions and their answers from the transcript, and how the call went against its plan.",
+    groups: [
+      {
+        area: "Interview page",
+        items: [
+          "Once an interview is over, a second row of cards shows the questions they asked (and how many of your likely ones came up), the questions you asked (prepared and on the spot), how far the call went over its booked length, and whether the Live view was used.",
+          "The likely questions card has two new pills. Asked during lists the questions asked in this call. Compare sets them beside the likely ones: same, similar, did not come up, or not on your list. Attach one the wording missed to its likely question, or mark a wrong match as not the same.",
+          "What they said to your questions fills in when you extract the transcript's questions: the questions you asked with a short summary of what they said, the prepared ones you did not ask, and up to five you could have asked, which you can save to your Questions to ask library. Your prepared list is still there as its own tab.",
+          "The Live tab says Used or Not used: it is marked used when you start its timer or type notes there.",
+        ],
+      },
+      {
+        area: "Debrief",
+        items: [
+          "Fill in from the transcript now always writes What to do better next time; before, it could come back empty when the call went well. It also sees the questions you prepared and the call's booked length, so it can point out ones you did not ask and time running out.",
+          "If Claude does return nothing for that box, the form says so instead of showing an empty box.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.1.0",
     date: "2026-12-16",
     summary: "A speech model for each use, and a side-by-side test of speech models on your own recording.",
