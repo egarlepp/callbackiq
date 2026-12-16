@@ -26,6 +26,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.95.1",
+    date: "2026-12-16",
+    summary: "Find in Who said what now shows what it found.",
+    groups: [
+      {
+        area: "Transcripts",
+        items: [
+          "Typing in Find now shows only the parts that contain it, so matches far down a long transcript are right in front of you. Untick Only parts with matches to see the whole transcript with matches highlighted.",
+          "Up and down arrows (or Enter and Shift+Enter in Find) jump from one matching part to the next, scroll to it and outline it, with a count such as 2 of 5.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.95.0",
     date: "2026-12-16",
     summary: "Claude labels speakers knowing it's reading a job interview, keeps one person's long answer together, and transcripts can be copied or exported.",

@@ -2,6 +2,8 @@
 
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
   Pencil,
   Replace,
   RotateCcw,
@@ -12,7 +14,14 @@ import {
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useId, useMemo, useState, useTransition } from "react";
+import {
+  type ReactNode,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { buttonClass, inputClass } from "@/components/ui";
 import {
   countMatches,
@@ -80,7 +89,10 @@ export function SpeakerEditor({
   const [replaceWith, setReplaceWith] = useState("");
   const [matchCase, setMatchCase] = useState(false);
   const [wholeWord, setWholeWord] = useState(false);
-  const [onlyMatches, setOnlyMatches] = useState(false);
+  const [onlyMatches, setOnlyMatches] = useState(true);
+  /** Which matching part the previous/next buttons are on. */
+  const [at, setAt] = useState(0);
+  const listRef = useRef<HTMLOListElement>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
@@ -124,6 +136,23 @@ export function SpeakerEditor({
           !pattern ||
           (state.texts[i]?.match(pattern)?.length ?? 0) > 0),
     );
+  const visibleSet = new Set(visible);
+  /** Parts shown that hold a match, in order: what previous/next step through. */
+  const matchParts = pattern
+    ? visible.filter((i) => (state.texts[i]?.match(pattern)?.length ?? 0) > 0)
+    : [];
+  const current = matchParts.length
+    ? matchParts[Math.min(at, matchParts.length - 1)]
+    : undefined;
+  const goTo = (n: number) => {
+    if (!matchParts.length) return;
+    const next = (n + matchParts.length) % matchParts.length;
+    setAt(next);
+    const index = matchParts[next];
+    listRef.current
+      ?.querySelector(`[data-part="${index}"]`)
+      ?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
 
   const apply = (next: SpeakerState) => {
     if (next === state) {
@@ -286,6 +315,14 @@ export function SpeakerEditor({
               onChange={(e) => {
                 setFind(e.target.value);
                 setNotice(null);
+                setAt(0);
+                listRef.current?.scrollTo({ top: 0 });
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  goTo(e.shiftKey ? at - 1 : at + 1);
+                }
               }}
               placeholder="A word the transcript got wrong"
               maxLength={200}
@@ -328,15 +365,53 @@ export function SpeakerEditor({
           </label>
           <label
             className="inline-flex items-center gap-1.5"
-            title="Hide parts that don't contain what you're finding"
+            title="While finding, show only the parts that contain it. Untick to see the whole transcript with matches highlighted."
           >
             <input
               type="checkbox"
               checked={onlyMatches}
-              onChange={(e) => setOnlyMatches(e.target.checked)}
+              onChange={(e) => {
+                setOnlyMatches(e.target.checked);
+                if (current !== undefined)
+                  window.requestAnimationFrame(() =>
+                    listRef.current
+                      ?.querySelector(`[data-part="${current}"]`)
+                      ?.scrollIntoView({ block: "center" }),
+                  );
+              }}
             />
             Only parts with matches
           </label>
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            title="Go to the previous part with a match (Shift+Enter in Find)"
+            aria-label="Previous match"
+            disabled={!matchParts.length}
+            onClick={() => goTo(at - 1)}
+            className={buttonClass("ghost")}
+          >
+            <ChevronUp aria-hidden />
+          </button>
+          <span
+            className="min-w-16 text-center text-xs text-muted tabular-nums"
+            aria-live="polite"
+          >
+            {matchParts.length
+              ? `${Math.min(at, matchParts.length - 1) + 1} of ${matchParts.length}`
+              : "0 of 0"}
+          </span>
+          <button
+            type="button"
+            title="Go to the next part with a match (Enter in Find)"
+            aria-label="Next match"
+            disabled={!matchParts.length}
+            onClick={() => goTo(at + 1)}
+            className={buttonClass("ghost")}
+          >
+            <ChevronDown aria-hidden />
+          </button>
         </div>
         <button
           type="button"
@@ -367,7 +442,10 @@ export function SpeakerEditor({
           Showing {visible.length} of {total} parts.
         </p>
       ) : null}
-      <ol className="max-h-[36rem] space-y-3 overflow-auto rounded-xl border border-line bg-surface p-4 text-sm">
+      <ol
+        ref={listRef}
+        className="max-h-[36rem] space-y-3 overflow-auto rounded-xl border border-line bg-surface p-4 text-sm"
+      >
         {visible.length === 0 ? (
           <li className="text-muted">
             No parts to show. Change the filter above.
@@ -377,11 +455,19 @@ export function SpeakerEditor({
           const id = state.assign[i] ?? "";
           const text = state.texts[i] ?? "";
           const continues =
-            i > 0 && state.assign[i - 1] === id && inFilter.has(i - 1);
+            i > 0 && state.assign[i - 1] === id && visibleSet.has(i - 1);
           const name = nameOf(id);
           const isEditing = editing?.index === i;
           return (
-            <li key={i}>
+            <li
+              key={i}
+              data-part={i}
+              className={
+                i === current
+                  ? "-mx-2 rounded-lg px-2 py-1 ring-2 ring-accent"
+                  : undefined
+              }
+            >
               {isEditing && editing.what === "name" ? (
                 <div className="mb-2 rounded-lg border border-accent bg-surface-2 p-3">
                   <label
@@ -555,7 +641,7 @@ export function SpeakerEditor({
                     run.match ? (
                       <mark
                         key={k}
-                        className="rounded-sm bg-product-soft text-ink"
+                        className="rounded-sm bg-product/30 font-semibold text-ink"
                       >
                         {run.text}
                       </mark>
