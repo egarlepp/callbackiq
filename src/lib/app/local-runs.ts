@@ -2,5 +2,7 @@
 export const LOCAL_RUN_FEATURES = {
   "transcript-times": "Transcript times",
   "speaker-audio": "Speakers from the recording",
+  "speaker-voices": "Voices from the recording",
+  "voice-models": "Voice model download",
 } as const;
 export type LocalRunFeature = keyof typeof LOCAL_RUN_FEATURES;

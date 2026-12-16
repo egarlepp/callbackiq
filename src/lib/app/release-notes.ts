@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.12.0",
+    date: "2026-12-16",
+    summary: "Voice separation: tell the two voices in a recording apart by how they sound.",
+    groups: [
+      {
+        area: "Recorded interviews",
+        items: [
+          "Tell voices apart, on a recorded interview, listens for the two voices by how they sound, on this computer (about ten minutes for an hour of audio), then labels the speakers again with voice and loudness together.",
+          "It catches the quiet replies loudness missed, such as a short \"Exactly\" while the other person is talking, and it works on a meeting service's recording, where both sides are equally loud. With no Claude key, the louder voice is taken to be you.",
+          "Lines where the voice says one person and the loudness the other are marked Check, so you can play them and pick.",
+          "Settings, Speech, Voice separation downloads the two models once (about 46 MB, from sherpa-onnx's GitHub releases, checked against pinned checksums) and can delete them again.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.11.0",
     date: "2026-12-16",
     summary: "Combine a follow-up with the question it followed when you review a transcript.",

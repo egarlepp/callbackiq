@@ -954,7 +954,9 @@ export function SpeakerEditor({
                         title={
                           state.reviews[i] === "disagree"
                             ? "The recording and Claude disagree on who said this. Pick who said it, or keep it as it is."
-                            : "The recording couldn't tell who said this. Pick who said it, or keep it as it is."
+                            : state.reviews[i] === "voice"
+                              ? "The voice sounds like one person but the loudness says the other (often a quiet reply). Play it, then pick who said it."
+                              : "The recording couldn't tell who said this. Pick who said it, or keep it as it is."
                         }
                       >
                         <Flag className="size-3" aria-hidden />

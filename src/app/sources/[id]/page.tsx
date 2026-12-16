@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { extractAction, saveReviewAction } from "../../actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, CATEGORY_LABELS, Chip, inputClass, PageHeader, selectClass } from "@/components/ui";
-import { claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
+import { appConfig, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { QUESTION_CATEGORIES } from "@/lib/db/schema";
 import { DUPLICATE_THRESHOLD } from "@/lib/services/dedup";
 import { prepareReview } from "@/lib/services/review";
@@ -17,8 +17,9 @@ import { getSource } from "@/lib/services/sources";
 import { ExtractOptionsFields } from "@/components/extract-options-fields";
 import { optionLabel, pickedOptions } from "@/lib/ingest/extract-options";
 import { canLabelFromAudio, hasNamedLines, speakerNameChoices } from "@/lib/services/speakers";
+import { voiceModelStatus } from "@/lib/speech/voices";
 import { partsToCheck } from "@/lib/ingest/speaker-audio";
-import { clearSpeakersAction, fixWordsAction, labelSpeakersAction, manualSpeakersAction, namedLinesAction, speakersFromRecordingAction, splitSectionsAction, timesFromRecordingAction } from "./speaker-actions";
+import { clearSpeakersAction, fixWordsAction, labelSpeakersAction, manualSpeakersAction, namedLinesAction, voicesFromRecordingAction, speakersFromRecordingAction, splitSectionsAction, timesFromRecordingAction } from "./speaker-actions";
 import { activeFixes } from "@/lib/services/word-fixes";
 import { callLength, plannedRunOfShow, transcriptShow } from "@/lib/services/transcript-sections";
 import { RunOfShowCompare } from "@/components/run-of-show-compare";
@@ -115,6 +116,27 @@ export default async function SourcePage({
       </SubmitButton>
     </form>
   ) : null;
+  /** Voice separation can run: a recording with word times, and the models downloaded. */
+  const voiceModels = hasRecording && doc.wordTimes?.length ? await voiceModelStatus(appConfig().dataDir) : null;
+  const voicesDone = Boolean(doc.speakerAudio?.voices);
+  const voicesButton =
+    voiceModels?.installed && voiceModels.engine ? (
+      <form action={voicesFromRecordingAction.bind(null, id)}>
+        <SubmitButton
+          variant="secondary"
+          title={`${voicesDone ? "Separate the voices again" : "Tell the two voices apart by how they sound"}, on this computer (about ten minutes for an hour of audio; nothing is sent anywhere), then label the speakers again with voice and loudness together${hasKey ? " (Claude names them, using your API key)" : ""}`}
+          icon={<AudioLines />}
+          pending="Starting…"
+        >
+          {voicesDone ? "Separate voices again" : "Tell voices apart"}
+        </SubmitButton>
+      </form>
+    ) : null;
+  const voiceNote = voicesDone
+    ? doc.speakerAudio?.voiceFit?.usable
+      ? "Voice separation was used too: each word's voice counts beside its loudness, and parts where the two disagree are marked to check. "
+      : "Voice separation ran, but its two voices weren't clear enough to use. "
+    : null;
   const preview = deletePreview(ctx.database.db, id);
   const jobs = jobOptions(ctx.database.db);
   const interviewChoices = importInterviewChoices(ctx.database.db).interviews;
@@ -312,8 +334,15 @@ export default async function SourcePage({
             <>
               <p className="mt-1 mb-4 text-sm text-muted">
                 {LABELED_BY[doc.speakers.labeledBy]}
+                {doc.speakers.labeledBy === "audio" || doc.speakers.labeledBy === "audio+claude" ? voiceNote : null}
                 {doc.speakers.labeledBy === "audio" ? NO_KEY_AUDIO : null}
-                {toCheck ? `${toCheck} ${toCheck === 1 ? "part is" : "parts are"} marked to check: the recording couldn't tell who said ${toCheck === 1 ? "it" : "them"}, or it and Claude disagreed. ` : null}
+                {voiceModels && !voiceModels.installed ? (
+                  <>
+                    To catch quiet replies by voice, download the voice models in{" "}
+                    <Link href="/settings/speech#voices" className="underline">Settings, Speech</Link>.{" "}
+                  </>
+                ) : null}
+                {toCheck ? `${toCheck} ${toCheck === 1 ? "part is" : "parts are"} marked to check: the recording couldn't tell who said ${toCheck === 1 ? "it" : "them"}, its voice and loudness disagreed, or it and Claude disagreed. ` : null}
                 {audioTooClose ? "The recording's two sides are too close in loudness to tell apart, so the audio wasn't used. " : null}
                 {importFixes.length ? `Your word fixes corrected ${importFixes.reduce((n, f) => n + f.count, 0)} words (${importFixes.slice(0, 3).map((f) => `${f.heard} → ${f.replacement}`).join(", ")}${importFixes.length > 3 ? ", …" : ""}). ` : null}
                 Click a name to change it, for that part only or for everything that person said. Click the words to fix what the transcription got wrong, or find and replace a word throughout. Click a name pill to show only that person&apos;s parts.
@@ -354,6 +383,7 @@ export default async function SourcePage({
                       </form>
                     ) : null}
                     {measureButton}
+                    {voicesButton}
                     {hasFixes ? (
                       <form action={fixWordsAction.bind(null, id)}>
                         <SubmitButton variant="secondary" title="Put the words on your word-fix list (Settings, Word fixes) into this transcript. Undo speaker labels puts the words back" icon={<SpellCheck />} pending="Fixing…">
@@ -404,6 +434,7 @@ export default async function SourcePage({
                   </SubmitButton>
                 </form>
                 {measureButton}
+                {voicesButton}
                 <form action={manualSpeakersAction.bind(null, id)}>
                   <SubmitButton variant="secondary" title="Split the transcript into short parts so you can name each speaker yourself" icon={<UserPen />} pending="Opening…">
                     Name speakers yourself

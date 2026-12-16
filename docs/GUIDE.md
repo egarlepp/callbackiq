@@ -490,6 +490,14 @@ and questions are tagged with them. With no interview picked, the names only hel
     by the meeting service (Zoom, Teams) has both sides at the same level, so it falls back to
     Claude reading the text. For a recording imported before this, use **Tell speakers apart from
     the recording** on its page (it needs the times first: **Get times from the recording**).
+  - **Telling voices apart.** Loudness misses your quiet replies (your mic level drops while the
+    other person talks) and doesn't work on a meeting service's recording. Voice separation tells
+    the two voices apart by how they sound: download the voice models once in **Settings, Speech,
+    Voice separation** (about 46 MB), then press **Tell voices apart** on a recorded interview. It
+    runs on this PC, about ten minutes for an hour of audio, then labels the speakers again with
+    voice and loudness together. Where the voice says one person and the loudness the other, the
+    lines are marked **Check** so you can play them. It needs the words' times (**Get times from the
+    recording** first, for an older import).
   - **No Claude key?** The louder voice is taken to be you, which holds when you recorded the call
     on your own computer. Use **To check** to play the lines the recording couldn't settle. If you
     already have a cleaned-up transcript that names each turn, import that instead (next point).

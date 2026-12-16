@@ -20,7 +20,7 @@ export interface SpeakerState {
 }
 
 /** Why the recording marked a part to check. */
-export type ReviewMark = "unclear" | "disagree";
+export type ReviewMark = "unclear" | "disagree" | "voice";
 
 const same = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();

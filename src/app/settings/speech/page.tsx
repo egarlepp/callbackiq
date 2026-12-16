@@ -1,5 +1,6 @@
-import { Check, GitCompareArrows, ListChecks, Mic } from "lucide-react";
-import { pickSpeechModelAction, pickSpeechUsesAction } from "./actions";
+import { AudioLines, Check, Download, GitCompareArrows, ListChecks, Mic, Trash2 } from "lucide-react";
+import { downloadVoiceModelsAction, pickSpeechModelAction, pickSpeechUsesAction, removeVoiceModelsAction } from "./actions";
+import { VOICE_MODELS, VOICE_MODELS_MB, voiceModelStatus } from "@/lib/speech/voices";
 import { SpeechCompare, type CompareChoice } from "./speech-compare";
 import { SpeechTest } from "./speech-test";
 import { SubmitButton } from "@/components/submit-button";
@@ -67,9 +68,9 @@ const mb = (bytes: number) =>
 export default async function SpeechSettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; saved?: string; usesSaved?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string; usesSaved?: string; voicesRemoved?: string }>;
 }) {
-  const { error, saved, usesSaved } = await searchParams;
+  const { error, saved, usesSaved, voicesRemoved } = await searchParams;
   const ctx = await requireUnlocked();
   const config = appConfig();
   const picked = getPickedSpeechModel(ctx.database.db);
@@ -96,6 +97,7 @@ export default async function SpeechSettingsPage({
     : "browser captions";
   const handyDir = defaultHandyModelDirs()[0] ?? "";
   const modelsDir = `${config.dataDir}/models`;
+  const voices = await voiceModelStatus(config.dataDir);
   const sourceText =
     status.ready && status.source === "default"
       ? "chosen automatically"
@@ -343,6 +345,46 @@ export default async function SpeechSettingsPage({
               </SubmitButton>
             </div>
           </form>
+        </Card>
+
+        <Card id="voices" title="Voice separation" icon={<AudioLines />}>
+          {voicesRemoved ? <Banner tone="ok">Voice models deleted. Voices already separated stay on their transcripts.</Banner> : null}
+          <p className="text-sm text-text">
+            Tells the two voices in a recorded interview apart by how they sound, as a second signal beside
+            loudness. It catches a quiet reply in the middle of the other person&apos;s turn, and works on a
+            recording where both sides are at the same level. It runs on this computer, about ten minutes for an
+            hour of audio, and nothing is sent anywhere.
+          </p>
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted">
+            {VOICE_MODELS.map((m) => (
+              <li key={m.file}>
+                {m.label}, about {m.megabytes} MB, {m.license} license
+              </li>
+            ))}
+          </ul>
+          {!voices.engine ? (
+            <Banner tone="error">
+              The voice engine (sherpa-onnx) doesn&apos;t load on this computer: {voices.engineError}. Run npm ci, then restart the app.
+            </Banner>
+          ) : null}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            {voices.installed ? (
+              <>
+                <Chip tone="people">Downloaded</Chip>
+                <form action={removeVoiceModelsAction}>
+                  <SubmitButton variant="danger" title="Delete the voice separation models from this computer" icon={<Trash2 />} pending="Deleting…">
+                    Delete voice models
+                  </SubmitButton>
+                </form>
+              </>
+            ) : (
+              <form action={downloadVoiceModelsAction}>
+                <SubmitButton title={`Download the two voice models (about ${VOICE_MODELS_MB} MB) from sherpa-onnx's GitHub releases into the CallbackIQ models folder, checking each file's checksum`} icon={<Download />} pending="Starting…">
+                  Download voice models ({VOICE_MODELS_MB} MB)
+                </SubmitButton>
+              </form>
+            )}
+          </div>
         </Card>
 
         <Card id="compare" title="Compare models" icon={<GitCompareArrows />}>

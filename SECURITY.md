@@ -134,6 +134,14 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   again on each of at most three redirects; 15 seconds and 2 MB at most. The
   page text is treated as untrusted data in the prompt, the snapshot is stored
   encrypted under Imports, and every fact lands unverified.
+- **Voice separation models.** Only when you press Download voice models in
+  Settings, Speech: two model files (about 46 MB) are downloaded from
+  sherpa-onnx's GitHub releases into `data/models/voices`, and each must match
+  a SHA-256 hash pinned in `src/lib/speech/voices.ts` or it is deleted. No
+  request carries anything of yours. Telling voices apart then runs on this
+  computer in a worker thread; the recording is decoded to a temporary file
+  that is deleted afterwards, and only one voice number per word is stored,
+  encrypted with the transcript.
 - **Interviewers' data.** An interviewer's LinkedIn PDF is a third party's
   personal data. Email addresses, phone numbers and links are removed before
   the text is sent; Claude is told to keep work history only; the summary is
