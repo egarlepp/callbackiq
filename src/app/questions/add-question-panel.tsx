@@ -1,12 +1,12 @@
 "use client";
 
-import { MessageSquarePlus, Plus, Save, X } from "lucide-react";
+import { MessageSquarePlus, Plus, Save, Tags, X } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { buttonClass, CATEGORY_LABELS, inputClass, selectClass } from "@/components/ui";
 import { findSimilar } from "@/lib/services/dedup";
-import { addQuestionAction } from "./actions";
+import { addQuestionAction, suggestQuestionCategoriesAction } from "./actions";
 import { CategoryPicker, type CategoryOption } from "@/components/category-picker";
 
 /** Fewest characters before the panel looks for look-alikes in the bank. */
@@ -40,6 +40,22 @@ export function AddQuestionPanel({
   const [answer, setAnswer] = useState("");
   const [target, setTarget] = useState<"new" | "existing">("new");
   const [mergeInto, setMergeInto] = useState("");
+  const picks = useRef<string[]>([]);
+  const [suggestion, setSuggestion] = useState<{ n: number; selected: string[]; ids: string[]; proposed: string[] }>({ n: 0, selected: [], ids: [], proposed: [] });
+  const [suggestNote, setSuggestNote] = useState<string | null>(null);
+  const [suggesting, startSuggest] = useTransition();
+  const suggest = () =>
+    startSuggest(async () => {
+      setSuggestNote(null);
+      const out = await suggestQuestionCategoriesAction(text, answer);
+      if ("error" in out) {
+        setSuggestNote(out.error);
+        return;
+      }
+      const selected = [...new Set([...picks.current, ...out.ids])];
+      setSuggestion((s) => ({ n: s.n + 1, selected, ids: out.ids, proposed: out.proposed }));
+      setSuggestNote(out.ids.length || out.proposed.length ? null : "No category on your list fits this question.");
+    });
 
   const similar = useMemo(() => (text.trim().length >= SIMILAR_MIN_CHARS ? findSimilar(text, bank, { limit: 3 }) : []), [text, bank]);
   const picked = similar.find((s) => s.id === mergeInto) ?? similar[0];
@@ -151,7 +167,38 @@ export function AddQuestionPanel({
           </label>
         </div>
 
-        <CategoryPicker name="categories" options={workCategories} />
+        <div className="flex flex-wrap items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <CategoryPicker
+              key={suggestion.n}
+              name="categories"
+              options={workCategories}
+              selected={suggestion.selected}
+              suggested={suggestion.ids}
+              proposed={suggestion.proposed}
+              onChange={(v) => {
+                picks.current = v;
+              }}
+            />
+          </div>
+          {workCategories.length ? (
+            <button
+              type="button"
+              onClick={suggest}
+              disabled={suggesting || text.trim().length < 5}
+              title="Send this question, the start of your answer and your category list to the AI model picked for Suggest question categories; it ticks the ones that fit. Nothing is saved until you save the question"
+              className={buttonClass("secondary", "min-h-9 px-3 text-sm")}
+            >
+              {suggesting ? <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Tags aria-hidden />}
+              {suggesting ? "Suggesting…" : "Suggest categories"}
+            </button>
+          ) : null}
+        </div>
+        {suggestNote ? (
+          <p className="text-sm text-muted" role="status">
+            {suggestNote}
+          </p>
+        ) : null}
 
         <label className="block">
           <span className="mb-1 block text-sm font-bold text-ink">

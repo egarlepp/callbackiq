@@ -15,8 +15,8 @@ const short = (text: string) => (text.length > 60 ? `${text.slice(0, 57)}…` : 
  * Lets a question found in a transcript join an earlier one, so a follow-up and
  * the question it followed are saved and graded as one question with one answer.
  */
-export function CombineSelect({ index, choices, followUpOf }: { index: number; choices: readonly CombineChoice[]; followUpOf: number | null }) {
-  const [value, setValue] = useState("");
+export function CombineSelect({ index, choices, followUpOf, initial = null }: { index: number; choices: readonly CombineChoice[]; followUpOf: number | null; initial?: number | null }) {
+  const [value, setValue] = useState(initial === null ? "" : String(initial));
   if (!choices.length) return null;
   const ordered = followUpOf === null ? choices : [...choices.filter((c) => c.index === followUpOf), ...choices.filter((c) => c.index !== followUpOf)];
   const target = value === "" ? null : Number(value);

@@ -141,7 +141,7 @@ export function resolveTarget(
 
 /** Tasks grouped for the per-task picker, in the order people meet them. */
 export const FEATURE_GROUPS: readonly { title: string; features: readonly AiFeature[] }[] = [
-  { title: "Imports and transcripts", features: ["extract-questions", "extract-answers", "label-speakers", "transcript-sections", "hiring-process"] },
+  { title: "Imports and transcripts", features: ["extract-questions", "extract-answers", "label-speakers", "transcript-sections", "hiring-process", "suggest-categories"] },
   { title: "Profile and facts", features: ["extract-facts", "web-profile-facts", "link-facts", "similar-facts"] },
   { title: "Practice and answers", features: ["score-answer", "suggest-answer", "bank-answer", "mock-follow-up", "mock-debrief"] },
   { title: "Jobs and companies", features: ["analyze-job", "research-company", "interviewer-profile", "prep-questions"] },
