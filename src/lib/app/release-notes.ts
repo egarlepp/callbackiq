@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.10.0",
+    date: "2026-12-16",
+    summary: "A file on a job can be for several people, such as everyone on a case study panel.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "A job's case study, interview spec or other file now takes any number of people from the company, not just one: pick them in the People box (type to narrow the list) and remove one with its x.",
+          "Each person shows as a chip on the file and in the round's artifacts. A file that was already tied to someone keeps that person.",
+          "Merging a duplicate person on the company page carries their files over to the person you keep.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.9.0",
     date: "2026-12-16",
     summary: "Use the speaker names a cleaned-up transcript already has, with no Claude key.",
