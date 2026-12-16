@@ -414,10 +414,10 @@ describe("speaker labels on a saved transcript", () => {
     } as unknown as ClaudeClient;
     await labelTranscriptSpeakers(db, client, docId);
     expect(sent).toContain("Ostrava Lab ");
-    const relabelled = row(docId);
-    expect(relabelled.speakers?.textEdited).toBe(true);
-    expect(relabelled.parsedText).toContain("Ostrava Lab ");
-    expect(relabelled.originalText).toBe(SPEECH);
+    const relabeled = row(docId);
+    expect(relabeled.speakers?.textEdited).toBe(true);
+    expect(relabeled.parsedText).toContain("Ostrava Lab ");
+    expect(relabeled.originalText).toBe(SPEECH);
 
     clearSpeakers(db, docId);
     expect(row(docId).parsedText).toBe(SPEECH);
@@ -450,20 +450,20 @@ describe("speaker labels on a saved transcript", () => {
       },
     } as unknown as ClaudeClient;
     expect((await labelTranscriptSpeakers(db, client, docId)).speakers).toBe(2);
-    // Labelled from the text as imported, not the hand-named version.
+    // Labeled from the text as imported, not the hand-named version.
     expect(sent).not.toContain("Speaker 1:");
     expect(sent).toContain("Interviewers: Ana Ruiz (Recruiter); Ben Okafor");
     expect(sent).toContain("Interview: Panel for Director at Larkspur Data");
-    const labelled = row(docId);
-    expect(labelled.speakers?.labeledBy).toBe("claude");
+    const labeled = row(docId);
+    expect(labeled.speakers?.labeledBy).toBe("claude");
     expect(
-      labelled.parsedText?.startsWith(
+      labeled.parsedText?.startsWith(
         "Ana Ruiz: Thanks for making time today.",
       ),
     ).toBe(true);
-    expect(labelled.originalText).toBe(SPEECH);
+    expect(labeled.originalText).toBe(SPEECH);
     expect(
-      manualSpeakers(labelled.originalText!)
+      manualSpeakers(labeled.originalText!)
         .parts.map((p) => p.text)
         .join(" "),
     ).toBe(SPEECH);
@@ -477,7 +477,7 @@ describe("transcript export file names", () => {
   });
 });
 
-describe("extraction from a labelled transcript", () => {
+describe("extraction from a labeled transcript", () => {
   it("tells Claude the names are speaker labels, and drops the no-labels note", async () => {
     const inputs: string[] = [];
     const client = {

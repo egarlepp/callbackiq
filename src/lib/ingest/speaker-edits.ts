@@ -1,5 +1,5 @@
 /*
- * Editing a labelled transcript by hand. A transcript's parts each point at a
+ * Editing a labeled transcript by hand. A transcript's parts each point at a
  * speaker; these edits change who a part points at, what a speaker is called,
  * or (when the user fixes a word the transcription got wrong) a part's text.
  * Pure, so the editor on the source page and the tests share it.
@@ -15,7 +15,7 @@ export interface SpeakerState {
   times?: number[];
   /** Which section of the call each part is in, when the call has been split. Follows its part like times. */
   sections?: number[];
-  /** Parts the recording marked to check, as labelled. Follows its part like times; naming the part yourself takes the mark off. */
+  /** Parts the recording marked to check, as labeled. Follows its part like times; naming the part yourself takes the mark off. */
   reviews?: (ReviewMark | null)[];
 }
 
@@ -253,7 +253,7 @@ export function highlightRuns(
 
 /**
  * A short fingerprint of the parts as loaded. The editor sends it with a save
- * so the server can refuse changes made to a transcript that Claude relabelled
+ * so the server can refuse changes made to a transcript that Claude relabeled
  * or someone edited in another tab since the page was opened.
  */
 export function partsFingerprint(

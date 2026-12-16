@@ -5,7 +5,7 @@ import { type LabelOutcome, labelTranscriptSpeakers } from "../services/speakers
 import type { RunResult } from "./background-runs";
 import { documentLabel } from "./run-labels";
 
-/** The one-line outcome shown when labelling finishes. */
+/** The one-line outcome shown when labeling finishes. */
 export function labelMessage(outcome: LabelOutcome): string {
   const people = `${outcome.speakers} ${outcome.speakers === 1 ? "person" : "people"}`;
   const how =
@@ -13,11 +13,13 @@ export function labelMessage(outcome: LabelOutcome): string {
       ? " from the recording"
       : outcome.method === "audio+claude"
         ? " (the recording said who spoke, Claude named them)"
-        : "";
+        : outcome.method === "text"
+          ? " from the names in the transcript"
+          : "";
   const check = outcome.toCheck
     ? ` ${outcome.toCheck} ${outcome.toCheck === 1 ? "part is" : "parts are"} marked to check.`
     : "";
-  return `Speakers labelled${how}: ${people}.${check} Check the names on the transcript.`;
+  return `Speakers labeled${how}: ${people}.${check} Check the names on the transcript.`;
 }
 
 /**

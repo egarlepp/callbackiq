@@ -202,3 +202,139 @@ export function sameWords(text: string, value: TranscriptSpeakers): boolean {
   const b = value.parts.flatMap((p) => wordsOf(p.text));
   return a.length === b.length && a.every((w, i) => w === b[i]);
 }
+
+const LINE_TIME = String.raw`\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?`;
+const LINE_NAME = String.raw`\p{L}[\p{L}\p{M}\p{N}'’.&\- ]{0,40}?`;
+/** "Name: words", optionally with a time before the name or in brackets after it. */
+const INLINE_TURN = new RegExp(
+  `^(?:[\\[(]?${LINE_TIME}[\\])]?\\s+)?(${LINE_NAME})\\s*(?:[\\[(]${LINE_TIME}[\\])])?\\s*:\\s+(\\S.*)$`,
+  "u",
+);
+/** A line that is only a time and a name (or a name and a time), with the words on the lines after it. */
+const HEADER_TURN = new RegExp(
+  `^(?:[\\[(]?${LINE_TIME}[\\])]?\\s+(${LINE_NAME})|(${LINE_NAME})\\s+[\\[(]?${LINE_TIME}[\\])]?)\\s*$`,
+  "u",
+);
+/** A speaker's name in a cleaned transcript is a few words at most. */
+const MAX_NAME_WORDS = 4;
+/** More names than this means the "names" are probably not speakers. */
+const MAX_NAMED_SPEAKERS = 8;
+/** Lines allowed before the first named line (a title, a date, a note on how it was made). */
+const MAX_PREAMBLE_LINES = 6;
+/** Fewer named lines than this isn't a transcript with speaker names. */
+const MIN_NAMED_LINES = 3;
+
+type NamedLine = { name: string; text: string } | { text: string };
+
+const cleanName = (raw: string) => raw.trim().replace(/\s+/g, " ");
+const nameOk = (name: string) =>
+  name.length > 0 && name.split(" ").length <= MAX_NAME_WORDS;
+
+function readInline(lines: readonly string[]): NamedLine[] {
+  return lines.map((line) => {
+    const m = INLINE_TURN.exec(line);
+    const name = m ? cleanName(m[1] ?? "") : "";
+    return m && nameOk(name) ? { name, text: (m[2] ?? "").trim() } : { text: line };
+  });
+}
+
+function readHeaders(lines: readonly string[]): NamedLine[] {
+  return lines.map((line) => {
+    const m = HEADER_TURN.exec(line);
+    const name = m ? cleanName(m[1] ?? m[2] ?? "") : "";
+    return m && nameOk(name) ? { name, text: "" } : { text: line };
+  });
+}
+
+const namedCount = (read: readonly NamedLine[]) =>
+  read.filter((l) => "name" in l).length;
+
+/** Who the lines before the first turn (a title, a note) are given to. */
+export const PREAMBLE_SPEAKER = "Notes";
+
+/**
+ * Lines at the top that look named but whose "name" never comes back (such as
+ * "Recorded with: Parakeet") are part of the heading, not a turn.
+ */
+function demoteHeading(read: readonly NamedLine[]): NamedLine[] {
+  const counts = new Map<string, number>();
+  for (const l of read)
+    if ("name" in l) counts.set(l.name.toLowerCase(), (counts.get(l.name.toLowerCase()) ?? 0) + 1);
+  let inHeading = true;
+  return read.map((l) => {
+    if (!inHeading || !("name" in l)) return l;
+    if ((counts.get(l.name.toLowerCase()) ?? 0) > 1) {
+      inHeading = false;
+      return l;
+    }
+    return { text: `${l.name}: ${l.text}`.trim() };
+  });
+}
+
+/**
+ * Speaker parts from a transcript that already names who said each turn, as a
+ * cleaned-up transcript from a meeting tool or one fixed by hand does: lines
+ * like "Name: words" (a time before the name is allowed), or a line with a
+ * time and a name followed by that person's words. The names and times are
+ * taken out; every other word stays, in order. A name that reads "You" is the
+ * user. Lines above the first turn (a title, a note) go to a "Notes" speaker
+ * the user can rename or delete. Null when the text doesn't look like that: too few named lines, too
+ * much text before the first one, one name only, or too many names.
+ */
+export function speakersFromNamedLines(text: string): TranscriptSpeakers | null {
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const inline = readInline(lines);
+  const headers = readHeaders(lines);
+  const read = demoteHeading(namedCount(headers) > namedCount(inline) ? headers : inline);
+  if (namedCount(read) < MIN_NAMED_LINES) return null;
+  const first = read.findIndex((l) => "name" in l);
+  if (first > MAX_PREAMBLE_LINES) return null;
+
+  const ids = new Map<string, string>();
+  const speakers: { id: string; name: string }[] = [];
+  const idFor = (raw: string) => {
+    const name = raw.toLowerCase() === CANDIDATE_NAME.toLowerCase() ? CANDIDATE_NAME : raw;
+    const key = name.toLowerCase();
+    let id = ids.get(key);
+    if (!id) {
+      id = `s${ids.size + 1}`;
+      ids.set(key, id);
+      speakers.push({ id, name });
+    }
+    return id;
+  };
+
+  const turns: { speaker: string; words: string[] }[] = [];
+  const preamble = read.slice(0, first).map((l) => l.text).join(" ");
+  if (wordsOf(preamble).length) {
+    speakers.push({ id: "s0", name: PREAMBLE_SPEAKER });
+    turns.push({ speaker: "s0", words: wordsOf(preamble) });
+  }
+  let current = idFor((read[first] as { name: string }).name);
+  const add = (speaker: string, words: string) => {
+    const tokens = wordsOf(words);
+    if (!tokens.length) return;
+    const last = turns.at(-1);
+    if (last?.speaker === speaker) last.words.push(...tokens);
+    else turns.push({ speaker, words: tokens });
+  };
+  for (const line of read.slice(first)) {
+    if ("name" in line) current = idFor(line.name);
+    add(current, line.text);
+  }
+  if (ids.size < 2 || ids.size > MAX_NAMED_SPEAKERS) return null;
+
+  return {
+    speakers,
+    parts: turns.flatMap((t) =>
+      shortParagraphs(splitSentences(t.words.join(" "))).map((p) => ({
+        speaker: t.speaker,
+        text: p,
+      })),
+    ),
+    labeledBy: "text",
+  };
+}
