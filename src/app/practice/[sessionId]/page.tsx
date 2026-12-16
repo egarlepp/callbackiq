@@ -4,9 +4,12 @@ import { Mic, SkipForward, Square } from "lucide-react";
 import { notFound } from "next/navigation";
 import { endSessionAction, rerecordAction, scoreAction, skipAction } from "../actions";
 import { Recorder } from "../recorder";
+import { ScoringPanel } from "./scoring-panel";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, ButtonLink, CATEGORY_LABELS, CATEGORY_TONES, Chip, METHODOLOGY_HINTS, METHODOLOGY_LABELS, PageHeader } from "@/components/ui";
+import { scoreRunKey } from "@/lib/app/run-labels";
 import { appConfig, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
+import { runningRun } from "@/lib/services/ai-runs";
 import { ensureCurrentAttempt, getAttemptView, getSession, sessionAttempts } from "@/lib/services/practice";
 import { getPickedSpeechModel, getPracticeTimer } from "@/lib/services/settings";
 import { transcriberStatus } from "@/lib/speech/adapter";
@@ -72,6 +75,7 @@ export default async function SessionPage({
   const timer = getPracticeTimer(db);
   const hasKey = (await claudeStatus()).keySource !== null;
   const { attempt, question } = view;
+  const scoring = runningRun(db, scoreRunKey(attempt.id));
   const best = view.history.filter((h) => h.methodology === session.methodology).map((h) => h.overallScore ?? 0);
 
   return (
@@ -121,28 +125,34 @@ export default async function SessionPage({
         </details>
       ) : null}
 
-      <Recorder
-        warnSeconds={timer.warnSeconds}
-        limitSeconds={timer.limitSeconds}
-        key={attempt.id}
-        attemptId={attempt.id}
-        questionText={question.text}
-        initialTranscript={attempt.transcript}
-        initialSource={attempt.transcriptSource}
-        hasAudio={attempt.audioFileId !== null}
-        transcriberReady={speech.ready}
-        canScore={hasKey}
-        scoreAction={scoreAction.bind(null, sessionId, attempt.id)}
-        rerecordAction={rerecordAction.bind(null, sessionId, attempt.id)}
-      />
+      {scoring ? (
+        <ScoringPanel runId={scoring.id} question={question.text} pagePath={`/practice/${sessionId}`} />
+      ) : (
+        <>
+          <Recorder
+            warnSeconds={timer.warnSeconds}
+            limitSeconds={timer.limitSeconds}
+            key={attempt.id}
+            attemptId={attempt.id}
+            questionText={question.text}
+            initialTranscript={attempt.transcript}
+            initialSource={attempt.transcriptSource}
+            hasAudio={attempt.audioFileId !== null}
+            transcriberReady={speech.ready}
+            canScore={hasKey}
+            scoreAction={scoreAction.bind(null, sessionId, attempt.id)}
+            rerecordAction={rerecordAction.bind(null, sessionId, attempt.id)}
+          />
 
-      <div className="mt-6 flex flex-wrap items-center gap-4">
-        <form action={skipAction.bind(null, sessionId, attempt.id)}>
-          <SubmitButton title="Move on without answering this question" variant="ghost" icon={<SkipForward />} pending="Skipping…">
-            Skip this question
-          </SubmitButton>
-        </form>
-      </div>
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <form action={skipAction.bind(null, sessionId, attempt.id)}>
+              <SubmitButton title="Move on without answering this question" variant="ghost" icon={<SkipForward />} pending="Skipping…">
+                Skip this question
+              </SubmitButton>
+            </form>
+          </div>
+        </>
+      )}
 
       <div className="mt-12">{summary}</div>
     </>

@@ -53,3 +53,37 @@ export function shouldRefresh(pathname: string, finished: readonly RunNotice[]):
 export function splitRuns(runs: readonly RunNotice[]): { running: RunNotice[]; finished: RunNotice[] } {
   return { running: runs.filter((r) => r.status === "running"), finished: runs.filter((r) => r.status !== "running") };
 }
+
+/** Whether a run belongs to the page at `pathname`: the page it started on, or the page its result opens. */
+export function belongsTo(run: RunNotice, pathname: string): boolean {
+  return pathOf(run.href) === pathname || (run.resultHref !== null && pathOf(run.resultHref) === pathname);
+}
+
+/** Where a finished run's Open goes. */
+export function openHref(run: RunNotice): string {
+  return run.resultHref ?? run.href;
+}
+
+export type PillState =
+  | { kind: "none" }
+  | { kind: "running"; count: number; label: string | null; finished: number }
+  | { kind: "finished"; count: number; run: RunNotice | null; failed: number };
+
+/**
+ * What the header pill shows. It stays while anything runs, then turns into a
+ * done (or failed) pill that opens the result, until each one is opened or
+ * dismissed. With one run it names it; with several it counts them.
+ */
+export function pillState(runs: readonly RunNotice[]): PillState {
+  const { running, finished } = splitRuns(runs);
+  if (running.length)
+    return { kind: "running", count: running.length, label: running.length === 1 ? (running[0]?.label ?? null) : null, finished: finished.length };
+  if (finished.length)
+    return {
+      kind: "finished",
+      count: finished.length,
+      run: finished.length === 1 ? (finished[0] ?? null) : null,
+      failed: finished.filter((r) => r.status === "failed").length,
+    };
+  return { kind: "none" };
+}

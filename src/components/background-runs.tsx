@@ -1,20 +1,22 @@
 "use client";
 
-import { CheckCircle2, ExternalLink, LoaderCircle, X, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, ExternalLink, LoaderCircle, X, XCircle } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LOCAL_RUN_FEATURES } from "@/lib/app/local-runs";
-import { agoLabel, newlyFinished, pathOf, shouldRefresh, splitRuns, type RunNotice } from "@/lib/app/run-notices";
+import { agoLabel, belongsTo, newlyFinished, openHref, pathOf, pillState, shouldRefresh, splitRuns, type RunNotice } from "@/lib/app/run-notices";
 
 /*
- * Background Claude runs in the header. Polls /api/runs (every 2 s while
- * something runs, every 5 s otherwise; the endpoint never counts as activity,
- * so auto-lock still works). Shows:
- * - a chip with how many runs are going, opening a list with links;
- * - on the run's own page, a card saying Claude is working and it is safe to leave;
- * - when a run ends, a done or failed notice until it is opened or dismissed,
- *   and a refresh of the page it belongs to if that page is open.
+ * Every Claude run in the header. Polls /api/runs (every 2 s while something
+ * runs, every 5 s otherwise; the endpoint never counts as activity, so
+ * auto-lock still works). Shows:
+ * - on the run's own page, a card at the bottom right saying Claude is working,
+ *   and when it ends, a done or failed notice there;
+ * - on every page, a pill in the header while it runs, which turns into a done
+ *   (or failed) pill when it ends. Clicking that opens the result and the pill
+ *   goes away. With several runs the pill counts them and opens a list;
+ * - a refresh of the page a run belongs to when it ends, if that page is open.
  */
 
 const FAST_MS = 2_000;
@@ -62,6 +64,18 @@ function useBackgroundRuns() {
     const t = setInterval(() => void poll(), anyRunning ? FAST_MS : SLOW_MS);
     return () => clearInterval(t);
   }, [poll, anyRunning, pathname]);
+  // A form submit may have just started a run (often redirecting back to the same page), so look again soon.
+  useEffect(() => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const onSubmit = () => {
+      for (const ms of [400, 1_500]) timers.push(setTimeout(() => void poll(), ms));
+    };
+    document.addEventListener("submit", onSubmit, true);
+    return () => {
+      document.removeEventListener("submit", onSubmit, true);
+      timers.forEach(clearTimeout);
+    };
+  }, [poll]);
 
   const dismiss = useCallback((ids: string[]) => {
     markSeen(ids);
@@ -72,14 +86,21 @@ function useBackgroundRuns() {
   return { runs, now, pathname, dismiss };
 }
 
-/** The header chip plus the floating cards. Render once, inside the unlocked header. */
+/** Fixed colors, not theme tokens: the header is navy in both themes. */
+const PILL = "flex h-9 max-w-[13rem] items-center gap-1.5 rounded-full border px-3 text-sm font-semibold";
+const DONE_PILL = "border-emerald-400/60 bg-emerald-400/15 text-white hover:bg-emerald-400/25";
+const FAILED_PILL = "border-red-400/60 bg-red-400/15 text-white hover:bg-red-400/25";
+
+/** The header pill plus the bottom-right cards. Render once, inside the unlocked header. */
 export function BackgroundRuns() {
   const { runs, now, pathname, dismiss } = useBackgroundRuns();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement | null>(null);
   const { running, finished } = splitRuns(runs);
   const here = running.filter((r) => pathOf(r.href) === pathname);
-  const notices = finished.slice(0, MAX_NOTICES);
+  const pageNotices = finished.filter((r) => belongsTo(r, pathname));
+  const notices = pageNotices.slice(0, MAX_NOTICES);
+  const pill = pillState(runs);
 
   useEffect(() => {
     if (!open) return;
@@ -95,37 +116,120 @@ export function BackgroundRuns() {
     };
   }, [open]);
   useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (pill.kind === "none") setOpen(false);
+  }, [pill.kind]);
+
+  let pillNode: React.ReactNode = null;
+  if (pill.kind === "finished" && pill.run) {
+    const r = pill.run;
+    const ok = r.status === "done";
+    pillNode = (
+      <Link
+        href={openHref(r)}
+        onClick={() => dismiss([r.id])}
+        title={ok ? `${r.label} is done. Click to open it.` : `${r.label} failed. Click to open its page and try again.`}
+        className={`${PILL} ${ok ? DONE_PILL : FAILED_PILL}`}
+      >
+        {ok ? <CheckCircle2 className="size-4 shrink-0 text-emerald-300" aria-hidden /> : <XCircle className="size-4 shrink-0 text-red-300" aria-hidden />}
+        <span className="truncate">{r.label}</span>
+        <span className="shrink-0 text-xs font-bold tracking-wide uppercase opacity-80">{ok ? "Done" : "Failed"}</span>
+      </Link>
+    );
+  } else if (pill.kind !== "none") {
+    const isRunning = pill.kind === "running";
+    const text = isRunning ? (pill.label ?? `${pill.count} running`) : `${pill.count} finished${pill.failed ? `, ${pill.failed} failed` : ""}`;
+    const title = isRunning
+      ? `${pill.count === 1 ? "This is" : `${pill.count} things are`} running in the background and keep going if you leave the page. Click to see what.`
+      : "Finished in the background. Click to open the results.";
+    pillNode = (
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        title={title}
+        className={`${PILL} ${isRunning ? "border-teal/50 bg-navy-line text-teal hover:text-white" : DONE_PILL}`}
+      >
+        {isRunning ? (
+          <LoaderCircle className="size-4 shrink-0 animate-spin" aria-hidden />
+        ) : (
+          <CheckCircle2 className="size-4 shrink-0 text-emerald-300" aria-hidden />
+        )}
+        <span className="truncate">{text}</span>
+        {isRunning && pill.finished ? <span className="shrink-0 rounded-full bg-emerald-400/25 px-1.5 text-xs text-white">{pill.finished} done</span> : null}
+        <ChevronDown className="size-3.5 shrink-0" aria-hidden />
+      </button>
+    );
+  }
 
   return (
     <>
-      {running.length ? (
+      {pillNode ? (
         <div ref={box} className="relative">
-          <button
-            type="button"
-            onClick={() => setOpen((o) => !o)}
-            aria-expanded={open}
-            title={`${running.length} ${running.length === 1 ? "thing is" : "things are"} running in the background. Click to see what.`}
-            className="flex h-9 items-center gap-1.5 rounded-full border border-teal/50 bg-navy-line px-3 text-sm font-semibold text-teal hover:text-white"
-          >
-            <LoaderCircle className="size-4 animate-spin" aria-hidden />
-            {running.length} running
-          </button>
+          {pillNode}
           {open ? (
             <div className="absolute right-0 z-50 mt-2 w-80 rounded-lg border border-line bg-surface p-2 text-text shadow-lg">
-              <p className="px-2 pt-1 pb-2 text-xs text-muted">Work keeps going if you leave the page. You get a notice when each one ends.</p>
-              <ul className="space-y-1">
-                {running.map((r) => (
-                  <li key={r.id}>
-                    <Link href={r.href} title={`Go to the page for ${r.label}`} className="flex items-start gap-2 rounded-md px-2 py-2 hover:bg-surface-2">
-                      <LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin text-accent-text" aria-hidden />
-                      <span className="min-w-0">
-                        <span className="block text-sm font-semibold text-ink">{r.label}</span>
-                        <span className="block text-xs text-muted">Started {agoLabel(r.startedAt, now)}</span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              {running.length ? (
+                <>
+                  <p className="px-2 pt-1 pb-2 text-xs text-muted">Work keeps going if you leave the page. This pill shows when each one is done.</p>
+                  <ul className="space-y-1">
+                    {running.map((r) => (
+                      <li key={r.id}>
+                        <Link href={r.href} title={`Go to the page for ${r.label}`} className="flex items-start gap-2 rounded-md px-2 py-2 hover:bg-surface-2">
+                          <LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin text-accent-text" aria-hidden />
+                          <span className="min-w-0">
+                            <span className="block text-sm font-semibold text-ink">{r.label}</span>
+                            <span className="block text-xs text-muted">Started {agoLabel(r.startedAt, now)}</span>
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+              {finished.length ? (
+                <>
+                  <div className={`flex items-center justify-between px-2 pb-1 ${running.length ? "mt-2 border-t border-line pt-2" : "pt-1"}`}>
+                    <p className="text-xs font-semibold text-muted">Finished</p>
+                    <button
+                      type="button"
+                      onClick={() => dismiss(finished.map((r) => r.id))}
+                      title="Clear every finished run from the header"
+                      className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold text-muted hover:bg-surface-2 hover:text-ink"
+                    >
+                      <X className="size-3.5" aria-hidden />
+                      Clear all
+                    </button>
+                  </div>
+                  <ul className="space-y-1">
+                    {finished.map((r) => {
+                      const ok = r.status === "done";
+                      return (
+                        <li key={r.id}>
+                          <Link
+                            href={openHref(r)}
+                            onClick={() => dismiss([r.id])}
+                            title={ok ? `Open ${r.label}` : `Open the page for ${r.label} to try again`}
+                            className="flex items-start gap-2 rounded-md px-2 py-2 hover:bg-surface-2"
+                          >
+                            {ok ? (
+                              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-people" aria-hidden />
+                            ) : (
+                              <XCircle className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
+                            )}
+                            <span className="min-w-0">
+                              <span className="block text-sm font-semibold text-ink">
+                                {r.label} {ok ? "is done" : "failed"}
+                              </span>
+                              {r.message ? <span className="block text-xs text-muted">{r.message}</span> : null}
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -139,15 +243,14 @@ export function BackgroundRuns() {
               <div className="min-w-0 text-sm">
                 <p className="font-bold text-ink">{r.label}</p>
                 <p className="text-muted">
-                  {r.feature && r.feature in LOCAL_RUN_FEATURES ? "Working on this computer" : "Claude is working"}, started {agoLabel(r.startedAt, now)}. You can leave this page: the result is saved and you get a notice when it
-                  is done.
+                  {r.feature && r.feature in LOCAL_RUN_FEATURES ? "Working on this computer" : "Claude is working"}, started {agoLabel(r.startedAt, now)}. You can leave this page: the pill in the header shows when it is done and
+                  takes you to the result.
                 </p>
               </div>
             </div>
           ))}
           {notices.map((r) => {
             const ok = r.status === "done";
-            const to = r.resultHref ?? r.href;
             return (
               <div key={r.id} role={ok ? "status" : "alert"} className={`flex items-start gap-3 rounded-lg border p-3 shadow-lg ${ok ? "border-people/40 bg-surface" : "border-danger/40 bg-surface"}`}>
                 {ok ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-people" aria-hidden /> : <XCircle className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden />}
@@ -158,7 +261,7 @@ export function BackgroundRuns() {
                   {r.message ? <p className="text-muted">{r.message}</p> : null}
                   <div className="mt-2 flex items-center gap-3">
                     <Link
-                      href={to}
+                      href={openHref(r)}
                       onClick={() => dismiss([r.id])}
                       title={ok ? "Open the result and dismiss this notice" : "Open the page to try again, and dismiss this notice"}
                       className="inline-flex items-center gap-1 font-bold text-accent-text underline"
@@ -181,15 +284,15 @@ export function BackgroundRuns() {
               </div>
             );
           })}
-          {finished.length > MAX_NOTICES ? (
+          {pageNotices.length > MAX_NOTICES ? (
             <button
               type="button"
-              onClick={() => dismiss(finished.map((r) => r.id))}
-              title="Dismiss every finished notice"
+              onClick={() => dismiss(pageNotices.map((r) => r.id))}
+              title="Dismiss every finished notice on this page"
               className="flex items-center justify-center gap-1.5 self-end rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-muted shadow hover:text-ink"
             >
               <X className="size-3.5" aria-hidden />
-              {finished.length - MAX_NOTICES} more finished. Dismiss all
+              {pageNotices.length - MAX_NOTICES} more finished. Dismiss all
             </button>
           ) : null}
         </div>

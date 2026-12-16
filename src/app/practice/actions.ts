@@ -1,14 +1,18 @@
 "use server";
 
+import { eq } from "drizzle-orm";
+import { startBackgroundRun } from "@/lib/app/background-runs";
 import { redirect } from "@/lib/app/fresh-redirect";
+import { attemptQuestionLabel, scoreRunKey } from "@/lib/app/run-labels";
 import { claudeClient, friendlyError, requireUnlocked, rubrics } from "@/lib/app/server";
-import { PREP_STATUSES, QUESTION_CATEGORIES } from "@/lib/db/schema";
+import { attempts, PREP_STATUSES, QUESTION_CATEGORIES } from "@/lib/db/schema";
 import { listQuestions } from "@/lib/services/bank";
 import { bankWithProgress, pickRandomQuestion } from "@/lib/services/overview";
 import {
   endSession,
   rerecordAttempt,
   retryQuestion,
+  saveAnswerForScoring,
   scorePracticeAttempt,
   sessionFiltersSchema,
   skipAttempt,
@@ -73,15 +77,24 @@ export async function rerecordAction(sessionId: string, attemptId: string): Prom
 
 export async function scoreAction(sessionId: string, attemptId: string, form: FormData): Promise<void> {
   const ctx = await requireUnlocked();
+  const db = ctx.database.db;
   const client = await claudeClient();
   if (!client) redirect(`/practice/${sessionId}?error=NO_API_KEY`);
-  let suggestionError: string | null = null;
   try {
-    ({ suggestionError } = await scorePracticeAttempt(ctx, client, rubrics(), attemptId, str(form, "transcript")));
+    saveAnswerForScoring(db, attemptId, str(form, "transcript"));
   } catch (err) {
     redirect(withError(`/practice/${sessionId}`, err));
   }
-  redirect(`/practice/attempts/${attemptId}${suggestionError ? `?suggestion=${encodeURIComponent(suggestionError)}` : ""}`);
+  const href = `/practice/${sessionId}`;
+  startBackgroundRun(ctx, { feature: "score-answer", key: scoreRunKey(attemptId), label: `Scoring: ${attemptQuestionLabel(db, attemptId)}`, href }, async () => {
+    const saved = db.select({ transcript: attempts.transcript }).from(attempts).where(eq(attempts.id, attemptId)).get()?.transcript ?? "";
+    const { suggestionError } = await scorePracticeAttempt(ctx, client, rubrics(), attemptId, saved);
+    return {
+      message: suggestionError ? "Your answer is scored. The suggested answer could not be written this time." : "Your answer is scored, with a suggested answer.",
+      href: `/practice/attempts/${attemptId}${suggestionError ? `?suggestion=${encodeURIComponent(suggestionError)}` : ""}`,
+    };
+  });
+  redirect(href);
 }
 
 export async function retryAction(sessionId: string, attemptId: string): Promise<void> {
