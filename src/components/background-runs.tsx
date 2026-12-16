@@ -4,6 +4,7 @@ import { CheckCircle2, ExternalLink, LoaderCircle, X, XCircle } from "lucide-rea
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LOCAL_RUN_FEATURES } from "@/lib/app/local-runs";
 import { agoLabel, newlyFinished, pathOf, shouldRefresh, splitRuns, type RunNotice } from "@/lib/app/run-notices";
 
 /*
@@ -103,7 +104,7 @@ export function BackgroundRuns() {
             type="button"
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
-            title={`Claude is working on ${running.length} ${running.length === 1 ? "thing" : "things"} in the background. Click to see what.`}
+            title={`${running.length} ${running.length === 1 ? "thing is" : "things are"} running in the background. Click to see what.`}
             className="flex h-9 items-center gap-1.5 rounded-full border border-teal/50 bg-navy-line px-3 text-sm font-semibold text-teal hover:text-white"
           >
             <LoaderCircle className="size-4 animate-spin" aria-hidden />
@@ -111,7 +112,7 @@ export function BackgroundRuns() {
           </button>
           {open ? (
             <div className="absolute right-0 z-50 mt-2 w-80 rounded-lg border border-line bg-surface p-2 text-text shadow-lg">
-              <p className="px-2 pt-1 pb-2 text-xs text-muted">Claude keeps working if you leave the page. You get a notice when each one ends.</p>
+              <p className="px-2 pt-1 pb-2 text-xs text-muted">Work keeps going if you leave the page. You get a notice when each one ends.</p>
               <ul className="space-y-1">
                 {running.map((r) => (
                   <li key={r.id}>
@@ -138,7 +139,7 @@ export function BackgroundRuns() {
               <div className="min-w-0 text-sm">
                 <p className="font-bold text-ink">{r.label}</p>
                 <p className="text-muted">
-                  Claude is working, started {agoLabel(r.startedAt, now)}. You can leave this page: the result is saved and you get a notice when it
+                  {r.feature && r.feature in LOCAL_RUN_FEATURES ? "Working on this computer" : "Claude is working"}, started {agoLabel(r.startedAt, now)}. You can leave this page: the result is saved and you get a notice when it
                   is done.
                 </p>
               </div>

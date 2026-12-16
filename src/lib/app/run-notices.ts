@@ -5,6 +5,8 @@
 
 export interface RunNotice {
   id: string;
+  /** Which kind of work: a Claude feature id, or a local run such as "transcript-times". */
+  feature?: string;
   label: string;
   href: string;
   status: "running" | "done" | "failed";
