@@ -112,7 +112,7 @@ const SENT = [
   ],
   [
     "Debrief and follow-ups",
-    "The interview's transcript or notes (fill-in); the questions asked (prep questions); your debrief notes (thank-you drafts)",
+    "The interview's transcript or notes, the questions you prepared to ask and the call's booked length (fill-in); the questions asked (prep questions); your debrief notes (thank-you drafts)",
     "When you click Fill in from the transcript, Suggest prep questions or Draft with Claude",
   ],
   [

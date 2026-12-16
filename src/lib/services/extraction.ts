@@ -3,6 +3,7 @@ import { AiError, type ClaudeClient } from "../ai/client";
 import { extractQuestions } from "../ai/extract-questions";
 import type { UnlockedContext } from "../app/runtime";
 import { companies, roles, sourceDocuments } from "../db/schema";
+import { recordTranscriptAsks } from "./after-call";
 
 export type ExtractionOutcome = { ok: true; questionCount: number } | { ok: false; code: string };
 
@@ -36,6 +37,8 @@ export async function runExtraction(ctx: UnlockedContext, client: ClaudeClient, 
       .set({ extraction: result, status: "parsed", errorCode: null })
       .where(eq(sourceDocuments.id, docId))
       .run();
+    // The candidate's own questions need no review: they go straight to the interview's page.
+    if (row.doc.roundId && row.doc.kind === "transcript") recordTranscriptAsks(db, row.doc.roundId, result);
     return { ok: true, questionCount: result.questions.length };
   } catch (err) {
     const code = err instanceof AiError ? err.code : "UNEXPECTED";

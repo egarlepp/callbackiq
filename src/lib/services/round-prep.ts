@@ -279,6 +279,8 @@ export async function writeDebriefSynopsis(db: AppDatabase, client: ClaudeClient
     roundName: round.name,
     interviewers: roundPeople(db, roundId).map((p) => (p.role ? `${p.name} (${p.role})` : p.name)),
     documents,
+    preparedQuestions: round.askQuestions ?? [],
+    bookedMinutes: round.durationMinutes,
   });
   db.update(interviewRounds).set({ debriefDraft: draft }).where(eq(interviewRounds.id, roundId)).run();
   return parseOutline(draft.topics).length;

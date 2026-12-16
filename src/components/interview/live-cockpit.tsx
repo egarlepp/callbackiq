@@ -41,6 +41,7 @@ export function LiveCockpit({
   ask,
   notes,
   saveNotes,
+  onFirstStart,
   popOutHref,
 }: {
   segments: RunOfShowSegment[];
@@ -51,12 +52,15 @@ export function LiveCockpit({
   ask: string[];
   notes: string;
   saveNotes: (text: string) => Promise<SaveNotesResult>;
+  /** Told once, when the timer first starts, so the interview records that the Live view was used. */
+  onFirstStart?: () => Promise<void>;
   /** Shown inside the interview page: a link to open the same view on its own. */
   popOutHref?: string;
 }) {
   const [elapsed, setElapsed] = useState(0);
   const [running, setRunning] = useState(false);
   const startRef = useRef<number | null>(null);
+  const toldRef = useRef(false);
   const baseRef = useRef(0);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<string | null>(stories[0]?.key ?? null);
@@ -83,8 +87,12 @@ export function LiveCockpit({
     } else {
       startRef.current = Date.now();
       setRunning(true);
+      if (!toldRef.current) {
+        toldRef.current = true;
+        onFirstStart?.().catch(() => {});
+      }
     }
-  }, [running]);
+  }, [running, onFirstStart]);
 
   const reset = () => {
     startRef.current = running ? Date.now() : null;

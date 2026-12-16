@@ -8,6 +8,7 @@ import { logRoundActivity } from "@/lib/services/job-activity";
 import { addPrepStep, deletePrepStep, roundPrep, setPrepDone } from "@/lib/services/job-prep";
 import { addAskToInterview, saveAskedBack, saveInterviewAsksToLibrary } from "@/lib/services/ask-library";
 import { interviewPage, saveAskQuestions, saveLiveNotes, saveRunOfShow } from "@/lib/services/interview-page";
+import { markLiveUsed, setQuestionMatch } from "@/lib/services/after-call";
 import type { SaveNotesResult } from "@/components/interview/live-cockpit";
 
 /*
@@ -153,4 +154,38 @@ export async function saveAskedBackAction(roleId: string, roundId: string, form:
     redirect(`${withError(roleId, roundId, err)}&tab=after#asked-back`);
   }
   redirect(okTo(roleId, roundId, `Saved: ${plural(n, "question", "questions")} asked.`, "asked-back", "after"));
+}
+
+/** Called by the Live view when its timer first starts, so the page can say the view was used. */
+export async function markLiveUsedAction(roleId: string, roundId: string): Promise<void> {
+  try {
+    const ctx = await requireUnlocked();
+    markLiveUsed(ctx.database.db, roleId, roundId);
+  } catch {
+    // The timer must keep running whatever happens here.
+  }
+}
+
+/** Attaches a question asked in the call to a likely question, or marks it as not one of them. */
+export async function attachAskedQuestionAction(roleId: string, roundId: string, tab: "before" | "after", form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const before = str(form, "before");
+  try {
+    setQuestionMatch(ctx.database.db, roleId, roundId, str(form, "askedId"), before === "auto" ? undefined : before === "" ? null : before);
+  } catch (err) {
+    redirect(`${withError(roleId, roundId, err)}&tab=${tab}#likely`);
+  }
+  redirect(`${pagePath(roleId, roundId)}?tab=${tab}&view=compare#likely`);
+}
+
+/** Saves the ticked "you could have asked" questions to the Questions to ask library. */
+export async function saveCouldAsksAction(roleId: string, roundId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  let n = 0;
+  try {
+    n = saveInterviewAsksToLibrary(ctx.database.db, roleId, roundId, form.getAll("text").filter((v): v is string => typeof v === "string"));
+  } catch (err) {
+    redirect(`${withError(roleId, roundId, err)}&tab=after#asked-back`);
+  }
+  redirect(okTo(roleId, roundId, `Saved ${plural(n, "question", "questions")} to your library.`, "asked-back", "after"));
 }
