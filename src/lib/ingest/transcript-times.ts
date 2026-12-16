@@ -164,12 +164,12 @@ export function withPartTimes(
 ): TranscriptSpeakers {
   const words = value.parts.reduce((n, p) => n + wordsOf(p.text).length, 0);
   if (!wordTimes || wordTimes.length !== words) {
-    return { ...value, parts: value.parts.map(({ speaker, text }) => ({ speaker, text })) };
+    return { ...value, parts: value.parts.map(({ startMs: _, ...rest }) => rest) };
   }
   const starts = partStartTimes(value.parts, wordTimes);
   return {
     ...value,
-    parts: value.parts.map((p, i) => ({ speaker: p.speaker, text: p.text, startMs: starts[i] ?? 0 })),
+    parts: value.parts.map((p, i) => ({ ...p, startMs: starts[i] ?? 0 })),
   };
 }
 

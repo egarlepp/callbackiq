@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Clock, ListTree, GitCompareArrows, Link2Off, Save, Sparkles, Undo2, UserPen, Users } from "lucide-react";
+import { ArrowRightLeft, AudioLines, Clock, ListTree, GitCompareArrows, Link2Off, Save, Sparkles, Undo2, UserPen, Users } from "lucide-react";
 import { backToJobLabel, jobCrumbs } from "@/lib/links";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,8 +13,9 @@ import { similarityLabel } from "@/lib/services/similar";
 import { getSource } from "@/lib/services/sources";
 import { ExtractOptionsFields } from "@/components/extract-options-fields";
 import { optionLabel, pickedOptions } from "@/lib/ingest/extract-options";
-import { speakerNameChoices } from "@/lib/services/speakers";
-import { clearSpeakersAction, labelSpeakersAction, manualSpeakersAction, splitSectionsAction, timesFromRecordingAction } from "./speaker-actions";
+import { canLabelFromAudio, speakerNameChoices } from "@/lib/services/speakers";
+import { partsToCheck } from "@/lib/ingest/speaker-audio";
+import { clearSpeakersAction, labelSpeakersAction, manualSpeakersAction, speakersFromRecordingAction, splitSectionsAction, timesFromRecordingAction } from "./speaker-actions";
 import { callLength, plannedRunOfShow, transcriptShow } from "@/lib/services/transcript-sections";
 import { RunOfShowCompare } from "@/components/run-of-show-compare";
 import { transcriptRecording } from "@/lib/services/transcript-times";
@@ -31,6 +32,29 @@ import { jobOptions } from "@/lib/services/jobs";
 
 /** The best match is pre-picked for merging, as before; the user can pick another or keep the question new. */
 const MERGE_BY_DEFAULT = DUPLICATE_THRESHOLD;
+/** What the line above the editor says about how the speakers were labelled. */
+const LABELED_BY: Record<string, string | null> = {
+  claude: "Claude labelled the speakers from the text. ",
+  audio: "The recording labelled the speakers: your microphone is louder than the other side, so each word's loudness says who said it. ",
+  "audio+claude": "The recording said who spoke (your microphone is louder than the other side) and Claude named them. ",
+  manual: null,
+};
+
+function labelTitle(hasKey: boolean, fromAudio: boolean): string {
+  if (fromAudio && hasKey)
+    return "Labels who said what: the recording's loudness decides who spoke, and Claude names them (sends the transcript and the panel's names, uses your API key)";
+  if (fromAudio) return "Labels who said what from the recording's loudness, on this computer (nothing is sent anywhere)";
+  return "Claude labels who said what (sends the transcript and the panel's names, uses your API key)";
+}
+
+function labelAgainTitle(hasKey: boolean, fromAudio: boolean, edited: boolean): string {
+  const from = edited ? "your edited text" : "the text as imported";
+  if (fromAudio && hasKey)
+    return `Labels the speakers again, replacing these names: the recording decides who spoke and Claude names them from ${from} (uses your API key)`;
+  if (fromAudio) return "Labels the speakers again from the recording's loudness, replacing these names (on this computer)";
+  return `Claude labels the speakers again from ${from}, replacing these names (uses your API key)`;
+}
+
 export default async function SourcePage({
   params,
   searchParams,
@@ -56,6 +80,24 @@ export default async function SourcePage({
   const call = isTranscript ? callLength(ctx.database.db, doc.roundId) : null;
   const show = isTranscript ? transcriptShow(doc, planned, call) : null;
   const hasRecording = isTranscript && transcriptRecording(ctx.database.db, id) !== null;
+  /** The recording's loudness can tell the speakers apart, without Claude. */
+  const fromAudio = isTranscript && canLabelFromAudio(ctx.database.db, id);
+  /** A recording imported before loudness was measured, with times to measure it by. */
+  const canMeasure = hasRecording && Boolean(doc.wordTimes?.length) && !doc.speakerAudio;
+  const audioTooClose = Boolean(doc.speakerAudio && !doc.speakerAudio.fit.separable);
+  const toCheck = doc.speakers ? partsToCheck(doc.speakers) : 0;
+  const measureButton = canMeasure ? (
+    <form action={speakersFromRecordingAction.bind(null, id)}>
+      <SubmitButton
+        variant="secondary"
+        title={`Measure how loud each word is in the stored recording, on this computer, to tell your voice from the other side, then label the speakers${hasKey ? " (Claude names them, using your API key)" : ""}`}
+        icon={<AudioLines />}
+        pending="Starting…"
+      >
+        Tell speakers apart from the recording
+      </SubmitButton>
+    </form>
+  ) : null;
   const preview = deletePreview(ctx.database.db, id);
   const jobs = jobOptions(ctx.database.db);
   const interviewChoices = importInterviewChoices(ctx.database.db).interviews;
@@ -223,7 +265,9 @@ export default async function SourcePage({
           {doc.speakers ? (
             <>
               <p className="mt-1 mb-4 text-sm text-muted">
-                {doc.speakers.labeledBy === "claude" ? "Claude labelled the speakers. " : null}
+                {LABELED_BY[doc.speakers.labeledBy]}
+                {toCheck ? `${toCheck} ${toCheck === 1 ? "part is" : "parts are"} marked to check: the recording couldn't tell who said ${toCheck === 1 ? "it" : "them"}, or it and Claude disagreed. ` : null}
+                {audioTooClose ? "The recording's two sides are too close in loudness to tell apart, so the audio wasn't used. " : null}
                 Click a name to change it, for that part only or for everything that person said. Click the words to fix what the transcription got wrong, or find and replace a word throughout. Click a name pill to show only that person&apos;s parts.
                 {doc.speakers.textEdited ? " You have edited the words; Undo speaker labels puts back the text as imported." : " The words are exactly as imported."}
               </p>
@@ -249,13 +293,14 @@ export default async function SourcePage({
                 }
                 actions={
                   <>
-                    {hasKey ? (
+                    {hasKey || fromAudio ? (
                       <form action={labelSpeakersAction.bind(null, id)}>
-                        <SubmitButton variant="secondary" title={doc.speakers.textEdited ? "Claude labels the speakers again from your edited text, replacing these names (uses your API key)" : "Claude labels the speakers again from the text as imported, replacing these names (uses your API key)"} icon={<Sparkles />} pending="Starting…">
-                          Label again with Claude
+                        <SubmitButton variant="secondary" title={labelAgainTitle(hasKey, fromAudio, doc.speakers.textEdited === true)} icon={<Sparkles />} pending="Starting…">
+                          {hasKey ? "Label again with Claude" : "Label again from the recording"}
                         </SubmitButton>
                       </form>
                     ) : null}
+                    {measureButton}
                     <form action={clearSpeakersAction.bind(null, id)}>
                       <SubmitButton variant="ghost" title={doc.speakers.textEdited ? "Take the speaker names and your text fixes off, and put back the text as it was imported" : "Take the speaker names off and put back the text as it was imported"} icon={<Undo2 />} pending="Undoing…">
                         Undo speaker labels
@@ -268,15 +313,21 @@ export default async function SourcePage({
           ) : (
             <>
               <p className="mt-1 mb-4 text-sm text-muted">
-                This transcript has no speaker names. Claude can work out who said what from the text and the interview&apos;s panel, or you can name each part yourself.
+                This transcript has no speaker names.{" "}
+                {fromAudio
+                  ? "The recording can tell your voice from the other side by how loud each word is; Claude can also name who is who from the text and the interview's panel."
+                  : "Claude can work out who said what from the text and the interview's panel."}{" "}
+                Or you can name each part yourself.
                 Either way the words stay exactly as imported{doc.status === "pending" ? ", and extraction tells questions from answers more easily" : ""}.
+                {audioTooClose ? " The recording's two sides are too close in loudness to tell apart, so only the text can be used." : ""}
               </p>
               <div className="flex flex-wrap gap-3">
                 <form action={labelSpeakersAction.bind(null, id)}>
-                  <SubmitButton title="Claude labels who said what (sends the transcript and the panel's names, uses your API key)" disabled={!hasKey} icon={<Users />} pending="Starting…">
-                    Label speakers with Claude
+                  <SubmitButton title={labelTitle(hasKey, fromAudio)} disabled={!hasKey && !fromAudio} icon={<Users />} pending="Starting…">
+                    {fromAudio ? "Label speakers" : "Label speakers with Claude"}
                   </SubmitButton>
                 </form>
+                {measureButton}
                 <form action={manualSpeakersAction.bind(null, id)}>
                   <SubmitButton variant="secondary" title="Split the transcript into short parts so you can name each speaker yourself" icon={<UserPen />} pending="Opening…">
                     Name speakers yourself

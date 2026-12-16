@@ -15,7 +15,12 @@ export interface SpeakerState {
   times?: number[];
   /** Which section of the call each part is in, when the call has been split. Follows its part like times. */
   sections?: number[];
+  /** Parts the recording marked to check, as labelled. Follows its part like times; naming the part yourself takes the mark off. */
+  reviews?: (ReviewMark | null)[];
 }
+
+/** Why the recording marked a part to check. */
+export type ReviewMark = "unclear" | "disagree";
 
 const same = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -86,6 +91,7 @@ export function nameOnePart(
     ...state,
     speakers,
     assign: state.assign.map((a, i) => (i === index ? id : a)),
+    ...(state.reviews ? { reviews: state.reviews.map((r, i) => (i === index ? null : r)) } : {}),
   });
 }
 
@@ -111,6 +117,7 @@ export function deletePart(state: SpeakerState, index: number): SpeakerState {
     texts: state.texts.filter((_, i) => i !== index),
     ...(state.times ? { times: state.times.filter((_, i) => i !== index) } : {}),
     ...(state.sections ? { sections: state.sections.filter((_, i) => i !== index) } : {}),
+    ...(state.reviews ? { reviews: state.reviews.filter((_, i) => i !== index) } : {}),
   });
 }
 

@@ -68,7 +68,9 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
 - **Temporary plaintext.** ffmpeg and the speech engine need unencrypted audio. It is
   written to `data/tmp/` (owner-only), together with their intermediate WAV and
   JSON files, deleted as soon as the tool finishes (also when it fails), and the
-  folder is emptied on every unlock in case of a crash. Settings, Speech, Compare
+  folder is emptied on every unlock in case of a crash. Measuring each word's
+  loudness (to tell your voice from the other side of a call) decodes the audio the
+  same way and keeps only one number per word. Settings, Speech, Compare
   models works the same way: the uploaded recording and its clip live there only
   for the run, and nothing about the run is stored.
 - **Browser audio.** The recording is held in browser memory until it is

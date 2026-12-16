@@ -1,6 +1,7 @@
 import { appConfig, appRuntime, claudeClient, friendlyError } from "@/lib/app/server";
 import { startBackgroundRun } from "@/lib/app/background-runs";
 import { speakerLabelRun } from "@/lib/app/speaker-run";
+import { canLabelFromAudio } from "@/lib/services/speakers";
 import { sameOrigin } from "@/lib/app/same-origin";
 import { extractOptionsFromForm } from "@/lib/ingest/extract-options";
 import { InterviewLinkError, interviewLinkFromForm } from "@/lib/services/interview-link";
@@ -63,11 +64,13 @@ export async function POST(request: Request): Promise<Response> {
       mimeType: audio.type,
       fileName: audio.name,
       meta: meta.data,
-    });
+    }, { ffmpeg: config.speech.ffmpeg });
     // Speaker labels run in the background, so the import answers as soon as the transcript is saved.
+    // The recording's loudness labels them on its own when it can tell the voices apart; Claude names them when there is a key.
     if (form.get("labelSpeakers") === "on") {
       const client = await claudeClient();
-      if (client) startBackgroundRun(ctx, ...speakerLabelRun(ctx.database.db, client, result.docId));
+      if (client || canLabelFromAudio(ctx.database.db, result.docId))
+        startBackgroundRun(ctx, ...speakerLabelRun(ctx.database.db, client, result.docId));
     }
     return json(200, { docId: result.docId });
   } catch (err) {

@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.2.0",
+    date: "2026-12-16",
+    summary: "Speaker labels from the recording itself: your voice is told from the other side by how loud each word is.",
+    groups: [
+      {
+        area: "Recorded interviews",
+        items: [
+          "Importing a recording now measures how loud each word is, on this computer. When you record a call on your own computer your microphone is much louder than the other side, so speaker labels follow the audio word by word, even mid-sentence, instead of guessing from the text.",
+          "Labelling works without a Claude key when the recording can tell the two sides apart. With a key, the recording says who spoke and Claude names them, and on a panel Claude says which interviewer.",
+          "Lines the recording can't settle, or where it and Claude disagree, are marked Check on the transcript instead of being guessed. Naming the part yourself takes the mark off.",
+          "Recordings imported before this have Tell speakers apart from the recording on their page. Recordings made by the meeting service have both sides at the same level, so they keep using Claude.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.1.0",
     date: "2026-12-16",
     summary: "A speech model for each use, and a side-by-side test of speech models on your own recording.",

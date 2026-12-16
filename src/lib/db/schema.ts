@@ -72,11 +72,45 @@ export interface ExtractPlan {
  */
 export interface TranscriptSpeakers {
   speakers: { id: string; name: string }[];
-  /** startMs: when the part starts, in ms from the start of the recording. Only set when the times came from a recording. */
-  parts: { speaker: string; text: string; startMs?: number }[];
-  labeledBy: "claude" | "manual";
+  /**
+   * startMs: when the part starts, in ms from the start of the recording. Only set when the times came from a recording.
+   * confidence: how sure the recording's audio was of the part's speaker (0.5 to 1), when the audio was used.
+   * review: the part is marked for the user to check: the audio couldn't tell ("unclear"), or it and Claude disagreed ("disagree").
+   */
+  parts: { speaker: string; text: string; startMs?: number; confidence?: number; review?: "unclear" | "disagree" }[];
+  /** "audio": from the recording's loudness alone; "audio+claude": the audio said who spoke, Claude named them. */
+  labeledBy: "claude" | "manual" | "audio" | "audio+claude";
   /** The user changed the words by hand (fixing transcription errors). Undo puts back the text as imported. */
   textEdited?: boolean;
+}
+
+/** One loudness group of a recording's words: its average level and spread, in dB, and its share of the words. */
+export interface SpeakerLevelGroup {
+  meanDb: number;
+  sdDb: number;
+  share: number;
+}
+
+/** How a recording's word levels split into a loud and a quiet group, and whether they are far enough apart to tell speakers by. */
+export interface SpeakerLevelFit {
+  loud: SpeakerLevelGroup;
+  quiet: SpeakerLevelGroup;
+  gapDb: number;
+  /** The gap over the pooled spread. */
+  separation: number;
+  separable: boolean;
+}
+
+/**
+ * What a recording's audio says about who spoke: the loudness of each word of
+ * the text as imported (dB, lined up with wordTimes), measured on this
+ * computer. No audio is kept here, only one number per word.
+ */
+export interface SpeakerAudio {
+  method: "level";
+  version: 1;
+  levels: number[];
+  fit: SpeakerLevelFit;
 }
 
 /**
@@ -691,6 +725,8 @@ export const sourceDocuments = sqliteTable(
     originalText: text("original_text"),
     /** When each word of the text as imported was said, in ms from the start of the recording. Null: no timed recording. */
     wordTimes: text("word_times", { mode: "json" }).$type<number[]>(),
+    /** Each imported word's loudness in the recording, for telling speakers apart. Null: not measured (no recording, or imported before this was kept). */
+    speakerAudio: text("speaker_audio", { mode: "json" }).$type<SpeakerAudio>(),
     /** The call split into the parts that happened, against the planned run of show. Null: not split yet. */
     sections: text("sections", { mode: "json" }).$type<TranscriptSections>(),
     /** Raw extraction output awaiting review. Cleared once the review is saved. */
