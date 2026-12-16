@@ -68,7 +68,7 @@ export interface ExtractPlan {
  * Who said what in a transcript, set by Claude's speaker labels or by the user
  * naming speakers by hand. Each part is one short paragraph of the words, in
  * order, with the speaker who said it. The source's text is rebuilt from these
- * parts. Labelling never changes a word; only the user's own text edits do.
+ * parts. Labeling never changes a word; only the user's own text edits do.
  */
 export interface TranscriptSpeakers {
   speakers: { id: string; name: string }[];
@@ -78,8 +78,8 @@ export interface TranscriptSpeakers {
    * review: the part is marked for the user to check: the audio couldn't tell ("unclear"), or it and Claude disagreed ("disagree").
    */
   parts: { speaker: string; text: string; startMs?: number; confidence?: number; review?: "unclear" | "disagree" }[];
-  /** "audio": from the recording's loudness alone; "audio+claude": the audio said who spoke, Claude named them. */
-  labeledBy: "claude" | "manual" | "audio" | "audio+claude";
+  /** "audio": from the recording's loudness alone; "audio+claude": the audio said who spoke, Claude named them. "text": from the names already in the imported text. */
+  labeledBy: "claude" | "manual" | "audio" | "audio+claude" | "text";
   /** The user changed the words by hand (fixing transcription errors). Undo puts back the text as imported. */
   textEdited?: boolean;
 }
@@ -687,11 +687,23 @@ export const jobFiles = sqliteTable(
     text: text("text"),
     /** Optional: the round of the hiring process this file is for (a case study brief, an interview spec). */
     hiringStepId: text("hiring_step_id").references((): AnySQLiteColumn => hiringSteps.id, { onDelete: "set null" }),
-    /** Optional: the person at the company this file is about or from. */
-    interviewerId: text("interviewer_id").references((): AnySQLiteColumn => interviewers.id, { onDelete: "set null" }),
     createdAt: createdAt(),
   },
   (t) => [index("job_files_role_idx").on(t.roleId), index("job_files_step_idx").on(t.hiringStepId)],
+);
+
+/** The people at the company a job file is about or from; a case study can be for a whole panel. */
+export const jobFilePeople = sqliteTable(
+  "job_file_people",
+  {
+    jobFileId: text("job_file_id")
+      .notNull()
+      .references(() => jobFiles.id, { onDelete: "cascade" }),
+    interviewerId: text("interviewer_id")
+      .notNull()
+      .references((): AnySQLiteColumn => interviewers.id, { onDelete: "cascade" }),
+  },
+  (t) => [uniqueIndex("job_file_people_uq").on(t.jobFileId, t.interviewerId), index("job_file_people_interviewer_idx").on(t.interviewerId)],
 );
 
 export const interviewers = sqliteTable(

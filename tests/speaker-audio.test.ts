@@ -21,8 +21,8 @@ import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
 
 // Synthetic data only: no real companies, people or interviews.
 
-/** A level that wobbles a little around a centre, the same every run. */
-const wobble = (centre: number, i: number) => centre + ((i * 7) % 9) - 4;
+/** A level that wobbles a little around a center, the same every run. */
+const wobble = (center: number, i: number) => center + ((i * 7) % 9) - 4;
 
 describe("loudness of each word", () => {
   it("measures 10 ms frames in dB, with silence at the floor", () => {
@@ -199,15 +199,15 @@ describe("check marks through the user's edits", () => {
 });
 
 describe("the run's message", () => {
-  it("says how the speakers were labelled and how many parts to check", () => {
+  it("says how the speakers were labeled and how many parts to check", () => {
     expect(labelMessage({ speakers: 2, toCheck: 3, method: "audio" })).toBe(
-      "Speakers labelled from the recording: 2 people. 3 parts are marked to check. Check the names on the transcript.",
+      "Speakers labeled from the recording: 2 people. 3 parts are marked to check. Check the names on the transcript.",
     );
-    expect(labelMessage({ speakers: 1, toCheck: 0, method: "claude" })).toBe("Speakers labelled: 1 person. Check the names on the transcript.");
+    expect(labelMessage({ speakers: 1, toCheck: 0, method: "claude" })).toBe("Speakers labeled: 1 person. Check the names on the transcript.");
   });
 });
 
-// ── A recording imported and labelled from its loudness ─────────────────────
+// ── A recording imported and labeled from its loudness ─────────────────────
 
 /** 80 words: the interviewer (quiet) for 40, a pause, then you (loud) for 40. Sentences of eight words. */
 const QUIET_WORDS = 40;
@@ -246,7 +246,7 @@ fs.writeFileSync(out, Buffer.from(pcm.buffer));
   return file;
 }
 
-describe("a recorded interview labelled from its loudness", () => {
+describe("a recorded interview labeled from its loudness", () => {
   let cleanup: () => void;
   let dir: string;
   let runtime: AppRuntime;
@@ -276,11 +276,11 @@ describe("a recorded interview labelled from its loudness", () => {
 
     const outcome = await labelTranscriptSpeakers(ctx.database.db, null, docId);
     expect(outcome).toEqual({ speakers: 2, toCheck: 0, method: "audio" });
-    const labelled = row(docId);
-    expect(labelled.parsedText?.startsWith("Priya Nair: word0")).toBe(true);
-    expect(labelled.parsedText).toContain(`You: word${QUIET_WORDS} `);
-    expect(labelled.speakers?.parts.every((p) => typeof p.startMs === "number")).toBe(true);
-    expect(labelled.originalText).toBe(doc.parsedText);
+    const labeled = row(docId);
+    expect(labeled.parsedText?.startsWith("Priya Nair: word0")).toBe(true);
+    expect(labeled.parsedText).toContain(`You: word${QUIET_WORDS} `);
+    expect(labeled.speakers?.parts.every((p) => typeof p.startMs === "number")).toBe(true);
+    expect(labeled.originalText).toBe(doc.parsedText);
   });
 
   it("imports without loudness when ffmpeg can't read the audio, and measures it later", async () => {

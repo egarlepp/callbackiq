@@ -62,13 +62,14 @@ import { SubmitButton } from "@/components/submit-button";
 import { Banner, Button, Card, CellLink, Chip, CollapsibleCard, Field, inputClass, MetricCard, PageHeader, selectClass } from "@/components/ui";
 import { interviewHref, jobCrumbs, personHref } from "@/lib/links";
 import { InterviewerRows, type KnownPerson } from "@/components/interviewer-rows";
+import { PeoplePicker } from "@/components/people-picker";
 import { companyPeople } from "@/lib/services/companies";
 import { claudeStatus, requireUnlocked } from "@/lib/app/server";
 import type { UnlockedContext } from "@/lib/app/runtime";
 import { JOB_FILE_KINDS, WORK_ARRANGEMENTS } from "@/lib/db/schema";
 import { formatDate, formatTime, gridRange, isValidIsoDate, localIsoDate, parseMonth, monthYearShort, relativeDay, weekdayShort } from "@/lib/jobs/calendar";
 import { ARRANGEMENT_LABELS, JOB_FILE_KIND_LABELS, ROUND_SUGGESTIONS } from "@/lib/jobs/labels";
-import { getJob, interviewerRoleOptions, jobTimeline, type JobFileView, type JobProject, type RoundView } from "@/lib/services/jobs";
+import { getJob, interviewerRoleOptions, JOB_FILE_PEOPLE_MAX, jobTimeline, type JobFileView, type JobProject, type RoundView } from "@/lib/services/jobs";
 import { countdown } from "@/lib/jobs/prep";
 import { nextSortDir, parseInterviewSort, sortInterviews, type InterviewSort, type SortDir } from "@/lib/jobs/interview-sort";
 import { RoundRow } from "./round-row";
@@ -924,7 +925,7 @@ export default async function JobPage({
                         <span className="font-semibold text-muted"> · {JOB_FILE_KIND_LABELS[f.kind].toLowerCase()}</span>
                       ) : null}
                     </div>
-                    {f.step || f.person ? (
+                    {f.step || f.people.length ? (
                       <div className="mt-0.5 flex flex-wrap gap-1.5">
                         {f.step ? (
                           <Link href={`/jobs/${job.id}?step=${f.step.id}#rounds`} className="inline-flex items-center gap-1 rounded-full bg-process-soft px-2 py-0.5 text-xs font-bold text-process">
@@ -932,12 +933,12 @@ export default async function JobPage({
                             {fileStepLabel(f.step.id, f.step.name)}
                           </Link>
                         ) : null}
-                        {f.person ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-people-soft px-2 py-0.5 text-xs font-bold text-people">
+                        {f.people.map((p) => (
+                          <span key={p.id} className="inline-flex items-center gap-1 rounded-full bg-people-soft px-2 py-0.5 text-xs font-bold text-people">
                             <UserRound className="size-3" aria-hidden />
-                            {f.person.name}
+                            {p.name}
                           </span>
-                        ) : null}
+                        ))}
                       </div>
                     ) : null}
                     <div className="text-muted">
@@ -951,10 +952,10 @@ export default async function JobPage({
                     ) : null}
                     {fileSteps.length || stepPeople.people.length ? (
                       <details className="mt-1">
-                        <summary className="cursor-pointer font-semibold text-accent-text">{f.step || f.person ? "Change round or person" : "Align to a round or person"}</summary>
+                        <summary className="cursor-pointer font-semibold text-accent-text">{f.step || f.people.length ? "Change round or people" : "Align to a round or people"}</summary>
                         <form action={setJobFileLinksAction.bind(null, job.id, f.id)} className="mt-2 space-y-3">
-                          <FileLinkFields steps={fileSteps} people={stepPeople.people} stepId={f.step?.id ?? null} personId={f.person?.id ?? null} />
-                          <SubmitButton title={`Save the round and person for ${f.title}`} icon={<Save />} variant="secondary" pending="Saving…">
+                          <FileLinkFields steps={fileSteps} people={stepPeople.people} stepId={f.step?.id ?? null} personIds={f.people.map((p) => p.id)} />
+                          <SubmitButton title={`Save the round and people for ${f.title}`} icon={<Save />} variant="secondary" pending="Saving…">
                             Save
                           </SubmitButton>
                         </form>
@@ -999,7 +1000,7 @@ export default async function JobPage({
                   </Field>
                 </div>
                 {fileSteps.length || stepPeople.people.length ? (
-                  <FileLinkFields steps={fileSteps} people={stepPeople.people} stepId={null} personId={null} />
+                  <FileLinkFields steps={fileSteps} people={stepPeople.people} stepId={null} personIds={[]} />
                 ) : null}
                 <Field label="File" hint="cover letters: .txt, .md, .docx or .pdf; anything else: any type">
                   <input name="file" type="file" className="text-sm" />
@@ -1254,23 +1255,23 @@ function artifactsByStep(
       key: f.id,
       title: f.title,
       href: f.fileId ? download(f.fileId) : "#files",
-      detail: [JOB_FILE_KIND_LABELS[f.kind], f.person?.name].filter(Boolean).join(" · "),
+      detail: [JOB_FILE_KIND_LABELS[f.kind], f.people.map((p) => p.name).join(", ")].filter(Boolean).join(" · "),
     });
   }
   return out;
 }
 
-/** The optional round and person selects for a job file. */
+/** The optional round select and people picker for a job file. */
 function FileLinkFields({
   steps,
   people,
   stepId,
-  personId,
+  personIds,
 }: {
   steps: readonly { id: string; label: string }[];
   people: readonly { id: string; name: string; role: string | null }[];
   stepId: string | null;
-  personId: string | null;
+  personIds: readonly string[];
 }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -1284,16 +1285,15 @@ function FileLinkFields({
           ))}
         </select>
       </Field>
-      <Field label="Person" hint="optional">
-        <select name="interviewerId" defaultValue={personId ?? ""} className={`${selectClass} w-full`} disabled={!people.length}>
-          <option value="">{people.length ? "Nobody in particular" : "Add people on the company page first"}</option>
-          {people.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-              {p.role ? ` (${p.role})` : ""}
-            </option>
-          ))}
-        </select>
+      <Field label="People" hint="optional, one or more">
+        <PeoplePicker
+          people={people}
+          initial={personIds}
+          name="interviewerId"
+          label="People this file is for"
+          max={JOB_FILE_PEOPLE_MAX}
+          emptyText="Add people on the company page first"
+        />
       </Field>
     </div>
   );

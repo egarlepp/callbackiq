@@ -338,9 +338,13 @@ export async function addJobFileAction(roleId: string, form: FormData): Promise<
   redirect(`${jobPath(roleId)}?saved=1#files`);
 }
 
-/** The optional round and person a file is aligned to, from the form's selects. */
-function fileLinksFrom(form: FormData): { hiringStepId: string | null; interviewerId: string | null } {
-  return { hiringStepId: str(form, "hiringStepId").trim() || null, interviewerId: str(form, "interviewerId").trim() || null };
+/** The optional round and people a file is aligned to, from the form's round select and people picker. */
+function fileLinksFrom(form: FormData): { hiringStepId: string | null; interviewerIds: string[] } {
+  const interviewerIds = form
+    .getAll("interviewerId")
+    .map((v) => (typeof v === "string" ? v.trim() : ""))
+    .filter(Boolean);
+  return { hiringStepId: str(form, "hiringStepId").trim() || null, interviewerIds };
 }
 
 export async function setJobFileLinksAction(roleId: string, jobFileId: string, form: FormData): Promise<void> {

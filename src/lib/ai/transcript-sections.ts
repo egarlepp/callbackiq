@@ -4,7 +4,7 @@ import { formatClock } from "../ingest/transcript-times";
 import type { ClaudeClient } from "./client";
 
 /*
- * How the call actually went. The labelled transcript goes to Claude as
+ * How the call actually went. The labeled transcript goes to Claude as
  * numbered parts with their start times and speakers, with the run of show the
  * user planned for the interview. Claude answers only with where each section
  * of the call starts, what to call it, which planned part it was (if any) and

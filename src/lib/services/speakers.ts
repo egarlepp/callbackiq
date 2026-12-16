@@ -24,6 +24,7 @@ import {
   renderSpeakers,
   sameWords,
   sentencesWithBreaks,
+  speakersFromNamedLines,
 } from "../ingest/transcript-speakers";
 import { timedWords, timeParts } from "../ingest/transcript-times";
 
@@ -33,7 +34,7 @@ import { timedWords, timeParts } from "../ingest/transcript-times";
  * other side (and with Claude, it decides who said each word while Claude
  * names them); or the user can name speakers by hand; either way the source's text is rebuilt
  * from the transcript's own words with names at each turn, and the text as
- * imported is kept so the labels can be undone. Once labelled, the user can
+ * imported is kept so the labels can be undone. Once labeled, the user can
  * also fix words the transcription got wrong; those edits are kept when Claude
  * labels again, and undoing the labels puts back the text as imported.
  */
@@ -44,7 +45,8 @@ export type SpeakerErrorCode =
   | "NO_TEXT"
   | "CHANGED"
   | "BAD_ASSIGNMENT"
-  | "NO_LABELER";
+  | "NO_LABELER"
+  | "NO_NAMES";
 
 const MESSAGES: Record<SpeakerErrorCode, string> = {
   NOT_FOUND: "That source no longer exists.",
@@ -55,7 +57,9 @@ const MESSAGES: Record<SpeakerErrorCode, string> = {
   BAD_ASSIGNMENT:
     "Those speaker changes could not be saved. Reload the page and try again.",
   NO_LABELER:
-    "Labelling speakers needs your Claude API key (Settings), or a recording where your voice and the other side's can be told apart by loudness.",
+    "Labeling speakers needs your Claude API key (Settings), or a recording where your voice and the other side's can be told apart by loudness. Without either, import a transcript that already names who said what (\"Name: words\" lines, as meeting tools export), or name the speakers yourself.",
+  NO_NAMES:
+    "This transcript doesn't name who said what on its own lines (\"Name: words\", or a time and a name above each turn), so there are no names to use.",
 };
 
 export class SpeakerError extends Error {
@@ -255,7 +259,7 @@ export async function labelTranscriptSpeakers(
       if (!(audio && err instanceof TranscriptTooLongError)) throw err;
     }
   }
-  // The text may have been edited or labelled by hand while Claude worked.
+  // The text may have been edited or labeled by hand while Claude worked.
   const now = transcriptRow(db, docId);
   if (now.base !== base || now.words !== words)
     throw new SpeakerError("CHANGED");
@@ -271,6 +275,32 @@ export async function labelTranscriptSpeakers(
   return { speakers: value.speakers.length, toCheck: partsToCheck(value), method: value.labeledBy };
 }
 
+/**
+ * Whether the transcript as imported already names who said each turn, so
+ * those names can be used without Claude or a recording.
+ */
+export function hasNamedLines(db: AppDatabase, docId: string): boolean {
+  try {
+    return speakersFromNamedLines(transcriptRow(db, docId).base) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Uses the names already in the imported text (a cleaned-up transcript). The
+ * names and times come out of the words, so the transcript counts as edited:
+ * labeling again works from the words alone, and Undo puts back the text as
+ * imported, names and all.
+ */
+export function applyNamedLines(db: AppDatabase, docId: string): LabelOutcome {
+  const { base } = transcriptRow(db, docId);
+  const value = speakersFromNamedLines(base);
+  if (!value) throw new SpeakerError("NO_NAMES");
+  save(db, docId, base, { ...value, textEdited: true });
+  return { speakers: value.speakers.length, toCheck: 0, method: value.labeledBy };
+}
+
 /** Starts naming speakers by hand: the transcript in short paragraphs, all by "Speaker 1". */
 export function startManualSpeakers(db: AppDatabase, docId: string): void {
   const { base } = transcriptRow(db, docId);
@@ -281,7 +311,7 @@ export function startManualSpeakers(db: AppDatabase, docId: string): void {
  * Keeps the audio's confidence and check mark on each part the user left as
  * it was. A part whose speaker or words changed has been decided by the
  * user, so its mark goes. Parts are matched in order by their words, so a
- * deleted part doesn't shift the marks onto its neighbours.
+ * deleted part doesn't shift the marks onto its neighbors.
  */
 export function carryMarks(
   before: TranscriptSpeakers["parts"],

@@ -27,7 +27,7 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
-    version: "1.9.0",
+    version: "1.11.0",
     date: "2026-12-16",
     summary: "Combine a follow-up with the question it followed when you review a transcript.",
     groups: [
@@ -37,6 +37,36 @@ export const RELEASES: readonly Release[] = [
           "On the review after extraction, each question has a box beside Keep: Combine with an earlier question. A follow-up lists the question it followed first.",
           "Combined questions are saved as one question with one answer: your answers join in order, with each follow-up's question in brackets before your reply, so grading sees the whole exchange.",
           "The follow-up's categories are added to the main question. Edit the main question's wording to cover both before you save.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "1.10.0",
+    date: "2026-12-16",
+    summary: "A file on a job can be for several people, such as everyone on a case study panel.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "A job's case study, interview spec or other file now takes any number of people from the company, not just one: pick them in the People box (type to narrow the list) and remove one with its x.",
+          "Each person shows as a chip on the file and in the round's artifacts. A file that was already tied to someone keeps that person.",
+          "Merging a duplicate person on the company page carries their files over to the person you keep.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "1.9.0",
+    date: "2026-12-16",
+    summary: "Use the speaker names a cleaned-up transcript already has, with no Claude key.",
+    groups: [
+      {
+        area: "Recorded interviews",
+        items: [
+          "A transcript that already names each turn (\"Name: words\" lines, or a time and a name above each turn, as meeting tools export them) gets a Use the names in the transcript button. It needs no Claude key and sends nothing anywhere; Undo speaker labels puts the text back as imported.",
+          "With no Claude key, the transcript's page says how the speakers were decided (the louder voice is taken to be you) and points you to the To check filter, or to importing a cleaned-up transcript instead.",
+          "US spelling throughout: labeled and labeling.",
         ],
       },
     ],
@@ -67,7 +97,7 @@ export const RELEASES: readonly Release[] = [
           "A fix is kept for that company and used from its next recording. A fix for every company waits until you make it in a second transcript, or you approve it, so one odd edit can't change every import. A one-word fix only changes the word where it starts with a capital, so the name is fixed and the ordinary word is left alone.",
           "Settings, Word fixes lists them: approve, turn off, delete, or add one yourself, for one company or every transcript.",
           "Whisper models are told the company, the interviewers' names and your fixed words before they transcribe, so they spell them your way to begin with.",
-          "Fix words from your list, on a labelled transcript, puts the list into one you imported earlier. Undo speaker labels puts the words back.",
+          "Fix words from your list, on a labeled transcript, puts the list into one you imported earlier. Undo speaker labels puts the words back.",
         ],
       },
     ],
@@ -82,7 +112,7 @@ export const RELEASES: readonly Release[] = [
         items: [
           "To check on a transcript's speaker pills shows only the lines marked Check, so you can go through them in a few minutes instead of rereading the call.",
           "Each marked line has Play (a few seconds of the recording from just before it, decoded on this computer), Keep (it was right), a button for each other speaker, and Split, for a line where both people talk: click the word where the other person starts.",
-          "Your choices take the marks off when you save, and labelling again starts fresh.",
+          "Your choices take the marks off when you save, and labeling again starts fresh.",
         ],
       },
     ],
@@ -96,7 +126,7 @@ export const RELEASES: readonly Release[] = [
         area: "Recorded interviews",
         items: [
           "Importing a recording now measures how loud each word is, on this computer. When you record a call on your own computer your microphone is much louder than the other side, so speaker labels follow the audio word by word, even mid-sentence, instead of guessing from the text.",
-          "Labelling works without a Claude key when the recording can tell the two sides apart. With a key, the recording says who spoke and Claude names them, and on a panel Claude says which interviewer.",
+          "Labeling works without a Claude key when the recording can tell the two sides apart. With a key, the recording says who spoke and Claude names them, and on a panel Claude says which interviewer.",
           "Lines the recording can't settle, or where it and Claude disagree, are marked Check on the transcript instead of being guessed. Naming the part yourself takes the mark off.",
           "Recordings imported before this have Tell speakers apart from the recording on their page. Recordings made by the meeting service have both sides at the same level, so they keep using Claude.",
         ],
@@ -342,7 +372,7 @@ export const RELEASES: readonly Release[] = [
         items: [
           "Label speakers with Claude now tells Claude how an interview runs (greetings, questions, long answers, follow-ups, your questions at the end) and which interview it is: the round, job, company and each interviewer's role and title.",
           "It also marks where the transcript pauses, and explains that one person often keeps talking across several pauses and short sentences, and that a quick \"Mm-hmm\" from the listener belongs to the listener. That should cut the answers split between speakers.",
-          "Claude now thinks a little harder when labelling (medium effort instead of low), so a run costs somewhat more.",
+          "Claude now thinks a little harder when labeling (medium effort instead of low), so a run costs somewhat more.",
           "Extract questions knows when a transcript has speaker labels, and that You is you. Before, a recording still said it had no labels.",
           "Who said what has Copy text and Export .txt: pick with speaker names (as shown, your edits included), text only, or as imported. A transcript with no labels can be copied or exported as imported.",
         ],

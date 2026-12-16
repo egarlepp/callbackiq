@@ -215,7 +215,7 @@ export function guessCategory(question: string, theme: string): QuestionCategory
 type Step = z.infer<typeof stepSchema>;
 const stepText = (s: Step, i: number) => (typeof s[i] === "string" ? (s[i] as string) : "");
 
-/** Demo parts for the labelled steps of a lost-deal story. */
+/** Demo parts for the labeled steps of a lost-deal story. */
 function storyPart(label: string): AnswerPart {
   return /rule|result/i.test(label) ? "proof" : "how";
 }

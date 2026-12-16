@@ -7,6 +7,7 @@ import { startBackgroundRun } from "@/lib/app/background-runs";
 import { speakerLabelRun } from "@/lib/app/speaker-run";
 import { sectionsRun } from "@/lib/app/sections-run";
 import {
+  applyNamedLines,
   canLabelFromAudio,
   clearSpeakers,
   labelTranscriptSpeakers,
@@ -59,6 +60,22 @@ export async function speakersFromRecordingAction(docId: string): Promise<void> 
     },
   );
   redirect(`${page(docId)}#speakers`);
+}
+
+/** Uses the names the imported transcript already has on its lines. */
+export async function namedLinesAction(docId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  let error: string | null = null;
+  try {
+    applyNamedLines(ctx.database.db, docId);
+  } catch (err) {
+    error = friendlyError(err);
+  }
+  redirect(
+    error
+      ? `${page(docId)}?error=${encodeURIComponent(error)}`
+      : `${page(docId)}#speakers`,
+  );
 }
 
 /** Starts naming the speakers by hand. */
@@ -133,7 +150,7 @@ export async function timesFromRecordingAction(docId: string): Promise<void> {
       return {
         message: n
           ? `Times added to ${n} ${n === 1 ? "part" : "parts"} from the recording.`
-          : "Times saved from the recording. They show once the speakers are labelled.",
+          : "Times saved from the recording. They show once the speakers are labeled.",
         href: `${page(docId)}#speakers`,
       };
     },
