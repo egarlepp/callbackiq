@@ -567,8 +567,17 @@ Interviews table. Round is only known when the transcript was attached to an int
 question merged across several interviews lists each one. **Asked in** (the chips under a
 question) is different: the kinds of round you or a playbook tagged it with.
 
+**Categories.** Each question can be in one or more of your own categories: what part of the job
+it tests, such as Hiring, Coaching, Enablement or Demo capability. This is separate from the type
+(behavioral, situational…), which says how it is asked and scored, and from a playbook theme.
+A new vault starts with a short list; **Questions, Categories** is where you add, rename, recolor,
+describe, merge, archive or delete them. When Claude extracts questions it ticks the categories
+it thinks fit (marked with a spark) and, when none fits, suggests a new name that joins your
+list only if you click **Add**. Set them per question under **Edit categories, theme, rounds and
+regions**, when adding a question, or in bulk; the **Categories** column and filter show them.
+
 **Tag many at once.** Tick questions (or **Select all** for everything the filters show), press
-**Tag selected**, then set a theme, add, remove or replace **Asked in** rounds, and optionally
+**Tag selected**, then add, remove or replace categories, set a theme, add, remove or replace **Asked in** rounds, and optionally
 change the type. **Where it was asked** sets the job (pick a company first to narrow the list),
 the round (that job's interviews) and who asked, from a list showing each interviewer's title and
 part in the process, or someone new with their title. **Add** keeps what each question already

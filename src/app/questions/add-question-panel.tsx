@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { buttonClass, CATEGORY_LABELS, inputClass, selectClass } from "@/components/ui";
 import { findSimilar } from "@/lib/services/dedup";
 import { addQuestionAction } from "./actions";
+import { CategoryPicker, type CategoryOption } from "@/components/category-picker";
 
 /** Fewest characters before the panel looks for look-alikes in the bank. */
 const SIMILAR_MIN_CHARS = 12;
@@ -21,6 +22,7 @@ export function AddQuestionPanel({
   closeHref,
   bank,
   categories,
+  workCategories,
   jobs,
   defaultRoleId,
 }: {
@@ -29,6 +31,8 @@ export function AddQuestionPanel({
   closeHref: string;
   bank: readonly { id: string; text: string }[];
   categories: readonly string[];
+  /** The user's category list (Hiring, Coaching...). */
+  workCategories: CategoryOption[];
   jobs: readonly { id: string; label: string }[];
   defaultRoleId?: string;
 }) {
@@ -146,6 +150,8 @@ export function AddQuestionPanel({
             </select>
           </label>
         </div>
+
+        <CategoryPicker name="categories" options={workCategories} />
 
         <label className="block">
           <span className="mb-1 block text-sm font-bold text-ink">

@@ -42,6 +42,8 @@ const input = (over: Partial<ImportInput> = {}): ImportInput => ({
 
 const extraction: ExtractionResult = {
   interviewers: [{ name: "Priya Okafor", title: "VP Operations" }],
+  candidateQuestions: [],
+  couldHaveAsked: [],
   questions: [
     {
       question: "Tell me about a time you aligned several teams on a decision.",

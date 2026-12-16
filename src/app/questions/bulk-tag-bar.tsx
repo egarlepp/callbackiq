@@ -1,5 +1,6 @@
 "use client";
 
+import { CategoryPicker, type CategoryOption } from "@/components/category-picker";
 import { Check, Link2, Sparkles, Tags, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RegionCheckboxes } from "@/components/region-checkboxes";
@@ -37,6 +38,7 @@ export function BulkTagBar({
   roundChoices,
   regionChoices,
   categories,
+  workCategories,
   where,
   ai,
   texts,
@@ -52,6 +54,8 @@ export function BulkTagBar({
   /** Region choices, from DEFAULT_REGIONS plus those in use (filterOptions). */
   regionChoices: readonly string[];
   categories: readonly string[];
+  /** The user's category list (Hiring, Coaching...). */
+  workCategories: CategoryOption[];
   where: WhereOptions;
 }) {
   const [count, setCount] = useState(0);
@@ -68,6 +72,9 @@ export function BulkTagBar({
   const [rounds, setRounds] = useState<ReadonlySet<string>>(() => new Set());
   const [other, setOther] = useState("");
   const [category, setCategory] = useState("");
+  const [categoriesMode, setCategoriesMode] = useState<RoundsMode>("keep");
+  const [categoryPicks, setCategoryPicks] = useState<string[]>([]);
+  const [pickerKey, setPickerKey] = useState(0);
   const [regionsMode, setRegionsMode] = useState<RoundsMode>("keep");
   const [regions, setRegions] = useState<ReadonlySet<string>>(() => new Set());
   const [otherRegions, setOtherRegions] = useState("");
@@ -177,6 +184,17 @@ export function BulkTagBar({
         : regionList.length
           ? `${regionsMode === "add" ? "add" : "remove"} ${regionList.join(", ")} ${regionsMode === "add" ? "to" : "from"} Region`
           : null;
+  const categoryNames = categoryPicks.map((p) => (p.startsWith("new:") ? `${p.slice(4)} (new)` : (workCategories.find((c) => c.id === p)?.name ?? p)));
+  const categoriesPart =
+    categoriesMode === "keep"
+      ? ""
+      : categoriesMode === "replace"
+        ? categoryNames.length
+          ? `set Categories to exactly ${categoryNames.join(", ")}`
+          : "clear Categories"
+        : categoryNames.length
+          ? `${categoriesMode === "add" ? "add" : "remove"} ${categoryNames.join(", ")} ${categoriesMode === "add" ? "to" : "from"} Categories`
+          : null;
   const prepPart = prep === "clear" ? "clear the prep status" : prep ? `set Prep to ${PREP_LABELS[prep as PrepStatus]}` : "";
   const typePart = category ? `set the type to ${CATEGORY_LABELS[category] ?? category}` : "";
   const askedBy = personId === NEW_PERSON ? (newName.trim() ? `${newName.trim()}${newTitle.trim() ? ` (${newTitle.trim()}, new)` : " (new)"}` : null) : person ? personLabel(person) : "";
@@ -195,7 +213,7 @@ export function BulkTagBar({
   // Region left as is: questions with no region take the job's (bulkTagQuestions does the same).
   const followsJob = whereMode !== "keep" && regionsMode === "keep" && job?.regions.length ? regionLabels(job.regions).join(", ") : "";
   const followPart = wherePart && followsJob ? `give questions with no region the job's region (${followsJob})` : "";
-  const parts = [themePart, roundsPart, regionsPart, typePart, prepPart, wherePart, followPart];
+  const parts = [categoriesPart, themePart, roundsPart, regionsPart, typePart, prepPart, wherePart, followPart];
   const incomplete = parts.some((p) => p === null);
   const changes = parts.filter((p): p is string => Boolean(p));
   const ready = count > 0 && !incomplete && changes.length > 0;
@@ -216,6 +234,9 @@ export function BulkTagBar({
     setRounds(new Set());
     setOther("");
     setCategory("");
+    setCategoriesMode("keep");
+    setCategoryPicks([]);
+    setPickerKey((k) => k + 1);
     setRegionsMode("keep");
     setRegions(new Set());
     setOtherRegions("");
@@ -303,6 +324,35 @@ export function BulkTagBar({
 
       {open && count ? (
         <div className="mt-3 space-y-3 border-t border-line pt-3 text-sm">
+          <fieldset className="space-y-2">
+            <legend className="mb-1 font-bold text-ink">Categories</legend>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              {(
+                [
+                  ["keep", "Leave as is"],
+                  ["add", "Add these"],
+                  ["remove", "Remove these"],
+                  ["replace", "Replace with exactly these"],
+                ] as const
+              ).map(([mode, label]) => (
+                <label key={mode} className={radio}>
+                  <input type="radio" name="categoriesMode" value={mode} checked={categoriesMode === mode} onChange={() => setCategoriesMode(mode)} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <CategoryPicker
+              key={pickerKey}
+              name="bulkCategories"
+              options={workCategories}
+              showLabel={false}
+              onChange={(values) => {
+                setCategoryPicks(values);
+                if (values.length) setCategoriesMode((m) => (m === "keep" ? "add" : m));
+              }}
+            />
+          </fieldset>
+
           <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <legend className="mb-1 font-bold text-ink">Theme</legend>
             <label className={radio}>

@@ -4,7 +4,7 @@ import { LiveCockpit } from "@/components/interview/live-cockpit";
 import { Breadcrumbs } from "@/components/ui";
 import { requireUnlocked } from "@/lib/app/server";
 import { backToInterviewLabel, interviewHref, jobCrumbs } from "@/lib/links";
-import { saveLiveNotesAction } from "../actions";
+import { markLiveUsedAction, saveLiveNotesAction } from "../actions";
 import { interviewPath, liveProps, loadInterview, peopleLine, whenLine } from "../shared";
 
 /** The Live view on its own, sized to keep open on a second screen during the call. */
@@ -34,13 +34,12 @@ export default async function InterviewLivePage({ params }: { params: Promise<{ 
       </div>
       <LiveCockpit
         segments={p.runOfShow}
-        intro={live.intro}
-        proof={live.proof}
-        risks={live.risks}
+        columns={live.columns}
         stories={live.stories}
         ask={p.askQuestions}
         notes={p.liveNotes}
         saveNotes={saveLiveNotesAction.bind(null, p.job.id, p.round.id)}
+        onFirstStart={markLiveUsedAction.bind(null, p.job.id, p.round.id)}
       />
     </div>
   );
