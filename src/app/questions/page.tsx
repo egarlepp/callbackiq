@@ -30,6 +30,8 @@ import { bankWithProgress, type PracticeStatus } from "@/lib/services/overview";
 import { randomQuestionAction, startPracticeAction } from "../practice/actions";
 import { setQuestionTagsAction } from "./actions";
 import { AddQuestionPanel } from "./add-question-panel";
+import { WordingsPanel } from "./wordings-panel";
+import { bankCandidates } from "@/lib/services/question-links";
 import { AnswerCounts, AnswersPanel, answersLabel } from "./answers-panel";
 import { BULK_FORM_ID, BulkTagBar } from "./bulk-tag-bar";
 
@@ -61,10 +63,24 @@ type Params = {
   added?: string;
   addedTo?: string;
   addedAnswer?: string;
+  addedWordings?: string;
+  linked?: string;
+  linkedTo?: string;
+  /** "unlink", "delete" or "main": what was just done to a wording. */
+  wording?: string;
+  wordingsAdded?: string;
+  /** The question whose wordings panel is open after a change to them. */
+  wordingsOpen?: string;
+};
+
+const WORDING_DONE: Record<string, string> = {
+  unlink: "Unlinked. That wording is a question of its own again.",
+  delete: "Wording deleted.",
+  main: "Main wording changed.",
 };
 
 /** Result and panel params, dropped from links built from the current page. */
-const TRANSIENT = new Set(["error", "tagged", "aiStarted", "aiRunning", "add", "added", "addedTo", "addedAnswer"]);
+const TRANSIENT = new Set(["error", "tagged", "aiStarted", "aiRunning", "add", "added", "addedTo", "addedAnswer", "addedWordings", "linked", "linkedTo", "wording", "wordingsAdded", "wordingsOpen"]);
 
 const STATUSES: Record<PracticeStatus, { label: string; className: string }> = {
   new: { label: "New", className: "text-muted" },
@@ -185,15 +201,26 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
         <Banner tone="ok">
           {sp.addedTo ? "Added to the question already in your bank" : "Added"}
           {addedText ? `: “${addedText}”` : ""}
-          {sp.addedAnswer ? ", with your answer." : "."}
+          {sp.addedAnswer ? ", with your answer" : ""}
+          {sp.addedWordings ? `, and ${sp.addedWordings} other ${sp.addedWordings === "1" ? "wording" : "wordings"}` : ""}.
         </Banner>
+      ) : null}
+      {sp.linked ? (
+        <Banner tone="ok">
+          Linked {sp.linked} {sp.linked === "1" ? "question" : "questions"} as other wordings
+          {everything.find((q) => q.id === sp.linkedTo) ? ` of “${everything.find((q) => q.id === sp.linkedTo)?.text}”` : ""}. Their askings, answers and practice history are now on that question.
+        </Banner>
+      ) : null}
+      {sp.wording && WORDING_DONE[sp.wording] ? <Banner tone="ok">{WORDING_DONE[sp.wording]}</Banner> : null}
+      {sp.wordingsAdded ? (
+        <Banner tone="ok">{sp.wordingsAdded === "0" ? "Those wordings were already there." : `Added ${sp.wordingsAdded} ${sp.wordingsAdded === "1" ? "wording" : "wordings"}.`}</Banner>
       ) : null}
       {adding ? (
         <AddQuestionPanel
           key={addedId ?? "new"}
           back={here}
           closeHref={here}
-          bank={everything.map((q) => ({ id: q.id, text: q.text }))}
+          bank={bankCandidates(db)}
           categories={QUESTION_CATEGORIES}
           jobs={opts.roles.map((r) => ({ id: r.id, label: r.company ? `${r.title} (${r.company})` : r.title }))}
           defaultRoleId={sp.role}
@@ -340,6 +367,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
         regionChoices={opts.regionChoices}
         categories={QUESTION_CATEGORIES}
         where={whereOptions(db)}
+        texts={Object.fromEntries(rows.map((q) => [q.id, q.text]))}
         ai={{
           hasKey: claude.keySource !== null,
           verifiedFacts: readiness.verifiedFacts,
@@ -407,6 +435,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
                   </form>
                 ),
               },
+              { key: "wordings", content: <WordingsPanel questionId={q.id} wordings={q.wordings} back={here} />, defaultOpen: sp.wordingsOpen === q.id || (sp.linkedTo === q.id && q.wordings.length > 0) },
               { key: "answers", content: <AnswersPanel answers={qa} facts={factMap} back={here} />, defaultOpen: showAnswers && hasAnswers },
             ],
             sort: {
@@ -449,9 +478,22 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
                       {q.hasUpgrade ? <Chip tone="people">Answer upgrade</Chip> : null}
                     </div>
                   ) : null}
+                  {q.wordings.length ? (
+                    <ul className="mt-1.5 space-y-0.5 text-[13px] text-text">
+                      {q.wordings.map((w) => (
+                        <li key={w.id}>
+                          <span className="text-xs text-muted">Also asked as: </span>
+                          {w.text}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                   <div className="mt-1.5 flex flex-col items-start gap-1">
                     <RowPanelToggle rowKey={q.id} panelKey="tags" title="Set this question's theme, the rounds it is asked in and its regions">
                       {q.theme || q.askedIn.length || q.regions.length ? "Edit theme, rounds and regions" : "Add a theme, rounds and regions"}
+                    </RowPanelToggle>
+                    <RowPanelToggle rowKey={q.id} panelKey="wordings" title="Other ways this same question is asked: add, unlink, delete or make one the main wording">
+                      {q.wordings.length ? `Other wordings (${q.wordings.length})` : "Add another way to ask this"}
                     </RowPanelToggle>
                     <RowPanelToggle rowKey={q.id} panelKey="answers" title="Show your answers, your best answer and the AI answer for this question">
                       {answersLabel(qa)}

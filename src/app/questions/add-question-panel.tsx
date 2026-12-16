@@ -101,6 +101,20 @@ export function AddQuestionPanel({
           </fieldset>
         ) : null}
 
+        <label className="block">
+          <span className="mb-1 block text-sm font-bold text-ink">
+            Other ways it is asked <span className="font-normal text-muted">(optional, one per line)</span>
+          </span>
+          <textarea
+            name="wordings"
+            rows={2}
+            maxLength={8000}
+            placeholder={"What deal got away from you?\nDescribe a loss and what you changed afterwards."}
+            className={inputClass}
+          />
+          <span className="mt-1 block text-xs text-muted">Saved under the question as “Also asked as”. They share its answers and practice history, and imports match them too.</span>
+        </label>
+
         <div className="flex flex-wrap gap-3">
           <label className="flex flex-col">
             <span className="mb-1 text-sm font-bold text-ink">Type</span>

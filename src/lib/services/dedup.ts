@@ -80,5 +80,7 @@ export function findSimilar(
     .map((c) => ({ id: c.id, text: c.text, score: similarity(text, c.text) }))
     .filter((m) => m.score >= threshold)
     .sort((a, b) => b.score - a.score)
+    // A question can be listed under several wordings; keep its closest one.
+    .filter((m, i, all) => all.findIndex((x) => x.id === m.id) === i)
     .slice(0, opts.limit ?? 3);
 }

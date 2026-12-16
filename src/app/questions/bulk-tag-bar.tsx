@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Sparkles, Tags, X } from "lucide-react";
+import { Check, Link2, Sparkles, Tags, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RegionCheckboxes } from "@/components/region-checkboxes";
 import { SubmitButton } from "@/components/submit-button";
@@ -11,6 +11,7 @@ import { regionLabels } from "@/lib/questions/regions";
 import type { WhereOptions } from "@/lib/services/bank";
 import { bulkTagQuestionsAction } from "./actions";
 import { AiAnswersPanel, type AiPanelInfo } from "./ai-answers-panel";
+import { LinkQuestionsPanel } from "./link-questions-panel";
 
 /** The id the row checkboxes point at with their form="" attribute. */
 export const BULK_FORM_ID = "bulk-tags";
@@ -38,8 +39,11 @@ export function BulkTagBar({
   categories,
   where,
   ai,
+  texts,
 }: {
   back: string;
+  /** Each listed question's wording by id, for the link panel. */
+  texts: Readonly<Record<string, string>>;
   /** Facts, cost and key status for the AI answers panel. */
   ai: AiPanelInfo;
   themes: readonly string[];
@@ -54,6 +58,7 @@ export function BulkTagBar({
   const [total, setTotal] = useState(0);
   const [open, setOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const [allIds, setAllIds] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
@@ -113,7 +118,7 @@ export function BulkTagBar({
   // Return to the list as it is now, including a sort picked since the page loaded.
   const keepPlace = () => {
     const params = new URLSearchParams(window.location.search);
-    for (const k of ["tagged", "error", "aiStarted", "aiRunning"]) params.delete(k);
+    for (const k of ["tagged", "error", "aiStarted", "aiRunning", "linked", "linkedTo", "wording", "wordingsAdded", "wordingsOpen", "add", "added", "addedTo", "addedAnswer", "addedWordings"]) params.delete(k);
     const qs = params.toString();
     setReturnTo(`${window.location.pathname}${qs ? `?${qs}` : ""}`);
   };
@@ -234,6 +239,7 @@ export function BulkTagBar({
       onSubmit={() => {
         setOpen(false);
         setAiOpen(false);
+        setLinkOpen(false);
         reset();
       }}
       className="sticky top-[var(--pinned-top,0px)] z-10 mb-3 rounded-xl border border-line bg-surface/95 px-4 py-3 backdrop-blur"
@@ -268,12 +274,30 @@ export function BulkTagBar({
             <Sparkles aria-hidden />
             AI answers
           </button>
+          <button
+            title="Link the ticked questions as one question asked in other words"
+            type="button"
+            onClick={() => {
+              keepPlace();
+              setOpen(false);
+              setAiOpen(false);
+              setLinkOpen((o) => !o);
+            }}
+            disabled={count < 2}
+            aria-expanded={linkOpen}
+            className={buttonClass("secondary", "min-h-9 px-3 text-[13px]")}
+          >
+            <Link2 aria-hidden />
+            Same question
+          </button>
           <button title="Set company, job, round, asked by, region or status on the ticked questions" type="button" onClick={() => setOpen((o) => !o)} disabled={!count} aria-expanded={open} className={buttonClass("secondary", "min-h-9 px-3 text-[13px]")}>
             <Tags aria-hidden />
             Tag selected
           </button>
         </div>
       </div>
+
+      {linkOpen ? <LinkQuestionsPanel checkedIds={checkedIds} texts={texts} onClose={() => setLinkOpen(false)} /> : null}
 
       {aiOpen ? <AiAnswersPanel info={ai} checkedIds={checkedIds} allIds={allIds} onClose={() => setAiOpen(false)} /> : null}
 

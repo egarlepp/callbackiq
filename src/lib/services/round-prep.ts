@@ -295,8 +295,10 @@ export function acceptRoundPrepQuestions(db: AppDatabase, roundId: string, picke
   const chosen = [...new Set(picked)].flatMap((i) => (Number.isInteger(i) && list[i] ? [list[i]] : []));
   return db.transaction((tx) => {
     for (const q of chosen) {
-      const existing = tx.select({ id: questions.id }).from(questions).where(eq(questions.text, q.text)).get();
+      // The same text may be a linked wording: use the question it belongs to.
+      const existing = tx.select({ id: questions.id, canonicalId: questions.canonicalId }).from(questions).where(eq(questions.text, q.text)).get();
       const questionId =
+        existing?.canonicalId ??
         existing?.id ??
         tx.insert(questions).values({ text: q.text, category: q.category, isSynthetic: true }).returning({ id: questions.id }).get().id;
       tx.insert(questionSources)

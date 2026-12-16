@@ -12,6 +12,7 @@ import {
   sourceDocuments,
   type StoredExtraction,
 } from "../db/schema";
+import { bankCandidates } from "./question-links";
 import { findSimilar, type DuplicateMatch } from "./dedup";
 import { inheritJobRegions } from "../jobs/job-regions";
 
@@ -28,12 +29,8 @@ export interface ReviewItem {
 export function prepareReview(db: AppDatabase, docId: string): ReviewItem[] | null {
   const doc = db.select().from(sourceDocuments).where(eq(sourceDocuments.id, docId)).get();
   if (!doc?.extraction || doc.status !== "parsed") return null;
-  const existing = db
-    .select({ id: questions.id, text: questions.text })
-    .from(questions)
-    // Mock follow-ups are not bank questions, so nothing is merged into one.
-    .where(and(isNull(questions.canonicalId), eq(questions.mockFollowUp, false)))
-    .all();
+  // Includes "Also asked as" wordings, each under its main question.
+  const existing = bankCandidates(db);
   return doc.extraction.questions.map((extracted, index) => {
     const similar = findSimilar(extracted.question, existing, { limit: 3 });
     return { index, extracted, duplicate: similar[0] ?? null, similar };
