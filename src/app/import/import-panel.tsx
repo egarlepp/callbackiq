@@ -43,6 +43,8 @@ const dropClass =
 export function ImportPanel({
   jobs,
   defaultJob = "",
+  defaultInterview = "",
+  defaultMode = "transcript",
   interviews,
   people,
   companyOfJob,
@@ -51,6 +53,9 @@ export function ImportPanel({
 }: {
   jobs: readonly JobOption[];
   defaultJob?: string;
+  /** An interview of defaultJob to open on, e.g. from Home's "Import the recording". */
+  defaultInterview?: string;
+  defaultMode?: ImportMode;
   /** Each job's interviews, newest first, with their panels. */
   interviews: Readonly<Record<string, readonly ImportInterviewChoice[]>>;
   /** Each company's people, offered by name in the interviewer rows. */
@@ -63,10 +68,10 @@ export function ImportPanel({
 }) {
   const router = useRouter();
   const [state, action] = useActionState<FormState, FormData>(importAction, {});
-  const [mode, setMode] = useState<ImportMode>("transcript");
+  const [mode, setMode] = useState<ImportMode>(defaultMode);
   const [roleId, setRoleId] = useState(defaultJob);
-  const [pick, setPick] = useState("");
-  const [date, setDate] = useState("");
+  const [pick, setPick] = useState(defaultInterview);
+  const [date, setDate] = useState(() => (interviews[defaultJob] ?? []).find((o) => o.id === defaultInterview)?.date ?? "");
   const [busy, setBusy] = useState(false);
   const [recordingError, setRecordingError] = useState<string | null>(null);
   // The Title: the user's pick of where it comes from (null until they pick), what they typed,

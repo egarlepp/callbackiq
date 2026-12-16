@@ -1,18 +1,18 @@
-import { CalendarCheck, CalendarPlus, CalendarRange, ListTodo, Mail, NotebookPen } from "lucide-react";
+import { CalendarCheck, CalendarPlus, CalendarRange } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CompanyBadge } from "@/components/company-badge";
 import { formatDate, formatTime, relativeDay, weekdayShort } from "@/lib/jobs/calendar";
-import type { CatchUp, HomeAgenda } from "@/lib/services/agenda";
+import type { HomeAgenda } from "@/lib/services/agenda";
 import type { CalendarEvent } from "@/lib/services/jobs";
 
 /*
  * Home banner, left side: this week across every job, then next week
- * condensed to dates. Server-rendered on the navy banner; every color here is
+ * condensed to dates. Debriefs, thank-you notes and late prep live in the
+ * "Due across all jobs" card (home-due.tsx). Server-rendered on the navy banner; every color here is
  * checked against navy (company badges carry their own navy ink).
  */
 
-const MAX_CATCH_UP = 4;
 const MAX_INTERVIEWS = 5;
 
 const who = (e: CalendarEvent) => e.company ?? e.title;
@@ -47,61 +47,10 @@ function Row({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-function Task({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[#F8EEDD] px-2 py-0.5 text-xs font-bold text-[#7A4508] [&_svg]:size-3.5">
-      {icon}
-      {children}
-    </span>
-  );
-}
-
-function CatchUpRow({ item, today }: { item: CatchUp; today: string }) {
-  const e = item.event;
-  if (item.kind === "prep") {
-    const n = item.overdue.length;
-    const steps = [...item.overdue, ...item.dueNow];
-    return (
-      <Row href={`${interviewHref(e)}?tab=before#days`}>
-        <CompanyBadge look={e.look} size="md" label={who(e)} />
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="truncate text-sm font-bold text-white">{who(e)}</span>
-            <Task icon={<ListTodo aria-hidden />}>
-              {n ? `${n} prep ${n === 1 ? "step" : "steps"} overdue` : ""}
-              {n && item.dueNow.length ? ", " : ""}
-              {item.dueNow.length ? `${item.dueNow.length} to do now` : ""}
-            </Task>
-          </span>
-          <span className="block truncate text-xs">
-            {steps.slice(0, 2).join(" · ")}
-            {steps.length > 2 ? ` · +${steps.length - 2} more` : ""} — for {e.name}, {relativeDay(today, e.date).toLowerCase()}
-          </span>
-        </span>
-      </Row>
-    );
-  }
-  return (
-    <Row href={roundHref(e, "debrief")}>
-      <CompanyBadge look={e.look} size="md" label={who(e)} />
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="truncate text-sm font-bold text-white">{who(e)}</span>
-          {item.needsDebrief ? <Task icon={<NotebookPen aria-hidden />}>Write the debrief</Task> : null}
-          {item.needsThankYou ? <Task icon={<Mail aria-hidden />}>Draft thank-yous</Task> : null}
-        </span>
-        <span className="block truncate text-xs">
-          After {e.name}, {formatDate(e.date)} ({relativeDay(today, e.date).toLowerCase()})
-        </span>
-      </span>
-    </Row>
-  );
-}
-
 export function WeekAgenda({ agenda }: { agenda: HomeAgenda }) {
   const { today, thisWeek, nextWeek } = agenda;
   const label = "text-[11px] font-bold tracking-[0.14em] uppercase";
-  const nothing = !thisWeek.interviews.length && !thisWeek.catchUp.length;
+  const nothing = !thisWeek.interviews.length;
 
   return (
     <section aria-labelledby="this-week-title" className="mt-7 rounded-xl border border-navy-line bg-navy-2/85 p-4 text-[#C9D6E3] shadow-lg backdrop-blur-sm">
@@ -117,14 +66,14 @@ export function WeekAgenda({ agenda }: { agenda: HomeAgenda }) {
       {nothing ? (
         <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-navy-trace px-3 py-3 text-sm">
           <CalendarCheck className="size-5 shrink-0 text-teal" aria-hidden />
-          <span className="min-w-0 flex-1">Nothing due this week: no interviews, and no prep, debriefs or thank-yous waiting.</span>
+          <span className="min-w-0 flex-1">No interviews this week. Anything still owed is in Due across all jobs below.</span>
           <Link href="/jobs/interview" className="inline-flex items-center gap-1.5 text-sm font-bold text-teal hover:underline">
             <CalendarPlus className="size-4" aria-hidden />
             Add an interview
           </Link>
         </div>
       ) : (
-        <div className="mt-3 grid gap-4 xl:grid-cols-2">
+        <div className="mt-3">
           <div className="min-w-0">
             <div className={`${label} mb-1.5 text-teal`}>Interviews</div>
             {thisWeek.interviews.length ? (
@@ -152,23 +101,6 @@ export function WeekAgenda({ agenda }: { agenda: HomeAgenda }) {
             {thisWeek.interviews.length > MAX_INTERVIEWS ? (
               <Link href="/jobs" className="mt-1 inline-block px-1.5 text-xs font-bold text-teal hover:underline">
                 +{thisWeek.interviews.length - MAX_INTERVIEWS} more this week
-              </Link>
-            ) : null}
-          </div>
-          <div className="min-w-0">
-            <div className={`${label} mb-1.5 text-[#F2C987]`}>To catch up on</div>
-            {thisWeek.catchUp.length ? (
-              <ul className="flex flex-col gap-0.5">
-                {thisWeek.catchUp.slice(0, MAX_CATCH_UP).map((item) => (
-                  <CatchUpRow key={`${item.kind}-${item.roundId}`} item={item} today={today} />
-                ))}
-              </ul>
-            ) : (
-              <p className="px-1.5 py-1.5 text-sm">All caught up: no overdue prep, debriefs or thank-yous.</p>
-            )}
-            {thisWeek.catchUp.length > MAX_CATCH_UP ? (
-              <Link href="/jobs" className="mt-1 inline-block px-1.5 text-xs font-bold text-teal hover:underline">
-                +{thisWeek.catchUp.length - MAX_CATCH_UP} more to catch up on
               </Link>
             ) : null}
           </div>

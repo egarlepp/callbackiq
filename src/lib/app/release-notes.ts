@@ -26,6 +26,30 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.84.0",
+    date: "2026-12-16",
+    summary: "Home gets a Due across all jobs card, and Last answer now shows every part of the rubric that scored you, your trend and the one fix for next time.",
+    groups: [
+      {
+        area: "Home",
+        items: [
+          "New Due across all jobs card beside Up next in practice. It lists debriefs first (newest interview first), then thank-you notes, then late prep, whichever job you focus on. The top item gets its buttons: Write the debrief and Import the recording, Write the notes, or Open the prep. Up to 3 more follow, one line each.",
+          "To catch up on is gone from This week at the top of Home, so nothing shows twice. This week now lists interviews only.",
+          "Last answer shows the rubric that scored your answer (for example Behavioral rubric · Classic (STAR)), a bar for each of its parts out of 5 with the weakest first, how the score compares with your last 5 answers, and the one fix to make next time. Answer it again starts a practice on the same question.",
+          "Before your first scored answer, Last answer lists the parts of the rubric your answers will be scored on.",
+        ],
+      },
+      {
+        area: "Import",
+        items: ["Import the recording on Home opens Import on that interview with Recording picked."],
+      },
+      {
+        area: "Every page",
+        items: ["The \"and N more\" link in the How did it go? banner now goes to Due across all jobs on Home."],
+      },
+    ],
+  },
+  {
     version: "0.83.0",
     date: "2026-12-15",
     summary: "\"How did it go?\" shows up once an interview is over, with a button to its debrief.",

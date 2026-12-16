@@ -4,7 +4,6 @@ import {
   Circle,
   ClipboardCheck,
   FileUp,
-  Gauge,
   ListChecks,
   type LucideIcon,
   Mic,
@@ -16,13 +15,17 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ButtonLink, METHODOLOGY_LABELS } from "@/components/ui";
+import { ButtonLink } from "@/components/ui";
 import { appConfig, claudeStatus, requireUnlocked, rubrics } from "@/lib/app/server";
 import { listQuestions } from "@/lib/services/bank";
 import { CALIBRATION_GATE, latestCalibration, listGradable, MIN_GRADED_ANSWERS } from "@/lib/services/grading";
 import { lastScoredAnswer, upNext } from "@/lib/services/overview";
 import { bankUpNext, homeFocus } from "@/lib/services/home-focus";
 import { HomeUpNext } from "@/components/home-up-next";
+import { HomeDue } from "@/components/home-due";
+import { HomeLastAnswer } from "@/components/home-last-answer";
+import { dueAcrossJobs } from "@/lib/services/home-due";
+import { lastAnswerCard, rubricPreview } from "@/lib/services/last-answer";
 import { hasEnded, roundEnds } from "@/lib/services/finished-interviews";
 import { listFacts } from "@/lib/services/profile";
 import { getPickedSpeechModel } from "@/lib/services/settings";
@@ -51,31 +54,6 @@ import { pipelineSummary } from "@/lib/services/pipeline";
 import { readinessSummary } from "@/lib/services/readiness";
 
 export const dynamic = "force-dynamic";
-
-function ScoreRing({ score }: { score: number }) {
-  const r = 34;
-  const c = 2 * Math.PI * r;
-  const filled = (Math.max(0, Math.min(100, score)) / 100) * c;
-  return (
-    <svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label={`Score ${score} of 100`} className="shrink-0">
-      <circle cx="42" cy="42" r={r} fill="none" stroke="var(--line)" strokeWidth="8" />
-      <circle
-        cx="42"
-        cy="42"
-        r={r}
-        fill="none"
-        stroke="var(--accent)"
-        strokeWidth="8"
-        strokeDasharray={`${filled} ${c}`}
-        strokeLinecap="round"
-        transform="rotate(-90 42 42)"
-      />
-      <text x="42" y="49" textAnchor="middle" fontSize="22" fontWeight="800" fill="var(--ink)">
-        {score}
-      </text>
-    </svg>
-  );
-}
 
 type SetupState = "done" | "todo" | "warn";
 
@@ -176,10 +154,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const verifiedFacts = facts.filter((f) => f.verified).length;
   const hasLinkedIn = listSources(db, ["linkedin"]).length > 0;
   const last = lastScoredAnswer(db);
-  const dimName = (key: string | undefined) => {
-    if (!key || !last?.rubricId) return key;
-    return rubrics().find((r) => r.id === last.rubricId)?.dimensions.find((d) => d.key === key)?.name ?? key;
-  };
+  const installedRubrics = rubrics();
+  const lastCard = lastAnswerCard(db, installedRubrics);
+  const dueItems = dueAcrossJobs(agenda.thisWeek.catchUp);
   const curveballs = bank.filter((q) => q.category === "curveball").length;
   const today = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
@@ -313,26 +290,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <HomeUpNext focus={focus} fallback={bankNext} today={todayIso} month={sp.month} />
 
           <div className="flex flex-col gap-4">
-            <section className="rounded-xl border border-line bg-surface p-5">
-              <CardHeading icon={Gauge} className="mb-3 text-[17px]">Last answer</CardHeading>
-              {last ? (
-                <div className="flex items-center gap-4">
-                  <ScoreRing score={last.score} />
-                  <div className="min-w-0">
-                    <div className="font-bold text-ink">{last.questionText}</div>
-                    <div className="mt-0.5 mb-1.5 text-[13px]">
-                      {METHODOLOGY_LABELS[last.methodology]}
-                      {last.best ? ` · ${dimName(last.best.key)} ${last.best.score}/5` : ""}
-                    </div>
-                    <Link href={`/practice/attempts/${last.attemptId}`} className="text-sm font-bold text-accent-text underline">
-                      See feedback
-                    </Link>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-sm">Your first scored answer shows up here.</p>
-              )}
-            </section>
+            <HomeDue items={dueItems} today={todayIso} />
+            <HomeLastAnswer last={lastCard} preview={lastCard ? null : rubricPreview(installedRubrics)} />
             {setupLeft.length ? (
               <section className="rounded-xl border border-line bg-surface p-5">
                 <CardHeading icon={ClipboardCheck} className="mb-1 text-[17px]">
