@@ -238,6 +238,14 @@ export interface StoredExtraction {
     context?: string;
     /** Category names Claude picked from the user's list (or proposed); absent on extractions made before categories. */
     categories?: string[];
+    /** Review choices kept while the review waits (Suggest categories reloads the page): category picks as the form sends them (ids or "new:<name>"). */
+    chosen?: string[];
+    /** Unticked on the review. */
+    excluded?: boolean;
+    /** Combined into this earlier question on the review. */
+    combineWith?: number | null;
+    /** Bank question picked to merge into on the review ("" keeps it new). */
+    mergeInto?: string;
   }[];
   interviewers: { name: string; title: string | null }[];
   /** Questions the candidate asked the interviewers, with what was said back. Absent on older extractions. */

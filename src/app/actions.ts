@@ -1,6 +1,6 @@
 "use server";
 
-import { startBackgroundRun } from "@/lib/app/background-runs";
+import { startBackgroundRun, trackRun } from "@/lib/app/background-runs";
 import { documentLabel } from "@/lib/app/run-labels";
 import { revalidatePath } from "next/cache";
 import { redirect } from "@/lib/app/fresh-redirect";
@@ -15,7 +15,7 @@ import { followUpSummary, hasFollowUps, runFollowUps, saveExtractPicks, withRevi
 import { extractOptionsFromForm } from "@/lib/ingest/extract-options";
 import { logSourceActivity } from "@/lib/services/job-activity";
 import { listGradable, runCalibration, saveHumanGrade } from "@/lib/services/grading";
-import { saveReview, type ReviewDecision } from "@/lib/services/review";
+import { saveReview, suggestReviewCategories, type ReviewDecision } from "@/lib/services/review";
 import { extractDocumentText } from "@/lib/ingest/parse";
 import { addFact, deleteFact, deleteFacts, factEditSchema, runFactExtraction, updateFact, verifyAllFrom, verifyFacts } from "@/lib/services/profile";
 import { importLinkedInExport, importLinkedInPdf } from "@/lib/services/linkedin-import";
@@ -180,8 +180,8 @@ export async function extractAction(docId: string, form?: FormData): Promise<voi
   redirect(href);
 }
 
-export async function saveReviewAction(docId: string, count: number, form: FormData): Promise<void> {
-  const ctx = await requireUnlocked();
+/** The review screen's choices for each extracted question, as the form sends them. */
+function reviewDecisionsFrom(form: FormData, count: number): ReviewDecision[] {
   const decisions: ReviewDecision[] = [];
   for (let i = 0; i < count; i += 1) {
     const category = z.enum(QUESTION_CATEGORIES).safeParse(str(form, `q${i}_category`));
@@ -196,6 +196,33 @@ export async function saveReviewAction(docId: string, count: number, form: FormD
       combineWith: /^\d+$/.test(str(form, `q${i}_combine`)) ? Number(str(form, `q${i}_combine`)) : null,
     });
   }
+  return decisions;
+}
+
+/** Asks Claude for categories for the questions under review, keeping what is on the screen. */
+export async function suggestReviewCategoriesAction(docId: string, count: number, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const { db } = ctx.database;
+  const href = `/sources/${docId}`;
+  const client = await claudeClient();
+  if (!client) redirect(`${href}?error=NO_API_KEY`);
+  let touched = 0;
+  try {
+    touched = await trackRun(
+      ctx,
+      { feature: "suggest-categories", key: `suggest-categories:${docId}`, label: `Suggest categories: ${documentLabel(db, docId)}`, href },
+      () => suggestReviewCategories(db, client, docId, reviewDecisionsFrom(form, count)),
+      (n) => `Categories suggested for ${n} ${n === 1 ? "question" : "questions"}.`,
+    );
+  } catch (err) {
+    redirect(`${href}?error=${encodeURIComponent(friendlyError(err))}`);
+  }
+  redirect(`${href}?suggested=${touched}#review`);
+}
+
+export async function saveReviewAction(docId: string, count: number, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const decisions = reviewDecisionsFrom(form, count);
   const { db } = ctx.database;
   try {
     const summary = saveReview(ctx, docId, decisions);

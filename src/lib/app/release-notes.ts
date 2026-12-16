@@ -27,6 +27,24 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.13.0",
+    date: "2026-12-16",
+    summary: "Suggest categories: Claude ticks the categories that fit before a question reaches your bank.",
+    groups: [
+      {
+        area: "Importing interviews",
+        items: [
+          "The review after extraction has a Suggest categories button. Claude ticks the categories from your list that fit each question, marked with a spark, added to anything you already picked. Handy for a review extracted before you had categories.",
+          "Your edits, ticks, combines and merge choices stay as they were when the page comes back.",
+        ],
+      },
+      {
+        area: "Question bank",
+        items: ["Add a question has Suggest categories too, for the question you are typing. Nothing is saved until you save the question."],
+      },
+    ],
+  },
+  {
     version: "1.12.0",
     date: "2026-12-16",
     summary: "Voice separation: tell the two voices in a recording apart by how they sound.",

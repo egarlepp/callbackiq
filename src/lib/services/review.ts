@@ -15,6 +15,8 @@ import {
 import { bankCandidates } from "./question-links";
 import { findSimilar, type DuplicateMatch } from "./dedup";
 import { inheritJobRegions } from "../jobs/job-regions";
+import type { ClaudeClient } from "../ai/client";
+import { suggestCategories } from "../ai/suggest-categories";
 import { addQuestionCategoryIds, categoryPicksSchema, listCategories, resolveCategoryPicks, sortSuggestions, type WorkCategory } from "./work-categories";
 
 export interface ReviewItem {
@@ -42,6 +44,65 @@ export function prepareReview(db: AppDatabase, docId: string): ReviewItem[] | nu
     const { known, proposed } = sortSuggestions(categories, extracted.categories);
     return { index, extracted, duplicate: similar[0] ?? null, similar, suggestedCategories: known, proposedCategories: proposed };
   });
+}
+
+/**
+ * Asks Claude for categories for every question waiting on a review, keeping
+ * what the user has already done on the screen (wording, type, asked by, ticks,
+ * combines and category picks), since the page reloads with the suggestions.
+ * Suggested categories are added to the user's picks, never in place of them.
+ * Returns how many questions got at least one suggestion.
+ */
+export async function suggestReviewCategories(db: AppDatabase, client: ClaudeClient, docId: string, decisions: readonly ReviewDecision[]): Promise<number> {
+  const doc = db.select().from(sourceDocuments).where(eq(sourceDocuments.id, docId)).get();
+  if (!doc?.extraction || doc.status !== "parsed") throw new Error("This source has nothing waiting for review");
+  const extraction = doc.extraction;
+  if (decisions.length !== extraction.questions.length) throw new Error("Review does not match the extracted questions");
+  const drafts = decisions.map((d) => reviewDecisionSchema.partial({ text: true }).parse({ ...d, text: d.text?.trim() || undefined }));
+  const list = listCategories(db);
+  if (!list.length) throw new Error("Add a category on Questions, Categories first.");
+  const asked = extraction.questions.map((q, i) => ({ question: drafts[i]?.text ?? q.question, answer: q.answer }));
+  const suggested = await suggestCategories(client, asked, list.map((c) => ({ name: c.name, description: c.description })));
+
+  // Read again: the call takes a while, and a save in another tab would win.
+  const fresh = db.select().from(sourceDocuments).where(eq(sourceDocuments.id, docId)).get();
+  if (!fresh?.extraction || fresh.status !== "parsed") throw new Error("This review was saved while Claude was working; nothing changed.");
+  let touched = 0;
+  const questionsOut = fresh.extraction.questions.map((q, i) => {
+    const d = drafts[i];
+    const names = suggested[i] ?? [];
+    if (names.length) touched += 1;
+    const { known } = sortSuggestions(list, names);
+    const chosen = [...new Set([...(d?.categories ?? []), ...known.map((c) => c.id)])];
+    return {
+      ...q,
+      question: d?.text ?? q.question,
+      category: d?.category ?? q.category,
+      askedBy: d ? d.askedBy : q.askedBy,
+      categories: names,
+      chosen,
+      excluded: d ? !d.include : q.excluded,
+      combineWith: d ? d.combineWith : q.combineWith,
+      mergeInto: d ? (d.mergeInto ?? "") : q.mergeInto,
+    };
+  });
+  db.update(sourceDocuments).set({ extraction: { ...fresh.extraction, questions: questionsOut } }).where(eq(sourceDocuments.id, docId)).run();
+  return touched;
+}
+
+/** Categories for one question being added by hand: ids from the user's list, and new names Claude proposed. */
+export async function suggestCategoriesForQuestion(
+  db: AppDatabase,
+  client: ClaudeClient,
+  input: { question: string; answer?: string },
+): Promise<{ ids: string[]; proposed: string[] }> {
+  const question = input.question.trim();
+  if (question.length < 5) throw new Error("Type the question first.");
+  const list = listCategories(db);
+  if (!list.length) throw new Error("Add a category on Questions, Categories first.");
+  const [names = []] = await suggestCategories(client, [{ question, answer: input.answer }], list.map((c) => ({ name: c.name, description: c.description })));
+  const { known, proposed } = sortSuggestions(list, names);
+  return { ids: known.map((c) => c.id), proposed };
 }
 
 export const reviewDecisionSchema = z.object({
