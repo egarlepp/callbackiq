@@ -456,7 +456,7 @@ export function SpeakerEditor({
           {timesAction}
           {overtimeWindows ? (
             <span className="rounded bg-product-soft px-1.5 py-0.5 text-xs font-bold text-product">
-              Amber: past the planned end of the call (
+              Amber: past the end of the call's slot (
               {Math.round((slotEndMs ?? 0) / 60_000)} min)
             </span>
           ) : null}

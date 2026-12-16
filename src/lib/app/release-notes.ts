@@ -4,7 +4,8 @@
  * newest entry (a test checks it).
  *
  * To ship a new version: add an entry at the top, newest first, and bump
- * package.json to the same number. Keep the wording plain: these lines are
+ * package.json to the same number. The minor stops at 99: after 0.99.x the
+ * next feature release is 1.0.0, never 0.100.0 (see nextVersion below). Keep the wording plain: these lines are
  * read in the app, not by developers.
  */
 
@@ -25,6 +26,32 @@ export interface Release {
 }
 
 export const RELEASES: readonly Release[] = [
+  {
+    version: "0.99.0",
+    date: "2026-12-16",
+    summary: "Over time is measured from the call's real length, taken from the calendar invite or set when you book it.",
+    groups: [
+      {
+        area: "Interviews",
+        items: [
+          "Each interview has a call length. Booking from a calendar invite takes it from the invite, and it follows the invite if the meeting is made longer or shorter.",
+          "Where you type the date and time (Book it, Add round, Add an interview, Edit), a new Length box takes the minutes. Booking a planned round starts it at the round's planned minutes.",
+          "The Interviews table shows the length beside the time, invites in Book it show theirs, and the run of show says when your plan runs longer than the call.",
+        ],
+      },
+      {
+        area: "Transcripts",
+        items: [
+          "Over time in Who said what and in Run of show: planned and actual now starts at the end of the call's length, so a 45-minute call that ran to 60 shows 15 minutes over, even if your plan was shorter or longer.",
+          "With no length set, the round's planned minutes stand in, then the run of show's total, and the page says which one it used.",
+        ],
+      },
+      {
+        area: "Versions",
+        items: ["After this version, the next feature release is v1.0.0 rather than v0.100.0."],
+      },
+    ],
+  },
   {
     version: "0.98.0",
     date: "2026-12-16",
@@ -1953,6 +1980,21 @@ export const RELEASES: readonly Release[] = [
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * The highest minor number. A feature release after x.99.y is (x+1).0.0, never x.100.0,
+ * so v0.99.0 is followed by v1.0.0 (Eric's rule, Dec 2026).
+ */
+export const MAX_MINOR = 99;
+
+/** The version a new release takes after `current`: a patch, a feature (minor) or a major. */
+export function nextVersion(current: string, kind: "patch" | "minor" | "major"): string {
+  if (!SEMVER.test(current)) throw new Error(`"${current}" is not MAJOR.MINOR.PATCH.`);
+  const [major = 0, minor = 0, patch = 0] = current.split(".").map(Number);
+  if (kind === "patch") return `${major}.${minor}.${patch + 1}`;
+  if (kind === "major" || minor >= MAX_MINOR) return `${major + 1}.0.0`;
+  return `${major}.${minor + 1}.0`;
+}
+
 function compareVersions(a: string, b: string): number {
   const pa = a.split(".").map(Number);
   const pb = b.split(".").map(Number);
@@ -1976,6 +2018,8 @@ export function releaseProblems(releases: readonly Release[]): string[] {
     if (!SEMVER.test(r.version)) problems.push(`Release ${i}: version "${r.version}" is not MAJOR.MINOR.PATCH.`);
     if (!ISO_DATE.test(r.date) || Number.isNaN(Date.parse(r.date)))
       problems.push(`Release ${r.version}: date "${r.date}" is not YYYY-MM-DD.`);
+    if (SEMVER.test(r.version) && Number(r.version.split(".")[1]) > MAX_MINOR)
+      problems.push(`Release ${r.version}: minor is above ${MAX_MINOR}; after x.${MAX_MINOR}.y the next feature release is the next major (x+1).0.0.`);
     if (seen.has(r.version)) problems.push(`Release ${r.version} is listed twice.`);
     seen.add(r.version);
     if (r.summary.trim() === "") problems.push(`Release ${r.version} has no summary.`);

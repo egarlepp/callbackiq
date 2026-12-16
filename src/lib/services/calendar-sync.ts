@@ -10,6 +10,7 @@ import { FeedParseError, parseFeed, type FeedEvent } from "../calendar/parse";
 import { formatInstant, formatInZone, localDateTime, localTimeZone } from "../calendar/zoned-time";
 import { bookStep } from "./hiring-process";
 import { logRoundActivity } from "./job-activity";
+import { CALL_MINUTES } from "../jobs/call-length";
 import { insertRound, roundInputSchema } from "./jobs";
 import { upsertCompany, upsertRole } from "./sources";
 
@@ -262,6 +263,13 @@ export function eventsToKeep(db: AppDatabase, events: readonly FeedEvent[], now:
 
 // ── Change detection ────────────────────────────────────────────────────────
 
+/** How long an invite books, in whole minutes; null for an all-day event, one with no end, or one outside a call's range. */
+export function eventMinutes(event: Pick<FeedEvent, "start" | "end" | "allDay">): number | null {
+  if (event.allDay || !event.end) return null;
+  const minutes = Math.round((event.end.getTime() - event.start.getTime()) / 60_000);
+  return minutes >= CALL_MINUTES.min && minutes <= CALL_MINUTES.max ? minutes : null;
+}
+
 function roundWhen(event: Pick<FeedEvent, "start" | "allDay">, timeZone: string): { date: string; time: string | null } {
   if (event.allDay) return { date: event.start.toISOString().slice(0, 10), time: null };
   return localDateTime(event.start, timeZone);
@@ -306,11 +314,18 @@ export function applyFeedChanges(db: AppDatabase, feedId: string, events: readon
       }
 
       const moved = event.start.getTime() !== link.start.getTime() || event.allDay !== link.allDay;
+      const length = eventMinutes(event);
+      const resized = length !== null && length !== eventMinutes(link);
       if (moved && event.status !== "cancelled") {
         const when = roundWhen(event, timeZone);
         tx.update(interviewRounds).set({ date: when.date, time: when.time }).where(eq(interviewRounds.id, link.roundId)).run();
         notes.push(`Moved from ${formatInstant(link.start, timeZone, link.allDay)} to ${formatInstant(event.start, timeZone, event.allDay)}.`);
         logRoundActivity(tx, link.roundId, `Moved by your calendar invite to ${formatInstant(event.start, timeZone, event.allDay)}`, now);
+      }
+      if (resized && event.status !== "cancelled") {
+        tx.update(interviewRounds).set({ durationMinutes: length }).where(eq(interviewRounds.id, link.roundId)).run();
+        if (!moved) notes.push(`Now ${length} minutes long.`);
+        logRoundActivity(tx, link.roundId, `Call length set to ${length} min by your calendar invite`, now);
       }
       const newLink = event.meetingUrl && event.meetingUrl !== link.meetingUrl;
       if (newLink && link.meetingUrl) notes.push("The meeting link changed.");
@@ -321,7 +336,7 @@ export function applyFeedChanges(db: AppDatabase, feedId: string, events: readon
           sequence: event.sequence,
           summary: event.summary,
           state,
-          ...(moved && event.status !== "cancelled" ? { start: event.start, end: event.end, allDay: event.allDay } : {}),
+          ...((moved || resized) && event.status !== "cancelled" ? { start: event.start, end: event.end, allDay: event.allDay } : {}),
           ...(newLink ? { meetingUrl: event.meetingUrl } : {}),
           ...(notes.length ? { changeNote: [link.changeNote, ...notes].filter(Boolean).join(" ").slice(0, 1000), changedAt: now } : {}),
         })
@@ -589,7 +604,7 @@ export function assignEvent(ctx: UnlockedContext, input: AssignInput, deps: Cale
       if (!id) throw new CalendarError("JOB_NOT_FOUND");
       roleId = id;
     }
-    const roundId = insertRound(tx, roleId, companyId, roundInputSchema.parse({ name: data.roundName, date: when.date, time: when.time, interviewers: data.interviewers, notes: null }));
+    const roundId = insertRound(tx, roleId, companyId, roundInputSchema.parse({ name: data.roundName, date: when.date, time: when.time, durationMinutes: eventMinutes(event), interviewers: data.interviewers, notes: null }));
     logRoundActivity(tx, roundId, "Added from a calendar invite", now);
     insertLink(tx, roundId, feedId, event, now);
     return { roleId, roundId };
@@ -627,6 +642,8 @@ export interface JobInvite {
   /** The time in the event's own zone, when it differs from local. */
   theirTime: string | null;
   allDay: boolean;
+  /** How long the invite books, in minutes; it becomes the interview's call length. */
+  minutes: number | null;
   feedName: string;
   meetingUrl: string | null;
   location: string | null;
@@ -698,6 +715,7 @@ export async function invitesForJob(ctx: UnlockedContext, roleId: string, opts: 
           when: formatInstant(event.start, timeZone, event.allDay),
           theirTime,
           allDay: event.allDay,
+          minutes: eventMinutes(event),
           feedName: feed.name,
           meetingUrl: event.meetingUrl,
           location: event.location,
@@ -729,7 +747,7 @@ export type BookFromInviteInput = z.input<typeof bookFromInviteSchema>;
 
 /**
  * Books a planned round from a calendar invite: the interview takes the
- * invite's date and time (local), never times from the form, and follows the
+ * invite's date, time (local) and length, never times from the form, and follows the
  * invite from then on like one added on the Calendar invites page.
  */
 export function bookStepFromInvite(ctx: UnlockedContext, stepId: string, input: BookFromInviteInput, deps: CalendarDeps = {}): string {
@@ -741,7 +759,7 @@ export function bookStepFromInvite(ctx: UnlockedContext, stepId: string, input: 
   const { event, feedId } = found;
   const when = roundWhen(event, deps.timeZone ?? localTimeZone());
   const now = deps.now ?? new Date();
-  return bookStep(db, stepId, { date: when.date, time: when.time, interviewers: data.interviewers, notes: data.notes }, (tx, roundId) => {
+  return bookStep(db, stepId, { date: when.date, time: when.time, durationMinutes: eventMinutes(event), interviewers: data.interviewers, notes: data.notes }, (tx, roundId) => {
     logRoundActivity(tx, roundId, "Booked from a calendar invite", now);
     insertLink(tx, roundId, feedId, event, now);
   });

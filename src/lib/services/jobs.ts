@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { CALL_MINUTES } from "../jobs/call-length";
 import { z } from "zod";
 import type { UnlockedContext } from "../app/runtime";
 import type { AppDatabase, DbExecutor } from "../db/client";
@@ -89,6 +90,18 @@ export const roundInputSchema = z.object({
     .nullable()
     .refine((v) => v === null || v === "" || ISO_TIME.test(v), "Use the time picker")
     .transform((v) => (v ? v : null)),
+  /** How long the call is booked for, in minutes. Blank = not known. */
+  durationMinutes: z.preprocess(
+    (v) => (v === undefined || v === null || (typeof v === "string" && v.trim() === "") ? null : Number(v)),
+    z
+      .number({ error: "Type the call length in minutes" })
+      .int("Use whole minutes")
+      .min(CALL_MINUTES.min, `A call is at least ${CALL_MINUTES.min} minutes`)
+      .max(CALL_MINUTES.max, `A call is ${CALL_MINUTES.max / 60} hours at most`)
+      .nullable(),
+  )
+    .optional()
+    .transform((v): number | null => (typeof v === "number" ? v : null)),
   /** Names, or names with their part in the process ("Recruiter", "Hiring manager"…). */
   interviewers: z
     .array(
@@ -253,7 +266,7 @@ export function splitNames(raw: string): string[] {
 export function insertRound(tx: DbExecutor, roleId: string, companyId: string | null, round: z.output<typeof roundInputSchema>): string {
   const roundId = tx
     .insert(interviewRounds)
-    .values({ roleId, name: round.name, date: round.date, time: round.time, notes: round.notes })
+    .values({ roleId, name: round.name, date: round.date, time: round.time, durationMinutes: round.durationMinutes, notes: round.notes })
     .returning({ id: interviewRounds.id })
     .get().id;
   linkRoundPanel(tx, roundId, companyId, round.interviewers);
@@ -512,7 +525,7 @@ export function updateRound(db: AppDatabase, roundId: string, input: RoundInput)
     const row = tx.select({ roleId: interviewRounds.roleId }).from(interviewRounds).where(eq(interviewRounds.id, roundId)).get();
     if (!row) throw new JobError("ROUND_NOT_FOUND");
     tx.update(interviewRounds)
-      .set({ name: round.name, date: round.date, time: round.time, notes: round.notes })
+      .set({ name: round.name, date: round.date, time: round.time, durationMinutes: round.durationMinutes, notes: round.notes })
       .where(eq(interviewRounds.id, roundId))
       .run();
     tx.delete(roundInterviewers).where(eq(roundInterviewers.roundId, roundId)).run();
@@ -604,6 +617,8 @@ export interface RoundView {
   name: string;
   date: string;
   time: string | null;
+  /** How long the call is booked for, in minutes; null when not known. */
+  durationMinutes: number | null;
   notes: string | null;
   interviewers: string[];
   /** The same people with their part in the process, when known, and their record for linking. */
@@ -666,6 +681,7 @@ export function calendarEvents(db: AppDatabase, from: string, to: string): Calen
       name: round.name,
       date: round.date,
       time: round.time,
+      durationMinutes: round.durationMinutes,
       notes: round.notes,
       interviewers: (names.get(round.id) ?? []).map((p) => p.name),
       people: names.get(round.id) ?? [],
@@ -974,6 +990,7 @@ export function getJob(db: AppDatabase, roleId: string): JobProject | null {
       name: r.name,
       date: r.date,
       time: r.time,
+      durationMinutes: r.durationMinutes,
       notes: r.notes,
       interviewers: (names.get(r.id) ?? []).map((p) => p.name),
       people: names.get(r.id) ?? [],

@@ -38,9 +38,16 @@ npm run db:generate   # after editing src/lib/db/schema.ts
 
 ## Conventions
 
-- **Versioning:** every pull request bumps `package.json` and adds an entry at the top of
-  `src/lib/app/release-notes.ts`, written for app users rather than developers. A test checks
-  the two match.
+- **Versioning:** every pull request bumps `package.json` (and `package-lock.json`) and adds an
+  entry at the top of `src/lib/app/release-notes.ts`, written for app users rather than
+  developers. A test checks they match.
+  - A new feature bumps the minor (`0.42.0` to `0.43.0`); a fix bumps the patch (`0.42.0` to `0.42.1`).
+  - **The minor never goes past 99.** After `x.99.y` the next feature release is the next major:
+    `0.99.0` is followed by `1.0.0`, never `0.100.0` (and `1.99.0` by `2.0.0`). A patch after
+    `0.99.0` is still `0.99.1`. `nextVersion()` in `release-notes.ts` computes it, and a test
+    rejects any release whose minor is above 99.
+  - No gaps: each merged pull request takes the next number after `main`. When several pull
+    requests are open at once, the later ones renumber when an earlier one merges.
 - **Migrations** are generated with Drizzle and apply automatically on unlock. Never edit a
   migration that has already shipped.
 - **Navigation** is capped by a test; add new pages inside an existing menu group in

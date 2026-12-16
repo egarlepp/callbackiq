@@ -21,6 +21,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { CallLengthField } from "@/components/call-length-field";
+import { CALL_MINUTES } from "@/lib/jobs/call-length";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FoldCard } from "@/components/fold-card";
@@ -168,13 +170,14 @@ function BookingFields({ roles, today, step, people, company }: { roles: readonl
   const initial = step.whoList.flatMap((w) => (w.person ? [{ name: w.person.name, role: w.person.role }] : []));
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-[1fr_1fr_7rem] gap-3">
         <Field label="Date">
           <input name="date" type="date" required defaultValue={today} className={inputClass} />
         </Field>
         <Field label="Time">
           <input name="time" type="time" className={inputClass} />
         </Field>
+        <CallLengthField hint="min" defaultValue={step.minutes !== null && step.minutes <= CALL_MINUTES.max ? step.minutes : null} />
       </div>
       <InterviewerRows initial={initial} roles={roles} people={people.map((x) => ({ name: x.name, role: x.role, title: x.title }))} company={company} />
       <Field label="Notes for the interview" hint="optional">
@@ -776,13 +779,14 @@ export function ProcessCard(p: ProcessCardProps) {
               </summary>
               <div className="mt-3">
                 <p className="mb-3 text-xs text-muted">Leave the date empty to add the round without booking it.</p>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-[1fr_1fr_7rem] gap-3">
                   <Field label="Date">
                     <input name="date" type="date" className={inputClass} />
                   </Field>
                   <Field label="Time">
                     <input name="time" type="time" className={inputClass} />
                   </Field>
+                  <CallLengthField hint="min" />
                 </div>
                 <div className="mt-3">
                   <InterviewerRows initial={[]} roles={p.roles} people={(p.people ?? []).map((x) => ({ name: x.name, role: x.role, title: x.title }))} company={p.company?.name ?? null} />

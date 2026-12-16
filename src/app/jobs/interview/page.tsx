@@ -1,4 +1,5 @@
 import { CalendarPlus } from "lucide-react";
+import { CallLengthField } from "@/components/call-length-field";
 import Link from "next/link";
 import { addInterviewAction } from "../actions";
 import { JobPicker } from "@/components/job-picker";
@@ -29,7 +30,7 @@ export default async function AddInterviewPage({ searchParams }: { searchParams:
       {sp.error ? <Banner tone="error">{sp.error}</Banner> : null}
       <form action={addInterviewAction} className="max-w-3xl space-y-5 rounded-xl border border-line bg-surface p-6">
         <JobPicker jobs={jobs} required defaultValue={jobs.some((j) => j.roleId === sp.job) ? sp.job : ""} />
-        <div className="grid gap-5 sm:grid-cols-[1fr_1fr_auto]">
+        <div className="grid gap-5 sm:grid-cols-[1fr_1fr_auto_9rem]">
           <Field label="Interview">
             <input name="roundName" list="round-names" defaultValue="Recruiter screen" required maxLength={80} className={inputClass} />
             <datalist id="round-names">
@@ -44,6 +45,7 @@ export default async function AddInterviewPage({ searchParams }: { searchParams:
           <Field label="Time" hint="optional">
             <input name="time" type="time" className={inputClass} />
           </Field>
+          <CallLengthField />
         </div>
         <InterviewerRows initial={[]} roles={interviewerRoleOptions(ctx.database.db)} />
         <Field label="Notes" hint="optional">

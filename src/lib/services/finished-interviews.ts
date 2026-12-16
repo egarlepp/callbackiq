@@ -24,7 +24,8 @@ const ISO_TIME = /^\d{2}:\d{2}$/;
 
 /**
  * When an interview ends: the calendar invite's end when there is one, else
- * its start plus the planned length (60 minutes when unknown). An interview
+ * its start plus its length (the call length set on the interview, else the
+ * round's planned minutes; 60 minutes when unknown). An interview
  * with no time counts as over at the end of its day.
  */
 export function interviewEnd(round: { date: string; time: string | null }, opts: { calendarEnd?: Date | null; minutes?: number | null } = {}): Date | null {
@@ -58,6 +59,9 @@ export function roundEnds(db: AppDatabase, rounds: readonly { id: string; date: 
       .all()
       .map((s) => [s.roundId as string, s.minutes]),
   );
+  for (const r of db.select({ id: interviewRounds.id, minutes: interviewRounds.durationMinutes }).from(interviewRounds).where(inArray(interviewRounds.id, ids)).all()) {
+    if (r.minutes) minutes.set(r.id, r.minutes);
+  }
   for (const r of rounds) out.set(r.id, interviewEnd(r, { calendarEnd: calendarEnd.get(r.id) ?? null, minutes: minutes.get(r.id) ?? null }));
   return out;
 }

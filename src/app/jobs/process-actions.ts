@@ -73,7 +73,7 @@ function interviewersFrom(form: FormData): { name: string; role: string | null }
 }
 
 function bookingFrom(form: FormData) {
-  return { date: str(form, "date"), time: str(form, "time") || null, interviewers: interviewersFrom(form), notes: str(form, "bookingNotes") || null };
+  return { date: str(form, "date"), time: str(form, "time") || null, durationMinutes: str(form, "durationMinutes") || null, interviewers: interviewersFrom(form), notes: str(form, "bookingNotes") || null };
 }
 
 export async function addStepAction(roleId: string, form: FormData): Promise<void> {
