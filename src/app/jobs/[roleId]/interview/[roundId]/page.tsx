@@ -12,7 +12,11 @@ import {
   ListTree,
   ExternalLink,
   FileText,
+  Hourglass,
   Layers,
+  LayoutDashboard,
+  MessagesSquare,
+  MonitorPlay,
   Library,
   ListChecks,
   ListPlus,
@@ -25,11 +29,18 @@ import {
   Trash2,
   Undo2,
   Users,
+  WandSparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { CopyButton } from "@/components/copy-button";
 import { LiveCockpit } from "@/components/interview/live-cockpit";
-import { QuestionCards } from "@/components/interview/question-cards";
+import { QuestionCards, type AfterCallView } from "@/components/interview/question-cards";
+import { LiveBuilder } from "@/components/interview/live-builder";
+import { PillTabs } from "@/components/pill-tabs";
+import { callTiming, compareQuestions, couldHaveAskedFor, liveUse, questionMatchesFor, type CallTiming, type LiveUse } from "@/lib/services/after-call";
+import { callLengthPhrase } from "@/lib/jobs/call-length";
+import { CARD_SOURCE_LABELS } from "@/lib/services/interview-page";
+import type { CouldHaveAsked } from "@/lib/db/schema";
 import { SubmitButton } from "@/components/submit-button";
 import { FoldCard } from "@/components/fold-card";
 import { RunOfShowCompare } from "@/components/run-of-show-compare";
@@ -38,7 +49,7 @@ import { splitSectionsAction } from "@/app/sources/[id]/speaker-actions";
 import { Banner, inputClass, MetricCard, PageHeader, selectClass } from "@/components/ui";
 import { claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { backToJobLabel, jobCrumbs } from "@/lib/links";
-import { formatDate } from "@/lib/jobs/calendar";
+import { formatDate, formatTime, localIsoDate } from "@/lib/jobs/calendar";
 import { countdown, offsetLabel, type PrepStepView } from "@/lib/jobs/prep";
 import { MAX_SEGMENTS, timeline, totalMinutes } from "@/lib/jobs/run-of-show";
 import type { InterviewPage } from "@/lib/services/interview-page";
@@ -52,7 +63,13 @@ import type { AppDatabase } from "@/lib/db/client";
 import {
   addAskFromLibraryAction,
   addPrepStepHereAction,
+  attachAskedQuestionAction,
   deletePrepStepHereAction,
+  markLiveUsedAction,
+  resetLiveLayoutAction,
+  saveLiveLayoutAction,
+  readOwnQuestionsAction,
+  saveCouldAsksAction,
   resetRunOfShowAction,
   saveAskedBackAction,
   saveAskQuestionsAction,
@@ -68,7 +85,9 @@ interface AskExtras {
   suggestions: AskSuggestion[];
   unsaved: UnsavedAsk[];
   askedBack: AskedBackView[];
+  couldHaveAsked: (CouldHaveAsked & { inLibrary: boolean })[];
 }
+type LikelyView = "during" | "compare" | undefined;
 const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
   { id: "before", label: "Before the call", icon: <ListChecks className="size-4" aria-hidden /> },
   { id: "live", label: "Live", icon: <Mic className="size-4" aria-hidden /> },
@@ -278,7 +297,46 @@ function RunOfShow({ p }: { p: InterviewPage }) {
   );
 }
 
-function Before({ p, ask }: { p: InterviewPage; ask: AskExtras }) {
+/** The questions asked in this call beside the likely ones, for the cards' "Asked during" and "Compare" views. */
+function afterCallView(db: AppDatabase, p: InterviewPage, tab: "before" | "after"): { view: AfterCallView; cameUp: number } | null {
+  if (!p.recap.questions.length) return null;
+  const cmp = compareQuestions(p.cards, p.recap.questions, questionMatchesFor(db, p.round.id));
+  const expected = new Set(cmp.rows.flatMap((r) => r.asked.map((a) => a.asked.questionId)));
+  const who = (q: { askedBy: string | null; askedByRole: string | null }) => (q.askedBy ? (q.askedByRole ? `${q.askedBy} (${q.askedByRole})` : q.askedBy) : null);
+  return {
+    cameUp: cmp.cameUp,
+    view: {
+      asked: p.recap.questions.map((q) => ({ id: q.questionId, text: q.text, askedBy: who(q), answer: q.answer, expected: expected.has(q.questionId) })),
+      rows: cmp.rows.map((r) => ({
+        key: r.before.key,
+        question: r.before.question,
+        source: r.before.source,
+        sourceLabel: CARD_SOURCE_LABELS[r.before.source],
+        asked: r.asked.map((a) => ({ id: a.asked.questionId, text: a.asked.text, askedBy: who(a.asked), level: a.level, percent: Math.round(a.score * 100) })),
+      })),
+      unexpected: cmp.unexpected.map((q) => ({ id: q.questionId, text: q.text, askedBy: who(q) })),
+      attach: attachAskedQuestionAction.bind(null, p.job.id, p.round.id, tab),
+    },
+  };
+}
+
+function LikelyCard({ p, after, view }: { p: InterviewPage; after: AfterCallView | undefined; view: LikelyView }) {
+  const name = p.people[0]?.name ?? "they";
+  return (
+    <FoldCard
+      storageKey="interview-questions"
+      id="likely"
+      className="scroll-mt-4"
+      title={after ? `What ${name} was likely to ask, and what was asked` : `What ${name} will likely ask`}
+      icon={<Layers />}
+      actions={<span className="text-sm text-muted">Click a card to turn it to your best answer</span>}
+    >
+      <QuestionCards key={view ?? "cards"} cards={cardViews(p)} after={after} initial={view} />
+    </FoldCard>
+  );
+}
+
+function Before({ p, ask, after, view }: { p: InterviewPage; ask: AskExtras; after: AfterCallView | undefined; view: LikelyView }) {
   const common = p.sheet?.content.sections.common ?? [];
   const cov = p.coverage;
   const covered = cov.filter((c) => c.verifiedAnswers.classic + c.verifiedAnswers.demo > 0).length;
@@ -289,9 +347,7 @@ function Before({ p, ask }: { p: InterviewPage; ask: AskExtras }) {
         <RunOfShow p={p} />
       </div>
 
-      <FoldCard storageKey="interview-questions" title={`What ${p.people[0]?.name ?? "they"} will likely ask`} icon={<Layers />} actions={<span className="text-sm text-muted">Click a card to turn it to your best answer</span>}>
-        <QuestionCards cards={cardViews(p)} />
-      </FoldCard>
+      <LikelyCard p={p} after={after} view={view} />
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <FoldCard storageKey="interview-meeting" title="Who you're meeting" icon={<Users />}>
@@ -484,20 +540,36 @@ function AskLibraryCard({ p, ask }: { p: InterviewPage; ask: AskExtras }) {
   );
 }
 
-function AskedBackCard({ p, ask }: { p: InterviewPage; ask: AskExtras }) {
-  return (
-    <FoldCard storageKey="interview-asked-back" title="What they said to your questions" icon={<MessageSquare />} id="asked-back" className="scroll-mt-4">
-      {ask.askedBack.length ? (
-        <form action={saveAskedBackAction.bind(null, p.job.id, p.round.id)} className="space-y-4">
-          <p className="text-xs text-muted">Tick the ones you asked and note what you heard. Answers show in the library next to the question, and on later interviews for this job.</p>
-          {ask.askedBack.map((a, i) => (
+function AskedBackCard({ p, ask, hasKey }: { p: InterviewPage; ask: AskExtras; hasKey: boolean }) {
+  const askedRows = ask.askedBack.filter((a) => a.asked);
+  const fromCall = askedRows.some((a) => a.fromTranscript) || ask.couldHaveAsked.length > 0;
+  const notAsked = ask.askedBack.filter((a) => a.prepared && !a.asked);
+  const save = saveAskedBackAction.bind(null, p.job.id, p.round.id);
+  const pill = "rounded-full px-2 py-0.5 text-[11px] font-bold";
+
+  const call = (
+    <div className="space-y-5">
+      {askedRows.length ? (
+        <form action={save} className="space-y-3">
+          <p className="text-xs text-muted">
+            The questions you asked in the call, with what they said. Ones found in the transcript are summaries: check them against the transcript, edit what is off, then save. Untick one that was not really asked.
+          </p>
+          {askedRows.map((a, i) => (
             <div key={a.question} className="rounded-lg border border-line p-3">
               <input type="hidden" name="question" value={a.question} />
               <label className="flex items-start gap-2 text-sm font-semibold text-ink">
-                <input type="checkbox" name="asked" value={String(i)} defaultChecked={a.asked} className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]" />
-                {a.question}
+                <input type="checkbox" name="asked" value={String(i)} defaultChecked className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]" />
+                <span className="min-w-0">
+                  {a.question}
+                  <span className="mt-1 flex flex-wrap gap-1.5 font-normal">
+                    <span className={`${pill} ${a.prepared ? "bg-people-soft text-people" : "bg-product-soft text-product"}`}>{a.prepared ? "On your list" : "Asked on the spot"}</span>
+                    {a.fromTranscript ? <span className={`${pill} bg-process-soft text-process`}>From the transcript</span> : null}
+                    {a.answeredBy ? <span className="text-xs text-muted">Answered by {a.answeredBy}</span> : null}
+                  </span>
+                  {a.askedAs ? <span className="mt-1 block text-xs font-normal text-muted">You asked it as: &ldquo;{a.askedAs}&rdquo;</span> : null}
+                </span>
               </label>
-              <textarea name="answer" rows={2} maxLength={4000} defaultValue={a.answer} placeholder="What they said" aria-label={`What they said: ${a.question.slice(0, 80)}`} className={`${inputClass} mt-2`} />
+              <textarea name="answer" rows={3} maxLength={4000} defaultValue={a.answer} placeholder="What they said" aria-label={`What they said: ${a.question.slice(0, 80)}`} className={`${inputClass} mt-2`} />
             </div>
           ))}
           <SubmitButton title="Save what they said back to your questions" icon={<Save />} pending="Saving…">
@@ -506,9 +578,100 @@ function AskedBackCard({ p, ask }: { p: InterviewPage; ask: AskExtras }) {
         </form>
       ) : (
         <p className="text-sm text-muted">
-          No questions to ask on this interview. Add them on the <Link href="?tab=before#ask" className="font-semibold text-accent-text underline">Before the call</Link> tab.
+          Nothing here yet. Extract the questions from this interview&apos;s transcript (Transcript and questions, below) and the questions you asked show here with what they said. You can also tick them by hand under Your prepared questions.
         </p>
       )}
+      {notAsked.length ? (
+        <div>
+          <h3 className="mb-1.5 text-sm font-bold text-ink">Prepared, not asked ({notAsked.length})</h3>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-text marker:text-muted">
+            {notAsked.map((a) => (
+              <li key={a.question}>{a.question}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {ask.couldHaveAsked.length ? (
+        <form action={saveCouldAsksAction.bind(null, p.job.id, p.round.id)} className="space-y-2">
+          <h3 className="text-sm font-bold text-ink">Questions you could have asked</h3>
+          <p className="text-xs text-muted">Suggested from things said in the call that nobody followed up on. Tick the good ones to keep them in your Questions to ask library for the next interview.</p>
+          <ul className="space-y-2">
+            {ask.couldHaveAsked.map((c) => (
+              <li key={c.question}>
+                <label className="flex gap-3 text-sm">
+                  <input type="checkbox" name="text" value={c.question} disabled={c.inLibrary} className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]" />
+                  <span className="min-w-0">
+                    <span className="font-semibold text-ink">{c.question}</span>
+                    {c.why ? <span className="block text-xs text-muted">{c.why}</span> : null}
+                    {c.inLibrary ? <span className="block text-xs font-bold text-people">In your library</span> : null}
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <SubmitButton title="Save the ticked questions to your Questions to ask library" icon={<Library />} variant="secondary" pending="Saving…">
+            Save ticked to the library
+          </SubmitButton>
+        </form>
+      ) : null}
+    </div>
+  );
+
+  const prepared = ask.askedBack.length ? (
+    <form action={save} className="space-y-4">
+      <p className="text-xs text-muted">Tick the ones you asked and note what you heard. Answers show in the library next to the question, and on later interviews for this job.</p>
+      {ask.askedBack.map((a, i) => (
+        <div key={a.question} className="rounded-lg border border-line p-3">
+          <input type="hidden" name="question" value={a.question} />
+          <label className="flex items-start gap-2 text-sm font-semibold text-ink">
+            <input type="checkbox" name="asked" value={String(i)} defaultChecked={a.asked} className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]" />
+            {a.question}
+          </label>
+          <textarea name="answer" rows={2} maxLength={4000} defaultValue={a.answer} placeholder="What they said" aria-label={`What they said: ${a.question.slice(0, 80)}`} className={`${inputClass} mt-2`} />
+        </div>
+      ))}
+      <SubmitButton title="Save what they said back to your questions" icon={<Save />} pending="Saving…">
+        Save answers
+      </SubmitButton>
+    </form>
+  ) : (
+    <p className="text-sm text-muted">
+      No questions to ask on this interview. Add them on the <Link href="?tab=before#ask" className="font-semibold text-accent-text underline">Before the call</Link> tab.
+    </p>
+  );
+
+  return (
+    <FoldCard
+      storageKey="interview-asked-back"
+      title="What they said to your questions"
+      icon={<MessageSquare />}
+      id="asked-back"
+      className="scroll-mt-4"
+      actions={
+        p.hasTranscript ? (
+          <form action={readOwnQuestionsAction.bind(null, p.job.id, p.round.id)}>
+            <SubmitButton
+              variant={fromCall ? "ghost" : "secondary"}
+              disabled={!hasKey}
+              icon={<WandSparkles />}
+              pending="Starting…"
+              title={hasKey ? "Claude reads this interview's transcript for the questions you asked, what they said, and questions you could have asked (sends the round's name, its interviewers, your prepared questions and the transcript; uses your API key)" : "Add your Claude API key in Settings first"}
+            >
+              {fromCall ? "Read the transcript again" : "Read my questions from the transcript"}
+            </SubmitButton>
+          </form>
+        ) : null
+      }
+    >
+      <PillTabs
+        key={fromCall ? "call" : "prepared"}
+        label="Your questions"
+        initial={fromCall ? "call" : "prepared"}
+        tabs={[
+          { id: "call", label: `From the call${askedRows.length ? ` ${askedRows.length}` : ""}`, title: "The questions you asked in the call, what they said, and what you could have asked", content: call },
+          { id: "prepared", label: `Your prepared questions ${ask.askedBack.filter((a) => a.prepared).length}`, title: "The questions you prepared before the call, to tick off by hand", content: prepared },
+        ]}
+      />
     </FoldCard>
   );
 }
@@ -520,9 +683,13 @@ function After({
   thankYouDetails,
   best,
   shows,
+  after,
+  view,
 }: {
   p: InterviewPage;
   ask: AskExtras;
+  after: AfterCallView | undefined;
+  view: LikelyView;
   hasKey: boolean;
   shows: readonly TranscriptShow[];
   thankYouDetails?: readonly (string | null)[];
@@ -546,7 +713,8 @@ function After({
         />
       </FoldCard>
       <ActualRunOfShow p={p} shows={shows} hasKey={hasKey} />
-      <AskedBackCard p={p} ask={ask} />
+      {after ? <LikelyCard p={p} after={after} view={view} /> : null}
+      <AskedBackCard p={p} ask={ask} hasKey={hasKey} />
       <FoldCard storageKey="interview-transcript" title={p.recap.sources.length ? "Transcript and questions" : "Attach a transcript"} icon={<FileText />}>
         <RoundPanel roleId={p.job.id} roundId={p.round.id} recap={p.recap} prepQuestions={p.round.prepQuestions} hasKey={hasKey} isPast={p.isPast || p.round.date <= p.today} best={best} />
       </FoldCard>
@@ -626,12 +794,60 @@ function bestAnswers(db: AppDatabase, p: InterviewPage, sp: BestAnswerParams): C
   };
 }
 
+const clockTime = (d: Date) => formatTime(`${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`) ?? "";
+
+function liveUseLine(use: LiveUse, over: boolean): string {
+  if (!use.used) return over ? "The Live view was not used for this call: its timer was never started and no notes were typed here." : "";
+  const parts = [use.startedAt ? `timer started ${formatDate(localIsoDate(use.startedAt))} at ${clockTime(use.startedAt)}` : null, use.notesAt ? `notes last typed at ${clockTime(use.notesAt)}` : null].filter(Boolean);
+  return `The Live view was used for this call: ${parts.join(", ")}.`;
+}
+
+/** After the call: what was actually asked, what you asked, how long it ran, and whether the Live view was used. */
+function AfterMetrics({ p, base, cameUp, myAsked, prepared, timing, use }: { p: InterviewPage; base: string; cameUp: number; myAsked: AskedBackView[]; prepared: number; timing: CallTiming | null; use: LiveUse }) {
+  const asked = p.recap.questions.length;
+  const onList = myAsked.filter((a) => a.prepared).length;
+  const spot = myAsked.length - onList;
+  const overBy = timing?.overMinutes ?? null;
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <MetricCard
+        label="Questions they asked"
+        value={asked || "None yet"}
+        detail={asked ? `${cameUp} of your ${p.cards.length} likely ones came up` : "Extract them from the transcript"}
+        icon={<MessagesSquare />}
+        href={asked ? `${base}?tab=after&view=compare#likely` : `${base}?tab=after`}
+      />
+      <MetricCard
+        label="Questions you asked"
+        value={myAsked.length}
+        detail={[prepared ? `${onList} of ${prepared} prepared` : "None prepared", spot ? `${spot} on the spot` : null].filter(Boolean).join(" · ")}
+        icon={<MessageSquare />}
+        href={`${base}?tab=after#asked-back`}
+      />
+      <MetricCard
+        label={overBy !== null && overBy < 0 ? "Ended early by" : "Went over by"}
+        value={
+          timing === null ? "No timing yet" : overBy === null ? `${timing.actualMinutes} min` : overBy > 0 ? <span className="text-product">{overBy} min</span> : overBy < 0 ? `${-overBy} min` : "On time"
+        }
+        detail={
+          timing === null
+            ? "Attach the transcript and label who said what"
+            : `${timing.exact ? "" : "About "}${timing.actualMinutes} min${timing.call ? ` against ${callLengthPhrase(timing.call)}` : "; set a length on the interview to compare"}`
+        }
+        icon={<Hourglass />}
+        href={`${base}?tab=after#actual-run-of-show`}
+      />
+      <MetricCard label="Live view" value={use.used ? "Used" : "Not used"} detail={use.used ? liveUseLine(use, true).replace("The Live view was used for this call: ", "").replace(/\.$/, "") : "Timer never started, no notes typed"} icon={<MonitorPlay />} href={`${base}?tab=live`} />
+    </div>
+  );
+}
+
 export default async function InterviewPageView({
   params,
   searchParams,
 }: {
   params: Promise<{ roleId: string; roundId: string }>;
-  searchParams: Promise<{ tab?: string; error?: string; ok?: string; saved?: string; drafted?: string; synopsis?: string } & BestAnswerParams>;
+  searchParams: Promise<{ tab?: string; view?: string; error?: string; ok?: string; saved?: string; drafted?: string; synopsis?: string } & BestAnswerParams>;
 }) {
   const { roleId, roundId } = await params;
   const sp = await searchParams;
@@ -648,7 +864,15 @@ export default async function InterviewPageView({
     suggestions: suggestAskQuestions(db, p.job.id, p.round.id, p.askQuestions),
     unsaved: unsavedAsks(db, p.askQuestions),
     askedBack: askedBackFor(db, p.round.id, p.askQuestions),
+    couldHaveAsked: couldHaveAskedFor(db, p.round.id),
   };
+  const over = p.isPast || p.round.date <= p.today;
+  const afterCall = afterCallView(db, p, tab === "after" ? "after" : "before");
+  const view: LikelyView = sp.view === "compare" || sp.view === "during" ? sp.view : undefined;
+  const use = liveUse(db, p.round.id);
+  const timing = over ? callTiming(db, p.round.id) : null;
+  const myAsked = ask.askedBack.filter((a) => a.asked);
+  const showAfterMetrics = over && (p.recap.sources.length > 0 || myAsked.length > 0 || use.used || p.isPast);
 
   return (
     <div className="space-y-6">
@@ -695,6 +919,8 @@ export default async function InterviewPageView({
         />
       </div>
 
+      {showAfterMetrics ? <AfterMetrics p={p} base={base} cameUp={afterCall?.cameUp ?? 0} myAsked={myAsked} prepared={ask.askedBack.filter((a) => a.prepared).length} timing={timing} use={use} /> : null}
+
       <nav aria-label="Interview phase" className="flex gap-1 border-b border-line">
         {TABS.map((t) => (
           <Link
@@ -707,23 +933,47 @@ export default async function InterviewPageView({
           >
             {t.icon}
             {t.label}
+            {t.id === "live" && (use.used || over) ? (
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${use.used ? "bg-people-soft text-people" : "bg-chip text-muted"}`}>{use.used ? "Used" : "Not used"}</span>
+            ) : null}
           </Link>
         ))}
       </nav>
 
-      {tab === "before" ? <Before p={p} ask={ask} /> : null}
+      {tab === "before" ? <Before p={p} ask={ask} after={afterCall?.view} view={view} /> : null}
+      {tab === "live" && (use.used || over) ? (
+        <Banner tone={use.used ? "ok" : "info"}>{liveUseLine(use, over)}</Banner>
+      ) : null}
       {tab === "live" ? (
         <LiveCockpit
+          onFirstStart={markLiveUsedAction.bind(null, p.job.id, p.round.id)}
           segments={p.runOfShow}
-          intro={live.intro}
-          proof={live.proof}
-          risks={live.risks}
+          columns={live.columns}
           stories={live.stories}
           ask={p.askQuestions}
           notes={p.liveNotes}
           saveNotes={saveLiveNotesAction.bind(null, p.job.id, p.round.id)}
           popOutHref={`${base}/live`}
         />
+      ) : null}
+      {tab === "live" ? (
+        <FoldCard
+          storageKey="interview-live-builder"
+          id="live-builder"
+          className="scroll-mt-4"
+          title="Build your Live view"
+          icon={<LayoutDashboard />}
+          actions={<span className="text-sm text-muted">{live.isSuggested ? "Showing the suggested view" : "Showing the view you built"}</span>}
+        >
+          <LiveBuilder
+            key={JSON.stringify(live.layout)}
+            blocks={live.blocks}
+            layout={live.layout}
+            isSuggested={live.isSuggested}
+            save={saveLiveLayoutAction.bind(null, p.job.id, p.round.id)}
+            reset={resetLiveLayoutAction.bind(null, p.job.id, p.round.id)}
+          />
+        </FoldCard>
       ) : null}
       {tab === "after" ? (
         <After
@@ -733,6 +983,8 @@ export default async function InterviewPageView({
           thankYouDetails={p.round.thankYou?.length ? noteRecipients(ctx.database.db, p.round.id) : undefined}
           best={bestAnswers(db, p, sp)}
           shows={roundShows(db, p.round.id)}
+          after={afterCall?.view}
+          view={view}
         />
       ) : null}
     </div>

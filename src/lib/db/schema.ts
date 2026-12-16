@@ -221,8 +221,13 @@ export interface StoredExtraction {
     difficulty: number;
     /** Interviewer turns just before the question; absent on extractions made before it existed. */
     context?: string;
+    /** Category names Claude picked from the user's list (or proposed); absent on extractions made before categories. */
+    categories?: string[];
   }[];
   interviewers: { name: string; title: string | null }[];
+  /** Questions the candidate asked the interviewers, with what was said back. Absent on older extractions. */
+  candidateQuestions?: { question: string; answer: string; answeredBy: string | null }[];
+  couldHaveAsked?: CouldHaveAsked[];
 }
 
 // ── Files ───────────────────────────────────────────────────────────────────
@@ -238,6 +243,24 @@ export const encryptedFiles = sqliteTable("encrypted_files", {
 });
 
 // ── Companies, roles, interviewers ──────────────────────────────────────────
+
+/** A question the candidate did not ask but the call left open, from the transcript. */
+export interface CouldHaveAsked {
+  question: string;
+  /** The moment in the call that makes it worth asking. */
+  why: string;
+}
+
+/**
+ * The user's own pairing of a question asked in the call with a likely
+ * question from before it. `before` is the likely question's normalized
+ * wording; null means "not one of the likely questions", which overrides a
+ * match found by wording.
+ */
+export interface QuestionMatch {
+  askedId: string;
+  before: string | null;
+}
 
 /** A question Claude expects in a later round, waiting for the user to accept it. */
 export interface PrepQuestionSuggestion {
@@ -436,6 +459,14 @@ export const interviewRounds = sqliteTable(
     /** Notes typed during the call on the interview page. The user's own words: unverified. */
     liveNotes: text("live_notes"),
     liveNotesAt: integer("live_notes_at", { mode: "timestamp_ms" }),
+    /** The Live view as the user built it (see jobs/live-layout.ts). Null = the suggested view. */
+    liveLayout: text("live_layout", { mode: "json" }).$type<import("../jobs/live-layout").LiveLayout>(),
+    /** When the Live view's timer was first started for this interview. Null: the timer never ran. */
+    liveUsedAt: integer("live_used_at", { mode: "timestamp_ms" }),
+    /** Questions the transcript suggests the user could have asked. Replaced by each extraction. */
+    couldHaveAsked: text("could_have_asked", { mode: "json" }).$type<CouldHaveAsked[]>(),
+    /** Questions asked in this call that the user attached to a likely question by hand, or marked as not the same. */
+    questionMatches: text("question_matches", { mode: "json" }).$type<QuestionMatch[]>(),
     createdAt: createdAt(),
   },
   (t) => [index("interview_rounds_role_idx").on(t.roleId), index("interview_rounds_date_idx").on(t.date)],
@@ -888,6 +919,39 @@ export const questions = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [index("questions_category_idx").on(t.category), index("questions_canonical_idx").on(t.canonicalId)],
+);
+
+/**
+ * The user's own list of question categories, such as "Hiring" or "Coaching":
+ * the part of the job a question tests. Not the type (questions.category),
+ * which says how a question is asked and scored. Names are unique without case.
+ */
+export const workCategories = sqliteTable("work_categories", {
+  id: id(),
+  name: text("name").notNull(),
+  /** A key of COMPANY_COLORS (src/lib/jobs/company-look.ts); null picks one from the name. */
+  color: text("color"),
+  /** What it covers, in the user's words; also given to Claude when it suggests categories. */
+  description: text("description"),
+  /** Names of categories merged into this one, kept so Claude's suggestions and search still find it. */
+  aliases: text("aliases", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+  /** Archived categories stay on their questions but leave the pickers. */
+  archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+  createdAt: createdAt(),
+});
+
+/** Which categories each question is in. A question can be in several. */
+export const questionWorkCategories = sqliteTable(
+  "question_work_categories",
+  {
+    questionId: text("question_id")
+      .notNull()
+      .references(() => questions.id, { onDelete: "cascade" }),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => workCategories.id, { onDelete: "cascade" }),
+  },
+  (t) => [uniqueIndex("question_work_categories_uq").on(t.questionId, t.categoryId), index("question_work_categories_category_idx").on(t.categoryId)],
 );
 
 /**
@@ -1476,6 +1540,8 @@ export const askQuestions = sqliteTable(
  * library link is kept when the wording matches a library question; the
  * question's own wording is stored so the record survives the library item.
  */
+export type AskedBackOrigin = "mine" | "transcript";
+
 export const askedBack = sqliteTable(
   "asked_back",
   {
@@ -1488,8 +1554,14 @@ export const askedBack = sqliteTable(
     question: text("question").notNull(),
     /** normalizeText(question), to find the row again from the list. */
     questionKey: text("question_key").notNull(),
-    /** What they said, in the user's words. Unverified. */
+    /** What they said, in the user's words or summarized from the transcript. Unverified. */
     answer: text("answer"),
+    /** "transcript": found by question extraction; "mine": ticked or typed by the user. */
+    origin: text("origin").$type<AskedBackOrigin>().notNull().default("mine"),
+    /** How the question was worded in the call, when it differs from the list's wording. */
+    askedAs: text("asked_as"),
+    /** The interviewer who answered, when the transcript shows it. */
+    answeredBy: text("answered_by"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

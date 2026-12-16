@@ -162,7 +162,7 @@ the GitHub and portfolio links themselves) are never sent. (A CV's text goes to 
 
 | Feature | Sent | Optional? |
 | --- | --- | --- |
-| Question extraction | The transcript or notes text | Needed to fill the bank from a transcript |
+| Question extraction | The transcript or notes text, and the names and descriptions of your question categories. Claude also returns the questions you asked the interviewers with a short summary of what they said, and up to five questions you could have asked; for a transcript filed under an interview these show on the interview page | Needed to fill the bank from a transcript |
 | Answer extraction (seed the library) | The answers document, your verified facts, your bank's question wording. A playbook `.html` page is read locally and sends nothing | Yes |
 | Profile facts | CV text, or LinkedIn profile PDF text with contact details removed. For a LinkedIn ZIP, only job descriptions and About, and only if you tick the box | ZIP split is optional |
 | Fact linking (Link my facts) | Imported answer sentences and your verified facts | Yes |
@@ -174,7 +174,8 @@ the GitHub and portfolio links themselves) are never sent. (A CV's text goes to 
 | Company research | Company name and role title; web searches. Nothing else is sent; the brief and the HQ it found come back | Yes |
 | Mock interview follow-up and debrief | Each answer and question; at the end the interview's questions, answers, scores and the role's competencies. No profile facts | Yes |
 | Prep questions | The job brief, the round's name, interviewers' roles and the questions asked, not your answers | Yes |
-| Debrief fill-in | The round's name, its interviewers and its transcript or notes. Not the job brief | Yes |
+| Debrief fill-in | The round's name, its interviewers, its transcript or notes, the questions you prepared to ask in it and the length the call was booked for. Not the job brief | Yes |
+| Your questions from a transcript | The round's name, its interviewers, the questions you prepared to ask in it and its transcript or notes. Claude returns the questions you asked with a short summary of what was said back, and up to five you could have asked | Yes, only when you press Read my questions from the transcript |
 | Speaker labels | The transcript (your edited text, once you have fixed any words), split into numbered sentences with the paragraph breaks marked; the company, job title and round name; and the names of the interview's panel (or the names typed at import) with their interview role and job title. Claude answers only with where each turn starts and who is speaking, never the words, so the labelled transcript keeps exactly the transcript's words | Yes |
 | Run of show from a transcript | The labelled transcript as numbered parts, each with its start time and the speaker's name; the round's name; and the run of show you planned for the interview (titles, minutes and what to land). Claude answers with where each section starts, a short title, which planned part it was and one sentence on what happened, never the transcript's words | Yes |
 | Hiring process read | The job's title and company, its rounds (names, kinds, who, done or not), its transcripts and notes, the next steps in your debriefs, and any text you paste. Not pay, the cover letter or What's in it for me | Yes |

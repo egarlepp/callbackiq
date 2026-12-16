@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "3dabc7a7-bc99-4f9f-a56c-0fa1e9e29c8d",
-  "prevId": "5ea79b1b-d4f6-4f30-8ede-d4301f4dcbc1",
+  "id": "5d32a9b4-7d55-4014-b4d1-6874dbb63011",
+  "prevId": "f88064a5-5e34-47ec-9304-7a6fd8c86dc9",
   "tables": {
     "ai_answers": {
       "name": "ai_answers",
@@ -599,6 +599,28 @@
         },
         "answer": {
           "name": "answer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "origin": {
+          "name": "origin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'mine'"
+        },
+        "asked_as": {
+          "name": "asked_as",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "answered_by": {
+          "name": "answered_by",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
@@ -2240,6 +2262,27 @@
           "notNull": false,
           "autoincrement": false
         },
+        "live_used_at": {
+          "name": "live_used_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "could_have_asked": {
+          "name": "could_have_asked",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "question_matches": {
+          "name": "question_matches",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "integer",
@@ -3151,6 +3194,73 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "question_work_categories": {
+      "name": "question_work_categories",
+      "columns": {
+        "question_id": {
+          "name": "question_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "category_id": {
+          "name": "category_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "question_work_categories_uq": {
+          "name": "question_work_categories_uq",
+          "columns": [
+            "question_id",
+            "category_id"
+          ],
+          "isUnique": true
+        },
+        "question_work_categories_category_idx": {
+          "name": "question_work_categories_category_idx",
+          "columns": [
+            "category_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "question_work_categories_question_id_questions_id_fk": {
+          "name": "question_work_categories_question_id_questions_id_fk",
+          "tableFrom": "question_work_categories",
+          "tableTo": "questions",
+          "columnsFrom": [
+            "question_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "question_work_categories_category_id_work_categories_id_fk": {
+          "name": "question_work_categories_category_id_work_categories_id_fk",
+          "tableFrom": "question_work_categories",
+          "tableTo": "work_categories",
+          "columnsFrom": [
+            "category_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "questions": {
       "name": "questions",
       "columns": {
@@ -3986,20 +4096,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "speaker_audio": {
-          "name": "speaker_audio",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "fixes_applied": {
-          "name": "fixes_applied",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "sections": {
           "name": "sections",
           "type": "text",
@@ -4298,8 +4394,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "word_fixes": {
-      "name": "word_fixes",
+    "work_categories": {
+      "name": "work_categories",
       "columns": {
         "id": {
           "name": "id",
@@ -4308,65 +4404,42 @@
           "notNull": true,
           "autoincrement": false
         },
-        "heard": {
-          "name": "heard",
+        "name": {
+          "name": "name",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "replacement": {
-          "name": "replacement",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "company_id": {
-          "name": "company_id",
+        "color": {
+          "name": "color",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "capitalized": {
-          "name": "capitalized",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "seen_in": {
-          "name": "seen_in",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 1
-        },
-        "last_doc_id": {
-          "name": "last_doc_id",
+        "description": {
+          "name": "description",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
         },
-        "trusted": {
-          "name": "trusted",
+        "aliases": {
+          "name": "aliases",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'[]'"
+        },
+        "archived": {
+          "name": "archived",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
           "default": false
-        },
-        "enabled": {
-          "name": "enabled",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
         },
         "created_at": {
           "name": "created_at",
@@ -4375,40 +4448,10 @@
           "notNull": true,
           "autoincrement": false,
           "default": "(unixepoch('subsec') * 1000)"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch('subsec') * 1000)"
         }
       },
-      "indexes": {
-        "word_fixes_heard_idx": {
-          "name": "word_fixes_heard_idx",
-          "columns": [
-            "heard"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "word_fixes_company_id_companies_id_fk": {
-          "name": "word_fixes_company_id_companies_id_fk",
-          "tableFrom": "word_fixes",
-          "tableTo": "companies",
-          "columnsFrom": [
-            "company_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
+      "indexes": {},
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
