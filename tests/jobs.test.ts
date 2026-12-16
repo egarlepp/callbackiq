@@ -9,6 +9,7 @@ import { openDatabase } from "@/lib/db/client";
 import { runMigrations } from "@/lib/db/migrate";
 import { companies, encryptedFiles, hiringSteps, interviewers, jobFiles, practiceSessions, questions, questionSources, roles, sourceDocuments } from "@/lib/db/schema";
 import { addStepsByName } from "@/lib/services/hiring-process";
+import { mergePerson } from "@/lib/services/companies";
 import { daysBetween, formatTime, isValidIsoDate, monthGrid, parseMonth, relativeDay, shiftMonth } from "@/lib/jobs/calendar";
 import {
   addJobFile,
@@ -219,7 +220,7 @@ describe("job projects", () => {
     await expect(addJobFile(ctx, a, { kind: "cover_letter", title: "Empty", text: null, fileName: null, mimeType: null })).rejects.toThrow("Upload a file");
   });
 
-  it("aligns a case study to a round and a person of its own job only", async () => {
+  it("aligns a case study to a round and several people of its own job only", async () => {
     const { db } = ctx.database;
     const a = await createJob(ctx, job({ company: "Fernhill Labs" }));
     const b = await createJob(ctx, job({ company: "Quillmark" }));
@@ -230,25 +231,52 @@ describe("job projects", () => {
     const companyA = getJob(db, a)!.companyId!;
     const companyB = getJob(db, b)!.companyId!;
     const dana = db.insert(interviewers).values({ name: "Dana Okafor", companyId: companyA }).returning().get().id;
+    const ari = db.insert(interviewers).values({ name: "Ari Bell", companyId: companyA }).returning().get().id;
     const other = db.insert(interviewers).values({ name: "Lee Park", companyId: companyB }).returning().get().id;
 
-    const fileId = await addJobFile(ctx, a, { kind: "case_study", title: "Case brief", text: "Synthetic brief.", fileName: null, mimeType: null, hiringStepId: stepA, interviewerId: dana });
+    const fileId = await addJobFile(ctx, a, {
+      kind: "case_study",
+      title: "Case brief",
+      text: "Synthetic brief.",
+      fileName: null,
+      mimeType: null,
+      hiringStepId: stepA,
+      interviewerIds: [dana, ari, dana],
+    });
     const f = getJob(db, a)!.files.find((x) => x.id === fileId)!;
-    expect(f).toMatchObject({ kind: "case_study", step: { id: stepA, name: "Case study presentation" }, person: { id: dana, name: "Dana Okafor" } });
+    expect(f).toMatchObject({
+      kind: "case_study",
+      step: { id: stepA, name: "Case study presentation" },
+      people: [
+        { id: ari, name: "Ari Bell" },
+        { id: dana, name: "Dana Okafor" },
+      ],
+    });
 
-    // Another job's round or another company's person is refused.
+    // Another job's round or another company's person is refused, even beside a valid one.
     await expect(addJobFile(ctx, a, { kind: "interview_spec", title: "Spec", text: "x", fileName: null, mimeType: null, hiringStepId: stepB })).rejects.toBeInstanceOf(JobError);
-    expect(() => setJobFileLinks(db, a, fileId, { hiringStepId: null, interviewerId: other })).toThrow(JobError);
-    expect(() => setJobFileLinks(db, b, fileId, { hiringStepId: null, interviewerId: null })).toThrow(JobError);
+    expect(() => setJobFileLinks(db, a, fileId, { hiringStepId: null, interviewerIds: [dana, other] })).toThrow(JobError);
+    expect(() => setJobFileLinks(db, a, fileId, { hiringStepId: null, interviewerIds: ["no-such-person"] })).toThrow(JobError);
+    expect(() => setJobFileLinks(db, b, fileId, { hiringStepId: null, interviewerIds: [] })).toThrow(JobError);
+    expect(getJob(db, a)!.files.find((x) => x.id === fileId)!.people).toHaveLength(2);
 
-    setJobFileLinks(db, a, fileId, { hiringStepId: null, interviewerId: null });
-    expect(getJob(db, a)!.files.find((x) => x.id === fileId)).toMatchObject({ step: null, person: null });
+    setJobFileLinks(db, a, fileId, { hiringStepId: null, interviewerIds: [ari] });
+    expect(getJob(db, a)!.files.find((x) => x.id === fileId)).toMatchObject({ step: null, people: [{ id: ari, name: "Ari Bell" }] });
+
+    // Merging a duplicate person moves the file over to the person kept.
+    mergePerson(db, companyA, ari, dana);
+    expect(getJob(db, a)!.files.find((x) => x.id === fileId)!.people).toEqual([{ id: dana, name: "Dana Okafor" }]);
+
+    // Deleting a person drops them from the file, the file stays.
+    db.delete(interviewers).where(eq(interviewers.id, dana)).run();
+    expect(getJob(db, a)!.files.find((x) => x.id === fileId)).toMatchObject({ people: [] });
 
     // Deleting the round clears the link, the file stays.
-    setJobFileLinks(db, a, fileId, { hiringStepId: stepA, interviewerId: null });
+    setJobFileLinks(db, a, fileId, { hiringStepId: stepA, interviewerIds: [] });
     db.delete(hiringSteps).where(eq(hiringSteps.id, stepA)).run();
     expect(getJob(db, a)!.files.find((x) => x.id === fileId)).toMatchObject({ step: null });
   });
+
 });
 
 describe("migration 0008 on an existing vault", () => {
@@ -272,6 +300,40 @@ describe("migration 0008 on an existing vault", () => {
         const role = handle.db.select().from(roles).where(eq(roles.id, "r1")).get();
         expect(role).toMatchObject({ title: "Director of SE", stage: "applied", outcome: null, pay: null });
         expect(getJob(handle.db, "r1")?.rounds).toEqual([]);
+      } finally {
+        handle.close();
+      }
+    } finally {
+      cleanup();
+    }
+  });
+});
+
+describe("migration 0052 on an existing vault", () => {
+  it("moves each file's one person into its list of people", async () => {
+    const { dir, cleanup } = makeTempDir();
+    try {
+      const old = path.join(dir, "drizzle-0051");
+      mkdirSync(path.join(old, "meta"), { recursive: true });
+      const journal = JSON.parse(readFileSync("drizzle/meta/_journal.json", "utf8")) as { entries: { idx: number; tag: string }[] };
+      const before = journal.entries.filter((e) => e.idx <= 51);
+      for (const e of before) cpSync(path.join("drizzle", `${e.tag}.sql`), path.join(old, `${e.tag}.sql`));
+      writeFileSync(path.join(old, "meta", "_journal.json"), JSON.stringify({ ...journal, entries: before }));
+
+      const handle = await openDatabase(path.join(dir, "callbackiq.db"), randomBytes(32));
+      try {
+        runMigrations(handle.db, old);
+        const run = (q: string) => handle.sqlite.prepare(q).run();
+        run("INSERT INTO companies (id, name) VALUES ('c1', 'Larkspur Data')");
+        run("INSERT INTO roles (id, company_id, title) VALUES ('r1', 'c1', 'Director of SE')");
+        run("INSERT INTO interviewers (id, name, company_id) VALUES ('p1', 'Dana Okafor', 'c1')");
+        run("INSERT INTO job_files (id, role_id, kind, title, interviewer_id) VALUES ('f1', 'r1', 'case_study', 'Case brief', 'p1')");
+        run("INSERT INTO job_files (id, role_id, kind, title) VALUES ('f2', 'r1', 'other', 'Notes')");
+        runMigrations(handle.db, path.resolve("drizzle"));
+        const files = getJob(handle.db, "r1")!.files;
+        expect(files.find((f) => f.id === "f1")).toMatchObject({ title: "Case brief", people: [{ id: "p1", name: "Dana Okafor" }] });
+        expect(files.find((f) => f.id === "f2")).toMatchObject({ title: "Notes", people: [] });
+        expect(handle.sqlite.prepare("SELECT name FROM sqlite_master WHERE name = '__job_file_people_stash'").get()).toBeUndefined();
       } finally {
         handle.close();
       }

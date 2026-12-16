@@ -13,6 +13,7 @@ import {
   researchBriefs,
   roles,
   roundInterviewers,
+  jobFilePeople,
   type InterviewerProfile,
   type JobOutcome,
   type JobStage,
@@ -404,7 +405,7 @@ export function deletePerson(db: AppDatabase, companyId: string, personId: strin
 
 /**
  * Folds a duplicate into the person they really are ("Dana Ko" into "Dana J.
- * Ko"): their interviews and the questions they asked move over, blank fields
+ * Ko"): their interviews, files and the questions they asked move over, blank fields
  * on the kept person are filled from the duplicate, and the duplicate goes.
  */
 export function mergePerson(db: AppDatabase, companyId: string, fromId: string, intoId: string): void {
@@ -414,6 +415,9 @@ export function mergePerson(db: AppDatabase, companyId: string, fromId: string, 
     const into = personAt(tx, companyId, intoId);
     for (const { roundId } of tx.select({ roundId: roundInterviewers.roundId }).from(roundInterviewers).where(eq(roundInterviewers.interviewerId, fromId)).all()) {
       tx.insert(roundInterviewers).values({ roundId, interviewerId: intoId }).onConflictDoNothing().run();
+    }
+    for (const { jobFileId } of tx.select({ jobFileId: jobFilePeople.jobFileId }).from(jobFilePeople).where(eq(jobFilePeople.interviewerId, fromId)).all()) {
+      tx.insert(jobFilePeople).values({ jobFileId, interviewerId: intoId }).onConflictDoNothing().run();
     }
     tx.update(questionSources).set({ interviewerId: intoId }).where(eq(questionSources.interviewerId, fromId)).run();
     const fill = {

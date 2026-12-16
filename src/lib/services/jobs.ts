@@ -11,6 +11,7 @@ import {
   interviewers,
   interviewRounds,
   JOB_FILE_KINDS,
+  jobFilePeople,
   JOB_OUTCOMES,
   JOB_STAGES,
   jobEvents,
@@ -194,6 +195,9 @@ export const jobInputSchema = z
   .refine((v) => v.companyId !== null || v.company.length > 0, { message: "Choose the company, or add a new one", path: ["company"] });
 export type JobInput = z.input<typeof jobInputSchema>;
 
+/** Most people one job file can be for. */
+export const JOB_FILE_PEOPLE_MAX = 12;
+
 export const jobFileInputSchema = z.object({
   kind: z.enum(JOB_FILE_KINDS),
   title: z.string().trim().min(1, "Give the file a title").max(200),
@@ -203,39 +207,50 @@ export const jobFileInputSchema = z.object({
   mimeType: z.string().trim().max(120).nullable(),
   /** Optional round of this job's hiring process the file is for. */
   hiringStepId: z.string().trim().min(1).max(64).nullable().default(null),
-  /** Optional person at the job's company the file is about or from. */
-  interviewerId: z.string().trim().min(1).max(64).nullable().default(null),
+  /** Optional people at the job's company the file is about or from, such as a whole panel. */
+  interviewerIds: z
+    .array(z.string().trim().min(1).max(64))
+    .max(JOB_FILE_PEOPLE_MAX, `Pick at most ${JOB_FILE_PEOPLE_MAX} people`)
+    .default([])
+    .transform((ids) => [...new Set(ids)]),
 });
 export type JobFileInput = z.input<typeof jobFileInputSchema>;
 
-/** What a job file is aligned to: a round of this job and/or a person at its company. */
-export const jobFileLinksSchema = jobFileInputSchema.pick({ hiringStepId: true, interviewerId: true });
+/** What a job file is aligned to: a round of this job and/or people at its company. */
+export const jobFileLinksSchema = jobFileInputSchema.pick({ hiringStepId: true, interviewerIds: true });
 export type JobFileLinks = z.input<typeof jobFileLinksSchema>;
 
 /**
- * Checks that a round belongs to this job and a person to its company, so a
- * file can never point at another job's round or another company's people.
+ * Checks that a round belongs to this job and every person to its company, so
+ * a file can never point at another job's round or another company's people.
  */
-function checkFileLinks(db: DbExecutor, roleId: string, links: { hiringStepId: string | null; interviewerId: string | null }): void {
+function checkFileLinks(db: DbExecutor, roleId: string, links: { hiringStepId: string | null; interviewerIds: readonly string[] }): void {
   const { companyId } = roleCompany(db, roleId);
   if (links.hiringStepId) {
     const step = db.select({ roleId: hiringSteps.roleId }).from(hiringSteps).where(eq(hiringSteps.id, links.hiringStepId)).get();
     if (step?.roleId !== roleId) throw new JobError("LINK_NOT_IN_JOB");
   }
-  if (links.interviewerId) {
-    const person = db.select({ companyId: interviewers.companyId }).from(interviewers).where(eq(interviewers.id, links.interviewerId)).get();
-    if (!person || !companyId || person.companyId !== companyId) throw new JobError("LINK_NOT_IN_JOB");
+  if (links.interviewerIds.length) {
+    const found = db.select({ companyId: interviewers.companyId }).from(interviewers).where(inArray(interviewers.id, [...links.interviewerIds])).all();
+    if (!companyId || found.length !== links.interviewerIds.length || found.some((p) => p.companyId !== companyId)) throw new JobError("LINK_NOT_IN_JOB");
   }
 }
 
-/** Re-aligns a job file to a round and/or a person (null clears either). Returns the job's id. */
+/** Replaces the people a job file is for. */
+function writeFilePeople(db: DbExecutor, jobFileId: string, interviewerIds: readonly string[]): void {
+  db.delete(jobFilePeople).where(eq(jobFilePeople.jobFileId, jobFileId)).run();
+  if (interviewerIds.length) db.insert(jobFilePeople).values(interviewerIds.map((interviewerId) => ({ jobFileId, interviewerId }))).run();
+}
+
+/** Re-aligns a job file to a round (null clears it) and a set of people (empty clears them). Returns the job's id. */
 export function setJobFileLinks(db: AppDatabase, roleId: string, jobFileId: string, input: JobFileLinks): string {
   const links = jobFileLinksSchema.parse(input);
   return db.transaction((tx) => {
     const row = tx.select({ roleId: jobFiles.roleId }).from(jobFiles).where(eq(jobFiles.id, jobFileId)).get();
     if (!row || row.roleId !== roleId) throw new JobError("FILE_NOT_FOUND");
     checkFileLinks(tx, roleId, links);
-    tx.update(jobFiles).set({ hiringStepId: links.hiringStepId, interviewerId: links.interviewerId }).where(eq(jobFiles.id, jobFileId)).run();
+    tx.update(jobFiles).set({ hiringStepId: links.hiringStepId }).where(eq(jobFiles.id, jobFileId)).run();
+    writeFilePeople(tx, jobFileId, links.interviewerIds);
     return roleId;
   });
 }
@@ -559,11 +574,13 @@ export async function addJobFile(ctx: UnlockedContext, roleId: string, input: Jo
           sha256: stored.sha256,
         })
         .run();
-      return tx
+      const jobFileId = tx
         .insert(jobFiles)
-        .values({ roleId, kind: data.kind, title: data.title, fileId: stored.id, text: data.text, hiringStepId: data.hiringStepId, interviewerId: data.interviewerId })
+        .values({ roleId, kind: data.kind, title: data.title, fileId: stored.id, text: data.text, hiringStepId: data.hiringStepId })
         .returning({ id: jobFiles.id })
         .get().id;
+      writeFilePeople(tx, jobFileId, data.interviewerIds);
+      return jobFileId;
     });
   } catch (err) {
     await ctx.files.remove(stored.id);
@@ -650,6 +667,22 @@ function interviewersByRound(db: AppDatabase, roundIds: string[]): Map<string, R
     .orderBy(asc(interviewers.name))
     .all()) {
     out.set(r.roundId, [...(out.get(r.roundId) ?? []), { id: r.id, companyId: r.companyId, name: r.name, role: r.role }]);
+  }
+  return out;
+}
+
+/** The people each job file is for, by name. */
+function peopleByFile(db: AppDatabase, fileIds: string[]): Map<string, { id: string; name: string }[]> {
+  const out = new Map<string, { id: string; name: string }[]>();
+  if (!fileIds.length) return out;
+  for (const r of db
+    .select({ fileId: jobFilePeople.jobFileId, id: interviewers.id, name: interviewers.name })
+    .from(jobFilePeople)
+    .innerJoin(interviewers, eq(jobFilePeople.interviewerId, interviewers.id))
+    .where(inArray(jobFilePeople.jobFileId, fileIds))
+    .orderBy(asc(interviewers.name))
+    .all()) {
+    out.set(r.fileId, [...(out.get(r.fileId) ?? []), { id: r.id, name: r.name }]);
   }
   return out;
 }
@@ -806,7 +839,8 @@ export interface JobFileView {
   /** The round of the hiring process it is aligned to. */
   step: { id: string; name: string } | null;
   /** The person at the company it is aligned to. */
-  person: { id: string; name: string } | null;
+  /** The people at the company it is about or from, by name. */
+  people: { id: string; name: string }[];
   createdAt: Date;
 }
 
@@ -875,14 +909,14 @@ export function getJob(db: AppDatabase, roleId: string): JobProject | null {
   const roundRows = db.select().from(interviewRounds).where(eq(interviewRounds.roleId, roleId)).all().sort(byWhen);
   const names = interviewersByRound(db, roundRows.map((r) => r.id));
   const files = db
-    .select({ f: jobFiles, name: encryptedFiles.originalName, size: encryptedFiles.sizeBytes, stepName: hiringSteps.name, personName: interviewers.name })
+    .select({ f: jobFiles, name: encryptedFiles.originalName, size: encryptedFiles.sizeBytes, stepName: hiringSteps.name })
     .from(jobFiles)
     .leftJoin(encryptedFiles, eq(jobFiles.fileId, encryptedFiles.id))
     .leftJoin(hiringSteps, eq(jobFiles.hiringStepId, hiringSteps.id))
-    .leftJoin(interviewers, eq(jobFiles.interviewerId, interviewers.id))
     .where(eq(jobFiles.roleId, roleId))
     .orderBy(asc(jobFiles.kind), desc(jobFiles.createdAt))
     .all();
+  const filePeople = peopleByFile(db, files.map(({ f }) => f.id));
 
   const jd = role.jobDescriptionDocId
     ? db
@@ -1001,7 +1035,7 @@ export function getJob(db: AppDatabase, roleId: string): JobProject | null {
       prepQuestions: r.prepQuestions,
       debriefDraft: r.debriefDraft,
     })),
-    files: files.map(({ f, name, size, stepName, personName }) => ({
+    files: files.map(({ f, name, size, stepName }) => ({
       id: f.id,
       kind: f.kind,
       title: f.title,
@@ -1010,7 +1044,7 @@ export function getJob(db: AppDatabase, roleId: string): JobProject | null {
       sizeBytes: size,
       text: f.text,
       step: f.hiringStepId && stepName !== null ? { id: f.hiringStepId, name: stepName } : null,
-      person: f.interviewerId && personName !== null ? { id: f.interviewerId, name: personName } : null,
+      people: filePeople.get(f.id) ?? [],
       createdAt: f.createdAt,
     })),
     jobDescription: jd
