@@ -1,4 +1,4 @@
-import { ArrowRightLeft, GitCompareArrows, Link2Off, Save, Sparkles, Undo2, UserPen, Users } from "lucide-react";
+import { ArrowRightLeft, Clock, GitCompareArrows, Link2Off, Save, Sparkles, Undo2, UserPen, Users } from "lucide-react";
 import { backToJobLabel, jobCrumbs } from "@/lib/links";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -14,7 +14,9 @@ import { getSource } from "@/lib/services/sources";
 import { ExtractOptionsFields } from "@/components/extract-options-fields";
 import { optionLabel, pickedOptions } from "@/lib/ingest/extract-options";
 import { speakerNameChoices } from "@/lib/services/speakers";
-import { clearSpeakersAction, labelSpeakersAction, manualSpeakersAction } from "./speaker-actions";
+import { clearSpeakersAction, labelSpeakersAction, manualSpeakersAction, timesFromRecordingAction } from "./speaker-actions";
+import { transcriptRecording } from "@/lib/services/transcript-times";
+import { transcriptTimes } from "@/lib/ingest/transcript-times";
 import { SpeakerEditor } from "./speaker-editor";
 import { TranscriptExport } from "./transcript-export";
 import { partsFingerprint } from "@/lib/ingest/speaker-edits";
@@ -48,6 +50,7 @@ export default async function SourcePage({
   const results = doc.extractPlan?.results ?? [];
   const isTranscript = doc.kind === "transcript" && Boolean(doc.parsedText?.trim());
   const speakerNames = isTranscript ? speakerNameChoices(ctx.database.db, id) : [];
+  const hasRecording = isTranscript && transcriptRecording(ctx.database.db, id) !== null;
   const preview = deletePreview(ctx.database.db, id);
   const jobs = jobOptions(ctx.database.db);
   const interviewChoices = importInterviewChoices(ctx.database.db).interviews;
@@ -220,13 +223,22 @@ export default async function SourcePage({
                 {doc.speakers.textEdited ? " You have edited the words; Undo speaker labels puts back the text as imported." : " The words are exactly as imported."}
               </p>
               <SpeakerEditor
-                key={partsFingerprint(doc.speakers.parts) + doc.speakers.speakers.map((s) => s.name).join(",")}
+                key={`${partsFingerprint(doc.speakers.parts)}${doc.speakers.speakers.map((s) => s.name).join(",")}${transcriptTimes(doc.speakers.parts).exact ? ":timed" : ""}`}
                 docId={id}
                 speakers={doc.speakers.speakers}
                 parts={doc.speakers.parts}
                 names={speakerNames}
                 title={doc.title}
                 importedText={doc.originalText ?? doc.parsedText ?? ""}
+                timesAction={
+                  hasRecording && !transcriptTimes(doc.speakers.parts).exact ? (
+                    <form action={timesFromRecordingAction.bind(null, id)}>
+                      <SubmitButton variant="secondary" title="Read the stored recording again on this computer to learn when each part was said (nothing is sent anywhere; takes about as long as the import did)" icon={<Clock />} pending="Starting…">
+                        Get times from the recording
+                      </SubmitButton>
+                    </form>
+                  ) : null
+                }
                 actions={
                   <>
                     {hasKey ? (

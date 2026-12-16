@@ -72,7 +72,8 @@ export interface ExtractPlan {
  */
 export interface TranscriptSpeakers {
   speakers: { id: string; name: string }[];
-  parts: { speaker: string; text: string }[];
+  /** startMs: when the part starts, in ms from the start of the recording. Only set when the times came from a recording. */
+  parts: { speaker: string; text: string; startMs?: number }[];
   labeledBy: "claude" | "manual";
   /** The user changed the words by hand (fixing transcription errors). Undo puts back the text as imported. */
   textEdited?: boolean;
@@ -659,6 +660,8 @@ export const sourceDocuments = sqliteTable(
     speakers: text("speakers", { mode: "json" }).$type<TranscriptSpeakers>(),
     /** The text as imported, kept while speaker labels are on so they can be undone. */
     originalText: text("original_text"),
+    /** When each word of the text as imported was said, in ms from the start of the recording. Null: no timed recording. */
+    wordTimes: text("word_times", { mode: "json" }).$type<number[]>(),
     /** Raw extraction output awaiting review. Cleared once the review is saved. */
     extraction: text("extraction", { mode: "json" }).$type<StoredExtraction>(),
     /** Model answers awaiting review, for "answers" documents. Cleared once the review is saved. */

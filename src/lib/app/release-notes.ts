@@ -26,6 +26,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "0.96.0",
+    date: "2026-12-16",
+    summary: "Who said what shows when each part was said, and filters by time.",
+    groups: [
+      {
+        area: "Transcripts",
+        items: [
+          "Who said what now shows a time beside each name and splits the transcript under time headings: 5-minute steps, or 10-minute steps once an interview runs past an hour.",
+          "Time chips above Find narrow the transcript to one or more stretches of the interview, and work together with the name pills and Find.",
+          "Recordings you import from now on keep when every word was said. For recordings imported earlier, Get times from the recording reads the stored audio again on this computer (nothing is sent anywhere). Pasted or typed transcripts get estimated times, marked about.",
+          "Export has a new version with a time at each turn.",
+        ],
+      },
+    ],
+  },
+  {
     version: "0.95.1",
     date: "2026-12-16",
     summary: "Find in Who said what now shows what it found.",
