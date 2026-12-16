@@ -14,7 +14,7 @@ import {
   type TranscriptSpeakers,
 } from "../db/schema";
 import { partsFingerprint, tidyPartText } from "../ingest/speaker-edits";
-import { evidenceForWords, partsFromAudio, partsToCheck, wordSides } from "../ingest/speaker-audio";
+import { audioCanLabel, evidenceForWords, partsFromAudio, partsToCheck, wordSides } from "../ingest/speaker-audio";
 import { learnFixes, type WordFix } from "../ingest/word-fixes";
 import { learnWordFixes } from "./word-fixes";
 import {
@@ -165,9 +165,9 @@ function save(
 const wordsOf = (s: string) => s.split(/\s+/).filter(Boolean);
 
 /**
- * The recording's loudness for each of `words` (the text labels are made
- * from), when the recording was measured and its two sides are far enough
- * apart to tell by. Null otherwise.
+ * The recording's loudness (and voices, once separated) for each of `words`
+ * (the text labels are made from), when the loudness or the voices can tell
+ * the two sides apart. Null otherwise.
  */
 function audioEvidence(
   doc: { speakerAudio: SpeakerAudio | null; wordTimes: number[] | null },
@@ -175,7 +175,7 @@ function audioEvidence(
   words: string,
 ) {
   const audio = doc.speakerAudio;
-  if (!audio?.fit.separable || !doc.wordTimes) return null;
+  if (!audio || !audioCanLabel(audio) || !doc.wordTimes) return null;
   const evidence = evidenceForWords(wordsOf(words), wordsOf(base), audio, doc.wordTimes);
   return evidence ? { ...evidence, fit: audio.fit } : null;
 }
@@ -264,8 +264,9 @@ export async function labelTranscriptSpeakers(
   if (now.base !== base || now.words !== words)
     throw new SpeakerError("CHANGED");
   const value = audio
-    ? partsFromAudio(wordsOf(words), wordSides(audio.levels, audio.startsMs, audio.fit), {
+    ? partsFromAudio(wordsOf(words), wordSides(audio.levels, audio.startsMs, audio.fit, audio.voiceLoud), {
         claude,
+        voiceLoud: audio.voiceLoud,
         otherName: names.length === 1 ? names[0] : null,
         startsMs: audio.startsMs,
       })
@@ -351,7 +352,7 @@ export const speakerEditSchema = z.object({
   /** partsFingerprint of the parts the editor loaded, so a save over newer labels is refused. */
   loaded: z.string().max(40).optional(),
   /** Each part's check mark as the editor has it (null: checked or never marked). Left out: marks follow the parts as before. */
-  reviews: z.array(z.enum(["unclear", "disagree"]).nullable()).max(20_000).optional(),
+  reviews: z.array(z.enum(["unclear", "disagree", "voice"]).nullable()).max(20_000).optional(),
 });
 export type SpeakerEdit = z.infer<typeof speakerEditSchema>;
 

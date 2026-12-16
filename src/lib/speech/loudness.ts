@@ -69,21 +69,24 @@ export function wordLevels(frames: Float32Array, startsMs: readonly number[]): n
 }
 
 /**
- * Decodes a recording to 16 kHz mono samples with ffmpeg inside `workDir` and
- * returns the level of each 10 ms frame. The raw file is deleted before this
- * returns, whether it succeeds or not.
+ * Decodes a recording to 16 kHz mono samples with ffmpeg inside `workDir`.
+ * The raw file is deleted before this returns, whether it succeeds or not.
  */
-export async function recordingFrameLevels(ffmpeg: string, audioPath: string, workDir: string): Promise<Float32Array> {
-  const raw = path.join(workDir, "loudness-16k.f32");
+export async function recordingSamples(ffmpeg: string, audioPath: string, workDir: string): Promise<Float32Array> {
+  const raw = path.join(workDir, "audio-16k.f32");
   try {
     await run(ffmpeg, ["-nostdin", "-loglevel", "error", "-y", "-i", audioPath, "-ar", String(SAMPLE_RATE), "-ac", "1", "-f", "f32le", "-c:a", "pcm_f32le", raw]);
     const bytes = await fs.readFile(raw);
     const usable = bytes.byteLength - (bytes.byteLength % 4);
-    const pcm = new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + usable));
-    return frameLevels(pcm);
+    return new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + usable));
   } finally {
     await fs.rm(raw, { force: true });
   }
+}
+
+/** The level of each 10 ms frame of a recording, decoded as in recordingSamples. */
+export async function recordingFrameLevels(ffmpeg: string, audioPath: string, workDir: string): Promise<Float32Array> {
+  return frameLevels(await recordingSamples(ffmpeg, audioPath, workDir));
 }
 
 /** A clip is at most this long, so a request can't make the server decode a whole recording. */
