@@ -43,6 +43,19 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    version: "1.30.2",
+    date: "2026-12-17",
+    summary: "Home's Prepare, Practice and Prove columns keep a faint wash of their color in dark mode.",
+    groups: [
+      {
+        area: "Look",
+        items: [
+          "In dark mode the Prepare, Practice and Prove columns keep a faint wash of their own color, blended with the theme, under the colored top edge, so the three stages read apart at a glance.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.30.1",
     date: "2026-12-17",
     summary: "Tables inside cards meet the card's title bar, and Home's drill button and loop columns follow the theme.",

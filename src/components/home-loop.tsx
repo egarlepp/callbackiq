@@ -143,7 +143,7 @@ function Column({ col, focus }: { col: LoopColumn; focus: boolean }) {
     : "Nothing to count yet";
   return (
     <div
-      className={`flex flex-col gap-3 rounded-xl p-4.5 dark:border dark:border-t-4 dark:border-line dark:bg-surface ${look.soft} ${focus ? `ring-2 ${look.ring}` : ""}`}
+      className={`flex flex-col gap-3 rounded-xl p-4.5 dark:border dark:border-t-4 dark:border-line ${look.soft} ${focus ? `ring-2 ${look.ring}` : ""}`}
     >
       <div className="flex items-center justify-between gap-2">
         <div>
