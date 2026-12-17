@@ -63,11 +63,13 @@
   --field: #0b1828;
   --thead: #1c3149;
   --people: #7fd6a8;
-  --people-soft: #12302a;
+  /* Soft fills are the color blended into the page's own card surface, so they take on the theme's tint in dark mode
+     instead of sitting as fixed navy-era greens, blues and browns on a plum or red page. */
+  --people-soft: color-mix(in oklab, var(--people) 13%, var(--surface));
   --process: #8db8e8;
-  --process-soft: #13263d;
+  --process-soft: color-mix(in oklab, var(--process) 13%, var(--surface));
   --product: #e8b062;
-  --product-soft: #33260f;
+  --product-soft: color-mix(in oklab, var(--product) 13%, var(--surface));
   --danger: #f09a9a;
   --danger-soft: #3a1c22;
   --chip: #1c3149;

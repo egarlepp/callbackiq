@@ -34,7 +34,7 @@ const LOOK: Record<
 > = {
   prepare: {
     name: "Prepare",
-    soft: "bg-people-soft",
+    soft: "bg-people-soft dark:border-t-people",
     ink: "text-people",
     ring: "ring-people",
     stroke: "var(--people)",
@@ -42,7 +42,7 @@ const LOOK: Record<
   },
   practice: {
     name: "Practice",
-    soft: "bg-process-soft",
+    soft: "bg-process-soft dark:border-t-process",
     ink: "text-process",
     ring: "ring-process",
     stroke: "var(--process)",
@@ -50,7 +50,7 @@ const LOOK: Record<
   },
   prove: {
     name: "Prove",
-    soft: "bg-product-soft",
+    soft: "bg-product-soft dark:border-t-product",
     ink: "text-product",
     ring: "ring-product",
     stroke: "var(--product)",
@@ -143,7 +143,7 @@ function Column({ col, focus }: { col: LoopColumn; focus: boolean }) {
     : "Nothing to count yet";
   return (
     <div
-      className={`flex flex-col gap-3 rounded-xl p-4.5 ${look.soft} ${focus ? `ring-2 ${look.ring}` : ""}`}
+      className={`flex flex-col gap-3 rounded-xl p-4.5 dark:border dark:border-t-4 dark:border-line dark:bg-surface ${look.soft} ${focus ? `ring-2 ${look.ring}` : ""}`}
     >
       <div className="flex items-center justify-between gap-2">
         <div>

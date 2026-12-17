@@ -29,12 +29,14 @@ export const RELEASES: readonly Release[] = [
   {
     version: "1.30.1",
     date: "2026-12-17",
-    summary: "Tables inside cards meet the card's title bar with square corners.",
+    summary: "Tables inside cards meet the card's title bar, and Home's drill button and loop columns follow the theme.",
     groups: [
       {
         area: "Look",
         items: [
           "A table inside a card no longer has rounded top corners, so its header row joins the card's title bar with no background showing through (the Runs table on AI models and usage was the clearest case). Tables on their own keep their rounded box.",
+          "Home's Start a drill button and the numbered question dots now take the theme's colors instead of a fixed blue.",
+          "In dark mode the Prepare, Practice and Prove columns sit on the theme's own card color with a colored top edge, instead of fixed green, blue and brown fills. Soft colored fills elsewhere in dark mode blend with the theme too.",
         ],
       },
     ],
