@@ -4,7 +4,10 @@ import { AppRuntime, type UnlockedContext } from "@/lib/app/runtime";
 import { loadConfig } from "@/lib/config";
 import { interviewRounds, questions } from "@/lib/db/schema";
 import { homeFocus } from "@/lib/services/home-focus";
-import { homeLoop, type LoopInputs } from "@/lib/services/home-loop";
+import { homeLoop, type LoopInputs, type LoopScope } from "@/lib/services/home-loop";
+import { crossLoop, jobLoop, jobLoops, loopBase, generalLoop } from "@/lib/services/job-loops";
+import { dueAcrossJobs } from "@/lib/services/home-due";
+import { homeAgenda } from "@/lib/services/agenda";
 import { addRound, createJob, listJobs } from "@/lib/services/jobs";
 import { questionProgress } from "@/lib/services/overview";
 import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
@@ -38,9 +41,9 @@ describe("Home loop", () => {
     notes: null,
   });
 
-  function loop(extra: Partial<LoopInputs> = {}) {
+  function loop(extra: Partial<LoopInputs> = {}, scope: LoopScope = "general", picked?: string) {
     const { db } = ctx.database;
-    const focus = homeFocus(db, listJobs(db, TODAY), undefined, TODAY, NOW);
+    const focus = homeFocus(db, listJobs(db, TODAY), picked, TODAY, NOW);
     return homeLoop(
       db,
       {
@@ -57,6 +60,7 @@ describe("Home loop", () => {
       },
       TODAY,
       NOW,
+      scope,
     );
   }
 
@@ -130,5 +134,58 @@ describe("Home loop", () => {
     l = loop();
     expect(l.stage).toBe("before");
     expect(l.columns[2].finished).toContain("Recruiter screen debriefed");
+  });
+
+  it("in job scope, counts only the job's own work: no profile steps, every past round in Prove", async () => {
+    const { db } = ctx.database;
+    const roleId = await createJob(ctx, { company: "Contoso Kites", role: "Solutions Engineer" });
+    addRound(db, roleId, iv("Recruiter screen", "2026-12-08"));
+    const second = addRound(db, roleId, iv("Hiring manager", "2026-12-12"));
+    db.update(interviewRounds)
+      .set({ debrief: { notes: "Fine." } as never, debriefedAt: NOW })
+      .where(eq(interviewRounds.id, second))
+      .run();
+    const l = loop({}, "job", roleId);
+    const [prepare, , prove] = l.columns;
+    expect(prepare.finished).not.toContain("LinkedIn export imported");
+    expect(prepare.next?.title).not.toMatch(/LinkedIn|fact/i);
+    expect(prove.total).toBe(2);
+    expect(prove.done).toBe(1);
+    expect(prove.next?.title).toBe("Write the Recruiter screen debrief");
+    expect(prove.finished).toEqual(["Hiring manager debriefed"]);
+  });
+
+  it("jobLoop returns null for a closed or unknown job", async () => {
+    const { db } = ctx.database;
+    const base = loopBase(db, null, NOW);
+    expect(jobLoop(db, listJobs(db, TODAY), "no-such-job", base, TODAY, NOW)).toBeNull();
+  });
+
+  it("Home's cross-job loop: Prepare per job by soonest interview, Prove from what is due", async () => {
+    const { db } = ctx.database;
+    const later = await createJob(ctx, { company: "Fabrikam Sails", role: "Sales Engineer" });
+    addRound(db, later, iv("Panel", "2026-12-19"));
+    const sooner = await createJob(ctx, { company: "Contoso Kites", role: "Solutions Engineer" });
+    addRound(db, sooner, iv("Recruiter screen", "2026-12-12"));
+    addRound(db, sooner, iv("Panel", "2026-12-16"));
+    const jobs = listJobs(db, TODAY);
+    const base = loopBase(db, null, NOW);
+    const loops = jobLoops(db, jobs, base, TODAY, NOW);
+    expect(loops.map((l) => l.focus.job?.company)).toEqual(["Contoso Kites", "Fabrikam Sails"]);
+    const general = generalLoop(db, base, TODAY, NOW);
+    const cross = crossLoop({
+      jobs,
+      loops,
+      due: dueAcrossJobs(homeAgenda(db, NOW).thisWeek.catchUp),
+      general: general.loop,
+      bankNext: general.bankNext,
+      today: TODAY,
+    });
+    expect(cross.prepare.items.map((i) => i.company)).toEqual(["Contoso Kites", "Fabrikam Sails"]);
+    expect(cross.prepare.items[0]?.when).toBe("interview in 2 days");
+    expect(cross.prove.items[0]?.title).toBe("Debrief the Recruiter screen");
+    expect(cross.prove.items[0]?.late).toBe(true);
+    expect(cross.focus).toBe("prove");
+    expect(cross.practice.round?.company).toBe("Contoso Kites");
   });
 });

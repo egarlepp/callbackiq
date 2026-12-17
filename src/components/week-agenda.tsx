@@ -9,7 +9,7 @@ import type { CalendarEvent } from "@/lib/services/jobs";
 /*
  * Home banner, left side: this week across every job, then next week
  * condensed to dates. Debriefs, thank-you notes and late prep live in the
- * "Due across all jobs" card (home-due.tsx). Server-rendered on the navy banner; every color here is
+ * Prove column of Home's loop (home-cross-loop.tsx). A day picked on the calendar shows that week instead. Server-rendered on the navy banner; every color here is
  * checked against navy (company badges carry their own navy ink).
  */
 
@@ -47,7 +47,7 @@ function Row({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-export function WeekAgenda({ agenda }: { agenda: HomeAgenda }) {
+export function WeekAgenda({ agenda, picked = null }: { agenda: HomeAgenda; picked?: string | null }) {
   const { today, thisWeek, nextWeek } = agenda;
   const label = "text-[11px] font-bold tracking-[0.14em] uppercase";
   const nothing = !thisWeek.interviews.length;
@@ -57,16 +57,22 @@ export function WeekAgenda({ agenda }: { agenda: HomeAgenda }) {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="this-week-title" className="flex items-center gap-2 text-[15px] font-bold text-white">
           <CalendarRange className="size-4.5 shrink-0 self-center text-teal" aria-hidden />
-          This week
+          {picked ? "Week of" : "This week"}
           <span className="text-[13px] font-semibold text-on-brand-muted">{rangeLabel(thisWeek.from, thisWeek.to)}</span>
         </h2>
-        <span className="text-xs text-on-brand-muted">Across all your jobs</span>
+        {picked ? (
+          <Link href="/" scroll={false} title="Show this week again" className="text-xs font-bold text-teal hover:underline">
+            Back to this week
+          </Link>
+        ) : (
+          <span className="text-xs text-on-brand-muted">Across all your jobs · pick a day on the calendar for its week</span>
+        )}
       </div>
 
       {nothing ? (
         <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-navy-trace px-3 py-3 text-sm">
           <CalendarCheck className="size-5 shrink-0 text-teal" aria-hidden />
-          <span className="min-w-0 flex-1">No interviews this week. Anything still owed is in Due across all jobs below.</span>
+          <span className="min-w-0 flex-1">{picked ? "No interviews that week." : "No interviews this week. Anything still owed is in Prove below."}</span>
           <Link href="/jobs/interview" className="inline-flex items-center gap-1.5 text-sm font-bold text-teal hover:underline">
             <CalendarPlus className="size-4" aria-hidden />
             Add an interview

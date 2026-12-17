@@ -9,11 +9,18 @@ import type { questionProgress } from "./overview";
 import { interviewReadiness, type ReadinessCheck } from "./readiness";
 
 /*
- * Home's "Prepare. Practice. Prove." loop, following the job picked in Up
- * next. Each column counts what is done, offers the one next step and a
- * "Then" line, and folds finished items into one line. The stage (before the
- * round, the day of it, after it) decides which column to focus on now.
+ * The "Prepare. Practice. Prove." loop for one job. Each column counts what is
+ * done, offers the one next step and a "Then" line, and folds finished items
+ * into one line. The stage (before the round, the day of it, after it) decides
+ * which column to focus on now.
+ *
+ * Scope "general" (no job open, Home) also counts the profile and scoring
+ * steps every job shares. Scope "job" (the job page, Home's per-job rings and
+ * cross-job loop) counts only this job's own work, so one job's rings never
+ * fill or empty because of another's.
  */
+
+export type LoopScope = "general" | "job";
 
 export type LoopStage = "before" | "day-of" | "after";
 export type LoopKey = "prepare" | "practice" | "prove";
@@ -149,6 +156,7 @@ function prepareGeneral(
   inputs: LoopInputs,
   round: HomeFocus["round"],
   roleId: string | null,
+  scope: LoopScope = "general",
 ): Item[] {
   const items: Item[] = [];
   if (roleId && round && round.state !== "booked") {
@@ -171,6 +179,7 @@ function prepareGeneral(
             },
     });
   }
+  if (scope === "job" && roleId) return items;
   items.push({
     label: "LinkedIn export imported",
     done: inputs.hasLinkedIn,
@@ -260,8 +269,8 @@ function practiceColumn(
   };
 }
 
-/** The job's latest interview that is over, from its hiring process. */
-function lastFinished(
+/** The job's interviews that are over, from its hiring process, oldest first. */
+function finishedRounds(
   db: AppDatabase,
   steps: readonly StepView[],
   today: string,
@@ -279,35 +288,38 @@ function lastFinished(
   const over = held.filter(
     (h) => h.date < today || hasEnded(ends.get(h.id) ?? null, now),
   );
-  return (
-    over
-      .sort(
-        (a, b) =>
-          a.date.localeCompare(b.date) ||
-          (a.time ?? "").localeCompare(b.time ?? ""),
-      )
-      .at(-1) ?? null
+  return over.sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      (a.time ?? "").localeCompare(b.time ?? ""),
   );
+}
+
+type Finished = ReturnType<typeof finishedRounds>[number];
+
+const debriefItem = (roleId: string, round: Finished): Item => ({
+  label: `${round.name} debriefed`,
+  done: round.debriefed,
+  step: {
+    title: `Write the ${round.name} debrief`,
+    why: "Write it while it's fresh. It drafts the thank-you notes and sharpens the next round.",
+    cta: "Write the debrief",
+    action: link(`${interviewHref(roleId, round.id)}?tab=after#debrief`),
+  },
+});
+
+/** Prove for one job: every round that is over gets debriefed, newest first. */
+function proveJob(rounds: readonly Finished[], roleId: string): LoopColumn {
+  return column("prove", [...rounds].reverse().map((r) => debriefItem(roleId, r)));
 }
 
 function proveColumn(
   inputs: LoopInputs,
-  finished: ReturnType<typeof lastFinished>,
+  finished: Finished | null,
   roleId: string | null,
 ): LoopColumn {
   const items: Item[] = [];
-  if (finished && roleId) {
-    items.push({
-      label: `${finished.name} debriefed`,
-      done: finished.debriefed,
-      step: {
-        title: `Write the ${finished.name} debrief`,
-        why: "Write it while it's fresh. It drafts the thank-you notes and sharpens the next round.",
-        cta: "Write the debrief",
-        action: link(`${interviewHref(roleId, finished.id)}?tab=after#debrief`),
-      },
-    });
-  }
+  if (finished && roleId) items.push(debriefItem(roleId, finished));
   items.push({
     label: "First answer scored",
     done: inputs.scored !== null,
@@ -343,7 +355,7 @@ function proveColumn(
 function followingLine(
   focus: HomeFocus,
   stage: LoopStage,
-  finished: ReturnType<typeof lastFinished>,
+  finished: Finished | null,
   today: string,
 ): string | null {
   const job = focus.job;
@@ -364,6 +376,7 @@ export function homeLoop(
   inputs: LoopInputs,
   today: string,
   now: Date = new Date(),
+  scope: LoopScope = "general",
 ): HomeLoop {
   const { focus } = inputs;
   const job = focus.job;
@@ -391,7 +404,8 @@ export function homeLoop(
   }
 
   const steps = listProcess(db, job.roleId, today);
-  const finished = lastFinished(db, steps, today, now);
+  const rounds = finishedRounds(db, steps, today, now);
+  const finished = rounds.at(-1) ?? null;
   const round = focus.round;
   const booked = round?.state === "booked" ? round : null;
   const stage: LoopStage =
@@ -403,13 +417,16 @@ export function homeLoop(
 
   const prepItems =
     (booked && prepareBooked(db, inputs, booked.roundId, booked.date, today)) ||
-    prepareGeneral(inputs, round, job.roleId);
+    prepareGeneral(inputs, round, job.roleId, scope);
   const prepare = column("prepare", prepItems);
   const practice = practiceColumn(
     inputs,
     round && round.state !== "unset" ? round.name : null,
   );
-  const prove = proveColumn(inputs, finished, job.roleId);
+  const prove =
+    scope === "job"
+      ? proveJob(rounds, job.roleId)
+      : proveColumn(inputs, finished, job.roleId);
 
   const focusKey: LoopKey =
     stage === "after"

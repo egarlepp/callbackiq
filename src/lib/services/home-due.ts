@@ -2,7 +2,7 @@ import type { CatchUp } from "./agenda";
 import type { CalendarEvent } from "./jobs";
 
 /*
- * Home's "Due across all jobs" card: the catch-up items from homeAgenda, one
+ * Home's Prove column (what is owed across all jobs): the catch-up items from homeAgenda, one
  * row per thing to write or do, in the order they matter. It reads the same
  * agenda the rest of Home does, so it can't disagree with it, and it ignores
  * the job chips on purpose.

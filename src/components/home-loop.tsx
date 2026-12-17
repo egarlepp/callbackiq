@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, Repeat } from "lucide-react";
 import Link from "next/link";
 import { startPracticeAction } from "@/app/practice/actions";
 import type {
@@ -10,18 +10,20 @@ import type {
 } from "@/lib/services/home-loop";
 
 /*
- * Home's loop section: Prepare. Practice. Prove. One column per stage of the
- * work, each with a ring of what's done, its one next step and a "Then" line.
- * The column to focus on now is outlined and tagged.
+ * The loop: Prepare. Practice. Prove. One column per kind of work, each with a
+ * ring of what's done, its one next step and a "Then" line. The column to
+ * focus on now is outlined and tagged. The job page shows one job's loop with
+ * its Before the round / Day of / After the round stage; Home shows the loop
+ * across every job (home-cross-loop.tsx) from the same pieces.
  */
 
-const STAGES: { key: LoopStage; label: string }[] = [
+export const STAGES: { key: LoopStage; label: string }[] = [
   { key: "before", label: "Before the round" },
   { key: "day-of", label: "Day of" },
   { key: "after", label: "After the round" },
 ];
 
-const LOOK: Record<
+export const LOOK: Record<
   LoopKey,
   {
     name: string;
@@ -58,7 +60,7 @@ const LOOK: Record<
   },
 };
 
-function Ring({
+export function Ring({
   done,
   total,
   stroke,
@@ -104,7 +106,7 @@ function Ring({
   );
 }
 
-function StepButton({
+export function StepButton({
   step,
   className,
 }: {
@@ -136,7 +138,7 @@ function StepButton({
   );
 }
 
-function Column({ col, focus }: { col: LoopColumn; focus: boolean }) {
+export function Column({ col, focus }: { col: LoopColumn; focus: boolean }) {
   const look = LOOK[col.key];
   const count = col.total
     ? `${col.done} of ${col.total} done`
@@ -195,30 +197,25 @@ function Column({ col, focus }: { col: LoopColumn; focus: boolean }) {
   );
 }
 
-export function HomeLoop({ loop }: { loop: Loop }) {
+/** The job page's loop: one card, this job's work only, with the round stage. */
+export function JobLoopCard({ loop }: { loop: Loop }) {
   return (
-    <section aria-labelledby="loop-title" className="mt-9">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-[13px] font-bold tracking-[0.14em] text-accent-text uppercase">
-            The loop
-          </div>
-          <h2 id="loop-title" className="mt-2 text-3xl font-extrabold">
-            Prepare<span className="text-accent">.</span> Practice
-            <span className="text-accent">.</span> Prove
-            <span className="text-accent">.</span>
+    <section id="loop" aria-labelledby="loop-title" className="card mb-6 scroll-mt-4 overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="card-bar flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 id="loop-title" className="flex items-center gap-2 text-lg font-extrabold">
+            <Repeat className="size-5 shrink-0 self-center text-accent-text" aria-hidden />
+            Prepare<span className="text-accent">.</span> Practice<span className="text-accent">.</span> Prove<span className="text-accent">.</span>
           </h2>
+          {loop.following ? <span className="text-sm text-muted">{loop.following}</span> : null}
         </div>
         {loop.stage ? (
-          <ul
-            aria-label="Interview stage"
-            className="flex gap-1 rounded-full border border-line bg-surface p-1 text-[13px] font-bold"
-          >
+          <ul aria-label="Interview stage" className="flex gap-1 rounded-full border border-line bg-surface p-1 text-[13px] font-bold">
             {STAGES.map((s) => (
               <li
                 key={s.key}
                 aria-current={s.key === loop.stage ? "step" : undefined}
-                className={`rounded-full px-3.5 py-2 ${s.key === loop.stage ? "bg-navy-2 text-white dark:bg-accent dark:text-on-accent" : "text-muted"}`}
+                className={`rounded-full px-3 py-1.5 ${s.key === loop.stage ? "bg-navy-2 text-white dark:bg-accent dark:text-on-accent" : "text-muted"}`}
               >
                 {s.label}
               </li>
@@ -226,15 +223,14 @@ export function HomeLoop({ loop }: { loop: Loop }) {
           </ul>
         ) : null}
       </div>
-      <p className="mt-2 mb-5 text-sm">
-        {loop.following ? `${loop.following} ` : ""}Each column shows its one
-        next step, and finished items fold away.
-      </p>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 p-4 md:grid-cols-3">
         {loop.columns.map((col) => (
           <Column key={col.key} col={col} focus={col.key === loop.focus} />
         ))}
       </div>
+      <p className="border-t border-line px-5 py-2.5 text-xs text-muted">
+        Prove keeps every past round until its debrief is written, while Prepare and Practice look ahead to the next one.
+      </p>
     </section>
   );
 }

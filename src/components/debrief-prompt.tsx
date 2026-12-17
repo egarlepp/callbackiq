@@ -68,7 +68,7 @@ export function DebriefPrompt() {
           {more > 0 ? (
             <>
               {" "}
-              <Link href="/#due" title="See every interview still waiting for a debrief in Due across all jobs on Home" className="font-semibold text-accent-text underline">
+              <Link href="/#loop" title="See every interview still waiting for a debrief in Prove on Home" className="font-semibold text-accent-text underline">
                 and {more} more
               </Link>
             </>

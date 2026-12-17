@@ -1,3 +1,5 @@
+import { JobLoopCard } from "@/components/home-loop";
+import { jobLoop, loopBase } from "@/lib/services/job-loops";
 import { roundCountDetail } from "@/lib/jobs/round-count";
 import { PostingActions } from "@/components/posting-actions";
 import { PostingView } from "@/components/posting-view";
@@ -73,7 +75,7 @@ import type { UnlockedContext } from "@/lib/app/runtime";
 import { JOB_FILE_KINDS, WORK_ARRANGEMENTS } from "@/lib/db/schema";
 import { formatDate, formatTime, gridRange, isValidIsoDate, localIsoDate, parseMonth, monthYearShort, relativeDay, weekdayShort } from "@/lib/jobs/calendar";
 import { ARRANGEMENT_LABELS, JOB_FILE_KIND_LABELS, ROUND_SUGGESTIONS } from "@/lib/jobs/labels";
-import { getJob, interviewerRoleOptions, JOB_FILE_PEOPLE_MAX, jobTimeline, type JobFileView, type JobProject, type RoundView } from "@/lib/services/jobs";
+import { getJob, interviewerRoleOptions, JOB_FILE_PEOPLE_MAX, jobTimeline, listJobs, type JobFileView, type JobProject, type RoundView } from "@/lib/services/jobs";
 import { countdown } from "@/lib/jobs/prep";
 import { nextSortDir, parseInterviewSort, sortInterviews, type InterviewSort, type SortDir } from "@/lib/jobs/interview-sort";
 import { RoundRow } from "./round-row";
@@ -446,6 +448,8 @@ export default async function JobPage({
   const importPreviews = new Map(job.sources.map((s) => [s.id, deletePreview(ctx.database.db, s.id)]));
   const interviewLabels = new Map(job.rounds.map((r) => [r.id, r.name]));
   const prefillDate = sp.date && isValidIsoDate(sp.date) ? sp.date : undefined;
+  // The loop for this job (null once it is closed), read the same way as Home's rings and cross-job loop.
+  const loop = jobLoop(ctx.database.db, listJobs(ctx.database.db, today), job.id, loopBase(ctx.database.db, null, now), today, now);
 
   const roles = interviewerRoleOptions(ctx.database.db);
   // The company's people, offered by name when adding interviewers.
@@ -538,6 +542,7 @@ export default async function JobPage({
       ) : null}
       {sp.prepAdded ? <Banner tone="ok">{sp.prepAdded} prep {sp.prepAdded === "1" ? "question" : "questions"} added to your bank for this job.</Banner> : null}
 
+      {loop ? <JobLoopCard loop={loop.loop} /> : null}
       <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         <MetricCard
           icon={<CalendarClock />}

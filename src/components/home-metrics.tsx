@@ -1,7 +1,7 @@
 "use client";
 
-import { Flame, Target, Workflow } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { META } from "@/components/metric-meta";
 import { METRIC_VIEWS, type MetricView } from "@/lib/services/home-metrics";
 
 /*
@@ -12,11 +12,6 @@ import { METRIC_VIEWS, type MetricView } from "@/lib/services/home-metrics";
  */
 
 
-const META: Record<MetricView, { name: string; title: string; icon: typeof Target }> = {
-  readiness: { name: "Readiness", title: "Ready for what's next", icon: Target },
-  pipeline: { name: "Pipeline", title: "Your pipeline", icon: Workflow },
-  momentum: { name: "Momentum", title: "Your momentum", icon: Flame },
-};
 
 const STORAGE_KEY = "callbackiq-home-metrics";
 
