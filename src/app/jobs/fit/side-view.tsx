@@ -2,8 +2,9 @@
 
 import { FileText, Target } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import type { PostingSegment } from "@/lib/jobs/fit";
+import { type ReactNode, useState } from "react";
+import { PostingView } from "@/components/posting-view";
+import type { PostingBlock } from "@/lib/jobs/posting";
 
 export interface SideCompetency {
   name: string;
@@ -33,16 +34,14 @@ const STATUS = {
  * opens that competency's questions in place.
  */
 export function SideBySideView({
-  segments,
+  posting,
   competencies,
-  fileName,
-  downloadHref,
+  downloads,
   editHref,
 }: {
-  segments: PostingSegment[];
+  posting: PostingBlock[];
   competencies: SideCompetency[];
-  fileName: string | null;
-  downloadHref: string | null;
+  downloads: ReactNode;
   editHref: string;
 }) {
   const [picked, setPicked] = useState<number | null>(null);
@@ -55,29 +54,34 @@ export function SideBySideView({
             <FileText className="size-5 text-accent-text" aria-hidden />
             The posting
           </h2>
-          {downloadHref ? (
-            <a href={downloadHref} download className="text-sm font-bold text-accent-text hover:underline">
-              Download{fileName ? ` · ${fileName}` : ""}
-            </a>
-          ) : null}
+          {downloads}
         </div>
-        <p className="px-5 py-4 text-sm leading-7 whitespace-pre-wrap">
-          {segments.map((s, i) =>
-            s.competency === undefined ? (
-              <span key={i}>{s.text}</span>
-            ) : (
-              <button
-                key={i}
-                type="button"
-                onClick={() => toggle(s.competency as number)}
-                title={`Evidence for ${competencies[s.competency]?.name ?? "a competency"}: show its questions`}
-                className={`rounded-sm border-b-2 px-0.5 text-left text-ink ${picked === s.competency ? "border-accent bg-accent/20" : "border-product bg-product-soft hover:bg-accent/15"}`}
+        <PostingView
+          className="px-5 py-4"
+          blocks={posting}
+          renderHit={(piece, node, key) => {
+            const c = piece.competency as number;
+            return (
+              // A span, not a button element: buttons can't wrap across lines, which split each bullet in two.
+              <span
+                key={key}
+                role="button"
+                tabIndex={0}
+                onClick={() => toggle(c)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    toggle(c);
+                  }
+                }}
+                title={`Evidence for ${competencies[c]?.name ?? "a competency"}: show its questions`}
+                className={`cursor-pointer rounded-sm border-b-2 px-0.5 text-ink box-decoration-clone ${picked === c ? "border-accent bg-accent/20" : "border-product bg-product-soft hover:bg-accent/15"}`}
               >
-                {s.text}
-              </button>
-            ),
-          )}
-        </p>
+                {node}
+              </span>
+            );
+          }}
+        />
       </section>
 
       <section className="card overflow-hidden rounded-xl border border-line bg-surface">

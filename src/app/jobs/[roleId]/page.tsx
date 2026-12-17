@@ -1,4 +1,8 @@
 import { roundCountDetail } from "@/lib/jobs/round-count";
+import { PostingActions } from "@/components/posting-actions";
+import { PostingView } from "@/components/posting-view";
+import { parsePosting } from "@/lib/jobs/posting";
+import { postingNeedsOrganizing } from "@/lib/services/targeting";
 import { CallLengthField } from "@/components/call-length-field";
 import { JobRegionCell } from "@/components/job-region-cell";
 import { JobRegionFields } from "@/components/job-region-fields";
@@ -390,6 +394,7 @@ export default async function JobPage({
   searchParams: Promise<{
     error?: string;
     saved?: string;
+    organized?: string;
     /** Opens About this on a tab: "company". */
     about?: string;
     added?: string;
@@ -513,6 +518,8 @@ export default async function JobPage({
       {sp.error ? <Banner tone="error">{sp.error}</Banner> : null}
       {sp.created ? <Banner tone="ok">Job added. Add its interviews under Interviews so they show on your calendar on Home.</Banner> : null}
       {sp.saved ? <Banner tone="ok">Saved.</Banner> : null}
+      {sp.organized === "1" ? <Banner tone="ok">The job description is organized as Markdown. Its wording is unchanged.</Banner> : null}
+      {sp.organized === "0" ? <Banner tone="ok">The job description had nothing more to organize.</Banner> : null}
       {sp.added ? <Banner tone="ok">Added to the company&apos;s people. Give them a part in the process on the company page.</Banner> : null}
       {sp.synopsis ? <Banner tone="ok">Debrief filled in from the transcript. Check it under the interview, then Save debrief.</Banner> : null}
       {sp.ok ? <Banner tone="ok">{sp.ok}</Banner> : null}
@@ -912,7 +919,7 @@ export default async function JobPage({
                       {job.jobDescription.text ? (
                         <details className="mt-1">
                           <summary className="cursor-pointer font-semibold text-accent-text">Read it</summary>
-                          <p className="mt-2 max-h-80 overflow-y-auto whitespace-pre-wrap rounded-md bg-surface-2 p-3 text-[13px]">{job.jobDescription.text}</p>
+                          <PostingView blocks={parsePosting(job.jobDescription.text)} className="mt-2 max-h-96 overflow-y-auto rounded-md bg-surface-2 p-4" />
                         </details>
                       ) : null}
                     </>
@@ -934,11 +941,14 @@ export default async function JobPage({
                     </form>
                   </details>
                 </div>
-                {job.jobDescription?.fileId ? (
-                  <a href={download(job.jobDescription.fileId)} className="inline-flex items-center gap-1.5 font-bold text-accent-text" download>
-                    <Download className="size-4" aria-hidden />
-                    Download
-                  </a>
+                {job.jobDescription ? (
+                  <PostingActions
+                    roleId={job.id}
+                    originalName={job.jobDescription.fileName}
+                    originalHref={job.jobDescription.fileId ? download(job.jobDescription.fileId) : null}
+                    needsOrganizing={postingNeedsOrganizing(job.jobDescription.text)}
+                    returnTo="job"
+                  />
                 ) : null}
               </li>
               {[...letters, ...others].map((f) => (

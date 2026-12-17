@@ -102,7 +102,8 @@ describe("job projects", () => {
     expect(view.rounds).toEqual([
       expect.objectContaining({ name: "Recruiter screen", date: "2026-12-15", time: "09:30", interviewers: ["Ana Ruiz"] }),
     ]);
-    expect(view.jobDescription?.text).toBe(JD);
+    // Stored as Markdown: the two lines become two paragraphs, same words.
+    expect(view.jobDescription?.text).toBe(`${JD.split("\n").join("\n\n")}\n`);
     expect(view.files).toEqual([expect.objectContaining({ kind: "cover_letter", title: "Cover letter", text: LETTER })]);
 
     // The interviewer is a company interviewer, so questions can be tagged with them too.
