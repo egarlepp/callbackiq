@@ -66,6 +66,23 @@ describe("grouped navigation", () => {
     expect(USER_MENU.map((l) => l.href)).toEqual(["/profile", "/settings", "/guide"]);
   });
 
+  it("orders each menu in working order", () => {
+    const menu = (label: string) => NAV.filter(isGroup).find((g) => g.label === label)!.sections.map((s) => [s.title ?? "", s.items.map((i) => i.label)]);
+    expect(menu("Jobs")).toEqual([["Your search", ["Jobs", "Companies", "Calendar invites"]], ["Set up once", ["Roles"]]]);
+    expect(menu("Interviews")).toEqual([
+      ["Before the call", ["Questions to ask", "Cheat sheets"]],
+      ["After the call", ["Imports", "Thank-you notes", "Lessons learned"]],
+    ]);
+    expect(menu("Questions")).toEqual([["What they ask", ["Question bank", "Categories"]], ["What you answer", ["My best answers"]]]);
+    expect(menu("Practice")).toEqual([["Easiest first", ["Drill", "Practice out loud", "Mock interview"]]]);
+  });
+
+  it("keeps every menu hint short enough for one line", () => {
+    for (const link of NAV.filter(isGroup).flatMap(groupLinks)) {
+      expect(link.hint!.length, link.href).toBeLessThanOrEqual(42);
+    }
+  });
+
   it("gives every menu item an icon and a hint", () => {
     for (const link of [...NAV.filter(isGroup).flatMap(groupLinks), ...USER_MENU]) {
       expect(link.icon, link.href).toBeDefined();

@@ -27,6 +27,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.28.0",
+    date: "2026-12-17",
+    summary: "The header menus follow the order you work in, with one-line descriptions.",
+    groups: [
+      {
+        area: "Navigation",
+        items: [
+          "Jobs opens with Jobs, then Companies and Calendar invites. Roles sits under Set up once, since you build it once per kind of job.",
+          "Interviews lists Questions to ask before Cheat sheets, because the sheet pulls those questions in.",
+          "My best answers moved from Practice to Questions, under What you answer, next to the questions it answers.",
+          "Practice runs easiest first: Drill, Practice out loud, then Mock interview.",
+          "Every menu description is shorter and fits on one line.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.27.0",
     date: "2026-12-17",
     summary: "AI models and AI usage on one Settings page, with Models and Usage tabs and cards that fold.",
