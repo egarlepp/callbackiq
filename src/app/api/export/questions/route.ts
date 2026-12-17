@@ -29,14 +29,20 @@ export async function POST(request: Request): Promise<Response> {
   const format = QA_FORMATS.find((f) => f === formatRaw);
   if (!format) return new Response("Choose Markdown, CSV or JSON.", { status: 400 });
 
-  const items = collectQaExport(runtime.require().database.db, {
+  const ticked = (name: string) => form.get(name) === "on";
+  const data = collectQaExport(runtime.require().database.db, {
     format,
-    includePractice: form.get("includePractice") === "on",
-    answeredOnly: form.get("answeredOnly") === "on",
+    includePractice: ticked("includePractice"),
+    answeredOnly: ticked("answeredOnly"),
+    includeAi: ticked("includeAi"),
+    includeAskQuestions: ticked("includeAskQuestions"),
+    includeLessons: ticked("includeLessons"),
+    includeStories: ticked("includeStories"),
   });
   const now = new Date();
-  const out = renderQaExport(items, format, now);
-  return new Response(out.body, {
+  const out = renderQaExport(data, format, now);
+  const body = typeof out.body === "string" ? out.body : new Blob([out.body as Uint8Array<ArrayBuffer>]);
+  return new Response(body, {
     headers: {
       "Content-Type": out.contentType,
       "Content-Disposition": `attachment; filename="callbackiq-questions-${localIsoDate(now)}.${out.extension}"`,

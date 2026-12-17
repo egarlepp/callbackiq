@@ -6,12 +6,35 @@ import { Banner, Button } from "@/components/ui";
 
 const FORMATS = [
   { value: "markdown", label: "Markdown", hint: "a readable document, one section per question" },
-  { value: "csv", label: "CSV", hint: "one row per answer, for Excel or Google Sheets" },
+  { value: "csv", label: "CSV", hint: "one row per answer, for Excel or Google Sheets (a ZIP of CSV files when other sections are ticked)" },
   { value: "json", label: "JSON", hint: "everything, structured, for other tools" },
 ] as const;
 
+const SECTIONS = [
+  { name: "includeAi", label: "AI draft answers", hint: "Claude's drafts, marked unverified" },
+  { name: "includeAskQuestions", label: "Questions to ask", hint: "your library, with what interviewers said back" },
+  { name: "includeLessons", label: "Lessons learned", hint: "" },
+  { name: "includeStories", label: "Stories", hint: "situation, task, action and result" },
+] as const;
+
+export interface QaExportCounts {
+  questions: number;
+  answers: number;
+  aiAnswers: number;
+  askQuestions: number;
+  lessons: number;
+  stories: number;
+}
+
 /** Exports questions and answers as plain text, after a confirm tick. */
-export function QaExportForm({ questions, answers }: { questions: number; answers: number }) {
+export function QaExportForm({ counts }: { counts: QaExportCounts }) {
+  const { questions, answers } = counts;
+  const sectionCount: Record<(typeof SECTIONS)[number]["name"], number> = {
+    includeAi: counts.aiAnswers,
+    includeAskQuestions: counts.askQuestions,
+    includeLessons: counts.lessons,
+    includeStories: counts.stories,
+  };
   const [confirmed, setConfirmed] = useState(false);
   return (
     <form method="post" action="/api/export/questions" className="space-y-5">
@@ -38,10 +61,18 @@ export function QaExportForm({ questions, answers }: { questions: number; answer
           <input type="checkbox" name="answeredOnly" className="size-4 accent-[var(--accent)]" />
           Only questions that have an answer
         </label>
+        {SECTIONS.map((sec) => (
+          <label key={sec.name} className="flex items-center gap-2">
+            <input type="checkbox" name={sec.name} defaultChecked className="size-4 accent-[var(--accent)]" />
+            <span>
+              {sec.label} <span className="text-muted">({sectionCount[sec.name]}){sec.hint ? `, ${sec.hint}` : ""}</span>
+            </span>
+          </label>
+        ))}
       </fieldset>
       <Banner tone="warn">
-        This file is <strong>not encrypted</strong>. It holds your interview questions, where they were asked and your answers in
-        plain text. Anyone who can open the file can read it, and copies in Downloads, cloud sync or email stay readable. Use a
+        This file is <strong>not encrypted</strong>. It holds your interview questions, where they were asked, your answers and
+        the sections you ticked in plain text, including what interviewers told you. Anyone who can open the file can read it, and copies in Downloads, cloud sync or email stay readable. Use a
         backup to move data between installs.
       </Banner>
       <label className="flex items-center gap-2 text-sm">

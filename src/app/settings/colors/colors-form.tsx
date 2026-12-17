@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { BRAND_PRESETS, brandCookie, cardBarsCookie, parseBrand, parseCardBars, type BrandPreset, type CardBars } from "@/lib/brand-colors";
+import { rememberLookAction } from "@/app/look-actions";
 
 function subscribe(onChange: () => void): () => void {
   const observer = new MutationObserver(onChange);
@@ -49,6 +50,7 @@ export function ColorPresets({ initial }: { initial: string }) {
     document.documentElement.dataset.brand = id;
     // Read by the root layout on the next request, so every page renders in the chosen colors.
     document.cookie = brandCookie(id);
+    void rememberLookAction({ brand: id }).catch(() => undefined);
   };
   return (
     <div role="radiogroup" aria-label="Theme color" className="grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-3">
@@ -124,6 +126,7 @@ export function CardBarChoice({ initial }: { initial: CardBars }) {
   const choose = (value: CardBars) => {
     document.documentElement.dataset.cardBars = value;
     document.cookie = cardBarsCookie(value);
+    void rememberLookAction({ cardBars: value }).catch(() => undefined);
   };
   return (
     <div role="radiogroup" aria-label="Card title bars" className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3">
