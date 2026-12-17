@@ -44,6 +44,29 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    version: "1.23.0",
+    date: "2026-12-17",
+    summary: "Company research fills in the About card, digs into topics you pick, and the brief has a search box. 20 more company spaces, including Legal.",
+    groups: [
+      {
+        area: "Companies",
+        items: [
+          "20 more spaces for a company's icon, such as Legal, Insurance, Real estate, Data and analytics, Developer tools, Aerospace and defense, and Nonprofit. Type in Find a space to narrow the icons.",
+          "Research now also fills the About the company card: what they do, website, HQ, space, founded, size, ownership and funding, and CEO. It fills only details that are empty, and you can edit every one with Edit.",
+          "When research finds a detail that differs from yours, About the company lists it. Tick the ones to use; yours are never replaced otherwise.",
+        ],
+      },
+      {
+        area: "Research brief",
+        items: [
+          "Search this brief: type a word and only the sections that mention it stay, open, with the words marked.",
+          "Dig deeper: tick up to four topics (competitors, layoffs, sales and go-to-market, funding and more) and type a phrase to search for. Write a fresh brief to include them, or Add to this brief to research only them and add them as new sections, marked Added.",
+          "Added research can be removed on its own, and its sources join the brief's list.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.22.0",
     date: "2026-12-17",
     summary: "Calendar invites is redesigned: a list or a full calendar, a details panel, and a one-click Add for suggested invites.",

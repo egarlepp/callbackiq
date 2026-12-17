@@ -5,9 +5,11 @@ import { companyLabel, personLabel } from "@/lib/app/run-labels";
 import { redirect } from "@/lib/app/fresh-redirect";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { companyColorSchema, companyIconSchema } from "@/lib/jobs/company-look";
+import { COMPANY_TEXT_DETAIL_KEYS } from "@/lib/companies/company-details";
+import { cleanPhrase, cleanTopics } from "@/lib/research/brief-topics";
 import {
   addPerson,
-  applyResearchHq,
+  applyResearchDetails,
   deleteCompany,
   deletePerson,
   findOrCreateCompany,
@@ -20,7 +22,7 @@ import {
   type PersonInput,
 } from "@/lib/services/companies";
 import { MAX_PROFILE_PDF_BYTES } from "@/lib/services/cheat-sheets";
-import { deleteBrief, writeBrief } from "@/lib/services/research";
+import { addToBrief, deleteBrief, deleteBriefAddition, writeBrief } from "@/lib/services/research";
 import { addDetailSchema, addPersonDetail, deletePersonDetail, setDetailInNotes } from "@/lib/services/person-details";
 
 const str = (form: FormData, key: string): string => {
@@ -75,6 +77,7 @@ export async function updateCompanyAction(companyId: string, form: FormData): Pr
       hq: form.has("hq") ? str(form, "hq") || null : undefined,
       notes: str(form, "notes") || null,
       look: lookFrom(form),
+      details: Object.fromEntries(COMPANY_TEXT_DETAIL_KEYS.map((k) => [k, form.has(k) ? str(form, k) || null : undefined])),
     });
   } catch (err) {
     redirect(withError(`${companyPath(companyId)}?edit=about#about`, err));
@@ -82,15 +85,17 @@ export async function updateCompanyAction(companyId: string, form: FormData): Pr
   redirect(`${companyPath(companyId)}?saved=1#about`);
 }
 
-/** Takes the headquarters a research brief found, replacing the one on the company. */
-export async function applyResearchHqAction(companyId: string, briefId: string): Promise<void> {
+/** Takes the ticked details a research brief found, replacing the company's own. */
+export async function applyResearchDetailsAction(companyId: string, briefId: string, form: FormData): Promise<void> {
   const ctx = await requireUnlocked();
+  const keys = form.getAll("use").filter((v): v is string => typeof v === "string");
+  let n = 0;
   try {
-    applyResearchHq(ctx.database.db, companyId, briefId);
+    n = applyResearchDetails(ctx.database.db, companyId, briefId, keys);
   } catch (err) {
     redirect(withError(`${companyPath(companyId)}#about`, err));
   }
-  redirect(`${companyPath(companyId)}?saved=1#about`);
+  redirect(n ? `${companyPath(companyId)}?saved=1#about` : `${companyPath(companyId)}?error=${encodeURIComponent("Tick at least one detail to use.")}#about`);
 }
 
 export async function deleteCompanyAction(companyId: string): Promise<void> {
@@ -220,9 +225,15 @@ export async function deletePersonDetailAction(companyId: string, personId: stri
 
 // ── Research ────────────────────────────────────────────────────────────────
 
+/** The extra topics and phrase picked on the research form. */
+function extrasFrom(form: FormData) {
+  return { topics: cleanTopics(form.getAll("topic")), phrase: cleanPhrase(str(form, "phrase")) };
+}
+
 export async function writeBriefAction(companyId: string, form: FormData): Promise<void> {
   const ctx = await requireUnlocked();
   const roleId = str(form, "role") || null;
+  const extras = extrasFrom(form);
   const client = await claudeClient({ roleId });
   if (!client) redirect(`${companyPath(companyId)}?error=NO_API_KEY#research`);
   const db = ctx.database.db;
@@ -231,11 +242,40 @@ export async function writeBriefAction(companyId: string, form: FormData): Promi
     ctx,
     { feature: "research-company", key: `research-company:${companyId}`, label: `Research brief: ${companyLabel(db, companyId)}`, href },
     async () => {
-      await writeBrief(db, client, companyId, roleId);
-      return { message: "The brief is saved on the company page.", href: `${companyPath(companyId)}?written=1#research` };
+      await writeBrief(db, client, companyId, roleId, extras);
+      return { message: "The brief is saved on the company page, and empty About details are filled in.", href: `${companyPath(companyId)}?written=1#research` };
     },
   );
   redirect(href);
+}
+
+/** Researches the picked topics and phrase and adds them to the latest brief as extra sections. */
+export async function addToBriefAction(companyId: string, briefId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const extras = extrasFrom(form);
+  if (extras.topics.length === 0 && !extras.phrase) {
+    redirect(`${companyPath(companyId)}?error=${encodeURIComponent("Pick a topic or type something to search for.")}#research`);
+  }
+  const client = await claudeClient({ roleId: null });
+  if (!client) redirect(`${companyPath(companyId)}?error=NO_API_KEY#research`);
+  const db = ctx.database.db;
+  const href = `${companyPath(companyId)}#research`;
+  // Same key as a fresh brief: one research run per company at a time, so an addition never lands on a brief being replaced.
+  startBackgroundRun(
+    ctx,
+    { feature: "research-more", key: `research-company:${companyId}`, label: `Add to research brief: ${companyLabel(db, companyId)}`, href },
+    async () => {
+      await addToBrief(db, client, companyId, briefId, extras);
+      return { message: "The new sections are added to the brief.", href: `${companyPath(companyId)}?added-research=1#research` };
+    },
+  );
+  redirect(href);
+}
+
+export async function deleteBriefAdditionAction(companyId: string, additionId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  deleteBriefAddition(ctx.database.db, companyId, additionId);
+  redirect(`${companyPath(companyId)}#research`);
 }
 
 export async function deleteBriefAction(companyId: string, briefId: string): Promise<void> {

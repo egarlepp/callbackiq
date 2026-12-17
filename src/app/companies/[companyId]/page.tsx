@@ -5,6 +5,8 @@ import {
   CalendarClock,
   Check,
   ExternalLink,
+  FilePlus2,
+  Sparkles,
   FileUp,
   GitMerge,
   Globe,
@@ -13,6 +15,7 @@ import {
   MapPin,
   Newspaper,
   Pencil,
+  Search,
   Plus,
   Save,
   Trash2,
@@ -24,7 +27,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   addPersonAction,
-  applyResearchHqAction,
+  addToBriefAction,
+  applyResearchDetailsAction,
+  deleteBriefAdditionAction,
   deleteBriefAction,
   deleteCompanyAction,
   deletePersonAction,
@@ -48,9 +53,11 @@ import { SubmitButton } from "@/components/submit-button";
 import { Banner, ButtonLink, Card, CellLink, Chip, CollapsibleCard, Field, inputClass, MetricCard, PageHeader, SectionLabel, selectClass } from "@/components/ui";
 import { claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { MAX_SEARCHES } from "@/lib/ai/research-company";
+import { COMPANY_TEXT_DETAIL_KEYS, COMPANY_TEXT_DETAILS, detailDifferences } from "@/lib/companies/company-details";
+import { BRIEF_TOPIC_KEYS, BRIEF_TOPICS, MAX_TOPICS, PHRASE_MAX } from "@/lib/research/brief-topics";
 import { formatDate, formatTime, localIsoDate, relativeDay } from "@/lib/jobs/calendar";
 import { companyHref, interviewHref, personHref } from "@/lib/links";
-import { COMPANY_COLOR_KEYS, COMPANY_ICON_KEYS, type CompanyColor, type CompanyIcon } from "@/lib/jobs/company-look";
+import { COMPANY_COLOR_KEYS, COMPANY_ICON_KEYS, COMPANY_ICONS, type CompanyColor, type CompanyIcon } from "@/lib/jobs/company-look";
 import { STAGE_LABELS } from "@/lib/jobs/labels";
 import { companyKpis, getCompanyPage, groupPeopleByRole, type PersonView } from "@/lib/services/companies";
 import { interviewerRoleOptions, listJobs } from "@/lib/services/jobs";
@@ -86,6 +93,7 @@ export default async function CompanyPage({
     detail?: string;
     add?: string;
     edit?: string;
+    "added-research"?: string;
   }>;
 }) {
   const { companyId } = await params;
@@ -107,7 +115,9 @@ export default async function CompanyPage({
   const roundProgressByJob = jobsRoundProgress(db, jobs.map((j) => j.id), today);
   const kpi = companyKpis(db, c.id, today);
   const base = companyHref(c.id);
-  const researchHq = latest?.hq && latest.hq.toLowerCase() !== (c.hq ?? "").trim().toLowerCase() ? latest.hq : null;
+  const differences = latest
+    ? detailDifferences(c, latest.details, (icon) => (icon in COMPANY_ICONS ? COMPANY_ICONS[icon as CompanyIcon].label : icon))
+    : [];
   const roleOptions = interviewerRoleOptions(db);
   const initialLook: CompanyLookValue = { icon: asIcon(c.icon), color: asColor(c.color) };
 
@@ -142,7 +152,10 @@ export default async function CompanyPage({
       {sp.error ? <Banner tone="error">{friendlyError(sp.error)}</Banner> : null}
       {sp.added ? <Banner tone="ok">Company added. Add the people you are meeting and its jobs below.</Banner> : null}
       {sp.existing ? <Banner tone="info">You already had this company, so it is opened here instead of added twice.</Banner> : null}
-      {sp.written ? <Banner tone="ok">Brief written. Check anything important against its sources before you rely on it.</Banner> : null}
+      {sp.written ? (
+        <Banner tone="ok">Brief written, and any empty About details filled in. Check anything important against its sources before you rely on it.</Banner>
+      ) : null}
+      {sp["added-research"] ? <Banner tone="ok">Added to the brief. The new sections are marked Added.</Banner> : null}
       {sp.saved && !sp.person ? <Banner tone="ok">Company saved.</Banner> : null}
       {sp.saved && sp.person ? <Banner tone="ok">Person saved.</Banner> : null}
       {sp.removed ? <Banner tone="ok">Person removed.</Banner> : null}
@@ -329,6 +342,17 @@ export default async function CompanyPage({
                 <Field label="HQ" hint="headquarters; company research fills it while empty">
                   <input name="hq" maxLength={120} defaultValue={c.hq ?? ""} className={inputClass} placeholder="Austin, Texas, USA" autoComplete="off" />
                 </Field>
+                {COMPANY_TEXT_DETAIL_KEYS.map((k) =>
+                  k === "summary" ? (
+                    <Field key={k} label={COMPANY_TEXT_DETAILS[k].label} hint={`${COMPANY_TEXT_DETAILS[k].hint}; research fills it while empty`}>
+                      <textarea name={k} rows={3} maxLength={COMPANY_TEXT_DETAILS[k].max} defaultValue={c[k] ?? ""} className={inputClass} />
+                    </Field>
+                  ) : (
+                    <Field key={k} label={COMPANY_TEXT_DETAILS[k].label} hint={COMPANY_TEXT_DETAILS[k].hint}>
+                      <input name={k} maxLength={COMPANY_TEXT_DETAILS[k].max} defaultValue={c[k] ?? ""} className={inputClass} autoComplete="off" />
+                    </Field>
+                  ),
+                )}
                 <details className="rounded-lg border border-line p-3">
                   <summary className="cursor-pointer text-sm font-bold text-ink">Icon and color</summary>
                   <div className="mt-3">
@@ -355,6 +379,12 @@ export default async function CompanyPage({
               </form>
             ) : (
               <dl className="space-y-4 text-sm">
+                {c.summary ? (
+                  <div>
+                    <dt className="font-bold text-ink">{COMPANY_TEXT_DETAILS.summary.label}</dt>
+                    <dd className="mt-0.5 text-ink">{c.summary}</dd>
+                  </div>
+                ) : null}
                 <div>
                   <dt className="font-bold text-ink">HQ</dt>
                   <dd className="mt-0.5 flex items-center gap-1.5">
@@ -388,6 +418,22 @@ export default async function CompanyPage({
                     {c.look.space}
                   </dd>
                 </div>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-4">
+                  {COMPANY_TEXT_DETAIL_KEYS.filter((k) => k !== "summary").map((k) => (
+                    <div key={k} className={k === "ownership" ? "col-span-2" : undefined}>
+                      <dt className="font-bold text-ink">{COMPANY_TEXT_DETAILS[k].label}</dt>
+                      <dd className="mt-0.5">{c[k] ? <span className="text-ink">{c[k]}</span> : <span className="text-muted">Not set</span>}</dd>
+                    </div>
+                  ))}
+                </div>
+                {!c.summary && !latest ? (
+                  <p className="text-xs text-muted">
+                    <a href="#research" className="font-semibold text-accent-text underline">
+                      Research this company
+                    </a>{" "}
+                    and Claude fills in the details left empty here. You can edit any of them afterwards.
+                  </p>
+                ) : null}
                 <div>
                   <dt className="font-bold text-ink">
                     Your notes <span className="font-normal text-muted">encrypted here, never sent anywhere</span>
@@ -398,18 +444,31 @@ export default async function CompanyPage({
                 </div>
               </dl>
             )}
-            {researchHq && latest ? (
-              <form action={applyResearchHqAction.bind(null, c.id, latest.id)} className="mt-4 rounded-lg border border-line bg-surface-2 p-3 text-sm">
+            {differences.length && latest ? (
+              <form action={applyResearchDetailsAction.bind(null, c.id, latest.id)} className="mt-4 rounded-lg border border-line bg-surface-2 p-3 text-sm">
                 <p className="flex items-start gap-2 text-ink">
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-accent-text" aria-hidden />
+                  <Sparkles className="mt-0.5 size-4 shrink-0 text-accent-text" aria-hidden />
                   <span>
-                    The research brief of {dayFmt.format(latest.fetchedAt)} found the HQ is <strong>{researchHq}</strong>
-                    {c.hq ? <>, not {c.hq}</> : null}. Check its sources before you use it.
+                    The research brief of {dayFmt.format(latest.fetchedAt)} found {differences.length === 1 ? "a detail" : "details"} that differ from yours. Tick
+                    the ones to use; check its sources first.
                   </span>
                 </p>
+                <ul className="mt-2 space-y-1.5">
+                  {differences.map((d) => (
+                    <li key={d.key}>
+                      <label className="flex items-start gap-2">
+                        <input type="checkbox" name="use" value={d.key} className="mt-1 size-4 accent-[var(--accent)]" />
+                        <span>
+                          <span className="font-bold text-ink">{d.label}:</span> {d.found}
+                          {d.current ? <span className="block text-xs text-muted">Yours: {d.current}</span> : null}
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
                 <div className="mt-2">
-                  <SubmitButton title="Use the headquarters found in the research brief" variant="secondary" icon={<Check />} pending="Saving…">
-                    Use {researchHq}
+                  <SubmitButton title="Replace your details with the ticked ones the research found" variant="secondary" icon={<Check />} pending="Saving…">
+                    Use ticked details
                   </SubmitButton>
                 </div>
               </form>
@@ -430,7 +489,7 @@ export default async function CompanyPage({
       </div>
 
       <Card id="research" title="Research brief" icon={<Newspaper />} className="mt-6">
-        <form action={writeBriefAction.bind(null, c.id)} className="mb-5 space-y-3">
+        <form action={writeBriefAction.bind(null, c.id)} className="mb-5 space-y-4">
           <div className="flex flex-wrap items-end gap-4">
             {r.roles.length ? (
               <label className="block text-sm">
@@ -445,14 +504,62 @@ export default async function CompanyPage({
                 </select>
               </label>
             ) : null}
-            <SubmitButton title="Claude searches the web and writes a short brief on this company (uses your API key)" icon={<Globe />} variant={latest ? "secondary" : "primary"} disabled={!hasKey} pending="Searching the web and writing… (about a minute)">
+            <SubmitButton
+              title="Claude searches the web and writes a short brief on this company, with any topics and phrase you picked, and fills empty About details (uses your API key)"
+              icon={<Globe />}
+              variant={latest ? "secondary" : "primary"}
+              disabled={!hasKey}
+              pending="Searching the web and writing… (about a minute)"
+            >
               {latest ? "Write a fresh brief" : "Research with Claude web search"}
             </SubmitButton>
           </div>
+          <fieldset className="rounded-lg border border-line p-4">
+            <legend className="flex items-center gap-1.5 px-1 text-sm font-bold text-ink">
+              <Search className="size-4 text-accent-text" aria-hidden />
+              Dig deeper <span className="font-normal text-muted">optional, up to {MAX_TOPICS} topics plus a phrase</span>
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {BRIEF_TOPIC_KEYS.map((t) => (
+                <label key={t} title={`Also research ${BRIEF_TOPICS[t].ask}`} className="cursor-pointer">
+                  <input type="checkbox" name="topic" value={t} className="peer sr-only" />
+                  <span className="inline-flex items-center rounded-full border border-line px-3 py-1 text-xs font-bold text-text transition-colors peer-checked:border-accent peer-checked:bg-accent/15 peer-checked:text-accent-text peer-focus-visible:ring-2 peer-focus-visible:ring-accent hover:border-accent">
+                    {BRIEF_TOPICS[t].label}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <label className="mt-3 block max-w-xl text-sm">
+              <span className="font-bold text-ink">Or search for a phrase</span>
+              <input
+                name="phrase"
+                maxLength={PHRASE_MAX}
+                className={`mt-1.5 ${inputClass}`}
+                placeholder="such as their SOC 2 audit, or the EMEA expansion"
+                autoComplete="off"
+              />
+            </label>
+            {latest ? (
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <SubmitButton
+                  title="Claude searches the web for the picked topics and phrase only, and adds them to this brief as new sections (uses your API key)"
+                  icon={<FilePlus2 />}
+                  formAction={addToBriefAction.bind(null, c.id, latest.id)}
+                  disabled={!hasKey}
+                  pending="Searching and adding… (under a minute)"
+                >
+                  Add to this brief
+                </SubmitButton>
+                <span className="text-xs text-muted">Or use Write a fresh brief above to include them in a new brief.</span>
+              </div>
+            ) : (
+              <p className="mt-3 text-xs text-muted">Picked topics and the phrase become extra sections of the brief.</p>
+            )}
+          </fieldset>
           <p className="max-w-3xl text-xs text-muted">
-            What leaves this computer: only the company name and the role title, sent to the Claude API, which runs up to {MAX_SEARCHES} web
-            searches. Nothing from your transcripts, answers, CV, profile, notes or people is sent. Each brief costs about $0.05 in searches plus
-            tokens, usually well under $0.50 in total on Opus.{" "}
+            What leaves this computer: only the company name, the role title and any topics and phrase you picked, sent to the Claude API, which runs up to{" "}
+            {MAX_SEARCHES} web searches (a few more for extra topics). Nothing from your transcripts, answers, CV, profile, notes or people is sent. Each
+            brief costs about $0.05 in searches plus tokens, usually well under $0.50 in total on Opus.{" "}
             {!hasKey ? (
               <>
                 Add a Claude API key in{" "}
@@ -473,12 +580,37 @@ export default async function CompanyPage({
               {latest.model ? ` · ${latest.model}` : ""}
             </p>
             {ageDays !== null && ageDays > 30 ? <Banner tone="warn">This brief is {ageDays} days old. Write a fresh one before the interview.</Banner> : null}
-            <BriefSections markdown={latest.markdown} />
-            {latest.sources.length ? (
-              <details className="mt-5">
-                <summary className="cursor-pointer text-sm font-bold text-accent-text">Sources ({latest.sources.length})</summary>
+            <BriefSections
+              markdown={latest.markdown}
+              searchable
+              additions={latest.additions.map((a) => ({ id: a.id, markdown: a.markdown, note: `Added ${dayFmt.format(a.createdAt)}` }))}
+            />
+            {latest.additions.length ? (
+              <details className="mt-4">
+                <summary className="cursor-pointer text-sm font-bold text-accent-text">Added research ({latest.additions.length})</summary>
                 <ul className="mt-2 space-y-2 text-sm">
-                  {latest.sources.map((s) => (
+                  {latest.additions.map((a) => (
+                    <li key={a.id} className="flex flex-wrap items-center gap-3">
+                      <span className="text-ink">{a.asked.join(", ")}</span>
+                      <span className="text-xs text-muted">
+                        {dateFmt.format(a.createdAt)}
+                        {a.searchCount !== null ? ` · ${a.searchCount} searches` : ""}
+                      </span>
+                      <form action={deleteBriefAdditionAction.bind(null, c.id, a.id)}>
+                        <SubmitButton title="Remove these added sections from the brief" variant="danger" icon={<Trash2 />} pending="Removing…">
+                          Remove
+                        </SubmitButton>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+            {latest.allSources.length ? (
+              <details className="mt-5">
+                <summary className="cursor-pointer text-sm font-bold text-accent-text">Sources ({latest.allSources.length})</summary>
+                <ul className="mt-2 space-y-2 text-sm">
+                  {latest.allSources.map((s) => (
                     <li key={s.url}>
                       <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-start gap-1.5 text-accent-text hover:underline">
                         <ExternalLink className="mt-0.5 size-3.5 shrink-0" aria-hidden />
@@ -508,7 +640,11 @@ export default async function CompanyPage({
             <div className="mt-3 space-y-4">
               {older.map((b) => (
                 <Card key={b.id} title={dateFmt.format(b.fetchedAt)}>
-                  <BriefSections markdown={b.markdown} prefix={`brief-${b.id.slice(0, 8)}`} />
+                  <BriefSections
+                    markdown={b.markdown}
+                    prefix={`brief-${b.id.slice(0, 8)}`}
+                    additions={b.additions.map((a) => ({ id: a.id, markdown: a.markdown, note: `Added ${dayFmt.format(a.createdAt)}` }))}
+                  />
                 </Card>
               ))}
             </div>

@@ -91,11 +91,11 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   computer keeps it on this computer. Their keys are sealed with the Claude
   key in `data/settings/claude.json`, are sent only to the address you gave,
   and are never sent over plain http except to this computer (localhost or
-  127.0.0.1). The two web-search tasks (company brief, cheat sheet research)
-  always run on Claude. Adding a service, or Refresh models, fetches its
+  127.0.0.1). The web-search tasks (company brief and its added topics, cheat sheet
+  research) always run on Claude. Adding a service, or Refresh models, fetches its
   `/models` list, which sends only the key.
-- **Web search.** A company brief sends only the company name and, if you
-  pick one, the role title. The research step of a generated cheat sheet also
+- **Web search.** A company brief sends only the company name, the role title
+  if you pick one, and any Dig deeper topics you tick and phrase you type. The research step of a generated cheat sheet also
   sends the round's name and each interviewer's name, title and current public
   role, never their contact details. A web finding about an interviewer that
   their uploaded LinkedIn PDF does not back is marked unconfirmed, since it may
@@ -179,7 +179,8 @@ the GitHub and portfolio links themselves) are never sent. (A CV's text goes to 
 | Suggested answer, Draft best answers | The question, your answer, your verified facts (never unverified ones) | Comes with scoring; drafting on an interview is optional |
 | Question bank AI answers | Each picked question, your newest answer to it (interview transcript or practice), your verified facts (never unverified ones) and the job brief of the job it was last asked for | Yes, only when you press Write on the AI answers panel |
 | Job targeting | The job description and your bank's question wording, not your answers | Yes |
-| Company research | Company name and role title; web searches. Nothing else is sent; the brief and the HQ it found come back | Yes |
+| Company research | Company name, role title, and any extra topics you ticked and the phrase you typed under Dig deeper; web searches. Nothing else is sent; the brief comes back with the About card details it found (HQ, website, space, what they do, founded, size, ownership, CEO), which fill only empty details | Yes |
+| Company research, added topics (Add to this brief) | Company name, the brief's role title, and the topics you ticked and the phrase you typed; web searches. Nothing else is sent; the new sections come back and are added to the brief | Yes, only when you press Add to this brief |
 | Mock interview follow-up and debrief | Each answer and question; at the end the interview's questions, answers, scores and the role's competencies. No profile facts | Yes |
 | Prep questions | The job brief, the round's name, interviewers' roles and the questions asked, not your answers | Yes |
 | Debrief fill-in | The round's name, its interviewers, its transcript or notes, the questions you prepared to ask in it and the length the call was booked for. Not the job brief | Yes |

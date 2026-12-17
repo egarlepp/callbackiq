@@ -365,6 +365,16 @@ export const companies = sqliteTable(
     icon: text("icon"),
     /** The user's pick from COMPANY_COLORS; null follows the icon's space or the name. */
     color: text("color"),
+    /** What the company does, in a sentence or two: typed, or filled by a research brief while empty (as are the four below). */
+    summary: text("summary"),
+    /** The year it was founded, as text ("2014"). */
+    founded: text("founded"),
+    /** Roughly how many people work there, as text ("about 1,200"). */
+    employees: text("employees"),
+    /** Public with its ticker, or private with its latest funding. */
+    ownership: text("ownership"),
+    /** Who runs it. */
+    ceo: text("ceo"),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("companies_name_uq").on(t.name)],
@@ -1396,9 +1406,32 @@ export const researchBriefs = sqliteTable(
     searchCount: integer("search_count"),
     /** The headquarters the brief's searches found, or null. Offered on the company page, never forced over the user's own. */
     hq: text("hq"),
+    /** Every About card detail the searches found (ResearchDetails); null on briefs from before details were asked for. */
+    details: text("details", { mode: "json" }).$type<Record<string, string | null>>(),
     fetchedAt: createdAt(),
   },
   (t) => [index("research_briefs_company_idx").on(t.companyId)],
+);
+
+/** Extra research added to a brief later: picked topics and a typed phrase, written as extra sections. */
+export const researchBriefAdditions = sqliteTable(
+  "research_brief_additions",
+  {
+    id: id(),
+    briefId: text("brief_id")
+      .notNull()
+      .references(() => researchBriefs.id, { onDelete: "cascade" }),
+    /** BRIEF_TOPICS ids that were picked. */
+    topics: text("topics", { mode: "json" }).$type<string[]>().notNull(),
+    /** What the user typed to search for, or null. */
+    phrase: text("phrase"),
+    markdown: text("markdown").notNull(),
+    sources: text("sources", { mode: "json" }).$type<BriefSource[]>().notNull(),
+    model: text("model"),
+    searchCount: integer("search_count"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("research_brief_additions_brief_idx").on(t.briefId)],
 );
 
 // ── Grading and scorer calibration ──────────────────────────────────────────

@@ -162,9 +162,10 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     title: "Research the company",
     href: "/companies",
     action: "Write a brief",
-    what: "Claude writes a brief with up to 5 web searches and lists every source. Only the company name and role title are sent.",
+    what: "Claude writes a brief with up to 5 web searches, lists every source and fills the empty About details. Only the company name, role title and any topics or phrase you pick are sent.",
     tips: [
       "Check anything important against its sources.",
+      "Use Dig deeper to research topics such as competitors or layoffs, or a phrase of your own, and Search this brief to find a word.",
       "Your own notes on the company stay encrypted and are never sent.",
       "Build a one-page cheat sheet for each interview from the job's page, or attach one you already have. All sheets are under Interviews, Cheat sheets.",
       "Keep the questions you ask them back under Interviews, Questions to ask; the interview page suggests the ones that fit.",
