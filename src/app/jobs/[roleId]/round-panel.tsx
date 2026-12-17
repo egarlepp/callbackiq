@@ -8,7 +8,7 @@ import { BestAnswerPanel, bestPanelKey, type BestAnswerParams } from "@/componen
 import { RowPanelToggle } from "@/components/row-panels";
 import { LibraryStatusChip } from "@/components/cited-answer";
 import type { LibraryEntryDetail } from "@/lib/services/library";
-import { CATEGORY_LABELS, Chip, Field, inputClass, selectClass } from "@/components/ui";
+import { CATEGORY_LABELS, Chip, Field, inputClass, selectClass, tableBleedClass } from "@/components/ui";
 import type { PrepQuestionSuggestion } from "@/lib/db/schema";
 import type { RoundRecap } from "@/lib/services/round-prep";
 import { linkAskedTogetherAction, unlinkAskedTogetherAction } from "../../questions/together-actions";
@@ -126,7 +126,7 @@ export function RoundPanel({
         <SortableTable
           id={tableId}
           caption="Questions asked in this interview"
-          wrapClassName="relative overflow-x-auto"
+          wrapClassName={tableBleedClass}
           tableClassName="w-full border-collapse [&_tbody_tr]:border-t [&_tbody_tr]:border-line [&_tbody_tr]:align-top"
           headRowClassName="text-left text-xs text-muted"
           thClassName="py-1.5 pr-3 font-bold"

@@ -283,8 +283,13 @@ export function CellLink({ href, children, className = "", title }: { href: stri
   );
 }
 
-/** Table styling: navy header row, zebra rows. */
-export const tableWrapClass = "relative overflow-x-auto rounded-xl border border-line bg-surface";
+/**
+ * Table styling: header row in the theme color, zebra rows. A table on its own is a rounded box; inside a card it is
+ * square (globals.css `.card .table-wrap`), so its header row meets the card's title bar with no corners showing.
+ */
+export const tableWrapClass = "table-wrap relative overflow-x-auto rounded-xl border border-line bg-surface";
+/** A table that runs edge to edge in a card body with no padding: no border or rounding of its own. */
+export const tableBleedClass = "table-wrap relative overflow-x-auto";
 export const tableClass = "w-full border-collapse text-sm [&_tbody_tr]:border-t [&_tbody_tr]:border-line [&_tbody_tr:nth-child(even)]:bg-surface-2";
 export const thClass = "bg-thead px-4 py-3 text-left text-[13px] font-bold whitespace-nowrap text-white";
 export const tdClass = "px-4 py-3 align-top";
