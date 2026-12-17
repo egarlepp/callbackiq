@@ -43,6 +43,7 @@ export function FoldCard({
   padded = true,
   id,
   className = "",
+  tone = "plain",
 }: {
   children: ReactNode;
   storageKey: string;
@@ -59,8 +60,11 @@ export function FoldCard({
   padded?: boolean;
   id?: string;
   className?: string;
+  /** "navy" gives the title row the dark bar the Settings cards use. */
+  tone?: "plain" | "navy";
 }) {
   const [open, setOpen] = useState(defaultOpen);
+  const navy = tone === "navy";
   const bodyId = useId();
 
   const sectionRef = useRef<HTMLElement>(null);
@@ -103,23 +107,23 @@ export function FoldCard({
 
   return (
     <section ref={sectionRef} id={id} data-open={open} className={`group/fold overflow-hidden rounded-xl border border-line bg-surface ${className}`}>
-      <div className={`flex flex-wrap items-center gap-3 px-5 py-4 ${open || peek ? "border-b border-line" : ""}`}>
+      <div className={`flex flex-wrap items-center gap-3 px-5 py-4 ${navy ? "bg-navy-2 text-white" : open || peek ? "border-b border-line" : ""}`}>
         <button title={open ? "Collapse this card" : "Expand this card"}
           type="button"
           onClick={toggle}
           aria-expanded={open}
           aria-controls={bodyId}
-          className="-m-1 flex min-w-0 flex-1 items-center gap-3 rounded-md p-1 text-left hover:bg-surface-2"
+          className={`-m-1 flex min-w-0 flex-1 items-center gap-3 rounded-md p-1 text-left ${navy ? "hover:bg-white/10" : "hover:bg-surface-2"}`}
         >
           <ChevronDown
-            className={`size-5 shrink-0 text-muted transition-transform ${open ? "" : "-rotate-90"}`}
+            className={`size-5 shrink-0 transition-transform ${navy ? "text-[#C9D6E3]" : "text-muted"} ${open ? "" : "-rotate-90"}`}
             aria-hidden
           />
-          <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
-            {icon ? <span className="text-accent-text [&_svg]:size-5" aria-hidden>{icon}</span> : null}
+          <h2 className={`flex items-center gap-2 text-lg font-bold ${navy ? "text-white" : "text-ink"}`}>
+            {icon ? <span className={`${navy ? "text-white" : "text-accent-text"} [&_svg]:size-5`} aria-hidden>{icon}</span> : null}
             {title}
           </h2>
-          {!open && summary ? <span className="min-w-0 flex-1 truncate text-sm text-muted">{summary}</span> : null}
+          {!open && summary ? <span className={`min-w-0 flex-1 truncate text-sm ${navy ? "text-[#C9D6E3]" : "text-muted"}`}>{summary}</span> : null}
           <span className="sr-only">{open ? "(click to collapse)" : "(click to expand)"}</span>
         </button>
         {actions}

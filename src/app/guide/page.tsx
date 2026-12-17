@@ -182,7 +182,7 @@ export default async function GuidePage() {
             <h2 className="text-base font-bold text-ink">What it costs</h2>
             <p className="mt-2 text-sm">
               The app is free. Claude API usage is billed to your Console account: mainly scoring practice answers, plus
-              extraction, job analysis, mock debriefs, company briefs and cheat sheets. Settings, AI usage shows the
+              extraction, job analysis, mock debriefs, company briefs and cheat sheets. The Usage tab of Settings, AI models and usage shows the
               estimated cost of every run. Sonnet 5.5 is the cheaper choice for everyday practice.
             </p>
           </div>

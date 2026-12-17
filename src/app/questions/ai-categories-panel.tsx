@@ -97,7 +97,7 @@ export function AiCategoriesPanel({ info, checkedIds, allIds, onClose }: { info:
         ) : (
           <>
             {toSend} {toSend === 1 ? "question" : "questions"} with {info.modelLabel}, in {calls} {calls === 1 ? "call" : "calls"} of up to {BATCH}. Each call is a short,
-            low-effort one; what it cost shows in Settings, AI usage. It runs in the background and saves each batch as it lands; the table shows the categories when you reload.
+            low-effort one; what it cost shows in Settings, AI models and usage, on the Usage tab. It runs in the background and saves each batch as it lands; the table shows the categories when you reload.
           </>
         )}
       </p>

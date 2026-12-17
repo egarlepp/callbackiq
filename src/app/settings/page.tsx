@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Cable, KeyRound, ListChecks, Trash2 } from "lucide-react";
+import { Cable, Cpu, Gauge, KeyRound, ListChecks, Send, Trash2 } from "lucide-react";
+import { FoldCard } from "@/components/fold-card";
 import {
   Banner,
   Chip,
@@ -31,8 +32,43 @@ import {
 } from "./actions";
 import { ClaudeSettingsForm } from "./claude-form";
 import { SettingsShell } from "./settings-nav";
+import { monthUsageBadge, UsageTab, type UsageSearch } from "./usage-tab";
 
 export const dynamic = "force-dynamic";
+
+const pill = "rounded-full bg-[#1F3A55] px-3 py-1 text-[13px] font-bold text-[#C9D6E3]";
+
+type SettingsTab = "models" | "usage";
+
+const TABS: { id: SettingsTab; href: string; label: string; title: string; icon: typeof Cpu }[] = [
+  { id: "models", href: "/settings", label: "Models", title: "Which AI runs each task, and the services it can use", icon: Cpu },
+  { id: "usage", href: "/settings?tab=usage", label: "Usage", title: "What the AI runs used and cost, run by run", icon: Gauge },
+];
+
+/** Models and Usage. Each is its own address, so links, refresh and the back button keep the tab. */
+function AiTabs({ active, badges }: { active: SettingsTab; badges: Record<SettingsTab, string> }) {
+  return (
+    <nav aria-label="AI models and usage" className="flex gap-1 border-b border-line">
+      {TABS.map(({ id, href, label, title, icon: Icon }) => {
+        const on = id === active;
+        return (
+          <Link
+            key={id}
+            href={href}
+            title={title}
+            aria-current={on ? "page" : undefined}
+            className={`-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 px-4 text-sm font-bold ${on ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink"}`}
+          >
+            <Icon className="size-4" aria-hidden />
+            {label}
+            <span className={`rounded-full px-2 text-xs ${on ? "bg-accent text-on-accent" : "bg-surface-2 text-muted"}`}>{badges[id]}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
 
 const SENT = [
   [
@@ -155,11 +191,12 @@ const SENT = [
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ removed?: string }>;
+  searchParams: Promise<UsageSearch & { tab?: string; removed?: string }>;
 }) {
   const sp = await searchParams;
   const ctx = await requireUnlocked();
   const status = await claudeStatus();
+  const tab: SettingsTab = sp.tab === "usage" ? "usage" : "models";
   const saved = await ctx.settings.read();
   const connections = saved.connections.map(publicConnection);
   const routing = getAiRouting(ctx.database.db);
@@ -206,207 +243,213 @@ export default async function SettingsPage({
 
   return (
     <>
-      <PageHeader title="AI models" eyebrow="Settings">
-        Question extraction, scoring, suggested answers and the other AI tasks
-        run on Claude with your own Anthropic API key, or on other services you
-        add, including models on this computer. See what they use and cost under{" "}
-        <Link href="/settings/usage" className="font-semibold text-accent-text hover:underline">
-          AI usage
-        </Link>
-        .
+      <PageHeader title="AI models and usage" eyebrow="Settings">
+        Which AI runs each task, and what it has used and cost. Claude runs with your own Anthropic API key; other services you add,
+        including models on this computer, can take over any task.
       </PageHeader>
-      {sp.removed ? (
-        <Banner tone="ok">The saved key was removed from your vault.</Banner>
-      ) : null}
+      {sp.removed ? <Banner tone="ok">The saved key was removed from your vault.</Banner> : null}
       <SettingsShell current="/settings">
-        <section className="overflow-hidden rounded-xl border border-line bg-surface">
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-navy-2 px-5 py-4 text-white">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-              <KeyRound className="size-5" aria-hidden /> Claude connection
-            </h2>
-            {status.keySource ? (
-              <span className="rounded-full bg-[#12302A] px-3 py-1 text-[13px] font-bold text-[#7FD6A8]">
-                ● Key set
-              </span>
-            ) : (
-              <span className="rounded-full bg-[#F8EEDD] px-3 py-1 text-[13px] font-bold text-[#7A4508]">
-                ● Not connected
-              </span>
-            )}
-          </div>
-          <div className="flex flex-col gap-5 p-5">
-            <p className="text-sm">
-              Get a key at{" "}
-              <a
-                href="https://console.anthropic.com/settings/keys"
-                target="_blank"
-                rel="noreferrer"
-                className="font-bold text-accent-text underline"
-              >
-                console.anthropic.com
-              </a>
-              , under API keys. Saving checks the key with Claude before it is
-              stored; checking costs nothing.
-            </p>
-            <ClaudeSettingsForm
-              models={models}
-              currentModel={status.model}
-              hasSavedKey={status.keySource === "vault"}
-              saveAction={saveClaudeSettingsAction}
-              testAction={testClaudeConnectionAction}
-            />
-            {status.keySource === "vault" ? (
-              <form
-                action={removeClaudeKeyAction}
-                className="border-t border-line pt-5"
-              >
-                <SubmitButton title="Delete the saved Claude API key from your vault"
-                  variant="danger"
-                  icon={<Trash2 />}
-                  pending="Removing…"
+        <AiTabs
+          active={tab}
+          badges={{ models: ownChoices ? `${ownChoices} changed` : "All default", usage: monthUsageBadge(ctx.database.db) }}
+        />
+        {tab === "usage" ? (
+          <UsageTab sp={sp} db={ctx.database.db} />
+        ) : (
+          <>
+            {/* Connections side by side; the task list and the sent list run the full width below. */}
+            <div className="grid items-start gap-5 xl:grid-cols-2">
+              <div className="flex min-w-0 flex-col gap-5">
+                <FoldCard
+                  tone="navy"
+                  storageKey="settings-ai:in-use"
+                  title="In use now"
+                  icon={<Cpu />}
+                  summary={defaultLabel}
+                  actions={<span className={pill}>{monthUsageBadge(ctx.database.db)}</span>}
                 >
-                  Remove saved key
-                </SubmitButton>
-              </form>
-            ) : null}
-          </div>
-        </section>
+                  <dl className="grid gap-4 text-sm sm:grid-cols-3">
+                    <div>
+                      <dt className="text-[13px] text-muted">Key in use</dt>
+                      <dd className="mt-1 font-mono font-bold text-ink">{status.maskedKey ?? "None"}</dd>
+                      <dd className="text-[12px] text-muted">
+                        {status.keySource === "vault" ? "Saved in your vault" : status.keySource === "env" ? "From ANTHROPIC_API_KEY in .env.local" : "Add one below"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[13px] text-muted">Default model</dt>
+                      <dd className="mt-1 font-bold text-ink">{defaultLabel}</dd>
+                      <dd className="text-[12px] text-muted">
+                        {ownChoices ? `${ownChoices} ${ownChoices === 1 ? "task uses" : "tasks use"} another model` : "Used for every task"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[13px] text-muted">What is sent</dt>
+                      <dd className="mt-1 text-[13px] font-medium text-ink">Text only. Never audio or original files.</dd>
+                      <dd className="text-[12px]">
+                        <a href="#sent" className="font-semibold text-accent-text underline">
+                          See every step
+                        </a>
+                      </dd>
+                    </div>
+                  </dl>
+                </FoldCard>
 
-        <section className="overflow-hidden rounded-xl border border-line bg-surface">
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-navy-2 px-5 py-4 text-white">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-              <Cable className="size-5" aria-hidden /> Other AI services
-            </h2>
-            <span className="rounded-full bg-[#1F3A55] px-3 py-1 text-[13px] font-bold text-[#C9D6E3]">
-              {connections.length} {connections.length === 1 ? "connection" : "connections"}
-            </span>
-          </div>
-          <div className="flex flex-col gap-5 p-5">
-            <p className="text-sm">
-              Add any service with an OpenAI-style API: OpenAI, OpenRouter,
-              Groq, Gemini, or a model running on this computer in Ollama or LM
-              Studio. Then pick it for the tasks below. Adding checks that the
-              service answers by asking for its model list, which costs
-              nothing.
-            </p>
-            {connections.map((c) => (
-              <ConnectionCard
-                key={c.id}
-                connection={c}
-                saveModelsAction={saveConnectionModelsAction}
-                refreshAction={refreshConnectionAction}
-                removeAction={removeConnectionAction}
-              />
-            ))}
-            <AddConnectionForm presets={AI_PRESETS} action={addConnectionAction} startOpen={connections.length === 0} />
-            <p className="text-[13px] text-muted">
-              Local models: long transcripts need a large context window. In
-              Ollama, raise the context length (for example
-              OLLAMA_CONTEXT_LENGTH=32768) or long texts are cut off without
-              warning. Answers from other models are checked against the same
-              shapes as Claude&apos;s; a model that gets the shape wrong twice
-              shows an error.
-            </p>
-          </div>
-        </section>
+                <FoldCard
+                  tone="navy"
+                  storageKey="settings-ai:claude"
+                  title="Claude connection"
+                  icon={<KeyRound />}
+                  summary={`${modelLabel}${status.maskedKey ? ` · key ${status.maskedKey}` : ""}`}
+                  actions={
+                    status.keySource ? (
+                      <span className="rounded-full bg-[#12302A] px-3 py-1 text-[13px] font-bold text-[#7FD6A8]">● Key set</span>
+                    ) : (
+                      <span className="rounded-full bg-[#F8EEDD] px-3 py-1 text-[13px] font-bold text-[#7A4508]">● Not connected</span>
+                    )
+                  }
+                >
+                  <div className="flex flex-col gap-5">
+                    <p className="text-sm">
+                      Get a key at{" "}
+                      <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer" className="font-bold text-accent-text underline">
+                        console.anthropic.com
+                      </a>
+                      , under API keys. Saving checks the key with Claude before it is stored; checking costs nothing.
+                    </p>
+                    <ClaudeSettingsForm
+                      models={models}
+                      currentModel={status.model}
+                      hasSavedKey={status.keySource === "vault"}
+                      saveAction={saveClaudeSettingsAction}
+                      testAction={testClaudeConnectionAction}
+                    />
+                    {status.keySource === "vault" ? (
+                      <form action={removeClaudeKeyAction} className="border-t border-line pt-5">
+                        <SubmitButton title="Delete the saved Claude API key from your vault" variant="danger" icon={<Trash2 />} pending="Removing…">
+                          Remove saved key
+                        </SubmitButton>
+                      </form>
+                    ) : null}
+                  </div>
+                </FoldCard>
+              </div>
 
-        <section className="overflow-hidden rounded-xl border border-line bg-surface">
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-navy-2 px-5 py-4 text-white">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-              <ListChecks className="size-5" aria-hidden /> Model for each task
-            </h2>
-            <span className="rounded-full bg-[#1F3A55] px-3 py-1 text-[13px] font-bold text-[#C9D6E3]">
-              {ownChoices ? `${ownChoices} with their own model` : "All on the default"}
-            </span>
-          </div>
-          <div className="flex flex-col gap-4 p-5">
-            <p className="text-sm">
-              Try a stronger model where quality matters most (scoring, cheat
-              sheets) and a cheaper or local one for routine work (speaker
-              labels, sorting). Compare the results and costs under AI usage.
-            </p>
-            <TaskModelsForm
-              action={saveTaskModelsAction}
-              defaultLabel={defaultLabel}
-              currentDefault={routing.default ?? ""}
-              allGroups={allGroups}
-              claudeGroups={claudeGroups}
-              sections={taskSections}
-            />
-          </div>
-        </section>
+              <FoldCard
+                tone="navy"
+                storageKey="settings-ai:services"
+                title="Other AI services"
+                icon={<Cable />}
+                summary={connections.map((c) => c.name).join(", ") || "None added"}
+                actions={
+                  <span className={pill}>
+                    {connections.length} {connections.length === 1 ? "connection" : "connections"}
+                  </span>
+                }
+                className="min-w-0"
+              >
+                <div className="flex flex-col gap-4">
+                  <p className="text-sm">
+                    Add any service with an OpenAI-style API: OpenAI, OpenRouter, Groq, Gemini, or a model running on this computer in Ollama or LM
+                    Studio. Then pick it for the tasks below. Adding checks that the service answers by asking for its model list, which costs
+                    nothing. Open a service to change its models or remove it.
+                  </p>
+                  {connections.map((c) => (
+                    <ConnectionCard
+                      key={c.id}
+                      connection={c}
+                      saveModelsAction={saveConnectionModelsAction}
+                      refreshAction={refreshConnectionAction}
+                      removeAction={removeConnectionAction}
+                    />
+                  ))}
+                  <AddConnectionForm presets={AI_PRESETS} action={addConnectionAction} startOpen={connections.length === 0} />
+                  <p className="text-[13px] text-muted">
+                    Local models: long transcripts need a large context window. In Ollama, raise the context length (for example
+                    OLLAMA_CONTEXT_LENGTH=32768) or long texts are cut off without warning. Answers from other models are checked against the same
+                    shapes as Claude&apos;s; a model that gets the shape wrong twice shows an error.
+                  </p>
+                </div>
+              </FoldCard>
+            </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-navy-line bg-navy-2 p-5 text-white">
-            <div className="text-[13px] text-[#C9D6E3]">Key in use</div>
-            <div className="mt-1 font-mono text-xl font-bold">
-              {status.maskedKey ?? "None"}
-            </div>
-            <div className="mt-1 text-[13px] text-[#C9D6E3]">
-              {status.keySource === "vault"
-                ? "Saved in your vault"
-                : status.keySource === "env"
-                  ? "From ANTHROPIC_API_KEY in .env.local"
-                  : "Add one above"}
-            </div>
-          </div>
-          <div className="rounded-xl bg-steel p-5 text-white">
-            <div className="text-[13px] text-[#E6EEF7]">Default model</div>
-            <div className="mt-1 text-xl font-bold">{defaultLabel}</div>
-            <div className="mt-1 text-[13px] text-[#E6EEF7]">
-              {ownChoices
-                ? `${ownChoices} ${ownChoices === 1 ? "task uses" : "tasks use"} another model`
-                : "Used for every task"}
-            </div>
-          </div>
-          <div className="rounded-xl bg-teal p-5 text-navy">
-            <div className="text-[13px] font-bold">What is sent</div>
-            <div className="mt-1.5 text-sm font-medium">
-              Text only: transcripts, answers and verified facts. Never audio or
-              original files.
-            </div>
-          </div>
-        </div>
+            <FoldCard
+              tone="navy"
+              storageKey="settings-ai:tasks"
+              title="Model for each task"
+              icon={<ListChecks />}
+              summary={`Default: ${defaultLabel}`}
+              actions={<span className={pill}>{ownChoices ? `${ownChoices} with their own model` : "All on the default"}</span>}
+            >
+              <div className="flex flex-col gap-4">
+                <p className="text-sm">
+                  Try a stronger model where quality matters most (scoring, cheat sheets) and a cheaper or local one for routine work (speaker
+                  labels, sorting). Compare the results and costs on the{" "}
+                  <Link href="/settings?tab=usage" className="font-semibold text-accent-text underline">
+                    Usage
+                  </Link>{" "}
+                  tab.
+                </p>
+                <TaskModelsForm
+                  action={saveTaskModelsAction}
+                  defaultLabel={defaultLabel}
+                  currentDefault={routing.default ?? ""}
+                  allGroups={allGroups}
+                  claudeGroups={claudeGroups}
+                  sections={taskSections}
+                />
+              </div>
+            </FoldCard>
 
-        <section>
-          <h2 className="mb-2.5 text-lg font-bold">
-            What goes to Claude, and when
-          </h2>
-          <p className="mb-2.5 text-sm">
-            A task you send to another service sends that service the same
-            content instead of Claude. A connection on this computer keeps it on
-            this computer.
-          </p>
-          <div className={tableWrapClass}>
-            <table className={tableClass}>
-              <thead>
-                <tr>
-                  <th scope="col" className={thClass}>
-                    Step
-                  </th>
-                  <th scope="col" className={thClass}>
-                    What is sent
-                  </th>
-                  <th scope="col" className={thClass}>
-                    When
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {SENT.map(([step, what, when]) => (
-                  <tr key={step}>
-                    <td className={`${tdClass} font-bold text-ink`}>{step}</td>
-                    <td className={tdClass}>{what}</td>
-                    <td className={tdClass}>{when}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-2 text-[13px] text-muted">
-            Audio is transcribed on this computer, and nothing from a connected calendar is ever sent. <Chip>Local only</Chip>
-          </p>
-        </section>
+            <FoldCard
+              tone="navy"
+              id="sent"
+              storageKey="settings-ai:sent"
+              defaultOpen={false}
+              title="What is sent, and when"
+              icon={<Send />}
+              summary="Text only: transcripts, answers and verified facts. Never audio or original files."
+              actions={<span className={pill}>{SENT.length} steps</span>}
+              padded={false}
+            >
+              <div className="flex flex-col gap-2.5 p-5 text-sm">
+                <p>
+                  A task you send to another service sends that service the same content instead of Claude. A connection on this computer keeps
+                  it on this computer.
+                </p>
+                <p className="text-[13px] text-muted">
+                  Audio is transcribed on this computer, and nothing from a connected calendar is ever sent. <Chip>Local only</Chip>
+                </p>
+              </div>
+              <div className={`${tableWrapClass} rounded-none border-x-0 border-b-0`}>
+                <table className={tableClass}>
+                  <thead>
+                    <tr>
+                      <th scope="col" className={thClass}>
+                        Step
+                      </th>
+                      <th scope="col" className={thClass}>
+                        What is sent
+                      </th>
+                      <th scope="col" className={thClass}>
+                        When
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {SENT.map(([step, what, when]) => (
+                      <tr key={step}>
+                        <td className={`${tdClass} font-bold text-ink`}>{step}</td>
+                        <td className={tdClass}>{what}</td>
+                        <td className={tdClass}>{when}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </FoldCard>
+          </>
+        )}
       </SettingsShell>
     </>
   );

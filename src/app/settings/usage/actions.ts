@@ -16,7 +16,7 @@ export async function saveUsageLimitAction(form: FormData): Promise<void> {
       setMonthlyUsageLimit(ctx.database.db, usd);
     }
   } catch (err) {
-    redirect(`/settings/usage?error=${encodeURIComponent(err instanceof RangeError ? err.message : friendlyError(err))}#limit`);
+    redirect(`/settings?tab=usage&error=${encodeURIComponent(err instanceof RangeError ? err.message : friendlyError(err))}#limit`);
   }
-  redirect("/settings/usage?saved=1#limit");
+  redirect("/settings?tab=usage&saved=1#limit");
 }
