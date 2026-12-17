@@ -355,8 +355,8 @@ Then add the interviews on the job's page as they are booked, or use **Add an in
 calendar on Home, which asks which job it is for. Once a calendar is connected you can also pick the
 invite on **Jobs, Calendar invites** (see [2.6](#26-optional-connect-your-calendar)).
 
-Everywhere you add content (Import for transcripts, notes and recordings, Targeting for a job
-description) there is a **Job** picker with an **Add job** button beside it. Adding
+Everywhere you add content (Import for transcripts, notes and recordings, Add a job description
+on Jobs) there is a **Job** picker with an **Add job** button beside it. Adding
 a job there opens a small window and keeps everything you already entered on the page. Picking the
 job also sets its company.
 
@@ -373,7 +373,7 @@ job also sets its company.
   interview on that date.
 - Each job is a **job project**: its page lists every interview round (add later rounds such as
   hiring manager, panel and onsite to the same job, and reschedule them there), its documents,
-  and links to what you have done for it: questions asked for that role, transcripts, targeting,
+  and links to what you have done for it: questions asked for that role, transcripts, Job Fit,
   company research and mock interviews.
 - **Stage** (Applied, Screen, Onsite, Offer, Closed) and **outcome** (Accepted, Declined, Not
   selected, Withdrew) keep **Jobs, Jobs** as a history of every job you interviewed for.
@@ -685,16 +685,24 @@ covers every page and takes you back to page 1.
 
 ### Step 5. Target a job
 
-**Jobs, Job descriptions**, or **Targeting** on a job's page. A job description added with the job is
-already there; you can also add one here (paste, or `.txt`, `.md`, `.docx`, `.pdf`) for a company
-and role. Then **Analyze**.
+**Jobs** has two tabs. **Job Pipeline** is the table of your jobs, with a **Job description ·
+readiness** column; click a job's readiness to open it in **Job Fit**. **Job Fit** lists every job
+on the left with its readiness and shows the picked one on the right. A job with no job description
+gets an add form right there (paste, or `.txt`, `.md`, `.docx`, `.pdf`); **Add a job description**
+at the top of Jobs does the same with a job picker. A job description added with the job is
+already there. Then **Analyze with Claude**.
 
 - Claude reads it, with your bank's question wording (not your answers), and returns the
   competencies it tests, how relevant each bank question is, and up to ten predicted questions you
   have not been asked yet. Those join your bank, marked as predicted.
-- The coverage table shows, per competency, how many questions test it, how many you have
-  practiced, your rolling score, and how many have a verified best answer.
-- **Start targeted practice** draws only questions rated for that role, and scores with its
+- **Readiness** per competency is a third for having questions that test it, a third for the share
+  of those you have practiced, and a third for a verified best answer to one of them. The job's
+  readiness weights them Core 3, Important 2, Nice to have 1 (2 for ones you added).
+- Switch between three views (the app remembers your pick): **Readiness** (the numbers, competencies
+  with no questions yet, then a card per competency), **Side by side** (the posting with the phrase
+  Claude used as evidence for each competency marked; click a phrase or a competency to see its
+  questions) and **Matrix** (every question against every competency; an empty column is a gap).
+- **Start targeted practice** draws only questions rated for that job, and scores with its
   competencies in mind.
 
 ### Step 6. Set up the company and research it

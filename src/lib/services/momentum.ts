@@ -1,7 +1,7 @@
 import { and, count, eq, gte, isNotNull } from "drizzle-orm";
 import type { AppDatabase } from "../db/client";
 import { answerLibrary, attempts } from "../db/schema";
-import { localIsoDate } from "../jobs/calendar";
+import { addDays, localIsoDate } from "../jobs/calendar";
 import { questionProgress } from "./overview";
 
 /*
@@ -36,11 +36,6 @@ export function hasMomentum(m: MomentumSummary): boolean {
   return m.bank.total > 0 || m.repsByDay.some((n) => n > 0) || m.best.verified + m.best.drafts > 0;
 }
 
-/** The local date `n` days after `iso` (negative goes back). */
-function addDays(iso: string, n: number): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  return localIsoDate(new Date(y ?? 1970, (m ?? 1) - 1, (d ?? 1) + n));
-}
 
 export function momentumSummary(db: AppDatabase, now: Date = new Date()): MomentumSummary {
   const today = localIsoDate(now);

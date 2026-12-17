@@ -31,7 +31,7 @@ const stateOf = (snapshot: GuideSnapshot) => Object.fromEntries(guideProgress(sn
 describe("in-app guide", () => {
   it("links every step to a page that exists", () => {
     for (const { href } of GUIDE_STEPS) {
-      expect(existsSync(path.join(process.cwd(), "src/app", href, "page.tsx")), href).toBe(true);
+      expect(existsSync(path.join(process.cwd(), "src/app", href.split("?")[0] ?? href, "page.tsx")), href).toBe(true);
     }
     expect(new Set(GUIDE_STEPS.map((s) => s.id)).size).toBe(GUIDE_STEPS.length);
   });

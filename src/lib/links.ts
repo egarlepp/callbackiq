@@ -7,6 +7,13 @@ const enc = encodeURIComponent;
 
 export const companyHref = (companyId: string) => `/companies/${enc(companyId)}`;
 export const jobHref = (roleId: string) => `/jobs/${enc(roleId)}`;
+/** The Jobs page's Job Fit tab, with a job picked (and a view, else the last one used). */
+export function jobFitHref(roleId?: string | null, opts: { view?: string; hash?: string } = {}): string {
+  const q = new URLSearchParams({ tab: "fit" });
+  if (roleId) q.set("job", roleId);
+  if (opts.view) q.set("view", opts.view);
+  return `/jobs?${q.toString()}${opts.hash ? `#${opts.hash}` : ""}`;
+}
 export const interviewHref = (roleId: string, roundId: string) => `/jobs/${enc(roleId)}/interview/${enc(roundId)}`;
 /** A round on the job page's Rounds strip, opened. */
 export const stepHref = (roleId: string, stepId: string) => `/jobs/${enc(roleId)}?step=${enc(stepId)}#step-${enc(stepId)}`;

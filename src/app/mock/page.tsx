@@ -100,7 +100,7 @@ export default async function MockPage({ searchParams }: { searchParams: Promise
           </div>
           {roles.length === 0 ? (
             <p className="text-xs text-muted">
-              To interview for one job, add its job description on <Link href="/targeting" className="underline">Targeting</Link> and analyze it.
+              To interview for one job, add its job description on <Link href="/jobs?tab=fit" className="underline">Jobs › Job Fit</Link> and analyze it.
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-4 border-t border-line pt-5">

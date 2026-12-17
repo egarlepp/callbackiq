@@ -44,6 +44,23 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    version: "1.21.0",
+    date: "2026-12-17",
+    summary: "Jobs and Job descriptions are one page: Job Pipeline and Job Fit.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Jobs has two tabs. Job Pipeline is the jobs table with a new Job description · readiness column, a number strip on top and a next step on each row: Add JD, Analyze or Practice.",
+          "Job Fit lists every job with its readiness. Pick one, or click its readiness on Job Pipeline, to see what its job description asks for.",
+          "Switch Job Fit between Readiness (gaps first, a card per competency), Side by side (the posting with Claude's evidence marked, the competencies beside it) and Matrix (questions against competencies). It remembers your pick.",
+          "Readiness counts, for each competency, having questions that test it, the share you have practiced and a verified best answer, weighted by how much the posting stresses it.",
+          "Add or replace a job description right on the job in Job Fit. The separate Job descriptions page is gone from the menu, and its old links open Job Fit.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.20.1",
     date: "2026-12-17",
     summary: "The Questions to ask look switch is icons only.",
