@@ -180,3 +180,9 @@
     position: static;
   }
 }
+
+/* Words found by the research brief's search box (BriefSections). Amber reads on both themes. */
+::highlight(brief-search) {
+  background-color: #edd27e;
+  color: #0b1828;
+}

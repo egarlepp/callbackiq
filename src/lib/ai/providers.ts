@@ -45,7 +45,7 @@ export function presetById(id: string): AiPreset | undefined {
  * Tasks that search the web. They use Claude's own web search tool, which
  * other services do not have, so they always run on Claude.
  */
-export const WEB_SEARCH_FEATURES: ReadonlySet<AiFeature> = new Set<AiFeature>(["research-company", "sheet-research"]);
+export const WEB_SEARCH_FEATURES: ReadonlySet<AiFeature> = new Set<AiFeature>(["research-company", "research-more", "sheet-research"]);
 
 export type TargetRef = `claude:${string}` | `conn:${string}:${string}`;
 
@@ -144,7 +144,7 @@ export const FEATURE_GROUPS: readonly { title: string; features: readonly AiFeat
   { title: "Imports and transcripts", features: ["extract-questions", "extract-answers", "label-speakers", "transcript-sections", "hiring-process", "suggest-categories"] },
   { title: "Profile and facts", features: ["extract-facts", "web-profile-facts", "link-facts", "similar-facts"] },
   { title: "Practice and answers", features: ["score-answer", "suggest-answer", "bank-answer", "mock-follow-up", "mock-debrief"] },
-  { title: "Jobs and companies", features: ["analyze-job", "research-company", "interviewer-profile", "prep-questions"] },
+  { title: "Jobs and companies", features: ["analyze-job", "research-company", "research-more", "interviewer-profile", "prep-questions"] },
   { title: "Cheat sheets", features: ["sheet-research", "sheet-compose", "sheet-check", "sheet-sort", "role-structure"] },
   { title: "After the interview", features: ["debrief-synopsis", "own-questions", "person-details", "thank-you", "lesson-score", "lesson-checks"] },
 ];

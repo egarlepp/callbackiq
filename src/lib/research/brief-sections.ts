@@ -62,3 +62,21 @@ export function briefSections(markdown: string, prefix = "brief"): BriefParts {
     }),
   };
 }
+
+/**
+ * The sections that mention `needle` (ignoring case), each with how many
+ * times, in its title or text. Matching is on the plain words, so Markdown
+ * marks such as "**" never hide a match.
+ */
+export function matchSections(sections: readonly BriefSection[], needle: string): Map<string, number> {
+  const out = new Map<string, number>();
+  const n = needle.trim().toLowerCase();
+  if (!n) return out;
+  for (const s of sections) {
+    const text = `${s.title}\n${s.body}`.replace(/\*\*|__|`/g, "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").toLowerCase();
+    let count = 0;
+    for (let at = text.indexOf(n); at >= 0; at = text.indexOf(n, at + n.length)) count += 1;
+    if (count) out.set(s.id, count);
+  }
+  return out;
+}

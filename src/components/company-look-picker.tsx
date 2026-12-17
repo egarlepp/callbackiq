@@ -42,6 +42,7 @@ export function CompanyLookPicker({
 }) {
   const [value, setValue] = useState<CompanyLookValue>(initial);
   const [touched, setTouched] = useState(false);
+  const [find, setFind] = useState("");
   const uid = useId();
   const look = companyLook(company ?? "", value.icon, value.color);
   const set = (next: CompanyLookValue) => {
@@ -51,6 +52,8 @@ export function CompanyLookPicker({
   };
   const PreviewIcon = COMPANY_ICON_COMPONENTS[look.icon];
   const tile = "grid size-9 place-items-center rounded-lg border-2 transition";
+  const needle = find.trim().toLowerCase();
+  const shownIcons = needle ? COMPANY_ICON_KEYS.filter((key) => COMPANY_ICONS[key].label.toLowerCase().includes(needle)) : COMPANY_ICON_KEYS;
 
   return (
     <div className="space-y-3">
@@ -75,11 +78,29 @@ export function CompanyLookPicker({
       </div>
 
       <div>
-        <div id={`${uid}-icon`} className="mb-1.5 text-[13px] font-bold text-ink">
-          Icon: the space they are in
+        <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <div id={`${uid}-icon`} className="text-[13px] font-bold text-ink">
+            Icon: the space they are in
+          </div>
+          <input
+            type="search"
+            value={find}
+            onChange={(e) => setFind(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter picks the only match instead of submitting the form around the picker.
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              if (shownIcons.length === 1 && shownIcons[0]) set({ ...value, icon: shownIcons[0] });
+            }}
+            placeholder="Find a space, such as legal"
+            aria-label="Find a space"
+            title="Type part of a space's name to narrow the icons"
+            className="h-8 w-56 rounded-md border border-line bg-surface px-2.5 text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+          />
         </div>
         <div role="radiogroup" aria-labelledby={`${uid}-icon`} className="flex flex-wrap gap-1.5">
-          {COMPANY_ICON_KEYS.map((key) => {
+          {shownIcons.length === 0 ? <p className="py-2 text-xs text-muted">No space matches. Try another word, or pick General.</p> : null}
+          {shownIcons.map((key) => {
             const Icon = COMPANY_ICON_COMPONENTS[key];
             const on = look.icon === key;
             return (
@@ -91,9 +112,10 @@ export function CompanyLookPicker({
                 aria-label={COMPANY_ICONS[key].label}
                 title={COMPANY_ICONS[key].label}
                 onClick={() => set({ ...value, icon: key })}
-                className={`${tile} ${on ? "border-accent bg-accent/15 text-ink" : "border-line text-muted hover:border-line-2 hover:text-ink"}`}
+                className={`${needle ? "inline-flex h-9 items-center gap-1.5 rounded-lg border-2 px-2.5 text-xs font-bold transition" : tile} ${on ? "border-accent bg-accent/15 text-ink" : "border-line text-muted hover:border-line-2 hover:text-ink"}`}
               >
                 <Icon className="size-4.5" aria-hidden />
+                {needle ? COMPANY_ICONS[key].label : null}
               </button>
             );
           })}

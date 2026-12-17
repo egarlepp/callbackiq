@@ -720,7 +720,11 @@ date of its last research brief. Click a company to open its page:
   their interviews and questions move to the one you keep. Interviewers you name on a job or that a
   transcript finds are added here too, and the company's people are suggested by name when you add
   interviewers to a job.
-- **About the company**: edit the name, website, icon and color, and your notes.
+- **About the company**: what they do, HQ, website, space (the icon: General, Legal, Healthcare and
+  about 35 more; type in **Find a space** to narrow them), color, founded, size, ownership and
+  funding, CEO, and your notes. A research brief fills in any of these that are empty; **Edit**
+  changes any of them. When a brief finds a value that differs from yours, the card lists it: tick
+  the ones to use and press **Use ticked details**. Yours are never replaced otherwise.
 - **Research brief**: ask Claude for a brief (and optionally pick the role it is for).
 
 Adding a company or a person you already have under a similar name (case, punctuation and endings
@@ -729,7 +733,14 @@ such as Inc. are ignored) points to the existing one first, so nothing is added 
 For the research brief:
 
 - Claude searches the web (up to 5 searches) and writes a brief with every source listed.
-- Only the company name and role title are sent; nothing from your transcripts, CV or answers.
+- **Dig deeper**: tick up to four topics (such as Competitors, Layoffs and restructuring, Sales and
+  go-to-market) and type a phrase to search for. **Write a fresh brief** includes them as extra
+  sections; **Add to this brief** researches only them and adds them to the current brief as
+  sections marked Added. **Added research** lists each addition, with **Remove**.
+- **Search this brief** keeps only the sections that mention what you type, open, with the words
+  marked.
+- Only the company name, role title and the topics and phrase you picked are sent; nothing from your
+  transcripts, CV or answers.
 - Check anything important against its sources. Your own notes on the company are stored encrypted
   and never sent.
 
