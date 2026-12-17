@@ -1,4 +1,5 @@
 import { NotebookPen, Save, WandSparkles } from "lucide-react";
+import { aiLastRun } from "@/lib/app/server";
 import { debriefSynopsisAction, saveDebriefAction } from "../prep-actions";
 import { DebriefField } from "@/components/debrief-field";
 import { SubmitButton } from "@/components/submit-button";
@@ -57,7 +58,14 @@ export function DebriefPanel({
           </p>
           <form action={debriefSynopsisAction.bind(null, roleId, round.id)}>
             {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
-            <SubmitButton title="Claude reads this interview's transcript and fills in the debrief (uses your API key)" icon={<WandSparkles />} variant={filled ? "secondary" : "primary"} disabled={!hasKey} pending="Reading the transcript…">
+            <SubmitButton
+              lastRun={aiLastRun(`debrief-synopsis:${round.id}`)}
+              title="Claude reads this interview's transcript and fills in the debrief (uses your API key)"
+              icon={<WandSparkles />}
+              variant={filled ? "secondary" : "primary"}
+              disabled={!hasKey}
+              pending="Reading the transcript…"
+            >
               {filled ? "Fill in again from the transcript" : "Fill in from the transcript"}
             </SubmitButton>
           </form>

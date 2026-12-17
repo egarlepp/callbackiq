@@ -15,7 +15,6 @@ import {
   MapPin,
   Newspaper,
   Pencil,
-  Search,
   Plus,
   Save,
   Trash2,
@@ -28,6 +27,7 @@ import { notFound } from "next/navigation";
 import {
   addPersonAction,
   addToBriefAction,
+  fillDetailsAction,
   applyResearchDetailsAction,
   deleteBriefAdditionAction,
   deleteBriefAction,
@@ -48,18 +48,33 @@ import { JobsTable } from "@/components/home-jobs";
 import { jobsRoundProgress } from "@/lib/services/hiring-process";
 import { CompanyLookPicker, type CompanyLookValue } from "@/components/company-look-picker";
 import { BriefSections } from "@/components/brief-sections";
+import { DigDeeper } from "@/components/dig-deeper";
 import { SortableTable } from "@/components/sortable-table";
 import { SubmitButton } from "@/components/submit-button";
-import { Banner, ButtonLink, Card, CellLink, Chip, CollapsibleCard, Field, inputClass, MetricCard, PageHeader, SectionLabel, selectClass } from "@/components/ui";
-import { claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
+import {
+  Banner,
+  ButtonLink,
+  Card,
+  CellLink,
+  Chip,
+  CollapsibleCard,
+  Field,
+  inputClass,
+  MetricCard,
+  PageHeader,
+  SectionLabel,
+  selectClass,
+} from "@/components/ui";
+import { aiLastRun, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { MAX_SEARCHES } from "@/lib/ai/research-company";
-import { COMPANY_TEXT_DETAIL_KEYS, COMPANY_TEXT_DETAILS, detailDifferences } from "@/lib/companies/company-details";
+import { COMPANY_TEXT_DETAILS, detailDifferences, type CompanyTextDetail } from "@/lib/companies/company-details";
 import { BRIEF_TOPIC_KEYS, BRIEF_TOPICS, MAX_TOPICS, PHRASE_MAX } from "@/lib/research/brief-topics";
 import { formatDate, formatTime, localIsoDate, relativeDay } from "@/lib/jobs/calendar";
 import { companyHref, interviewHref, personHref } from "@/lib/links";
 import { COMPANY_COLOR_KEYS, COMPANY_ICON_KEYS, COMPANY_ICONS, type CompanyColor, type CompanyIcon } from "@/lib/jobs/company-look";
 import { STAGE_LABELS } from "@/lib/jobs/labels";
-import { companyKpis, getCompanyPage, groupPeopleByRole, type PersonView } from "@/lib/services/companies";
+import { lastRunTitle } from "@/lib/services/ai-runs";
+import { companyKpis, foundDetailsFor, getCompanyPage, groupPeopleByRole, type PersonView } from "@/lib/services/companies";
 import { interviewerRoleOptions, listJobs } from "@/lib/services/jobs";
 import { getCompanyResearch } from "@/lib/services/research";
 
@@ -73,6 +88,9 @@ const linkClass = "font-semibold text-ink hover:text-accent-text hover:underline
 
 const asIcon = (v: string | null): CompanyIcon | null => ((COMPANY_ICON_KEYS as string[]).includes(v ?? "") ? (v as CompanyIcon) : null);
 const asColor = (v: string | null): CompanyColor | null => ((COMPANY_COLOR_KEYS as string[]).includes(v ?? "") ? (v as CompanyColor) : null);
+
+/** Short details pair up two to a row; ownership, often a sentence, takes a row of its own last. */
+const PAIRED_DETAIL_ORDER = ["founded", "employees", "ceo", "ownership"] as const satisfies readonly CompanyTextDetail[];
 
 export default async function CompanyPage({
   params,
@@ -94,6 +112,7 @@ export default async function CompanyPage({
     add?: string;
     edit?: string;
     "added-research"?: string;
+    filled?: string;
   }>;
 }) {
   const { companyId } = await params;
@@ -115,9 +134,10 @@ export default async function CompanyPage({
   const roundProgressByJob = jobsRoundProgress(db, jobs.map((j) => j.id), today);
   const kpi = companyKpis(db, c.id, today);
   const base = companyHref(c.id);
-  const differences = latest
-    ? detailDifferences(c, latest.details, (icon) => (icon in COMPANY_ICONS ? COMPANY_ICONS[icon as CompanyIcon].label : icon))
-    : [];
+  const found = foundDetailsFor(db, c.id);
+  const differences = found ? detailDifferences(c, found.details, (icon) => (icon in COMPANY_ICONS ? COMPANY_ICONS[icon as CompanyIcon].label : icon)) : [];
+  const researchRun = lastRunTitle(db, `research-company:${c.id}`);
+  const detailsRun = lastRunTitle(db, `company-details:${c.id}`);
   const roleOptions = interviewerRoleOptions(db);
   const initialLook: CompanyLookValue = { icon: asIcon(c.icon), color: asColor(c.color) };
 
@@ -154,6 +174,13 @@ export default async function CompanyPage({
       {sp.existing ? <Banner tone="info">You already had this company, so it is opened here instead of added twice.</Banner> : null}
       {sp.written ? (
         <Banner tone="ok">Brief written, and any empty About details filled in. Check anything important against its sources before you rely on it.</Banner>
+      ) : null}
+      {sp.filled !== undefined ? (
+        <Banner tone="ok">
+          {Number(sp.filled) > 0
+            ? `Claude filled ${sp.filled === "1" ? "1 empty detail" : `${sp.filled} empty details`} in About ${c.name}. Check them; Edit changes any of them.`
+            : `Nothing new to fill in About ${c.name}. Any details that differ from yours are listed there.`}
+        </Banner>
       ) : null}
       {sp["added-research"] ? <Banner tone="ok">Added to the brief. The new sections are marked Added.</Banner> : null}
       {sp.saved && !sp.person ? <Banner tone="ok">Company saved.</Banner> : null}
@@ -253,9 +280,9 @@ export default async function CompanyPage({
                 <AddPersonForm action={addPersonAction.bind(null, c.id)} people={c.people.map((p) => ({ id: p.id, name: p.name }))} rolesListId={ROLES_LIST_ID} />
               </div>
             ) : null}
-            <p className="max-w-3xl px-5 py-3 text-sm text-muted">
-              Everyone you meet here. Pick them for interviews on the job&apos;s page and for &ldquo;Asked by&rdquo; in the Question bank;
-              interviewers named on a job or found in a transcript appear here too. Click a name to edit, merge or add their LinkedIn summary.
+            <p className="px-5 py-3 text-sm text-muted">
+              Everyone you meet here. Pick them for interviews on the job&apos;s page and for &ldquo;Asked by&rdquo; in the Question bank; interviewers named on
+              a job or found in a transcript appear here too. Click a name to edit, merge or add their LinkedIn summary.
             </p>
             <SortableTable
               id="ppl"
@@ -321,19 +348,33 @@ export default async function CompanyPage({
         <aside className="space-y-6">
           <Card
             id="about"
-            title="About the company"
+            title={`About ${c.name}`}
             icon={<Building2 />}
             actions={
               editAbout ? null : (
-                <ButtonLink title="Edit the company's details" href={`${base}?edit=about#about`} variant="secondary" icon={<Pencil className="size-4" />}>
-                  Edit
-                </ButtonLink>
+                <span className="flex flex-wrap items-center gap-2">
+                  <form action={fillDetailsAction.bind(null, c.id)}>
+                    <SubmitButton
+                      title="Claude runs a few web searches for this company's details (what they do, HQ, website, space, founded, size, ownership, CEO) and fills the empty ones; differences are listed for you to pick (uses your API key)"
+                      lastRun={detailsRun}
+                      variant="secondary"
+                      icon={<Sparkles />}
+                      disabled={!hasKey}
+                      pending="Looking up…"
+                    >
+                      Fill details
+                    </SubmitButton>
+                  </form>
+                  <ButtonLink title="Edit the company's details" href={`${base}?edit=about#about`} variant="secondary" icon={<Pencil className="size-4" />}>
+                    Edit
+                  </ButtonLink>
+                </span>
               )
             }
           >
             {editAbout ? (
-              <form action={updateCompanyAction.bind(null, c.id)} className="space-y-4">
-                <Field label="Name">
+              <form action={updateCompanyAction.bind(null, c.id)} className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+                <Field label="Name" className="sm:col-span-2">
                   <input name="name" required maxLength={120} defaultValue={c.name} className={inputClass} autoComplete="off" />
                 </Field>
                 <Field label="Website" hint="optional">
@@ -342,24 +383,34 @@ export default async function CompanyPage({
                 <Field label="HQ" hint="headquarters; company research fills it while empty">
                   <input name="hq" maxLength={120} defaultValue={c.hq ?? ""} className={inputClass} placeholder="Austin, Texas, USA" autoComplete="off" />
                 </Field>
-                {COMPANY_TEXT_DETAIL_KEYS.map((k) =>
+                {(["summary", ...PAIRED_DETAIL_ORDER] as const).map((k) =>
                   k === "summary" ? (
-                    <Field key={k} label={COMPANY_TEXT_DETAILS[k].label} hint={`${COMPANY_TEXT_DETAILS[k].hint}; research fills it while empty`}>
+                    <Field
+                      key={k}
+                      className="sm:col-span-2"
+                      label={COMPANY_TEXT_DETAILS[k].label}
+                      hint={`${COMPANY_TEXT_DETAILS[k].hint}; research fills it while empty`}
+                    >
                       <textarea name={k} rows={3} maxLength={COMPANY_TEXT_DETAILS[k].max} defaultValue={c[k] ?? ""} className={inputClass} />
                     </Field>
                   ) : (
-                    <Field key={k} label={COMPANY_TEXT_DETAILS[k].label} hint={COMPANY_TEXT_DETAILS[k].hint}>
+                    <Field
+                      key={k}
+                      className={k === "ownership" ? "sm:col-span-2" : undefined}
+                      label={COMPANY_TEXT_DETAILS[k].label}
+                      hint={COMPANY_TEXT_DETAILS[k].hint}
+                    >
                       <input name={k} maxLength={COMPANY_TEXT_DETAILS[k].max} defaultValue={c[k] ?? ""} className={inputClass} autoComplete="off" />
                     </Field>
                   ),
                 )}
-                <details className="rounded-lg border border-line p-3">
+                <details className="rounded-lg border border-line p-3 sm:col-span-2">
                   <summary className="cursor-pointer text-sm font-bold text-ink">Icon and color</summary>
                   <div className="mt-3">
                     <CompanyLookPicker company={c.name} initial={initialLook} names={{ icon: "companyIcon", color: "companyColor", touched: "companyLookSet" }} />
                   </div>
                 </details>
-                <Field label="Your notes" hint="encrypted here, never sent anywhere">
+                <Field label="Your notes" hint="encrypted here, never sent anywhere" className="sm:col-span-2">
                   <textarea
                     name="notes"
                     rows={8}
@@ -368,7 +419,7 @@ export default async function CompanyPage({
                     placeholder="What a recruiter told you, people you know there, things to check…"
                   />
                 </Field>
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
                   <SubmitButton title="Save the company's details" icon={<Save />} pending="Saving…">
                     Save company
                   </SubmitButton>
@@ -378,20 +429,20 @@ export default async function CompanyPage({
                 </div>
               </form>
             ) : (
-              <dl className="space-y-4 text-sm">
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-4 text-sm [&>div]:min-w-0">
                 {c.summary ? (
-                  <div>
+                  <div className="col-span-2">
                     <dt className="font-bold text-ink">{COMPANY_TEXT_DETAILS.summary.label}</dt>
                     <dd className="mt-0.5 text-ink">{c.summary}</dd>
                   </div>
                 ) : null}
                 <div>
                   <dt className="font-bold text-ink">HQ</dt>
-                  <dd className="mt-0.5 flex items-center gap-1.5">
+                  <dd className="mt-0.5 flex items-start gap-1.5">
                     {c.hq ? (
                       <>
-                        <MapPin className="size-4 shrink-0 text-muted" aria-hidden />
-                        {c.hq}
+                        <MapPin className="mt-0.5 size-4 shrink-0 text-muted" aria-hidden />
+                        <span>{c.hq}</span>
                       </>
                     ) : (
                       <span className="text-muted">Not set</span>
@@ -402,7 +453,12 @@ export default async function CompanyPage({
                   <dt className="font-bold text-ink">Website</dt>
                   <dd className="mt-0.5">
                     {c.website ? (
-                      <a href={c.website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1.5 text-accent-text hover:underline">
+                      <a
+                        href={c.website}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="inline-flex items-center gap-1.5 break-all text-accent-text hover:underline"
+                      >
                         <Globe className="size-4 shrink-0" aria-hidden />
                         {new URL(c.website).hostname.replace(/^www\./, "")}
                       </a>
@@ -418,23 +474,19 @@ export default async function CompanyPage({
                     {c.look.space}
                   </dd>
                 </div>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-4">
-                  {COMPANY_TEXT_DETAIL_KEYS.filter((k) => k !== "summary").map((k) => (
-                    <div key={k} className={k === "ownership" ? "col-span-2" : undefined}>
-                      <dt className="font-bold text-ink">{COMPANY_TEXT_DETAILS[k].label}</dt>
-                      <dd className="mt-0.5">{c[k] ? <span className="text-ink">{c[k]}</span> : <span className="text-muted">Not set</span>}</dd>
-                    </div>
-                  ))}
-                </div>
-                {!c.summary && !latest ? (
-                  <p className="text-xs text-muted">
-                    <a href="#research" className="font-semibold text-accent-text underline">
-                      Research this company
-                    </a>{" "}
-                    and Claude fills in the details left empty here. You can edit any of them afterwards.
+                {PAIRED_DETAIL_ORDER.map((k) => (
+                  <div key={k} className={k === "ownership" ? "col-span-2" : undefined}>
+                    <dt className="font-bold text-ink">{COMPANY_TEXT_DETAILS[k].label}</dt>
+                    <dd className="mt-0.5">{c[k] ? <span className="text-ink">{c[k]}</span> : <span className="text-muted">Not set</span>}</dd>
+                  </div>
+                ))}
+                {!c.summary && !c.founded && !c.ceo ? (
+                  <p className="col-span-2 text-xs text-muted">
+                    Use <strong>Fill details</strong> and Claude looks these up and fills the empty ones; a fresh research brief fills them too. You can edit
+                    any of them afterwards.
                   </p>
                 ) : null}
-                <div>
+                <div className="col-span-2">
                   <dt className="font-bold text-ink">
                     Your notes <span className="font-normal text-muted">encrypted here, never sent anywhere</span>
                   </dt>
@@ -444,13 +496,13 @@ export default async function CompanyPage({
                 </div>
               </dl>
             )}
-            {differences.length && latest ? (
-              <form action={applyResearchDetailsAction.bind(null, c.id, latest.id)} className="mt-4 rounded-lg border border-line bg-surface-2 p-3 text-sm">
+            {differences.length && found ? (
+              <form action={applyResearchDetailsAction.bind(null, c.id)} className="mt-4 rounded-lg border border-line bg-surface-2 p-3 text-sm">
                 <p className="flex items-start gap-2 text-ink">
                   <Sparkles className="mt-0.5 size-4 shrink-0 text-accent-text" aria-hidden />
                   <span>
-                    The research brief of {dayFmt.format(latest.fetchedAt)} found {differences.length === 1 ? "a detail" : "details"} that differ from yours. Tick
-                    the ones to use; check its sources first.
+                    Research on {dayFmt.format(found.at)} found {differences.length === 1 ? "a detail that differs" : "details that differ"} from yours. Tick
+                    the ones to use; check them first.
                   </span>
                 </p>
                 <ul className="mt-2 space-y-1.5">
@@ -490,35 +542,49 @@ export default async function CompanyPage({
 
       <Card id="research" title="Research brief" icon={<Newspaper />} className="mt-6">
         <form action={writeBriefAction.bind(null, c.id)} className="mb-5 space-y-4">
-          <div className="flex flex-wrap items-end gap-4">
-            {r.roles.length ? (
-              <label className="block text-sm">
-                <span className="font-bold text-ink">For the role</span>
-                <select name="role" defaultValue={r.roles.some((x) => x.id === sp.role) ? sp.role : r.roles[0]?.id} className={`mt-1.5 block ${selectClass}`}>
-                  <option value="">No particular role</option>
-                  {r.roles.map((role) => (
-                    <option key={role.id} value={role.id}>
-                      {role.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-            <SubmitButton
-              title="Claude searches the web and writes a short brief on this company, with any topics and phrase you picked, and fills empty About details (uses your API key)"
-              icon={<Globe />}
-              variant={latest ? "secondary" : "primary"}
-              disabled={!hasKey}
-              pending="Searching the web and writing… (about a minute)"
-            >
-              {latest ? "Write a fresh brief" : "Research with Claude web search"}
-            </SubmitButton>
-          </div>
-          <fieldset className="rounded-lg border border-line p-4">
-            <legend className="flex items-center gap-1.5 px-1 text-sm font-bold text-ink">
-              <Search className="size-4 text-accent-text" aria-hidden />
-              Dig deeper <span className="font-normal text-muted">optional, up to {MAX_TOPICS} topics plus a phrase</span>
-            </legend>
+          <DigDeeper
+            controls={
+              <>
+                {r.roles.length ? (
+                  <label className="block text-sm">
+                    <span className="font-bold text-ink">For the role</span>
+                    <select
+                      name="role"
+                      defaultValue={r.roles.some((x) => x.id === sp.role) ? sp.role : r.roles[0]?.id}
+                      className={`mt-1.5 block ${selectClass}`}
+                    >
+                      <option value="">No particular role</option>
+                      {r.roles.map((role) => (
+                        <option key={role.id} value={role.id}>
+                          {role.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+                <SubmitButton
+                  title="Claude searches the web and writes a short brief on this company, with any Dig deeper topics and phrase you picked, and fills empty About details (uses your API key)"
+                  lastRun={researchRun}
+                  icon={<Globe />}
+                  variant={latest ? "secondary" : "primary"}
+                  disabled={!hasKey}
+                  pending="Searching the web and writing… (about a minute)"
+                >
+                  {latest ? "Write a fresh brief" : "Research with Claude web search"}
+                </SubmitButton>
+              </>
+            }
+          >
+            <p className="mb-3 text-sm text-muted">
+              Pick up to {MAX_TOPICS} topics and type a phrase. <strong className="text-ink">Write a fresh brief</strong> includes them as extra sections;{" "}
+              {latest ? (
+                <>
+                  <strong className="text-ink">Add to this brief</strong> researches only them and adds them to the brief below.
+                </>
+              ) : (
+                "write a brief first to add to it later."
+              )}
+            </p>
             <div className="flex flex-wrap gap-2">
               {BRIEF_TOPIC_KEYS.map((t) => (
                 <label key={t} title={`Also research ${BRIEF_TOPICS[t].ask}`} className="cursor-pointer">
@@ -539,10 +605,11 @@ export default async function CompanyPage({
                 autoComplete="off"
               />
             </label>
-            {latest ? (
-              <div className="mt-3 flex flex-wrap items-center gap-3">
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              {latest ? (
                 <SubmitButton
                   title="Claude searches the web for the picked topics and phrase only, and adds them to this brief as new sections (uses your API key)"
+                  lastRun={researchRun}
                   icon={<FilePlus2 />}
                   formAction={addToBriefAction.bind(null, c.id, latest.id)}
                   disabled={!hasKey}
@@ -550,12 +617,19 @@ export default async function CompanyPage({
                 >
                   Add to this brief
                 </SubmitButton>
-                <span className="text-xs text-muted">Or use Write a fresh brief above to include them in a new brief.</span>
-              </div>
-            ) : (
-              <p className="mt-3 text-xs text-muted">Picked topics and the phrase become extra sections of the brief.</p>
-            )}
-          </fieldset>
+              ) : null}
+              <SubmitButton
+                title="Claude searches the web and writes a fresh brief on this company, including the picked topics and phrase (uses your API key)"
+                lastRun={researchRun}
+                icon={<Globe />}
+                variant="secondary"
+                disabled={!hasKey}
+                pending="Searching the web and writing… (about a minute)"
+              >
+                {latest ? "Write a fresh brief with these" : "Research with these"}
+              </SubmitButton>
+            </div>
+          </DigDeeper>
           <p className="max-w-3xl text-xs text-muted">
             What leaves this computer: only the company name, the role title and any topics and phrase you picked, sent to the Claude API, which runs up to{" "}
             {MAX_SEARCHES} web searches (a few more for extra topics). Nothing from your transcripts, answers, CV, profile, notes or people is sent. Each
@@ -746,7 +820,13 @@ function PersonPanel({ companyId, person: p, others, closeHref }: { companyId: s
           )}
           <form action={importPersonProfileAction.bind(null, companyId, p.id)} className="mt-3 flex flex-wrap items-center gap-3">
             <input name="pdf" type="file" accept=".pdf,application/pdf" required className="text-sm" aria-label={`LinkedIn PDF for ${p.name}`} />
-            <SubmitButton title="Read their LinkedIn Save to PDF file into a short summary (uses your API key)" variant="secondary" icon={<FileUp />} pending="Reading…">
+            <SubmitButton
+              lastRun={aiLastRun(`interviewer-profile:person:${p.id}`)}
+              title="Read their LinkedIn Save to PDF file into a short summary (uses your API key)"
+              variant="secondary"
+              icon={<FileUp />}
+              pending="Reading…"
+            >
               {p.profile ? "Replace from PDF" : "Read PDF"}
             </SubmitButton>
           </form>

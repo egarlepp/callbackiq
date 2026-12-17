@@ -4,7 +4,7 @@ import { addLessonAction, deleteLessonAction, draftChecksAction, saveLessonCheck
 import { CallScoresTable, RateBar } from "@/components/lessons-followed";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, buttonClass, Card, Chip, Field, inputClass, PageHeader, selectClass } from "@/components/ui";
-import { claudeStatus, requireUnlocked } from "@/lib/app/server";
+import { aiLastRun, claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { callLessonScores, lessonTrends, type LessonTrend } from "@/lib/services/lesson-score";
 import { isScored, type Lesson, listLessons } from "@/lib/services/lessons";
 
@@ -68,6 +68,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
               {noCheck ? (
                 <form action={draftChecksAction}>
                   <SubmitButton
+                    lastRun={aiLastRun("lesson-checks")}
                     variant="ghost"
                     disabled={!hasKey}
                     title={

@@ -1,3 +1,4 @@
+import { aiLastRun } from "@/lib/app/server";
 import {
   ArrowLeft,
   Paperclip,
@@ -814,7 +815,12 @@ export function ProcessCard(p: ProcessCardProps) {
               <textarea name="pasted" rows={4} maxLength={20000} className={inputClass} />
             </Field>
             {p.hasKey ? (
-              <SubmitButton title="Claude reads the text you pasted and suggests the rounds (uses your API key)" icon={<Sparkles />} pending="Claude is reading…">
+              <SubmitButton
+                lastRun={aiLastRun(`hiring-process:${p.roleId}`)}
+                title="Claude reads the text you pasted and suggests the rounds (uses your API key)"
+                icon={<Sparkles />}
+                pending="Claude is reading…"
+              >
                 Read the process
               </SubmitButton>
             ) : (

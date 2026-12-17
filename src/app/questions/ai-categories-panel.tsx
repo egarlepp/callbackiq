@@ -15,6 +15,8 @@ export interface AiCategoriesInfo {
   categorizedIds: string[];
   /** Model that runs it, for the hint. */
   modelLabel: string;
+  /** "Last run with AI: …", for the button's hover text. */
+  lastRun: string;
 }
 
 type Scope = "ticked" | "none" | "all";
@@ -103,6 +105,7 @@ export function AiCategoriesPanel({ info, checkedIds, allIds, onClose }: { info:
         {info.hasKey ? (
           <SubmitButton
             title="Send the picked questions, the start of your answers and your category list to Claude to set their categories"
+            lastRun={info.lastRun}
             icon={<Tags />}
             pending="Starting…"
             disabled={toSend === 0 || noList}

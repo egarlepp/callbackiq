@@ -102,8 +102,8 @@ const SENT = [
   ],
   [
     "Company research",
-    "The company name, the role title, and any Dig deeper topics and phrase you picked, for web searches",
-    "When you ask for a brief, or press Add to this brief",
+    "The company name, the role title, and any Dig deeper topics and phrase you picked, for web searches. Fill details sends the company name only",
+    "When you ask for a brief, press Add to this brief, or press Fill details on the About card",
   ],
   [
     "Cheat sheet",

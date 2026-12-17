@@ -5,7 +5,7 @@ import { linkImportedAnswersAction, runAnswerImportAction, saveAnswerImportActio
 import { CitedAnswer } from "@/components/cited-answer";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, CATEGORY_LABELS, Chip, METHODOLOGY_HINTS, METHODOLOGY_LABELS, PageHeader } from "@/components/ui";
-import { claudeStatus, requireUnlocked } from "@/lib/app/server";
+import { aiLastRun, claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { DEFAULT_METHODOLOGY, METHODOLOGIES, QUESTION_CATEGORIES } from "@/lib/db/schema";
 import { getAnswerImport, linkableAnswers } from "@/lib/services/library";
 import { listFacts } from "@/lib/services/profile";
@@ -89,7 +89,13 @@ export default async function AnswerImportReviewPage({ params, searchParams }: {
                     <Link href="/profile" className="font-semibold underline">Verify them on your Profile</Link> first, so they can be linked.
                   </p>
                 ) : null}
-                <SubmitButton title="Link the answers to your verified facts" icon={<Link2 />} pending="Linking…" disabled={!hasKey || verified === 0}>
+                <SubmitButton
+                  lastRun={aiLastRun(`link-facts:${doc.id}`)}
+                  title="Link the answers to your verified facts"
+                  icon={<Link2 />}
+                  pending="Linking…"
+                  disabled={!hasKey || verified === 0}
+                >
                   Link my facts
                 </SubmitButton>
                 {!hasKey ? <p className="text-xs text-muted">Add a Claude API key in Settings first.</p> : null}
@@ -118,7 +124,15 @@ export default async function AnswerImportReviewPage({ params, searchParams }: {
             Sends the document, your verified facts and your bank&apos;s question wording to the Claude API. A long document can take a
             couple of minutes.{!hasKey ? " Add a Claude API key in Settings first." : ""}
           </p>
-          <SubmitButton title="Claude pulls the answers out of this document (uses your API key)" icon={<Sparkles />} pending="Reading the answers…" disabled={!hasKey}>Pull out the answers</SubmitButton>
+          <SubmitButton
+            lastRun={aiLastRun(`extract-answers:${doc.id}`)}
+            title="Claude pulls the answers out of this document (uses your API key)"
+            icon={<Sparkles />}
+            pending="Reading the answers…"
+            disabled={!hasKey}
+          >
+            Pull out the answers
+          </SubmitButton>
         </form>
       ) : null}
 

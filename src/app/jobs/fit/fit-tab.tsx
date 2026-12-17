@@ -1,4 +1,5 @@
 import { BriefcaseBusiness, ExternalLink, FilePlus2, FileText, Layers, Mic, Save, Sparkles, X } from "lucide-react";
+import { aiLastRun } from "@/lib/app/server";
 import Link from "next/link";
 import { BestAnswerPanel, bestPanelKey, type BestAnswerParams } from "@/components/best-answer-panel";
 import { LibraryStatusChip } from "@/components/cited-answer";
@@ -170,7 +171,10 @@ function JobPane(p: FitTabProps & { selected: JobSummary }) {
           {t?.jobDescription ? (
             <form action={analyzeRoleAction.bind(null, j.id)}>
               <SubmitButton
-                title={p.hasKey ? "Claude reads the job description and lists its competencies (uses your API key)" : "Add a Claude API key in Settings to analyze"}
+                lastRun={aiLastRun(`analyze-job:${j.id}`)}
+                title={
+                  p.hasKey ? "Claude reads the job description and lists its competencies (uses your API key)" : "Add a Claude API key in Settings to analyze"
+                }
                 icon={<Sparkles />}
                 pending="Starting…"
                 disabled={!p.hasKey}

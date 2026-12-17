@@ -165,6 +165,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     what: "Claude writes a brief with up to 5 web searches, lists every source and fills the empty About details. Only the company name, role title and any topics or phrase you pick are sent.",
     tips: [
       "Check anything important against its sources.",
+      "Fill details looks up only the About card's details. Hover over any AI button to see when it last ran.",
       "Use Dig deeper to research topics such as competitors or layoffs, or a phrase of your own, and Search this brief to find a word.",
       "Your own notes on the company stay encrypted and are never sent.",
       "Build a one-page cheat sheet for each interview from the job's page, or attach one you already have. All sheets are under Interviews, Cheat sheets.",

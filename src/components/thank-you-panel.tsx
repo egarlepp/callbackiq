@@ -1,20 +1,6 @@
-import {
-  CircleCheck,
-  Mail,
-  MailCheck,
-  PenLine,
-  Save,
-  Sparkles,
-  Trash2,
-  Undo2,
-} from "lucide-react";
-import {
-  deleteThankYouAction,
-  draftThankYouAction,
-  markThankYouSentAction,
-  saveThankYouAction,
-  startThankYouAction,
-} from "@/app/thank-you-notes/actions";
+import { aiLastRun } from "@/lib/app/server";
+import { CircleCheck, Mail, MailCheck, PenLine, Save, Sparkles, Trash2, Undo2 } from "lucide-react";
+import { deleteThankYouAction, draftThankYouAction, markThankYouSentAction, saveThankYouAction, startThankYouAction } from "@/app/thank-you-notes/actions";
 import { CopyButton } from "@/components/copy-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Button, Chip, inputClass } from "@/components/ui";
@@ -72,7 +58,9 @@ export function ThankYouPanel({
         </div>
         <div className="flex flex-wrap gap-2">
           <form action={draftThankYouAction.bind(null, roundId, back)}>
-            <SubmitButton title="Claude drafts a thank-you note from this interview (uses your API key)"
+            <SubmitButton
+              lastRun={aiLastRun(`thank-you:${roundId}`)}
+              title="Claude drafts a thank-you note from this interview (uses your API key)"
               icon={<Sparkles />}
               variant={list.length ? "secondary" : "primary"}
               disabled={!hasKey || !canDraft || allSent}

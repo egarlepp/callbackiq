@@ -6,7 +6,7 @@ import { CopyButton } from "@/components/copy-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, Button, Card, CollapsibleCard, Field, inputClass, PageHeader, selectClass } from "@/components/ui";
 import { similarityLabel } from "@/lib/services/similar";
-import { claudeStatus, requireUnlocked } from "@/lib/app/server";
+import { aiLastRun, claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { emptyExtras, normalizeExtras, type SheetExtras } from "@/lib/cheatsheet/extras";
 import { FLAG_LABELS, MODE_LABELS } from "@/lib/cheatsheet/model";
 import { PROBLEM_LABELS, problemPlace } from "@/lib/cheatsheet/checks";
@@ -77,7 +77,14 @@ function Interviewer({ roleId, roundId, p, hasKey }: { roleId: string; roundId: 
           <Field label="Their LinkedIn profile PDF" hint="Save to PDF">
             <input name="file" type="file" accept=".pdf,application/pdf" required className="text-sm" />
           </Field>
-          <SubmitButton title="Read the interviewer's LinkedIn PDF into a short profile (uses your API key)" icon={<UserSearch />} variant="secondary" disabled={!hasKey} pending="Reading… about 10 seconds">
+          <SubmitButton
+            lastRun={aiLastRun(`interviewer-profile:person:${p.id}`)}
+            title="Read the interviewer's LinkedIn PDF into a short profile (uses your API key)"
+            icon={<UserSearch />}
+            variant="secondary"
+            disabled={!hasKey}
+            pending="Reading… about 10 seconds"
+          >
             Read profile
           </SubmitButton>
         </form>
@@ -119,7 +126,13 @@ function BuildOptions({ roleId, roundId, hasKey, hasCompany, prompt, stored, reb
               Search the web again, even if research is recent
             </label>
           ) : null}
-          <SubmitButton title="Claude researches and writes the cheat sheet (uses your API key)" icon={<Sparkles />} disabled={!hasKey || !hasCompany} pending="Researching and writing… 2 to 5 minutes">
+          <SubmitButton
+            lastRun={aiLastRun(`sheet-build:${roundId}`)}
+            title="Claude researches and writes the cheat sheet (uses your API key)"
+            icon={<Sparkles />}
+            disabled={!hasKey || !hasCompany}
+            pending="Researching and writing… 2 to 5 minutes"
+          >
             {rebuild ? "Generate again" : "Generate sheet"}
           </SubmitButton>
           {!hasKey ? <p className="text-xs text-muted">Add your Claude API key in Settings to use this.</p> : null}
@@ -150,7 +163,13 @@ function BuildOptions({ roleId, roundId, hasKey, hasCompany, prompt, stored, reb
             <input type="checkbox" name="sort" value="1" defaultChecked={hasKey} disabled={!hasKey} className="mt-1 size-4 accent-[var(--accent)]" />
             <span>If the file has no clear sections (a PDF, say), let Claude sort it into them, word for word. A few cents.</span>
           </label>
-          <SubmitButton title="Import a sheet you made elsewhere, such as in claude.ai" icon={<FileUp />} variant="secondary" pending="Importing…">
+          <SubmitButton
+            lastRun={aiLastRun(`sheet-import:${roundId}`)}
+            title="Import a sheet you made elsewhere, such as in claude.ai"
+            icon={<FileUp />}
+            variant="secondary"
+            pending="Importing…"
+          >
             Import sheet
           </SubmitButton>
           <p className="text-xs text-muted">Also takes cheat sheets you made before. HTML is read for its text only and never shown as a web page.</p>
@@ -170,7 +189,14 @@ function BuildOptions({ roleId, roundId, hasKey, hasCompany, prompt, stored, reb
         <form action={buildSheetAction.bind(null, roleId, roundId)} className="space-y-2">
           <input type="hidden" name="mode" value="app_data" />
           <SheetExtrasPicker chosen={extras} search={false} />
-          <SubmitButton title="Build the sheet from what the app already knows, no web search" icon={<Database />} variant="secondary" disabled={!hasKey} pending="Writing… about a minute">
+          <SubmitButton
+            lastRun={aiLastRun(`sheet-build:${roundId}`)}
+            title="Build the sheet from what the app already knows, no web search"
+            icon={<Database />}
+            variant="secondary"
+            disabled={!hasKey}
+            pending="Writing… about a minute"
+          >
             Build from the app
           </SubmitButton>
         </form>
@@ -319,6 +345,7 @@ export default async function CheatSheetPage({
                   <input type="hidden" name="mode" value="generate" />
                   <input type="hidden" name="refresh" value="1" />
                   <SubmitButton
+                    lastRun={aiLastRun(`sheet-build:${roundId}`)}
                     title="Search the web for the company and write the sheet again (uses your API key)"
                     icon={<Sparkles />}
                     disabled={!hasKey || !round.companyId}

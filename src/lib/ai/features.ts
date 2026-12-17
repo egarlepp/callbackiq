@@ -17,6 +17,7 @@ export const AI_FEATURES = {
   "analyze-job": "Job targeting",
   "research-company": "Company research",
   "research-more": "Company research, added topics",
+  "company-details": "Company details for About",
   "mock-follow-up": "Mock interview follow-up",
   "mock-debrief": "Mock interview debrief",
   "prep-questions": "Prep questions",

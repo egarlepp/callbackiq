@@ -1,4 +1,5 @@
 import { BriefcaseBusiness, CalendarClock, FilePlus2, Gauge, Mic, Sparkles, Target, TriangleAlert } from "lucide-react";
+import { aiLastRun } from "@/lib/app/server";
 import Link from "next/link";
 import { SortableTable } from "@/components/sortable-table";
 import { ButtonLink, CellLink, Chip, MetricCard } from "@/components/ui";
@@ -153,7 +154,12 @@ export function JobPipeline({
                 ) : fit?.state === "added" ? (
                   <form action={analyzeRoleAction.bind(null, j.id)}>
                     <SubmitButton
-                      title={hasKey ? "Claude reads the job description and lists its competencies (uses your API key)" : "Add a Claude API key in Settings to analyze"}
+                      lastRun={aiLastRun(`analyze-job:${j.id}`)}
+                      title={
+                        hasKey
+                          ? "Claude reads the job description and lists its competencies (uses your API key)"
+                          : "Add a Claude API key in Settings to analyze"
+                      }
                       variant="secondary"
                       icon={<Sparkles />}
                       pending="Starting…"

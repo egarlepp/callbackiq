@@ -55,7 +55,7 @@ import { transcriptTimes } from "@/lib/ingest/transcript-times";
 import { sourceDocuments } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { Banner, inputClass, MetricCard, PageHeader, selectClass } from "@/components/ui";
-import { claudeStatus, requireUnlocked } from "@/lib/app/server";
+import { aiLastRun, claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { backToJobLabel, jobCrumbs, jobFitHref } from "@/lib/links";
 import { formatDate, formatTime, localIsoDate } from "@/lib/jobs/calendar";
 import { countdown, offsetLabel, type PrepStepView } from "@/lib/jobs/prep";
@@ -680,6 +680,7 @@ function AskedBackCard({ p, ask, hasKey }: { p: InterviewPage; ask: AskExtras; h
         p.hasTranscript ? (
           <form action={readOwnQuestionsAction.bind(null, p.job.id, p.round.id)}>
             <SubmitButton
+              lastRun={aiLastRun(`own-questions:${p.round.id}`)}
               variant={fromCall ? "ghost" : "secondary"}
               disabled={!hasKey}
               icon={<WandSparkles />}
@@ -799,6 +800,7 @@ function ActualRunOfShow({ p, shows, hasKey }: { p: InterviewPage; shows: readon
               ) : (
                 <form action={splitSectionsAction.bind(null, show.docId, back)}>
                   <SubmitButton
+                    lastRun={aiLastRun(`transcript-sections:${show.docId}`)}
                     variant={show.sections ? "ghost" : "primary"}
                     disabled={!hasKey}
                     title={hasKey ? "Claude splits the call into its sections and compares them with your plan (sends the labeled transcript, the speakers' names and the plan; uses your API key)" : "Add your Claude API key in Settings first"}
@@ -868,6 +870,7 @@ function LessonsInCall({ p, lessons, times, hasKey }: { p: InterviewPage; lesson
         {lessons.scoredLessons > 0 && lessons.docId ? (
           <form action={scoreLessonsAction.bind(null, p.job.id, p.round.id)}>
             <SubmitButton
+              lastRun={aiLastRun(`lesson-score:${p.round.id}`)}
               variant={check && !stale ? "ghost" : "primary"}
               disabled={!hasKey}
               title={hasKey ? "Checks your answers in this call against the lessons you turned scoring on for (sends your answers, what was said just before each, and those lessons; uses your API key)" : "Add your Claude API key in Settings first"}

@@ -37,7 +37,7 @@ import { Avatar } from "@/components/app-header";
 import { FoldCard } from "@/components/fold-card";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, ButtonLink, Card, Chip, Field, inputClass, MetricCard, SectionLabel } from "@/components/ui";
-import { claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
+import { aiLastRun, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { localIsoDate } from "@/lib/jobs/calendar";
 import { listSimilarPairs } from "@/lib/services/fact-import";
 import { listFacts } from "@/lib/services/profile";
@@ -462,7 +462,14 @@ function ImportRow({ doc, hasKey }: { doc: ProfileImport; hasKey: boolean }) {
       </p>
       {doc.kind !== "playbook" && (doc.status === "pending" || doc.status === "failed") ? (
         <form action={extractFactsAction.bind(null, doc.id)}>
-          <SubmitButton title="Claude pulls facts out of this document for you to verify (uses your API key)" variant="secondary" disabled={!hasKey} icon={<Sparkles />} pending="Extracting facts…">
+          <SubmitButton
+            lastRun={aiLastRun(`extract-facts:${doc.id}`)}
+            title="Claude pulls facts out of this document for you to verify (uses your API key)"
+            variant="secondary"
+            disabled={!hasKey}
+            icon={<Sparkles />}
+            pending="Extracting facts…"
+          >
             Extract facts
           </SubmitButton>
         </form>
