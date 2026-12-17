@@ -1,4 +1,4 @@
-import { appConfig, appRuntime, friendlyError } from "@/lib/app/server";
+import { appConfig, appRuntime, friendlyError, withSpeechRunLog } from "@/lib/app/server";
 import { sameOrigin } from "@/lib/app/same-origin";
 import { MAX_RECORDING_BYTES } from "@/lib/services/recording-import";
 import { listSpeechModels } from "@/lib/services/settings";
@@ -17,7 +17,7 @@ import { VaultError } from "@/lib/vault/errors";
  * Settings > Speech > Compare models. A route handler, not a server action,
  * because a recording is larger than the server-action body limit. The answer
  * streams one JSON line per model as each finishes, then {"done":true}.
- * Nothing is stored: the clip lives in the vault's temp folder for the run.
+ * Only the speech run log keeps a line per model; the clip lives in the vault's temp folder for the run.
  */
 
 export const dynamic = "force-dynamic";
@@ -74,7 +74,7 @@ export async function POST(request: Request): Promise<Response> {
       };
       send({ started: true, models: candidates.length, clipSeconds });
       try {
-        await compareSpeechModels(config, { bytes, extension }, candidates, {
+        await compareSpeechModels(config, { bytes, extension }, candidates.map((c) => ({ ...c, transcriber: withSpeechRunLog(c.transcriber, "compare") })), {
           clipSeconds,
           reference,
           signal: request.signal,

@@ -67,7 +67,7 @@ import {
 } from "@/components/ui";
 import { aiLastRun, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { MAX_SEARCHES } from "@/lib/ai/research-company";
-import { COMPANY_TEXT_DETAIL_KEYS, COMPANY_TEXT_DETAILS, detailDifferences } from "@/lib/companies/company-details";
+import { COMPANY_TEXT_DETAILS, detailDifferences, type CompanyTextDetail } from "@/lib/companies/company-details";
 import { BRIEF_TOPIC_KEYS, BRIEF_TOPICS, MAX_TOPICS, PHRASE_MAX } from "@/lib/research/brief-topics";
 import { formatDate, formatTime, localIsoDate, relativeDay } from "@/lib/jobs/calendar";
 import { companyHref, interviewHref, personHref } from "@/lib/links";
@@ -88,6 +88,9 @@ const linkClass = "font-semibold text-ink hover:text-accent-text hover:underline
 
 const asIcon = (v: string | null): CompanyIcon | null => ((COMPANY_ICON_KEYS as string[]).includes(v ?? "") ? (v as CompanyIcon) : null);
 const asColor = (v: string | null): CompanyColor | null => ((COMPANY_COLOR_KEYS as string[]).includes(v ?? "") ? (v as CompanyColor) : null);
+
+/** Short details pair up two to a row; ownership, often a sentence, takes a row of its own last. */
+const PAIRED_DETAIL_ORDER = ["founded", "employees", "ceo", "ownership"] as const satisfies readonly CompanyTextDetail[];
 
 export default async function CompanyPage({
   params,
@@ -380,7 +383,7 @@ export default async function CompanyPage({
                 <Field label="HQ" hint="headquarters; company research fills it while empty">
                   <input name="hq" maxLength={120} defaultValue={c.hq ?? ""} className={inputClass} placeholder="Austin, Texas, USA" autoComplete="off" />
                 </Field>
-                {COMPANY_TEXT_DETAIL_KEYS.map((k) =>
+                {(["summary", ...PAIRED_DETAIL_ORDER] as const).map((k) =>
                   k === "summary" ? (
                     <Field
                       key={k}
@@ -471,7 +474,7 @@ export default async function CompanyPage({
                     {c.look.space}
                   </dd>
                 </div>
-                {COMPANY_TEXT_DETAIL_KEYS.filter((k) => k !== "summary").map((k) => (
+                {PAIRED_DETAIL_ORDER.map((k) => (
                   <div key={k} className={k === "ownership" ? "col-span-2" : undefined}>
                     <dt className="font-bold text-ink">{COMPANY_TEXT_DETAILS[k].label}</dt>
                     <dd className="mt-0.5">{c[k] ? <span className="text-ink">{c[k]}</span> : <span className="text-muted">Not set</span>}</dd>

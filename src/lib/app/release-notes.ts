@@ -27,7 +27,7 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
-    version: "1.25.0",
+    version: "1.26.0",
     date: "2026-12-17",
     summary: "Company About card filled from research, a Dig deeper button, and when each AI button last ran.",
     groups: [
@@ -44,6 +44,21 @@ export const RELEASES: readonly Release[] = [
         area: "AI runs",
         items: [
           "Hover over a button that runs AI to see when it last ran, such as Write a fresh brief, Extract questions or Draft best answers. Runs from before this version show from the last 30 days, and research briefs from their date.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "1.25.0",
+    date: "2026-12-17",
+    summary: "Speech model settings laid out across the page, and a log of every speech model run.",
+    groups: [
+      {
+        area: "Settings",
+        items: [
+          "The Speech model page now uses the full width: picking a model on the left, the model for each use and the test on the right, with Compare models, Voice separation and Getting more models below.",
+          "New Speech runs log: every time a speech model turns audio into text, for a practice answer, an imported recording, transcript times, a comparison or the test, it records what it was for, which model ran, how much audio it heard and how long it took.",
+          "Speech runs totals each model's runs, audio heard, time working and speed, filters by month and use, and lists every run ten to a page. Only those facts are kept, never the audio or the words.",
         ],
       },
     ],

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "@/lib/app/fresh-redirect";
-import { appConfig, claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
+import { appConfig, claudeClient, friendlyError, requireUnlocked, withSpeechRunLog } from "@/lib/app/server";
 import { startBackgroundRun } from "@/lib/app/background-runs";
 import { speakerLabelRun } from "@/lib/app/speaker-run";
 import { sectionsRun } from "@/lib/app/sections-run";
@@ -164,7 +164,7 @@ export async function timesFromRecordingAction(docId: string): Promise<void> {
   const ctx = await requireUnlocked();
   const config = appConfig();
   const db = ctx.database.db;
-  const transcriber = await createTranscriber(config.speech, getSpeechModelFor(db, "transcript-times"));
+  const transcriber = withSpeechRunLog(await createTranscriber(config.speech, getSpeechModelFor(db, "transcript-times")), "transcript-times");
   startBackgroundRun(
     ctx,
     {
