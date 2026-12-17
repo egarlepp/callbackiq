@@ -27,6 +27,24 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.19.0",
+    date: "2026-12-17",
+    summary: "The Question bank now has pages, ready-made lists on the left, a panel for each question and a Group switch, so a big bank stays easy to work through.",
+    groups: [
+      {
+        area: "Question bank",
+        items: [
+          "The list now comes in pages of 25, 50 or 100. Sorting by a column sorts every page, not just the one you see, and the page you're on stays in the address, so Back and reload bring you to the same spot.",
+          "A list down the left side shows Never practiced, Due for review, No answer yet, Asked 2+ times, Needs my detail, Ready and Added this week, plus every type, category and company, each with a count. Click one to filter, and click it again to turn it off.",
+          "Click a question to open it in a panel on the right, with its answers, other wordings, categories and tags, and where it was asked. The arrows step through the questions on the page.",
+          "Rows are shorter now. Search, Category, Company and Status sit on the bar, the other filters are under More filters, and each filter that is on shows as a chip you can remove.",
+          "Turn on Group to put the list in groups by category, type, theme, company, job, round, asked by, region, status or prep. Each group shows how many questions it has, how many you've practiced, and a link to show only that group.",
+          "Save this view keeps your filters, sort, grouping and rows per page under a name, so you can come back to the same list later. Select all now offers to select every question that matches, on every page.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.18.0",
     date: "2026-12-17",
     summary: "Let Claude set the categories of your bank questions instead of ticking them one by one.",

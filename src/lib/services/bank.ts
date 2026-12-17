@@ -75,6 +75,8 @@ export interface BankQuestion {
   tailor: boolean;
   /** Has an answer upgrade: what happened once, and the stronger answer. */
   hasUpgrade: boolean;
+  /** When it first came into the bank. */
+  addedAt: Date;
 }
 
 /** "VP Sales · Hiring manager": their title (or LinkedIn headline when no title is set) and their part in the process. */
@@ -255,6 +257,7 @@ export function listQuestions(db: AppDatabase, filters: BankFilters = {}): BankQ
       needsDetail: detail,
       tailor,
       hasUpgrade: q.upgrade !== null,
+      addedAt: q.createdAt,
     }))
     .filter((q) => !filters.roundNumber || q.rounds.some((r) => roundNumberMatches(r.number, filters.roundNumber as number)));
 }

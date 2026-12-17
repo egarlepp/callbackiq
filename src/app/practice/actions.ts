@@ -6,7 +6,10 @@ import { redirect } from "@/lib/app/fresh-redirect";
 import { attemptQuestionLabel, scoreRunKey } from "@/lib/app/run-labels";
 import { claudeClient, friendlyError, requireUnlocked, rubrics } from "@/lib/app/server";
 import { attempts, PREP_STATUSES, QUESTION_CATEGORIES } from "@/lib/db/schema";
-import { listQuestions } from "@/lib/services/bank";
+import { listQuestions, parseAskedInFilter } from "@/lib/services/bank";
+import { answersOf, questionAnswers } from "@/lib/services/bank-answers";
+import { askedTogetherByQuestion } from "@/lib/services/asked-together";
+import { hasAnyAnswer, matchesRailFilters, parseRailFilters } from "@/lib/questions/bank-view";
 import { bankWithProgress, pickRandomQuestion } from "@/lib/services/overview";
 import {
   endSession,
@@ -135,7 +138,7 @@ export async function randomQuestionAction(form: FormData): Promise<void> {
       interviewerId: str(form, "interviewer") || undefined,
       search: str(form, "q") || undefined,
       theme: str(form, "theme") || undefined,
-      askedIn: str(form, "round") || undefined,
+      ...parseAskedInFilter(str(form, "round") || undefined),
       region: str(form, "region") || undefined,
       prep: str(form, "prep") === "none" ? "none" : PREP_STATUSES.find((p) => p === str(form, "prep")),
       needsDetail: str(form, "detail") === "1",
@@ -143,7 +146,12 @@ export async function randomQuestionAction(form: FormData): Promise<void> {
     }),
   );
   const status = str(form, "status");
-  const pick = pickRandomQuestion(status ? rows.filter((r) => r.progress.status === status) : rows);
+  // The Question bank's left rail lists (No answer yet, Asked 2+ times, Added this week).
+  const rail = parseRailFilters({ answered: str(form, "answered"), asked: str(form, "asked"), recent: str(form, "recent") });
+  const answers = rail.answered ? questionAnswers(db) : null;
+  const together = rail.answered ? askedTogetherByQuestion(db) : null;
+  const hasAnswer = (id: string) => (answers && together ? hasAnyAnswer(id, answersOf(answers, id), together.get(id)) : false);
+  const pick = pickRandomQuestion(rows.filter((r) => (!status || r.progress.status === status) && matchesRailFilters(r, rail, hasAnswer)));
   // A page other than the bank (a role's page) can ask to be sent back to itself.
   const back = /^\/roles\/[\w-]+$/.test(str(form, "back")) ? str(form, "back") : "/questions";
   if (!pick) redirect(withError(back, new Error(back === "/questions" ? "No questions match these filters." : "No questions in that category yet. Add some in the Question bank.")));
