@@ -10,7 +10,7 @@ import {
 } from "@/lib/services/source-delete";
 
 const page = (docId: string) => `/sources/${docId}`;
-const UNLINKED = "Import unlinked. It stays in Sources, and its questions stay in your bank.";
+const UNLINKED = "Import unlinked. It stays in Imports, and its questions stay in your bank.";
 const DELETED = {
   import:
     "Import deleted. The questions and answers that came from it are still in your bank.",

@@ -103,7 +103,7 @@ function ImportMenu({
             <input type="hidden" name="back" value={jobHref(roleId)} />
             <button
               type="submit"
-              title="Take this import off the job; it stays in Sources and its questions stay in your bank"
+              title="Take this import off the job; it stays in Imports and its questions stay in your bank"
               className={smallButton}
             >
               <Link2Off aria-hidden />

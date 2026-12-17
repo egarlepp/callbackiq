@@ -150,6 +150,8 @@ export interface SourceSummary {
   id: string;
   title: string;
   kind: string;
+  /** "audio" for a recording; the file type otherwise. */
+  format: string;
   status: string;
   companyId: string | null;
   company: string | null;
@@ -170,6 +172,7 @@ export function listSources(
       id: sourceDocuments.id,
       title: sourceDocuments.title,
       kind: sourceDocuments.kind,
+      format: sourceDocuments.format,
       status: sourceDocuments.status,
       companyId: sourceDocuments.companyId,
       company: companies.name,
