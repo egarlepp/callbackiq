@@ -22,11 +22,19 @@ import type { FeedEvent } from "./parse";
  * replaced on every successful read, so an invite that is cancelled or gone
  * from the feed drops out of it. Events the user assigns to a job are written
  * to the database (as an interview round and its calendar link).
+ *
+ * Events the user marks "Not an interview" are remembered by their invite id
+ * alone, sealed the same way in <dataDir>/settings/calendar-hidden.json, so
+ * they stay out of the invite list, Home and the pickers across unlocks.
  */
 
 const SETTINGS_INFO = "callbackiq/settings/v1/calendars";
 const EVENTS_INFO = "callbackiq/settings/v1/calendar-events";
 const EVENTS_AAD = "callbackiq/settings/v1/calendar-events";
+const HIDDEN_INFO = "callbackiq/settings/v1/calendar-hidden";
+const HIDDEN_AAD = "callbackiq/settings/v1/calendar-hidden";
+/** Most events the user can mark "Not an interview"; the oldest marks drop off first. */
+export const MAX_HIDDEN_EVENTS = 1000;
 /** Most events kept per feed between reads. */
 export const MAX_KEPT_EVENTS = 300;
 /** Longest matching text kept per event. */
@@ -93,6 +101,7 @@ const keptRecordSchema = z.object({
   feeds: z.record(z.string(), z.object({ fetchedAt: z.number(), events: z.array(keptEventSchema).max(MAX_KEPT_EVENTS) })),
 });
 type KeptRecord = z.infer<typeof keptRecordSchema>;
+const hiddenRecordSchema = z.object({ uids: z.array(z.string().max(1000)).max(MAX_HIDDEN_EVENTS) });
 
 function toKept(e: FeedEvent): z.infer<typeof keptEventSchema> {
   return {
@@ -123,6 +132,11 @@ export class CalendarFeedStore {
   private readonly key: Buffer;
   private readonly eventsKey: Buffer;
   private kept: KeptRecord = { feeds: {} };
+  /** Invite ids marked "Not an interview", read on first use. */
+  private hidden: string[] | null = null;
+  /** The sealed list of invites marked "Not an interview". */
+  readonly hiddenFile: string;
+  private readonly hiddenKey: Buffer;
   /** Events from each feed's last fetch, in memory only. */
   readonly snapshots = new Map<string, FeedSnapshot>();
   /** The refresh in flight, so two refreshes never run at once. */
@@ -134,14 +148,40 @@ export class CalendarFeedStore {
     this.eventsFile = path.join(dataDir, "settings", "calendar-events.json");
     this.key = deriveSubkey(fileKey, SETTINGS_INFO);
     this.eventsKey = deriveSubkey(fileKey, EVENTS_INFO);
+    this.hiddenFile = path.join(dataDir, "settings", "calendar-hidden.json");
+    this.hiddenKey = deriveSubkey(fileKey, HIDDEN_INFO);
   }
 
   /** Wipes the keys and forgets every fetched event. Called when the vault locks. */
   dispose(): void {
     wipe(this.key);
     wipe(this.eventsKey);
+    wipe(this.hiddenKey);
     this.snapshots.clear();
     this.kept = { feeds: {} };
+    this.hidden = null;
+  }
+
+  /** Invite ids the user marked "Not an interview". An unreadable file counts as none. */
+  async hiddenUids(): Promise<Set<string>> {
+    if (!this.hidden) {
+      try {
+        this.hidden = (await this.readSealed(this.hiddenFile, this.hiddenKey, HIDDEN_AAD, hiddenRecordSchema, { uids: [] })).uids;
+      } catch {
+        this.hidden = [];
+      }
+    }
+    return new Set(this.hidden);
+  }
+
+  /** Marks an invite "Not an interview", or shows it again. */
+  async setHidden(uid: string, hidden: boolean): Promise<void> {
+    const current = [...(await this.hiddenUids())].filter((u) => u !== uid);
+    const next = hidden ? [...current, uid].slice(-MAX_HIDDEN_EVENTS) : current;
+    await this.serial(async () => {
+      await this.writeSealed(this.hiddenFile, this.hiddenKey, HIDDEN_AAD, hiddenRecordSchema.parse({ uids: next }));
+      this.hidden = next;
+    });
   }
 
   /**

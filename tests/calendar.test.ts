@@ -26,7 +26,10 @@ import {
   ownerEmailsFor,
   refreshFeeds,
   removeFeed,
+  pickStep,
   roundCalendarInfo,
+  setInviteHidden,
+  undoAssign,
   unlinkCalendarEvent,
 } from "@/lib/services/calendar-sync";
 import { addPerson } from "@/lib/services/companies";
@@ -580,6 +583,79 @@ describe("calendar sync service", () => {
       ctx = runtime.require();
       expect(ctx.calendars.snapshots.size).toBe(0);
       expect(await calendarsStale(ctx)).toBe(false);
+    });
+  });
+
+  describe("adding from the redesigned invites page", () => {
+    it("suggests the job's open round that fits the invite, and books it in one step", async () => {
+      const roleId = await newJob();
+      const db = ctx.database.db;
+      const screen = addStep(db, roleId, { name: "Hiring manager" });
+      const panel = addStep(db, roleId, { name: "Panel" });
+      await addFeed(ctx, { name: "Gmail", url: LINK }, deps());
+      const inbox = await calendarInbox(ctx, deps());
+      const c = inbox.candidates.find((x) => x.uid === PANEL.uid)!;
+      expect(c).toMatchObject({ date: "2026-12-15", time: "11:00", minutes: 60, dismissed: false });
+      expect(c.suggestedStep?.id).toBe(panel);
+      const job = inbox.jobs.find((j) => j.roleId === roleId)!;
+      expect(job.steps.map((s) => s.id)).toEqual([screen, panel]);
+      expect(job.steps[1]!.label).toMatch(/^Round \d+ · Panel$/);
+
+      const { roundId } = assignEvent(ctx, { uid: PANEL.uid, roleId, company: null, role: null, roundName: "ignored", interviewers: ["Cara Lin"], stepId: panel }, deps());
+      const step = listProcess(db, roleId, "2026-12-11").find((s) => s.id === panel)!;
+      expect(step.interview?.id).toBe(roundId);
+      expect(getJob(db, roleId)!.rounds.find((r) => r.id === roundId)).toMatchObject({ name: "Panel", date: "2026-12-15", time: "11:00" });
+      expect((await calendarInbox(ctx, deps())).jobs.find((j) => j.roleId === roleId)!.steps.map((s) => s.id)).toEqual([screen]);
+      // A booked round, or one from another job, can't be booked again.
+      expect(() => assignEvent(ctx, { uid: ALL_DAY.uid, roleId, company: null, role: null, roundName: "x", interviewers: [], stepId: panel }, deps())).toThrow(CalendarError);
+    });
+
+    it("picks a round by name, else the first open one", () => {
+      const steps = [
+        { id: "a", name: "Recruiter screen", label: "Round 1 · Recruiter screen" },
+        { id: "b", name: "Panel", label: "Round 2 · Panel" },
+      ];
+      expect(pickStep(steps, "Interview: Panel with Larkspur Data")?.id).toBe("b");
+      expect(pickStep(steps, "Chat with Larkspur")?.id).toBe("a");
+      expect(pickStep([], "Panel")).toBeNull();
+    });
+
+    it("undoes an add: the booked round opens again and the invite comes back, but not after the undo window", async () => {
+      const roleId = await newJob();
+      const db = ctx.database.db;
+      const panel = addStep(db, roleId, { name: "Panel" });
+      await addFeed(ctx, { name: "Gmail", url: LINK }, deps());
+      const booked = assignEvent(ctx, { uid: PANEL.uid, roleId, company: null, role: null, roundName: "x", interviewers: [], stepId: panel }, deps());
+      expect(undoAssign(db, booked.roundId)).toBe(PANEL.uid);
+      expect(listProcess(db, roleId, "2026-12-11").find((s) => s.id === panel)?.interview).toBeNull();
+      expect((await calendarInbox(ctx, deps())).candidates.map((c) => c.uid)).toContain(PANEL.uid);
+
+      // A new round made for the invite goes away with it, leaving no empty round behind.
+      const before = listProcess(db, roleId, "2026-12-11").length;
+      const plain = assignEvent(ctx, { uid: ALL_DAY.uid, roleId, company: null, role: null, roundName: "Recruiter screen", interviewers: [] }, deps());
+      expect(listProcess(db, roleId, "2026-12-11").length).toBe(before + 1);
+      expect(() => undoAssign(db, plain.roundId, new Date(Date.now() + 16 * 60_000))).toThrow(CalendarError);
+      undoAssign(db, plain.roundId);
+      expect(listProcess(db, roleId, "2026-12-11").length).toBe(before);
+      expect(() => undoAssign(db, plain.roundId)).toThrow(CalendarError);
+    });
+
+    it("keeps an invite marked Not an interview out of the list, Home and the pickers, sealed, until shown again", async () => {
+      const roleId = await newJob();
+      await addFeed(ctx, { name: "Gmail", url: LINK }, deps());
+      await setInviteHidden(ctx, PANEL.uid, true);
+      expect(readFileSync(ctx.calendars.hiddenFile, "utf8")).not.toContain("panel-1");
+      runtime.lock();
+      await runtime.unlock(PASSPHRASE);
+      ctx = runtime.require();
+      const inbox = await calendarInbox(ctx, deps());
+      expect(inbox.candidates.map((c) => c.uid)).not.toContain(PANEL.uid);
+      expect(inbox.dismissed).toBe(1);
+      expect((await calendarInbox(ctx, { ...deps(), all: true })).candidates.find((c) => c.uid === PANEL.uid)).toMatchObject({ dismissed: true, likely: false });
+      expect([...(await possibleInterviewDays(ctx, "2026-12-01", "2026-12-31", deps())).keys()]).not.toContain("2026-12-15");
+      expect((await invitesForJob(ctx, roleId, deps())).invites.find((i) => i.uid === PANEL.uid)?.likely).toBe(false);
+      await setInviteHidden(ctx, PANEL.uid, false);
+      expect((await calendarInbox(ctx, deps())).candidates.map((c) => c.uid)).toContain(PANEL.uid);
     });
   });
 });

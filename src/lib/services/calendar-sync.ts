@@ -1,8 +1,8 @@
-import { eq, inArray, isNotNull, ne, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import type { UnlockedContext } from "../app/runtime";
 import type { AppDatabase, DbExecutor } from "../db/client";
-import { calendarLinks, companies, interviewers, interviewRounds, roles, type CalendarLinkState } from "../db/schema";
+import { calendarLinks, companies, hiringSteps, interviewers, interviewRounds, roles, type CalendarLinkState } from "../db/schema";
 import { MAX_FEEDS, type StoredFeed } from "../calendar/feed-store";
 import { defaultFeedFetcher, FeedError, normalizeFeedUrl, type FeedFetcher } from "../calendar/fetch-feed";
 import { interviewSignal, personName, suggestedInterviewers, suggestJob, type JobMatchInfo } from "../calendar/match";
@@ -11,6 +11,7 @@ import { formatInstant, formatInZone, localDateTime, localTimeZone } from "../ca
 import { bookStep } from "./hiring-process";
 import { logRoundActivity } from "./job-activity";
 import { CALL_MINUTES } from "../jobs/call-length";
+import { companyLook, type CompanyLook } from "../jobs/company-look";
 import { insertRound, roundInputSchema } from "./jobs";
 import { upsertCompany, upsertRole } from "./sources";
 
@@ -43,7 +44,16 @@ export interface CalendarDeps {
   timeZone?: string;
 }
 
-export type CalendarErrorCode = "FEED_NOT_FOUND" | "TOO_MANY_FEEDS" | "DUPLICATE_FEED" | "EVENT_GONE" | "ALREADY_ASSIGNED" | "JOB_NOT_FOUND" | "NOT_LINKED";
+export type CalendarErrorCode =
+  | "FEED_NOT_FOUND"
+  | "TOO_MANY_FEEDS"
+  | "DUPLICATE_FEED"
+  | "EVENT_GONE"
+  | "ALREADY_ASSIGNED"
+  | "JOB_NOT_FOUND"
+  | "NOT_LINKED"
+  | "STEP_NOT_FOUND"
+  | "UNDO_EXPIRED";
 
 const MESSAGES: Record<CalendarErrorCode, string> = {
   FEED_NOT_FOUND: "That calendar is no longer connected.",
@@ -53,6 +63,8 @@ const MESSAGES: Record<CalendarErrorCode, string> = {
   ALREADY_ASSIGNED: "That event is already assigned to a job.",
   JOB_NOT_FOUND: "That job no longer exists.",
   NOT_LINKED: "That interview did not come from your calendar.",
+  STEP_NOT_FOUND: "That round is no longer open on the job. Pick another round.",
+  UNDO_EXPIRED: "That interview can no longer be undone here. Delete it on the job page if it should not be there.",
 };
 
 export class CalendarError extends Error {
@@ -386,6 +398,30 @@ export interface CandidateEvent {
   invited: string[];
   /** Already over: listed under Earlier, most recent first. */
   past: boolean;
+  /** Local date (YYYY-MM-DD) and time (HH:MM, null when all day), for the calendar views. */
+  date: string;
+  time: string | null;
+  /** How long the invite books, in minutes, or null when all day or unknown. */
+  minutes: number | null;
+  /** The open round on the suggested job this invite most likely books, when the job has one. */
+  suggestedStep: OpenStep | null;
+  /** Marked "Not an interview"; only listed when other events are shown. */
+  dismissed: boolean;
+}
+
+/** A round on a job's hiring process that has no interview yet. */
+export interface OpenStep {
+  id: string;
+  /** Such as "Round 2 · Hiring manager". */
+  label: string;
+  name: string;
+}
+
+/** A job in the invite form's picker, with its open rounds and company badge. */
+export interface JobChoice extends JobOption {
+  company: string | null;
+  look: CompanyLook;
+  steps: OpenStep[];
 }
 
 export interface AttentionItem {
@@ -406,13 +442,15 @@ export interface CalendarInbox {
   hidden: number;
   /** Events in the list's window already assigned to a job. */
   assigned: number;
+  /** Events in the list's window marked "Not an interview". */
+  dismissed: number;
   attention: AttentionItem[];
-  jobs: JobOption[];
+  jobs: JobChoice[];
 }
 
-function jobOptions(db: AppDatabase): (JobOption & JobMatchInfo)[] {
+function jobOptions(db: AppDatabase): (JobOption & JobMatchInfo & { look: CompanyLook })[] {
   const rows = db
-    .select({ id: roles.id, title: roles.title, company: companies.name, companyId: roles.companyId, stage: roles.stage })
+    .select({ id: roles.id, title: roles.title, company: companies.name, companyId: roles.companyId, stage: roles.stage, icon: companies.icon, color: companies.color })
     .from(roles)
     .leftJoin(companies, eq(roles.companyId, companies.id))
     .all();
@@ -428,6 +466,7 @@ function jobOptions(db: AppDatabase): (JobOption & JobMatchInfo)[] {
       company: r.company,
       interviewers: r.companyId ? (people.get(r.companyId) ?? []) : [],
       open: r.stage !== "closed",
+      look: companyLook(r.company ?? r.title, r.icon, r.color),
     }))
     .sort((a, b) => Number(b.open) - Number(a.open) || a.label.localeCompare(b.label));
 }
@@ -445,6 +484,44 @@ const ROUND_GUESSES: [RegExp, string][] = [
 /** A round name from the event title: a familiar one when it fits, else the title. */
 export function guessRoundName(summary: string): string {
   return ROUND_GUESSES.find(([re]) => re.test(summary))?.[1] ?? (summary.slice(0, 80) || "Interview");
+}
+
+/**
+ * Each job's rounds with no interview yet and not skipped or marked done, in
+ * process order, numbered as on the job page (skipped rounds still count).
+ */
+export function openStepsByJob(db: AppDatabase): Map<string, OpenStep[]> {
+  const out = new Map<string, OpenStep[]>();
+  const count = new Map<string, number>();
+  for (const s of db
+    .select({ id: hiringSteps.id, roleId: hiringSteps.roleId, name: hiringSteps.name, status: hiringSteps.status, roundId: hiringSteps.interviewRoundId })
+    .from(hiringSteps)
+    .orderBy(asc(hiringSteps.roleId), asc(hiringSteps.position), asc(hiringSteps.createdAt))
+    .all()) {
+    const number = (count.get(s.roleId) ?? 0) + 1;
+    count.set(s.roleId, number);
+    if (s.status !== "planned" || s.roundId) continue;
+    out.set(s.roleId, [...(out.get(s.roleId) ?? []), { id: s.id, name: s.name, label: `Round ${number} · ${s.name}` }]);
+  }
+  return out;
+}
+
+const words = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * The open round an invite most likely books: one whose name matches the
+ * invite's title or the round guessed from it, else the first open round.
+ */
+export function pickStep(steps: readonly OpenStep[], summary: string): OpenStep | null {
+  if (!steps.length) return null;
+  const title = ` ${words(summary)} `;
+  const guess = words(guessRoundName(summary));
+  return (
+    steps.find((s) => {
+      const name = words(s.name);
+      return name.length > 2 && (title.includes(` ${name} `) || name.includes(guess) || guess.includes(name));
+    }) ?? steps[0] ?? null
+  );
 }
 
 /** Interviews from a calendar that need a look: moved, cancelled or gone. */
@@ -483,13 +560,16 @@ export async function calendarInbox(ctx: UnlockedContext, opts: { all?: boolean 
   const stored = await ctx.calendars.list();
   const feeds = await listFeeds(ctx);
   const linkedUids = new Set(db.select({ uid: calendarLinks.uid }).from(calendarLinks).all().map((l) => l.uid));
+  const dismissedUids = await ctx.calendars.hiddenUids();
   const jobs = jobOptions(db);
   const labelOf = new Map(jobs.map((j) => [j.roleId, j.label]));
+  const stepsOf = openStepsByJob(db);
 
   const seen = new Set<string>();
   const found: { at: number; view: CandidateEvent }[] = [];
   let hidden = 0;
   let assigned = 0;
+  let dismissed = 0;
   let fetchedAt: Date | null = null;
   for (const feed of stored) {
     const snap = ctx.calendars.snapshots.get(feed.id);
@@ -503,13 +583,16 @@ export async function calendarInbox(ctx: UnlockedContext, opts: { all?: boolean 
         assigned += 1;
         continue;
       }
+      const isDismissed = dismissedUids.has(event.uid);
+      if (isDismissed) dismissed += 1;
       const signal = interviewSignal(event);
       const suggestion = suggestJob(event, jobs);
-      const likely = signal.likely || suggestion !== null;
+      const likely = !isDismissed && (signal.likely || suggestion !== null);
       if (!likely && !opts.all) {
-        hidden += 1;
+        if (!isDismissed) hidden += 1;
         continue;
       }
+      const local = roundWhen(event, timeZone);
       const theirZone = event.zone && event.zone !== "UTC" && !event.allDay ? event.zone : null;
       const theirTime = theirZone && formatInZone(event.start, theirZone) !== formatInZone(event.start, timeZone) ? formatInZone(event.start, theirZone) : null;
       found.push({ at: event.start.getTime(), view: {
@@ -534,6 +617,11 @@ export async function calendarInbox(ctx: UnlockedContext, opts: { all?: boolean 
           .filter((n, i, all) => n && all.indexOf(n) === i)
           .slice(0, 12),
         past: !isUpcoming(event, now),
+        date: local.date,
+        time: local.time,
+        minutes: eventMinutes(event),
+        suggestedStep: suggestion ? pickStep(stepsOf.get(suggestion.roleId) ?? [], event.summary) : null,
+        dismissed: isDismissed,
       } });
     }
   }
@@ -548,8 +636,9 @@ export async function calendarInbox(ctx: UnlockedContext, opts: { all?: boolean 
     candidates,
     hidden,
     assigned,
+    dismissed,
     attention: calendarAttention(db),
-    jobs: jobs.map(({ roleId, label }) => ({ roleId, label })),
+    jobs: jobs.map(({ roleId, label, company, look }) => ({ roleId, label, company, look, steps: stepsOf.get(roleId) ?? [] })),
   };
 }
 
@@ -563,8 +652,11 @@ export const assignSchema = z
     role: z.string().trim().max(120).nullable(),
     roundName: roundInputSchema.shape.name,
     interviewers: roundInputSchema.shape.interviewers,
+    /** An open round on the picked job to book with this invite, instead of adding a new round named roundName. */
+    stepId: z.string().max(100).nullish(),
   })
-  .refine((v) => v.roleId || (v.company && v.role), { message: "Pick a job, or enter the company and role for a new one", path: ["roleId"] });
+  .refine((v) => v.roleId || (v.company && v.role), { message: "Pick a job, or enter the company and role for a new one", path: ["roleId"] })
+  .refine((v) => !v.stepId || v.roleId, { message: "A round can only be booked on a job you picked", path: ["stepId"] });
 export type AssignInput = z.input<typeof assignSchema>;
 
 function findEvent(ctx: UnlockedContext, uid: string): { feedId: string; event: FeedEvent } | null {
@@ -578,7 +670,8 @@ function findEvent(ctx: UnlockedContext, uid: string): { feedId: string; event: 
 /**
  * Adds a calendar event to a job as an interview round, in local time, with
  * its interviewers and meeting link. Makes a new job when no existing one is
- * picked. Only data from the last fetch is used, never times from the form.
+ * picked. With a step, books that open round of the job instead of adding a
+ * new one. Only data from the last fetch is used, never times from the form.
  */
 export function assignEvent(ctx: UnlockedContext, input: AssignInput, deps: CalendarDeps = {}): { roleId: string; roundId: string } {
   const data = assignSchema.parse(input);
@@ -589,6 +682,17 @@ export function assignEvent(ctx: UnlockedContext, input: AssignInput, deps: Cale
   const { event, feedId } = found;
   const when = roundWhen(event, deps.timeZone ?? localTimeZone());
   const now = deps.now ?? new Date();
+
+  if (data.stepId && data.roleId) {
+    const step = db.select({ roleId: hiringSteps.roleId, roundId: hiringSteps.interviewRoundId, status: hiringSteps.status }).from(hiringSteps).where(eq(hiringSteps.id, data.stepId)).get();
+    if (!step || step.roleId !== data.roleId || step.roundId || step.status !== "planned") throw new CalendarError("STEP_NOT_FOUND");
+    const roleId = data.roleId;
+    const roundId = bookStep(db, data.stepId, { date: when.date, time: when.time, durationMinutes: eventMinutes(event), interviewers: data.interviewers, notes: null }, (tx, id) => {
+      logRoundActivity(tx, id, "Added from a calendar invite", now);
+      insertLink(tx, id, feedId, event, now);
+    });
+    return { roleId, roundId };
+  }
 
   return db.transaction((tx) => {
     let roleId: string;
@@ -627,6 +731,67 @@ function insertLink(tx: DbExecutor, roundId: string, feedId: string, event: Feed
       lastSeenAt: now,
     })
     .run();
+}
+
+/** How long after adding an invite its Undo still works. */
+export const UNDO_WINDOW_MS = 15 * 60_000;
+
+/**
+ * Takes back an invite added on the Calendar invites page: deletes the
+ * interview it made, so a booked round is open again, and the invite is back
+ * in the list. Only within UNDO_WINDOW_MS and before a debrief or live notes
+ * are written, so it never removes the user's work. Returns the invite's id.
+ */
+export function undoAssign(db: AppDatabase, roundId: string, now: Date = new Date()): string {
+  const row = db
+    .select({ uid: calendarLinks.uid, createdAt: interviewRounds.createdAt, debrief: interviewRounds.debrief, liveNotes: interviewRounds.liveNotes })
+    .from(calendarLinks)
+    .innerJoin(interviewRounds, eq(calendarLinks.roundId, interviewRounds.id))
+    .where(eq(calendarLinks.roundId, roundId))
+    .get();
+  if (!row) throw new CalendarError("NOT_LINKED");
+  if (now.getTime() - row.createdAt.getTime() > UNDO_WINDOW_MS || row.debrief || row.liveNotes) throw new CalendarError("UNDO_EXPIRED");
+  db.transaction((tx) => {
+    // A round made only to hold this interview goes with it; a round the user planned stays, open again.
+    tx.delete(hiringSteps).where(and(eq(hiringSteps.interviewRoundId, roundId), eq(hiringSteps.source, "interview"))).run();
+    tx.delete(interviewRounds).where(eq(interviewRounds.id, roundId)).run();
+  });
+  return row.uid;
+}
+
+export interface AddedInvite {
+  roundId: string;
+  roleId: string;
+  round: string;
+  job: string;
+  /** Undo still works: within UNDO_WINDOW_MS and nothing written on it yet. */
+  canUndo: boolean;
+}
+
+/** The interview an invite just became, for the "Added" note with its Undo. Null when it is gone or not from a calendar. */
+export function addedInvite(db: AppDatabase, roundId: string, now: Date = new Date()): AddedInvite | null {
+  const row = db
+    .select({ round: interviewRounds, title: roles.title, company: companies.name })
+    .from(calendarLinks)
+    .innerJoin(interviewRounds, eq(calendarLinks.roundId, interviewRounds.id))
+    .innerJoin(roles, eq(interviewRounds.roleId, roles.id))
+    .leftJoin(companies, eq(roles.companyId, companies.id))
+    .where(eq(calendarLinks.roundId, roundId))
+    .get();
+  if (!row) return null;
+  const r = row.round;
+  return {
+    roundId,
+    roleId: r.roleId,
+    round: r.name,
+    job: row.company ? `${row.company}: ${row.title}` : row.title,
+    canUndo: now.getTime() - r.createdAt.getTime() <= UNDO_WINDOW_MS && !r.debrief && !r.liveNotes,
+  };
+}
+
+/** Marks an invite "Not an interview" so it leaves the list, Home and the pickers, or shows it again. */
+export async function setInviteHidden(ctx: UnlockedContext, uid: string, hidden: boolean): Promise<void> {
+  await ctx.calendars.setHidden(z.string().min(1).max(1000).parse(uid), hidden);
 }
 
 // ── Booking a planned round from an invite (job page, Rounds, Book it) ──────
@@ -689,6 +854,7 @@ export async function invitesForJob(ctx: UnlockedContext, roleId: string, opts: 
     }
   }
   const linkedUids = new Set(db.select({ uid: calendarLinks.uid }).from(calendarLinks).all().map((l) => l.uid));
+  const dismissedUids = await ctx.calendars.hiddenUids();
   const seen = new Set<string>();
   const found: { at: number; rank: number; view: JobInvite }[] = [];
   let fetchedAt: Date | null = null;
@@ -703,7 +869,7 @@ export async function invitesForJob(ctx: UnlockedContext, roleId: string, opts: 
       // Matched against this job alone, open or not: the user is already on its page.
       const match = job ? suggestJob(event, [{ ...job, open: true }]) : null;
       const signal = interviewSignal(event);
-      const likely = signal.likely || match !== null;
+      const likely = !dismissedUids.has(event.uid) && (signal.likely || match !== null);
       const theirZone = event.zone && event.zone !== "UTC" && !event.allDay ? event.zone : null;
       const theirTime = theirZone && formatInZone(event.start, theirZone) !== formatInZone(event.start, timeZone) ? formatInZone(event.start, theirZone) : null;
       found.push({
@@ -829,6 +995,7 @@ export async function possibleInterviewDays(ctx: UnlockedContext, from: string, 
   const { db } = ctx.database;
   const timeZone = deps.timeZone ?? localTimeZone();
   const linked = new Set(db.select({ uid: calendarLinks.uid }).from(calendarLinks).all().map((l) => l.uid));
+  const dismissedUids = await ctx.calendars.hiddenUids();
   const jobs = jobOptions(db);
   const labelOf = new Map(jobs.map((j) => [j.roleId, j.label]));
   const seen = new Set<string>();
@@ -836,7 +1003,7 @@ export async function possibleInterviewDays(ctx: UnlockedContext, from: string, 
     const snap = ctx.calendars.snapshots.get(feed.id);
     if (!snap) continue;
     for (const event of snap.events) {
-      if (event.status === "cancelled" || linked.has(event.uid) || seen.has(event.uid)) continue;
+      if (event.status === "cancelled" || linked.has(event.uid) || dismissedUids.has(event.uid) || seen.has(event.uid)) continue;
       seen.add(event.uid);
       const when = roundWhen(event, timeZone);
       if (when.date < from || when.date > to) continue;
