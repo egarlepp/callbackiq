@@ -1,5 +1,6 @@
-import { Eye, EyeOff, FileUp, Filter, MessageSquarePlus, Play, Save, Search, Shuffle, X } from "lucide-react";
+import { Eye, EyeOff, FileUp, Filter, MessageSquarePlus, Play, Save, Search, Share2, Shuffle, X } from "lucide-react";
 import Link from "next/link";
+import { SubmitButton } from "@/components/submit-button";
 import {
   Banner,
   ButtonLink,
@@ -33,6 +34,9 @@ import { AddQuestionPanel } from "./add-question-panel";
 import { WordingsPanel } from "./wordings-panel";
 import { bankCandidates } from "@/lib/services/question-links";
 import { AnswerCounts, AnswersPanel, answersLabel } from "./answers-panel";
+import { askedTogetherByQuestion, togetherChoices, togetherSuggestions } from "@/lib/services/asked-together";
+import { sharedAnswerCount, TogetherAnswers, TogetherChips, TogetherHint } from "./together-section";
+import { acceptAllTogetherAction } from "./together-actions";
 import { BULK_FORM_ID, BulkTagBar } from "./bulk-tag-bar";
 import { CategoryChip, CategoryPicker } from "@/components/category-picker";
 import { listCategories } from "@/lib/services/work-categories";
@@ -75,6 +79,12 @@ type Params = {
   wordingsAdded?: string;
   /** The question whose wordings panel is open after a change to them. */
   wordingsOpen?: string;
+  /** "1" lists only questions that may have been asked together with an answered neighbor. */
+  pair?: string;
+  /** How many questions were just linked as asked together. */
+  together?: string;
+  /** "unlinked", "dismissed" or "accepted:<n>". */
+  togetherDone?: string;
 };
 
 const WORDING_DONE: Record<string, string> = {
@@ -84,7 +94,7 @@ const WORDING_DONE: Record<string, string> = {
 };
 
 /** Result and panel params, dropped from links built from the current page. */
-const TRANSIENT = new Set(["error", "tagged", "aiStarted", "aiRunning", "add", "added", "addedTo", "addedAnswer", "addedWordings", "linked", "linkedTo", "wording", "wordingsAdded", "wordingsOpen"]);
+const TRANSIENT = new Set(["error", "tagged", "aiStarted", "aiRunning", "add", "added", "addedTo", "addedAnswer", "addedWordings", "linked", "linkedTo", "wording", "wordingsAdded", "wordingsOpen", "together", "togetherDone"]);
 
 const STATUSES: Record<PracticeStatus, { label: string; className: string }> = {
   new: { label: "New", className: "text-muted" },
@@ -132,7 +142,12 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
       tailor: sp.tailor === "1",
     }),
   );
-  const rows = status ? filtered.filter((r) => r.progress.status === status) : filtered;
+  const together = askedTogetherByQuestion(db);
+  const suggestions = togetherSuggestions(db);
+  const choices = togetherChoices(db);
+  const pairOnly = sp.pair === "1";
+  const rows = filtered.filter((r) => (!status || r.progress.status === status) && (!pairOnly || suggestions.has(r.id)));
+  const shownSuggestions = pairOnly ? rows.flatMap((r) => suggestions.get(r.id) ?? []) : [];
   const opts = filterOptions(db);
   const categoryList = listCategories(db);
   const categoryOptions = categoryList.map(({ id, name, hex }) => ({ id, name, hex }));
@@ -161,7 +176,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
     answerModel,
     allFacts.filter((f) => f.verified).reduce((n, f) => n + f.text.length + 12, 0),
   );
-  const filtersOn = Boolean(sp.q || sp.company || sp.role || sp.interviewer || sp.status || sp.category || sp.cat || sp.theme || sp.round || sp.region || sp.prep || sp.detail || sp.tailor);
+  const filtersOn = Boolean(sp.q || sp.company || sp.role || sp.interviewer || sp.status || sp.category || sp.cat || sp.theme || sp.round || sp.region || sp.prep || sp.detail || sp.tailor || pairOnly);
 
   const cards = [
     { key: "", name: "All questions", tone: null, list: everything },
@@ -241,6 +256,29 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
         </Banner>
       ) : null}
       {sp.aiRunning ? <Banner tone="info">AI answers are already being written. Nothing new was started; wait for that run to finish.</Banner> : null}
+      {sp.together ? (
+        <Banner tone="ok">
+          Linked {sp.together} questions as asked together. Each stays its own question, and the answer you gave shows on all of them under Answers.
+        </Banner>
+      ) : null}
+      {sp.togetherDone === "unlinked" ? <Banner tone="ok">Unlinked. That question no longer shows the shared answer.</Banner> : null}
+      {sp.togetherDone === "dismissed" ? <Banner tone="ok">Got it: not asked together. That suggestion won’t show again.</Banner> : null}
+      {sp.togetherDone?.startsWith("accepted:") ? <Banner tone="ok">Linked {sp.togetherDone.slice(9)} suggestions as asked together.</Banner> : null}
+      {pairOnly && shownSuggestions.length ? (
+        <form action={acceptAllTogetherAction} className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-product/40 bg-product-soft px-4 py-3 text-sm">
+          <input type="hidden" name="back" value={here} />
+          {shownSuggestions.map((x) => (
+            <input key={x.sourceId} type="hidden" name="pair" value={`${x.sourceId}|${x.withSourceId}`} />
+          ))}
+          <span className="text-ink">
+            {shownSuggestions.length} {shownSuggestions.length === 1 ? "question has" : "questions have"} no answer of their own, next to one that does. Check each below, or link them all.
+          </span>
+          <SubmitButton title="Link every question listed here with the answered question next to it" icon={<Share2 aria-hidden />} variant="secondary" pending="Linking…">
+            Link all {shownSuggestions.length}
+          </SubmitButton>
+        </form>
+      ) : null}
+      {pairOnly && !shownSuggestions.length ? <Banner tone="info">Nothing to check: no unanswered question sits next to an answered one.</Banner> : null}
       {sp.tagged ? <Banner tone="ok">Tagged {sp.tagged} {sp.tagged === "1" ? "question" : "questions"}.</Banner> : null}
       <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(10.5rem,1fr))] gap-3.5">
         {cards.map((c) => {
@@ -361,6 +399,10 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
           <input type="checkbox" name="tailor" value="1" defaultChecked={sp.tailor === "1"} />
           Tailor per company
         </label>
+        <label className="flex items-center gap-2 text-sm font-semibold text-ink" title="Questions from a transcript with no answer of their own, next to one that has an answer: they may have been asked together">
+          <input type="checkbox" name="pair" value="1" defaultChecked={pairOnly} />
+          Possibly asked together{suggestions.size ? ` (${suggestions.size})` : ""}
+        </label>
         <button title="Apply the filters" type="submit" className={buttonClass("secondary")}>
           <Filter aria-hidden />
           Filter
@@ -387,6 +429,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
         workCategories={categoryOptions}
         where={whereOptions(db)}
         texts={Object.fromEntries(rows.map((q) => [q.id, q.text]))}
+        together={choices}
         ai={{
           hasKey: claude.ready,
           verifiedFacts: readiness.verifiedFacts,
@@ -421,7 +464,10 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
           const manyJobs = q.jobs.length > 1;
           const jobOf = new Map(q.jobs.map((j) => [j.roleId, j]));
           const qa = answersOf(answers, q.id);
-          const hasAnswers = qa.mine.length + qa.best.length + qa.ai.length > 0;
+          const groups = together.get(q.id);
+          const shared = sharedAnswerCount(q.id, groups);
+          const suggestion = suggestions.get(q.id);
+          const hasAnswers = qa.mine.length + qa.best.length + qa.ai.length + shared > 0 || Boolean(groups?.length);
           return {
             key: q.id,
             panels: [
@@ -458,7 +504,11 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
                 ),
               },
               { key: "wordings", content: <WordingsPanel questionId={q.id} wordings={q.wordings} back={here} />, defaultOpen: sp.wordingsOpen === q.id || (sp.linkedTo === q.id && q.wordings.length > 0) },
-              { key: "answers", content: <AnswersPanel answers={qa} facts={factMap} back={here} />, defaultOpen: showAnswers && hasAnswers },
+              {
+                key: "answers",
+                content: <AnswersPanel answers={qa} facts={factMap} back={here} together={groups?.length ? <TogetherAnswers questionId={q.id} groups={groups} back={here} /> : null} />,
+                defaultOpen: showAnswers && hasAnswers,
+              },
             ],
             sort: {
               question: q.text,
@@ -469,7 +519,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
               round: q.rounds[0]?.number ?? null,
               askedBy: q.askedBy[0] ?? null,
               score: q.progress.bestScore ?? null,
-              answers: qa.mine.length * 4 + (qa.best.some((b) => b.status === "verified") ? 2 : qa.best.length ? 1 : 0) + (qa.ai.length ? 1 : 0) || null,
+              answers: (qa.mine.length + shared) * 4 + (qa.best.some((b) => b.status === "verified") ? 2 : qa.best.length ? 1 : 0) + (qa.ai.length ? 1 : 0) || null,
               status: STATUS_ORDER[q.progress.status],
               region: q.regions[0] ?? null,
               prep: q.prepStatus ? PREP_STATUSES.indexOf(q.prepStatus) : null,
@@ -501,6 +551,8 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
                       {q.hasUpgrade ? <Chip tone="people">Answer upgrade</Chip> : null}
                     </div>
                   ) : null}
+                  <TogetherChips questionId={q.id} groups={groups} />
+                  {suggestion ? <TogetherHint suggestion={suggestion} back={here} /> : null}
                   {q.wordings.length ? (
                     <ul className="mt-1.5 space-y-0.5 text-[13px] text-text">
                       {q.wordings.map((w) => (
@@ -519,7 +571,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
                       {q.wordings.length ? `Other wordings (${q.wordings.length})` : "Add another way to ask this"}
                     </RowPanelToggle>
                     <RowPanelToggle rowKey={q.id} panelKey="answers" title="Show your answers, your best answer and the AI answer for this question">
-                      {answersLabel(qa)}
+                      {answersLabel(qa, shared)}
                     </RowPanelToggle>
                   </div>
                   {q.competencies.length || q.timesAsked > 1 ? (
@@ -593,7 +645,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
               ) : (
                 <Dash />
               ),
-              answers: <AnswerCounts answers={qa} />,
+              answers: <AnswerCounts answers={qa} shared={shared} />,
               score: <span className="font-semibold">{q.progress.bestScore ?? "Not yet"}</span>,
               region: <RegionChips regions={q.regions} empty={<Dash />} />,
               prep: q.prepStatus ? <span className={`font-bold whitespace-nowrap ${PREP_TONES[q.prepStatus]}`}>{PREP_LABELS[q.prepStatus]}</span> : <Dash />,

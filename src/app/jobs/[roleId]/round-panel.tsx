@@ -1,4 +1,4 @@
-import { BookOpen, FileText, FileUp, Lightbulb, ListPlus, Sparkles } from "lucide-react";
+import { BookOpen, FileText, FileUp, Lightbulb, ListPlus, Share2, Sparkles, Unlink } from "lucide-react";
 import { SortableTable } from "@/components/sortable-table";
 import Link from "next/link";
 import { acceptPrepQuestionsAction, attachRoundTranscriptAction, draftBestAnswersAction, prepQuestionsAction } from "../actions";
@@ -10,6 +10,7 @@ import type { LibraryEntryDetail } from "@/lib/services/library";
 import { CATEGORY_LABELS, Chip, Field, inputClass, selectClass } from "@/components/ui";
 import type { PrepQuestionSuggestion } from "@/lib/db/schema";
 import type { RoundRecap } from "@/lib/services/round-prep";
+import { linkAskedTogetherAction, unlinkAskedTogetherAction } from "../../questions/together-actions";
 
 const STATUS_STEP: Record<string, string> = {
   pending: "Extract questions",
@@ -50,6 +51,10 @@ export function RoundPanel({
 }) {
   const tableId = `rq${roundId.slice(0, 8)}`;
   const missingBest = recap.questions.filter((q) => !q.best && q.answer?.trim()).length;
+  const togetherForm = `together-${roundId.slice(0, 8)}`;
+  // The order each question was asked in (the recap lists them as the transcript did), and who was asked with whom.
+  const order = new Map(recap.questions.map((q, i) => [q.questionId, i + 1]));
+  const mates = (groupId: string | null, self: string) => (groupId ? recap.questions.filter((x) => x.askedTogetherId === groupId && x.questionId !== self) : []);
   return (
     <div className="space-y-4 rounded-lg border border-line bg-surface-2/50 p-4 text-sm">
       {recap.sources.length ? (
@@ -126,6 +131,8 @@ export function RoundPanel({
           thClassName="py-1.5 pr-3 font-bold"
           tdClassName="py-2 pr-3"
           columns={[
+            { key: "pick", label: null, srLabel: "Select", sortable: false, thClassName: "w-8 pr-0", tdClassName: "pr-0" },
+            { key: "order", label: <span title="The order the questions were asked in">#</span>, thClassName: "w-10" },
             { key: "question", label: "Question asked" },
             { key: "askedBy", label: "Asked by", tdClassName: "whitespace-nowrap" },
             { key: "answer", label: "Your answer", sortable: false },
@@ -144,12 +151,37 @@ export function RoundPanel({
                   },
                 ]
               : [],
-            sort: { question: q.text, askedBy: q.askedBy, best: q.best ? (q.best.status === "verified" ? 0 : 1) : null },
+            sort: { order: order.get(q.questionId) ?? null, question: q.text, askedBy: q.askedBy, best: q.best ? (q.best.status === "verified" ? 0 : 1) : null },
             cells: {
+              pick: (
+                <input
+                  type="checkbox"
+                  name="togetherQuestionId"
+                  value={q.questionId}
+                  form={togetherForm}
+                  aria-label={`Select: ${q.text.slice(0, 80)}`}
+                  className="mt-0.5 size-4 cursor-pointer accent-accent"
+                />
+              ),
+              order: <span className="font-semibold text-muted">{order.get(q.questionId)}</span>,
               question: (
                 <>
                   <div className="font-semibold text-ink">{q.text}</div>
                   <div className="text-xs text-muted">{CATEGORY_LABELS[q.category] ?? q.category}</div>
+                  {q.askedTogetherId && mates(q.askedTogetherId, q.questionId).length ? (
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <Chip tone="process">
+                        <Share2 className="mr-1 inline size-3" aria-hidden />
+                        Asked together with {mates(q.askedTogetherId, q.questionId).map((m) => `#${order.get(m.questionId)}`).join(", ")}
+                      </Chip>
+                      <form action={unlinkAskedTogetherAction.bind(null, q.questionId, q.askedTogetherId, best.here)}>
+                        <button type="submit" title="Take this question out of the group asked together" className="inline-flex items-center gap-1 text-xs font-semibold text-accent-text hover:underline">
+                          <Unlink className="size-3" aria-hidden />
+                          Unlink
+                        </button>
+                      </form>
+                    </div>
+                  ) : null}
                 </>
               ),
               askedBy: (
@@ -167,6 +199,10 @@ export function RoundPanel({
                 ) : (
                   q.answer
                 )
+              ) : mates(q.askedTogetherId, q.questionId).some((m) => m.answer?.trim()) ? (
+                <span className="text-process" title="You answered these questions together; the answer is saved under the other one">
+                  Shared: see #{mates(q.askedTogetherId, q.questionId).filter((m) => m.answer?.trim()).map((m) => order.get(m.questionId)).join(", #")}
+                </span>
               ) : (
                 <span className="text-muted">Not in the transcript</span>
               ),
@@ -182,6 +218,17 @@ export function RoundPanel({
           };
           })}
         />
+      ) : null}
+
+      {recap.questions.length > 1 ? (
+        <form id={togetherForm} action={linkAskedTogetherAction} className="flex flex-wrap items-center gap-3">
+          <input type="hidden" name="back" value={best.here} />
+          <input type="hidden" name="togetherKey" value={`round:${roundId}`} />
+          <SubmitButton title="Link the ticked questions as asked together: each stays its own question and shows the answer you gave to all of them" icon={<Share2 />} variant="secondary" pending="Linking…">
+            Link ticked as asked together
+          </SubmitButton>
+          <span className="text-xs text-muted">Tick questions the interviewer asked in one go that you answered in one reply.</span>
+        </form>
       ) : null}
 
       {recap.questions.length ? (

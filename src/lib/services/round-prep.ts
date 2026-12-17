@@ -105,6 +105,10 @@ export interface RecapQuestion {
   attemptId: string | null;
   sourceDocId: string | null;
   best: { id: string; status: LibraryStatus } | null;
+  /** The asking this row came from, for linking questions asked together. */
+  sourceId: string;
+  /** The group of questions asked together this asking is in, if any. */
+  askedTogetherId: string | null;
 }
 
 export interface RoundRecap {
@@ -127,6 +131,9 @@ export function roundRecaps(db: AppDatabase, roundIds: readonly string[], method
 
   const asked = db
     .select({
+      sourceId: questionSources.id,
+      askedTogetherId: questionSources.askedTogetherId,
+      askedOrder: questionSources.askedOrder,
       questionId: questions.id,
       text: questions.text,
       category: questions.category,
@@ -142,6 +149,10 @@ export function roundRecaps(db: AppDatabase, roundIds: readonly string[], method
     .where(docRound.size ? or(inArray(questionSources.sourceDocId, [...docRound.keys()]), inArray(questionSources.roundId, [...roundIds])) : inArray(questionSources.roundId, [...roundIds]))
     .orderBy(asc(questionSources.createdAt))
     .all();
+  // Transcripts in the order attached, each in the order its questions were asked; hand-tagged questions last.
+  const docIndex = new Map(docs.map((d, i) => [d.id, i]));
+  const place = (q: (typeof asked)[number]) => [q.sourceDocId ? (docIndex.get(q.sourceDocId) ?? docs.length) : docs.length + 1, q.askedOrder ?? Number.MAX_SAFE_INTEGER] as const;
+  asked.sort((a, b) => place(a)[0] - place(b)[0] || place(a)[1] - place(b)[1]);
 
   // Answers from a transcript are attempts in its import session.
   const sessions = db.select({ id: practiceSessions.id, filters: practiceSessions.filters }).from(practiceSessions).where(eq(practiceSessions.mode, "import")).all();
@@ -185,6 +196,8 @@ export function roundRecaps(db: AppDatabase, roundIds: readonly string[], method
       attemptId: answer?.id ?? null,
       sourceDocId: q.sourceDocId,
       best: best.get(q.questionId) ?? null,
+      sourceId: q.sourceId,
+      askedTogetherId: q.askedTogetherId,
     });
   }
   return out;

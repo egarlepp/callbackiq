@@ -12,7 +12,7 @@ import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
 
 // Synthetic data only: fictional companies and people.
 
-const asked = (id: string, text: string): RecapQuestion => ({ questionId: id, text, category: "behavioral", askedBy: "Robin Hale", askedByRole: null, answer: null, attemptId: null, sourceDocId: null, best: null });
+const asked = (id: string, text: string): RecapQuestion => ({ questionId: id, text, category: "behavioral", askedBy: "Robin Hale", askedByRole: null, answer: null, attemptId: null, sourceDocId: null, best: null, sourceId: `s-${id}`, askedTogetherId: null });
 
 describe("comparing likely questions with the ones asked", () => {
   const before = [
