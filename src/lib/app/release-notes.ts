@@ -27,6 +27,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.24.0",
+    date: "2026-12-17",
+    summary: "Questions to ask By stage: colored stages, renaming, and every job's interviews under their stage.",
+    groups: [
+      {
+        area: "Questions to ask",
+        items: [
+          "Each job's interviews now sit under the stage they belong to, using the round kind from the job's hiring process or the interview's name. An interview called \"Avery Lin - Hiring manager interview\" lands under Hiring manager round, along with the questions imported for it.",
+          "A stage first shows every one of its questions. The list on the left names its interviews, coming up and past, and picking one shows the questions that fit it, the ones written for it first, with its list beside them to build.",
+          "Stage cards have their own color and icon, show how many interviews each stage has, and lift slightly when you hover.",
+          "Rename a stage with the pencil beside its name. The new name applies to every question in that stage, and interviews of the same kind still land there.",
+          "Import from cheat sheets groups the questions by cheat sheet and adds Tick all and Untick all, for the whole list or one sheet at a time.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.22.0",
     date: "2026-12-17",
     summary: "Calendar invites is redesigned: a list or a full calendar, a details panel, and a one-click Add for suggested invites.",
