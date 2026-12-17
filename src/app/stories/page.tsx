@@ -33,7 +33,7 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
       {targets.length === 0 ? (
         <div className="rounded-xl border border-dashed border-line-2 p-10 text-center">
           <p className="mb-4 text-sm text-muted">The map needs a job description with competencies. Add one and analyze it first.</p>
-          <ButtonLink title="Add a job description to map your stories against" href="/targeting" icon={<Crosshair />}>Target a job</ButtonLink>
+          <ButtonLink title="Add a job description to map your stories against" href="/jobs?tab=fit&add=1" icon={<Crosshair />}>Target a job</ButtonLink>
         </div>
       ) : (
         <form className="mb-8 flex flex-wrap items-end gap-3">

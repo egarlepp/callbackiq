@@ -16,7 +16,6 @@ import {
   Settings,
   Star,
   Tags,
-  Target,
   Upload,
   UserRound,
   Users,
@@ -64,9 +63,8 @@ export const NAV: readonly NavEntry[] = [
         title: "Your search",
         items: [
           { href: "/companies", label: "Companies", hint: "Each company: its jobs, its people and a research brief", icon: Building2 },
-          { href: "/jobs", label: "Jobs", hint: "Each role: stage, rounds, documents and debriefs", icon: Briefcase },
+          { href: "/jobs", label: "Jobs", hint: "Job Pipeline: where each job stands. Job Fit: what each job description asks for and how ready you are", icon: Briefcase, also: ["/targeting"] },
           { href: "/roles", label: "Roles", hint: "The kinds of job you go for: their question categories, coverage and sheet structure", icon: Users },
-          { href: "/targeting", label: "Job descriptions", hint: "What each posting asks for, matched to your stories", icon: Target },
           { href: "/jobs/calendar", label: "Calendar invites", hint: "Add interviews from your Google or Outlook calendar", icon: CalendarPlus },
         ],
       },

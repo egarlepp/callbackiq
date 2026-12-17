@@ -60,7 +60,7 @@ import {
 } from "../actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, Button, Card, CellLink, Chip, CollapsibleCard, Field, inputClass, MetricCard, PageHeader, selectClass } from "@/components/ui";
-import { interviewHref, jobCrumbs, personHref } from "@/lib/links";
+import { interviewHref, jobCrumbs, jobFitHref, personHref } from "@/lib/links";
 import { InterviewerRows, type KnownPerson } from "@/components/interviewer-rows";
 import { PeoplePicker } from "@/components/people-picker";
 import { companyPeople } from "@/lib/services/companies";
@@ -1063,9 +1063,9 @@ export default async function JobPage({
           <Card title="Linked to this job" icon={<Layers />}>
             <nav className="-mx-2 flex flex-col" aria-label="Linked to this job">
               <PrepLink
-                href={`/targeting/${job.id}`}
+                href={jobFitHref(job.id)}
                 icon={<Target />}
-                title="Targeting"
+                title="Job Fit"
                 detail={
                   job.jobDescription?.analyzedAt
                     ? `${job.jobDescription.competencies} competencies; practice what this role tests`

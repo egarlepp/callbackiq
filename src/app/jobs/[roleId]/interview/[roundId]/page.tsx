@@ -56,7 +56,7 @@ import { sourceDocuments } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { Banner, inputClass, MetricCard, PageHeader, selectClass } from "@/components/ui";
 import { claudeStatus, requireUnlocked } from "@/lib/app/server";
-import { backToJobLabel, jobCrumbs } from "@/lib/links";
+import { backToJobLabel, jobCrumbs, jobFitHref } from "@/lib/links";
 import { formatDate, formatTime, localIsoDate } from "@/lib/jobs/calendar";
 import { countdown, offsetLabel, type PrepStepView } from "@/lib/jobs/prep";
 import { MAX_SEGMENTS, timeline, totalMinutes } from "@/lib/jobs/run-of-show";
@@ -107,8 +107,9 @@ const OFFSET_CHOICES = [14, 10, 7, 5, 4, 3, 2, 1, 0, -1, -2];
 function stepHref(step: PrepStepView, p: InterviewPage): string | null {
   switch (step.link) {
     case "targeting":
+      return jobFitHref(p.job.id);
     case "practice":
-      return `/targeting/${p.job.id}`;
+      return jobFitHref(p.job.id, { hash: "practice" });
     case "research":
       return p.job.companyId ? `/companies/${p.job.companyId}#research` : "/companies";
     case "mock":
@@ -464,9 +465,9 @@ function Before({ p, ask, after, view }: { p: InterviewPage; ask: AskExtras; aft
               <ClipboardList className="size-3.5" aria-hidden />
               {p.sheet ? "Open the cheat sheet" : "Build a cheat sheet"}
             </Link>
-            <Link href={`/targeting/${p.job.id}`} className="inline-flex items-center gap-1 text-accent-text hover:underline">
+            <Link href={jobFitHref(p.job.id)} className="inline-flex items-center gap-1 text-accent-text hover:underline">
               <Target className="size-3.5" aria-hidden />
-              Targeting
+              Job Fit
             </Link>
           </div>
         </FoldCard>

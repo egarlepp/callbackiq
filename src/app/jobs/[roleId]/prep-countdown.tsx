@@ -6,14 +6,16 @@ import { inputClass, selectClass } from "@/components/ui";
 import { formatDate, formatTime } from "@/lib/jobs/calendar";
 import { countdown, offsetLabel, type PrepStepView } from "@/lib/jobs/prep";
 import type { PrepRound } from "@/lib/jobs/prep-rounds";
+import { jobFitHref } from "@/lib/links";
 
 const OFFSET_CHOICES = [14, 10, 7, 5, 4, 3, 2, 1, 0, -1, -2];
 
 function stepHref(step: PrepStepView, roleId: string, companyId: string | null, roundId: string): string | null {
   switch (step.link) {
     case "targeting":
+      return jobFitHref(roleId);
     case "practice":
-      return `/targeting/${roleId}`;
+      return jobFitHref(roleId, { hash: "practice" });
     case "research":
       return companyId ? `/companies/${companyId}#research` : "/companies";
     case "mock":

@@ -6,6 +6,8 @@ import { redirect } from "@/lib/app/fresh-redirect";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { outcomeMessage } from "@/lib/app/phase3-errors";
 import { extractDocumentText } from "@/lib/ingest/parse";
+import { jobFitHref } from "@/lib/links";
+import { logJobActivity } from "@/lib/services/job-activity";
 import { startSession } from "@/lib/services/practice";
 import { IMPORT_EXTENSIONS, MAX_UPLOAD_BYTES } from "@/lib/services/sources";
 import { analyzeRole, attachJobDescription, attachJobDescriptionSchema, updateRoleCompetencies } from "@/lib/services/targeting";
@@ -18,7 +20,11 @@ const str = (form: FormData, key: string): string => {
   const v = form.get(key);
   return typeof v === "string" ? v : "";
 };
-const withError = (path: string, message: string) => `${path}?error=${encodeURIComponent(message)}`;
+const withParam = (path: string, key: string, value: string) => {
+  const [base = "", hash] = path.split("#");
+  return `${base}${base.includes("?") ? "&" : "?"}${key}=${encodeURIComponent(value)}${hash ? `#${hash}` : ""}`;
+};
+const withError = (path: string, message: string) => withParam(path, "error", message);
 
 export async function importJobDescriptionAction(_prev: JdFormState, form: FormData): Promise<JdFormState> {
   const ctx = await requireUnlocked();
@@ -49,18 +55,19 @@ export async function importJobDescriptionAction(_prev: JdFormState, form: FormD
   } catch (err) {
     return { error: friendlyError(err) };
   }
-  redirect(`/targeting/${roleId}`);
+  logJobActivity(ctx.database.db, roleId, "Added the job description");
+  redirect(withParam(jobFitHref(roleId), "added", "1"));
 }
 
 export async function analyzeRoleAction(roleId: string): Promise<void> {
   const ctx = await requireUnlocked();
   const client = await claudeClient({ roleId });
-  const href = `/targeting/${roleId}`;
+  const href = jobFitHref(roleId);
   if (!client) redirect(withError(href, outcomeMessage("NO_API_KEY")));
   startBackgroundRun(ctx, { feature: "analyze-job", key: `analyze-job:${roleId}`, label: `Job targeting: ${jobLabel(ctx.database.db, roleId)}`, href }, async () => {
     const outcome = await analyzeRole(ctx, client, roleId);
     return outcome.ok
-      ? { message: "The job description is analyzed.", href: `${href}?analyzed=1` }
+      ? { message: "The job description is analyzed.", href: withParam(href, "analyzed", "1") }
       : { failed: true, message: outcomeMessage(outcome.code), href: withError(href, outcomeMessage(outcome.code)) };
   });
   redirect(href);
@@ -71,9 +78,9 @@ export async function saveCompetenciesAction(roleId: string, form: FormData): Pr
   try {
     updateRoleCompetencies(ctx.database.db, roleId, str(form, "competencies").split(/\r?\n/));
   } catch (err) {
-    redirect(withError(`/targeting/${roleId}`, friendlyError(err)));
+    redirect(withError(jobFitHref(roleId), friendlyError(err)));
   }
-  redirect(`/targeting/${roleId}?saved=1`);
+  redirect(withParam(jobFitHref(roleId), "saved", "1"));
 }
 
 export async function startTargetedPracticeAction(roleId: string, form: FormData): Promise<void> {
@@ -85,7 +92,7 @@ export async function startTargetedPracticeAction(roleId: string, form: FormData
       filters: { targetRoleId: roleId },
     });
   } catch (err) {
-    redirect(withError(`/targeting/${roleId}`, friendlyError(err)));
+    redirect(withError(jobFitHref(roleId, { hash: "practice" }), friendlyError(err)));
   }
   redirect(`/practice/${id}`);
 }
