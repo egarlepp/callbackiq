@@ -27,6 +27,26 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.15.0",
+    date: "2026-12-16",
+    summary: "Imports is one page with two tabs, and each import lists the steps left on it.",
+    groups: [
+      {
+        area: "Imports",
+        items: [
+          "Import a transcript and Imported sources are now one page, Imports (Interviews, After the call), with an Import new tab and an Imported tab. Imported lists every import with its kind: transcript, notes or recording.",
+          "An import's trail now always reads Imports, Imported, so you can see where the page lives. The job and interview it is filed under show as links under the title.",
+          "Each import opens with Steps for this import: label who said what, get times, split into sections, extract and save the questions, and check your lessons, in that order. It marks what's done and what's next, says why each step matters and links to every page it feeds.",
+          "The import page follows the same order: Who said what, How the call went, then the questions, each with an icon.",
+        ],
+      },
+      {
+        area: "Who said what",
+        items: ["Collapse all and Expand all are one icon button beside Copy text and Export, instead of a row of their own."],
+      },
+    ],
+  },
+  {
     version: "1.14.1",
     date: "2026-12-16",
     summary: "The category picker's list is no longer cut off.",

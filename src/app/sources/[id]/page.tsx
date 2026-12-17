@@ -1,6 +1,7 @@
-import { ArrowRightLeft, AudioLines, Clock, ListTree, SpellCheck, GitCompareArrows, Link2Off, Save, Sparkles, Tags, Undo2, UserCheck, UserPen, Users } from "lucide-react";
-import { backToJobLabel, jobCrumbs } from "@/lib/links";
+import { ArrowRightLeft, AudioLines, CheckCheck, ChevronRight, Clock, FileText, ListTree, MessageCircleQuestion, MessagesSquare, Settings2, SpellCheck, GitCompareArrows, Link2Off, Save, Sparkles, Tags, Undo2, UserCheck, UserPen, Users } from "lucide-react";
+import { companyHref, interviewHref as interviewPageHref, jobHref } from "@/lib/links";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { extractAction, saveReviewAction, suggestReviewCategoriesAction } from "../../actions";
 import { SubmitButton } from "@/components/submit-button";
@@ -26,6 +27,8 @@ import { RunOfShowCompare } from "@/components/run-of-show-compare";
 import { transcriptRecording } from "@/lib/services/transcript-times";
 import { transcriptTimes } from "@/lib/ingest/transcript-times";
 import { SpeakerEditor } from "./speaker-editor";
+import { ImportSteps } from "@/components/import-steps";
+import { importSteps } from "@/lib/ingest/import-steps";
 import { CombineSelect } from "./combine-select";
 import { TranscriptExport } from "./transcript-export";
 import { partsFingerprint } from "@/lib/ingest/speaker-edits";
@@ -35,6 +38,18 @@ import { JobInterviewPicker } from "@/components/job-interview-picker";
 import { deletePreview } from "@/lib/services/source-delete";
 import { importInterviewChoices } from "@/lib/services/interview-link";
 import { jobOptions } from "@/lib/services/jobs";
+
+/** A section heading with its icon on the left, like every card title. */
+function SectionTitle({ id, icon, children }: { id: string; icon: ReactNode; children: ReactNode }) {
+  return (
+    <h2 id={id} className="flex items-center gap-2 text-lg font-extrabold text-ink">
+      <span className="text-accent-text [&_svg]:size-5" aria-hidden>
+        {icon}
+      </span>
+      {children}
+    </h2>
+  );
+}
 
 /** The best match is pre-picked for merging, as before; the user can pick another or keep the question new. */
 const MERGE_BY_DEFAULT = DUPLICATE_THRESHOLD;
@@ -149,22 +164,65 @@ export default async function SourcePage({
     <>
       <PageHeader
         title={doc.title}
-        crumbs={
-          doc.roleId && row.role
-            ? jobCrumbs({ id: doc.roleId, title: row.role, company: row.company, companyId: doc.companyId })
-            : [{ label: "Imported sources", href: "/sources" }]
+        crumbs={[
+          { label: "Imports", href: "/import" },
+          { label: "Imported", href: "/sources" },
+        ]}
+        meta={
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-semibold">{doc.format === "audio" ? "Recording" : doc.kind === "notes" ? "Notes" : "Transcript"}</span>
+            {[doc.interviewDate, doc.interviewerHints.join(", ")].filter(Boolean).map((part) => (
+              <span key={part}>· {part}</span>
+            ))}
+            <span aria-hidden>·</span>
+            {doc.roleId && row.role ? (
+              <span className="inline-flex flex-wrap items-center gap-1.5">
+                Filed under
+                {row.company && doc.companyId ? (
+                  <Link href={companyHref(doc.companyId)} title={`Open ${row.company}`} className="font-semibold text-accent-text hover:underline">
+                    {row.company}
+                  </Link>
+                ) : row.company ? (
+                  <span className="font-semibold text-ink">{row.company}</span>
+                ) : null}
+                {row.company ? <ChevronRight className="size-3.5" aria-hidden /> : null}
+                <Link href={jobHref(doc.roleId)} title={`Open the job: ${row.role}`} className="font-semibold text-accent-text hover:underline">
+                  {row.role}
+                </Link>
+                {doc.roundId ? (
+                  <>
+                    <ChevronRight className="size-3.5" aria-hidden />
+                    <Link href={`${interviewPageHref(doc.roleId, doc.roundId)}?tab=after`} title="Open the interview page this import belongs to" className="font-semibold text-accent-text hover:underline">
+                      {roundName ?? "The interview"}
+                    </Link>
+                  </>
+                ) : (
+                  <span>(the job as a whole)</span>
+                )}
+              </span>
+            ) : (
+              <Link href="#manage" title="Link this import to a job and interview" className="font-semibold text-accent-text hover:underline">
+                Not filed under a job yet
+              </Link>
+            )}
+          </span>
         }
-      >
-        {[row.company, row.role, doc.interviewDate, doc.interviewerHints.join(", ")].filter(Boolean).join(" · ")}
-        {doc.roleId ? (
-          <>
-            {" "}
-            <Link href={`/jobs/${doc.roleId}${doc.roundId ? `#round-${doc.roundId}` : ""}`} title="Return to the job page" className="font-semibold text-accent-text underline">
-              {backToJobLabel(row.company)}
-            </Link>
-          </>
-        ) : null}
-      </PageHeader>
+      />
+      <ImportSteps
+        steps={importSteps(
+          {
+            isTranscript,
+            hasInterview,
+            hasRecording,
+            speakersLabeled: Boolean(doc.speakers),
+            exactTimes: Boolean(doc.speakers && transcriptTimes(doc.speakers.parts).exact),
+            sectionsSplit: Boolean(show?.sections && !show.outdated),
+            status: doc.status,
+            lessonsChecked: Boolean(doc.lessonCheck),
+          },
+          { interview: doc.roleId && doc.roundId ? interviewPageHref(doc.roleId, doc.roundId) : null },
+        )}
+      />
       {error ? <Banner tone="error">{friendlyError(error)}</Banner> : null}
       {learned && Number(learned) > 0 ? (
         <Banner tone="ok">
@@ -178,7 +236,7 @@ export default async function SourcePage({
         </Banner>
       ) : null}
       {moved ? <Banner tone="ok">Moved. Questions from this import moved with it; the old interview&apos;s debrief and notes stay where they were.</Banner> : null}
-      {unlinked ? <Banner tone="ok">Unlinked. It stays here in Sources, and its questions stay in your bank.</Banner> : null}
+      {unlinked ? <Banner tone="ok">Unlinked. It stays here in Imports, and its questions stay in your bank.</Banner> : null}
       {saved ? (
         <Banner tone="ok">
           Saved to the <Link href="/questions" className="font-bold underline">question bank</Link>. Your answers are ready for{" "}
@@ -197,27 +255,178 @@ export default async function SourcePage({
         </Banner>
       ) : null}
 
-      {results.length ? (
-        <section className="mb-8 rounded-xl border border-line bg-surface p-5 text-sm" aria-label="Also done with this transcript">
-          <h2 className="font-bold text-ink">Also done with this transcript</h2>
-          <ul className="mt-2 space-y-1">
-            {results.map((r) => (
-              <li key={r.option}>
-                <span className={r.ok ? "font-semibold text-ink" : "font-semibold text-product"}>
-                  {optionLabel(r.option)}: {r.ok ? "done" : "didn't finish"}.
-                </span>{" "}
-                {r.code ? friendlyError(r.code) : r.detail}
-              </li>
-            ))}
-          </ul>
-          {interviewHref ? (
-            <Link href={interviewHref} title="Open the interview these were made for" className="mt-2 inline-block font-semibold text-accent-text underline">
-              See them on the interview
-            </Link>
-          ) : null}
+      {isTranscript ? (
+        <section id="speakers" className="mt-10 scroll-mt-24" aria-labelledby="speakers-title">
+          <SectionTitle id="speakers-title" icon={<MessagesSquare />}>
+            Who said what
+          </SectionTitle>
+          {doc.speakers ? (
+            <>
+              <p className="mt-1 mb-4 text-sm text-muted">
+                {LABELED_BY[doc.speakers.labeledBy]}
+                {doc.speakers.labeledBy === "audio" || doc.speakers.labeledBy === "audio+claude" ? voiceNote : null}
+                {doc.speakers.labeledBy === "audio" ? NO_KEY_AUDIO : null}
+                {voiceModels && !voiceModels.installed ? (
+                  <>
+                    To catch quiet replies by voice, download the voice models in{" "}
+                    <Link href="/settings/speech#voices" className="underline">Settings, Speech</Link>.{" "}
+                  </>
+                ) : null}
+                {toCheck ? `${toCheck} ${toCheck === 1 ? "part is" : "parts are"} marked to check: the recording couldn't tell who said ${toCheck === 1 ? "it" : "them"}, its voice and loudness disagreed, or it and Claude disagreed. ` : null}
+                {audioTooClose ? "The recording's two sides are too close in loudness to tell apart, so the audio wasn't used. " : null}
+                {importFixes.length ? `Your word fixes corrected ${importFixes.reduce((n, f) => n + f.count, 0)} words (${importFixes.slice(0, 3).map((f) => `${f.heard} → ${f.replacement}`).join(", ")}${importFixes.length > 3 ? ", …" : ""}). ` : null}
+                Click a name to change it, for that part only or for everything that person said. Click the words to fix what the transcription got wrong, or find and replace a word throughout. Click a name pill to show only that person&apos;s parts.
+                {doc.speakers.labeledBy === "text"
+                  ? " Undo speaker labels puts back the text as imported, names and all."
+                  : doc.speakers.textEdited
+                    ? " You have edited the words; Undo speaker labels puts back the text as imported."
+                    : " The words are exactly as imported."}
+              </p>
+              <SpeakerEditor
+                key={`${partsFingerprint(doc.speakers.parts)}${doc.speakers.speakers.map((s) => s.name).join(",")}${transcriptTimes(doc.speakers.parts).exact ? ":timed" : ""}`}
+                docId={id}
+                speakers={doc.speakers.speakers}
+                parts={doc.speakers.parts}
+                names={speakerNames}
+                title={doc.title}
+                importedText={doc.originalText ?? doc.parsedText ?? ""}
+                sections={show?.sections && !show.outdated ? show.sections : undefined}
+                slotEndMs={call ? call.minutes * 60_000 : null}
+                clipUrl={hasRecording && transcriptTimes(doc.speakers.parts).exact ? `/api/sources/${id}/clip` : null}
+                initialSection={section !== undefined && /^\d+$/.test(section) ? Number(section) : undefined}
+                timesAction={
+                  hasRecording && !transcriptTimes(doc.speakers.parts).exact ? (
+                    <form action={timesFromRecordingAction.bind(null, id)}>
+                      <SubmitButton variant="secondary" title="Read the stored recording again on this computer to learn when each part was said (nothing is sent anywhere; takes about as long as the import did)" icon={<Clock />} pending="Starting…">
+                        Get times from the recording
+                      </SubmitButton>
+                    </form>
+                  ) : null
+                }
+                actions={
+                  <>
+                    {hasKey || fromAudio ? (
+                      <form action={labelSpeakersAction.bind(null, id)}>
+                        <SubmitButton variant="secondary" title={labelAgainTitle(hasKey, fromAudio, doc.speakers.textEdited === true)} icon={<Sparkles />} pending="Starting…">
+                          {hasKey ? "Label again with Claude" : "Label again from the recording"}
+                        </SubmitButton>
+                      </form>
+                    ) : null}
+                    {measureButton}
+                    {voicesButton}
+                    {hasFixes ? (
+                      <form action={fixWordsAction.bind(null, id)}>
+                        <SubmitButton variant="secondary" title="Put the words on your word-fix list (Settings, Word fixes) into this transcript. Undo speaker labels puts the words back" icon={<SpellCheck />} pending="Fixing…">
+                          Fix words from your list
+                        </SubmitButton>
+                      </form>
+                    ) : null}
+                    <form action={clearSpeakersAction.bind(null, id)}>
+                      <SubmitButton variant="ghost" title={doc.speakers.textEdited ? "Take the speaker names and your text fixes off, and put back the text as it was imported" : "Take the speaker names off and put back the text as it was imported"} icon={<Undo2 />} pending="Undoing…">
+                        Undo speaker labels
+                      </SubmitButton>
+                    </form>
+                  </>
+                }
+              />
+            </>
+          ) : (
+            <>
+              <p className="mt-1 mb-4 text-sm text-muted">
+                This transcript has no speaker names yet.{" "}
+                {namedLines
+                  ? "Its lines already say who said what, so you can use those names as they are. "
+                  : null}
+                {fromAudio
+                  ? "The recording can tell your voice from the other side by how loud each word is; Claude can also name who is who from the text and the interview's panel."
+                  : "Claude can work out who said what from the text and the interview's panel."}{" "}
+                Or you can name each part yourself.
+                Either way the words stay exactly as imported{doc.status === "pending" ? ", and extraction tells questions from answers more easily" : ""}.
+                {audioTooClose ? " The recording's two sides are too close in loudness to tell apart, so only the text can be used." : ""}
+                {!hasKey && fromAudio && !namedLines
+                  ? " With no Claude key, the louder voice is taken to be you (true when you recorded the call on your own computer), the other side is one person, and lines the recording can't settle are marked to check."
+                  : ""}
+                {!hasKey && !fromAudio && !namedLines
+                  ? " With no Claude key, import a transcript that's already cleaned up, with each turn named (\"Name: words\" lines, as meeting tools export them), or name each part yourself."
+                  : ""}
+              </p>
+              <div className="flex flex-wrap gap-3">
+                {namedLines ? (
+                  <form action={namedLinesAction.bind(null, id)}>
+                    <SubmitButton title="Use the speaker names already on the transcript's lines, on this computer (nothing is sent anywhere). Undo speaker labels puts the text back as imported" icon={<UserCheck />} pending="Reading names…">
+                      Use the names in the transcript
+                    </SubmitButton>
+                  </form>
+                ) : null}
+                <form action={labelSpeakersAction.bind(null, id)}>
+                  <SubmitButton variant={namedLines ? "secondary" : undefined} title={labelTitle(hasKey, fromAudio)} disabled={!hasKey && !fromAudio} icon={<Users />} pending="Starting…">
+                    {fromAudio ? "Label speakers" : "Label speakers with Claude"}
+                  </SubmitButton>
+                </form>
+                {measureButton}
+                {voicesButton}
+                <form action={manualSpeakersAction.bind(null, id)}>
+                  <SubmitButton variant="secondary" title="Split the transcript into short parts so you can name each speaker yourself" icon={<UserPen />} pending="Opening…">
+                    Name speakers yourself
+                  </SubmitButton>
+                </form>
+              </div>
+              <div className="mt-6">
+                <TranscriptExport
+                  title={doc.title}
+                  versions={[{ label: "As imported", suffix: "original", text: doc.parsedText ?? "" }]}
+                />
+              </div>
+              <details className="mt-4 text-sm">
+                <summary className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-accent-text">
+                  <FileText className="size-4" aria-hidden />
+                  Source text
+                </summary>
+                <pre className="mt-3 max-h-96 overflow-auto rounded-xl border border-line bg-surface p-4 text-xs whitespace-pre-wrap">{doc.parsedText}</pre>
+              </details>
+            </>
+          )}
+        </section>
+      ) : (
+        <details className="mt-10 text-sm">
+          <summary className="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-accent-text">
+                  <FileText className="size-4" aria-hidden />
+                  Source text
+                </summary>
+          <pre className="mt-3 max-h-96 overflow-auto rounded-xl border border-line bg-surface p-4 text-xs whitespace-pre-wrap">{doc.parsedText}</pre>
+        </details>
+      )}
+
+      {isTranscript && doc.speakers && show ? (
+        <section id="sections" className="mt-10 scroll-mt-24" aria-labelledby="sections-title">
+          <SectionTitle id="sections-title" icon={<ListTree />}>
+            How the call went
+          </SectionTitle>
+          <p className="mt-1 mb-4 text-sm text-muted">
+            {doc.roundId
+              ? "Claude splits the call into the sections it actually had and sets them beside the run of show you planned for this interview, so you can see what ran long, what was skipped and what came up that you didn't plan for."
+              : "Claude splits the call into the sections it actually had. File this transcript under an interview to compare them with that interview's run of show."}{" "}
+            Each section becomes a filter in Who said what.
+          </p>
+          <RunOfShowCompare show={show} />
+          <form action={splitSectionsAction.bind(null, id, undefined)} className="mt-3">
+            <SubmitButton
+              variant={show.sections ? "ghost" : "primary"}
+              disabled={!hasKey}
+              title={hasKey ? "Claude splits the call into its sections and compares them with your plan (sends the labeled transcript, the speakers' names and the plan; uses your API key)" : "Add your Claude API key in Settings first"}
+              icon={<ListTree />}
+              pending="Starting…"
+            >
+              {show.sections ? "Split again with Claude" : "Split into sections with Claude"}
+            </SubmitButton>
+          </form>
         </section>
       ) : null}
 
+      <section id="questions" className="mt-10 scroll-mt-24" aria-labelledby="questions-title">
+        <SectionTitle id="questions-title" icon={<MessageCircleQuestion />}>
+          Questions from this {doc.kind === "notes" ? "import" : "call"}
+        </SectionTitle>
       {doc.status === "pending" || doc.status === "failed" ? (
         <form action={extractAction.bind(null, id)} className="mb-8 space-y-4 rounded-xl border border-line bg-surface p-5">
           <p className="text-sm">
@@ -349,172 +558,36 @@ export default async function SourcePage({
         </p>
       ) : null}
 
-      {isTranscript ? (
-        <section id="speakers" className="mt-10 scroll-mt-24" aria-labelledby="speakers-title">
-          <h2 id="speakers-title" className="text-lg font-extrabold text-ink">
-            Who said what
-          </h2>
-          {doc.speakers ? (
-            <>
-              <p className="mt-1 mb-4 text-sm text-muted">
-                {LABELED_BY[doc.speakers.labeledBy]}
-                {doc.speakers.labeledBy === "audio" || doc.speakers.labeledBy === "audio+claude" ? voiceNote : null}
-                {doc.speakers.labeledBy === "audio" ? NO_KEY_AUDIO : null}
-                {voiceModels && !voiceModels.installed ? (
-                  <>
-                    To catch quiet replies by voice, download the voice models in{" "}
-                    <Link href="/settings/speech#voices" className="underline">Settings, Speech</Link>.{" "}
-                  </>
-                ) : null}
-                {toCheck ? `${toCheck} ${toCheck === 1 ? "part is" : "parts are"} marked to check: the recording couldn't tell who said ${toCheck === 1 ? "it" : "them"}, its voice and loudness disagreed, or it and Claude disagreed. ` : null}
-                {audioTooClose ? "The recording's two sides are too close in loudness to tell apart, so the audio wasn't used. " : null}
-                {importFixes.length ? `Your word fixes corrected ${importFixes.reduce((n, f) => n + f.count, 0)} words (${importFixes.slice(0, 3).map((f) => `${f.heard} → ${f.replacement}`).join(", ")}${importFixes.length > 3 ? ", …" : ""}). ` : null}
-                Click a name to change it, for that part only or for everything that person said. Click the words to fix what the transcription got wrong, or find and replace a word throughout. Click a name pill to show only that person&apos;s parts.
-                {doc.speakers.labeledBy === "text"
-                  ? " Undo speaker labels puts back the text as imported, names and all."
-                  : doc.speakers.textEdited
-                    ? " You have edited the words; Undo speaker labels puts back the text as imported."
-                    : " The words are exactly as imported."}
-              </p>
-              <SpeakerEditor
-                key={`${partsFingerprint(doc.speakers.parts)}${doc.speakers.speakers.map((s) => s.name).join(",")}${transcriptTimes(doc.speakers.parts).exact ? ":timed" : ""}`}
-                docId={id}
-                speakers={doc.speakers.speakers}
-                parts={doc.speakers.parts}
-                names={speakerNames}
-                title={doc.title}
-                importedText={doc.originalText ?? doc.parsedText ?? ""}
-                sections={show?.sections && !show.outdated ? show.sections : undefined}
-                slotEndMs={call ? call.minutes * 60_000 : null}
-                clipUrl={hasRecording && transcriptTimes(doc.speakers.parts).exact ? `/api/sources/${id}/clip` : null}
-                initialSection={section !== undefined && /^\d+$/.test(section) ? Number(section) : undefined}
-                timesAction={
-                  hasRecording && !transcriptTimes(doc.speakers.parts).exact ? (
-                    <form action={timesFromRecordingAction.bind(null, id)}>
-                      <SubmitButton variant="secondary" title="Read the stored recording again on this computer to learn when each part was said (nothing is sent anywhere; takes about as long as the import did)" icon={<Clock />} pending="Starting…">
-                        Get times from the recording
-                      </SubmitButton>
-                    </form>
-                  ) : null
-                }
-                actions={
-                  <>
-                    {hasKey || fromAudio ? (
-                      <form action={labelSpeakersAction.bind(null, id)}>
-                        <SubmitButton variant="secondary" title={labelAgainTitle(hasKey, fromAudio, doc.speakers.textEdited === true)} icon={<Sparkles />} pending="Starting…">
-                          {hasKey ? "Label again with Claude" : "Label again from the recording"}
-                        </SubmitButton>
-                      </form>
-                    ) : null}
-                    {measureButton}
-                    {voicesButton}
-                    {hasFixes ? (
-                      <form action={fixWordsAction.bind(null, id)}>
-                        <SubmitButton variant="secondary" title="Put the words on your word-fix list (Settings, Word fixes) into this transcript. Undo speaker labels puts the words back" icon={<SpellCheck />} pending="Fixing…">
-                          Fix words from your list
-                        </SubmitButton>
-                      </form>
-                    ) : null}
-                    <form action={clearSpeakersAction.bind(null, id)}>
-                      <SubmitButton variant="ghost" title={doc.speakers.textEdited ? "Take the speaker names and your text fixes off, and put back the text as it was imported" : "Take the speaker names off and put back the text as it was imported"} icon={<Undo2 />} pending="Undoing…">
-                        Undo speaker labels
-                      </SubmitButton>
-                    </form>
-                  </>
-                }
-              />
-            </>
-          ) : (
-            <>
-              <p className="mt-1 mb-4 text-sm text-muted">
-                This transcript has no speaker names yet.{" "}
-                {namedLines
-                  ? "Its lines already say who said what, so you can use those names as they are. "
-                  : null}
-                {fromAudio
-                  ? "The recording can tell your voice from the other side by how loud each word is; Claude can also name who is who from the text and the interview's panel."
-                  : "Claude can work out who said what from the text and the interview's panel."}{" "}
-                Or you can name each part yourself.
-                Either way the words stay exactly as imported{doc.status === "pending" ? ", and extraction tells questions from answers more easily" : ""}.
-                {audioTooClose ? " The recording's two sides are too close in loudness to tell apart, so only the text can be used." : ""}
-                {!hasKey && fromAudio && !namedLines
-                  ? " With no Claude key, the louder voice is taken to be you (true when you recorded the call on your own computer), the other side is one person, and lines the recording can't settle are marked to check."
-                  : ""}
-                {!hasKey && !fromAudio && !namedLines
-                  ? " With no Claude key, import a transcript that's already cleaned up, with each turn named (\"Name: words\" lines, as meeting tools export them), or name each part yourself."
-                  : ""}
-              </p>
-              <div className="flex flex-wrap gap-3">
-                {namedLines ? (
-                  <form action={namedLinesAction.bind(null, id)}>
-                    <SubmitButton title="Use the speaker names already on the transcript's lines, on this computer (nothing is sent anywhere). Undo speaker labels puts the text back as imported" icon={<UserCheck />} pending="Reading names…">
-                      Use the names in the transcript
-                    </SubmitButton>
-                  </form>
-                ) : null}
-                <form action={labelSpeakersAction.bind(null, id)}>
-                  <SubmitButton variant={namedLines ? "secondary" : undefined} title={labelTitle(hasKey, fromAudio)} disabled={!hasKey && !fromAudio} icon={<Users />} pending="Starting…">
-                    {fromAudio ? "Label speakers" : "Label speakers with Claude"}
-                  </SubmitButton>
-                </form>
-                {measureButton}
-                {voicesButton}
-                <form action={manualSpeakersAction.bind(null, id)}>
-                  <SubmitButton variant="secondary" title="Split the transcript into short parts so you can name each speaker yourself" icon={<UserPen />} pending="Opening…">
-                    Name speakers yourself
-                  </SubmitButton>
-                </form>
-              </div>
-              <div className="mt-6">
-                <TranscriptExport
-                  title={doc.title}
-                  versions={[{ label: "As imported", suffix: "original", text: doc.parsedText ?? "" }]}
-                />
-              </div>
-              <details className="mt-4 text-sm">
-                <summary className="cursor-pointer font-semibold text-accent-text">Source text</summary>
-                <pre className="mt-3 max-h-96 overflow-auto rounded-xl border border-line bg-surface p-4 text-xs whitespace-pre-wrap">{doc.parsedText}</pre>
-              </details>
-            </>
-          )}
-        </section>
-      ) : (
-        <details className="mt-10 text-sm">
-          <summary className="cursor-pointer font-semibold text-accent-text">Source text</summary>
-          <pre className="mt-3 max-h-96 overflow-auto rounded-xl border border-line bg-surface p-4 text-xs whitespace-pre-wrap">{doc.parsedText}</pre>
-        </details>
-      )}
-
-      {isTranscript && doc.speakers && show ? (
-        <section id="sections" className="mt-10 scroll-mt-24" aria-labelledby="sections-title">
-          <h2 id="sections-title" className="text-lg font-extrabold text-ink">
-            How the call went
-          </h2>
-          <p className="mt-1 mb-4 text-sm text-muted">
-            {doc.roundId
-              ? "Claude splits the call into the sections it actually had and sets them beside the run of show you planned for this interview, so you can see what ran long, what was skipped and what came up that you didn't plan for."
-              : "Claude splits the call into the sections it actually had. File this transcript under an interview to compare them with that interview's run of show."}{" "}
-            Each section becomes a filter in Who said what.
-          </p>
-          <RunOfShowCompare show={show} />
-          <form action={splitSectionsAction.bind(null, id, undefined)} className="mt-3">
-            <SubmitButton
-              variant={show.sections ? "ghost" : "primary"}
-              disabled={!hasKey}
-              title={hasKey ? "Claude splits the call into its sections and compares them with your plan (sends the labeled transcript, the speakers' names and the plan; uses your API key)" : "Add your Claude API key in Settings first"}
-              icon={<ListTree />}
-              pending="Starting…"
-            >
-              {show.sections ? "Split again with Claude" : "Split into sections with Claude"}
-            </SubmitButton>
-          </form>
+      {results.length ? (
+        <section className="mt-6 rounded-xl border border-line bg-surface p-5 text-sm" aria-label="Also done with this transcript">
+          <h3 className="flex items-center gap-2 font-bold text-ink">
+            <CheckCheck className="size-4 text-accent-text" aria-hidden />
+            Also done with this transcript
+          </h3>
+          <ul className="mt-2 space-y-1">
+            {results.map((r) => (
+              <li key={r.option}>
+                <span className={r.ok ? "font-semibold text-ink" : "font-semibold text-product"}>
+                  {optionLabel(r.option)}: {r.ok ? "done" : "didn't finish"}.
+                </span>{" "}
+                {r.code ? friendlyError(r.code) : r.detail}
+              </li>
+            ))}
+          </ul>
+          {interviewHref ? (
+            <Link href={interviewHref} title="Open the interview these were made for" className="mt-2 inline-block font-semibold text-accent-text underline">
+              See them on the interview
+            </Link>
+          ) : null}
         </section>
       ) : null}
 
+      </section>
+
       <section id="manage" className="mt-10 scroll-mt-24 rounded-xl border border-line bg-surface p-5 text-sm" aria-labelledby="manage-title">
-        <h2 id="manage-title" className="text-lg font-extrabold text-ink">
+        <SectionTitle id="manage-title" icon={<Settings2 />}>
           Manage this import
-        </h2>
+        </SectionTitle>
         <p className="mt-1 text-muted">
           {doc.roleId && row.role
             ? `Linked to ${[row.company, row.role].filter(Boolean).join(" · ")}${roundName ? `, ${roundName}` : ", not to one of its interviews"}.`
@@ -536,7 +609,7 @@ export default async function SourcePage({
         <div className="mt-4 flex flex-wrap gap-3">
           {doc.roleId ? (
             <form action={unlinkSourceAction.bind(null, id)}>
-              <SubmitButton variant="ghost" title="Take this import off its job and interview; it stays in Sources and its questions stay in your bank" icon={<Link2Off />} pending="Unlinking…">
+              <SubmitButton variant="ghost" title="Take this import off its job and interview; it stays in Imports and its questions stay in your bank" icon={<Link2Off />} pending="Unlinking…">
                 Unlink from the job
               </SubmitButton>
             </form>

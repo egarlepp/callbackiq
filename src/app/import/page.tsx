@@ -1,5 +1,7 @@
 import { ImportPanel, type ImportMode } from "./import-panel";
 import { PageHeader } from "@/components/ui";
+import { ImportsTabs } from "@/components/imports-tabs";
+import { listSources } from "@/lib/services/sources";
 import { appConfig, claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { importInterviewChoices } from "@/lib/services/interview-link";
 import { interviewerRoleOptions, jobOptions } from "@/lib/services/jobs";
@@ -22,10 +24,11 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
   const defaultMode = MODES.find((m) => m === mode) ?? "transcript";
   return (
     <>
-      <PageHeader title="Import" eyebrow="Transcripts, notes and recordings">
-        Pick the job and the interview each transcript, set of notes or recording is from, so it shows on that interview&apos;s page.
-        Speaker labels and interviewer names help extraction tell interviewer questions from your answers.
+      <PageHeader title="Imports" eyebrow="Transcripts, notes and recordings">
+        Bring in what came out of a call. Pick the job and the interview it is from, so it shows on that interview&apos;s page;
+        the import then lists the steps that turn it into questions, timings and lessons.
       </PageHeader>
+      <ImportsTabs active="new" count={listSources(db).length} />
       <ImportPanel
         jobs={jobs}
         defaultJob={defaultJob}

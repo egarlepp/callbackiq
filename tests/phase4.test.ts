@@ -59,7 +59,7 @@ describe("grouped navigation", () => {
     expect(NAV).toHaveLength(6);
     const hrefs = headerLinks().map((l) => l.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
-    for (const href of ["/guide", "/import", "/sources", "/profile", "/targeting", "/companies", "/questions", "/practice", "/mock", "/library", "/library/drill", "/progress", "/stories", "/grading", "/settings", "/cheat-sheets", "/questions-to-ask", "/thank-you-notes", "/lessons", "/jobs", "/jobs/calendar"]) {
+    for (const href of ["/guide", "/import", "/profile", "/targeting", "/companies", "/questions", "/practice", "/mock", "/library", "/library/drill", "/progress", "/stories", "/grading", "/settings", "/cheat-sheets", "/questions-to-ask", "/thank-you-notes", "/lessons", "/jobs", "/jobs/calendar"]) {
       expect(hrefs).toContain(href);
     }
     expect(NAV.filter(isGroup).map((g) => g.label)).toEqual(["Jobs", "Interviews", "Questions", "Practice", "Insights"]);
@@ -87,6 +87,9 @@ describe("grouped navigation", () => {
     expect(activeHref("/mock/123")).toBe("/mock");
     expect(activeHref("/practice/attempts/1")).toBe("/practice");
     expect(activeHref("/nowhere")).toBeNull();
+    // Imported is the second tab of Imports, with its own address.
+    expect(activeHref("/sources")).toBe("/import");
+    expect(activeHref("/sources/abc")).toBe("/import");
   });
 });
 

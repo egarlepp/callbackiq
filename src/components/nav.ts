@@ -6,7 +6,6 @@ import {
   CalendarPlus,
   ClipboardCheck,
   FileText,
-  FolderOpen,
   Layers,
   Lightbulb,
   Mail,
@@ -39,6 +38,8 @@ export interface NavLink {
   hint?: string;
   /** Shown to the left of the label in menus. */
   icon?: LucideIcon;
+  /** Other paths that belong to this page, such as a second tab with its own address. */
+  also?: readonly string[];
 }
 
 export interface NavSection {
@@ -84,7 +85,7 @@ export const NAV: readonly NavEntry[] = [
       {
         title: "After the call",
         items: [
-          { href: "/import", label: "Import a transcript", hint: "Transcripts, notes and recorded interviews", icon: Upload },
+          { href: "/import", label: "Imports", hint: "Transcripts, notes and recordings: bring one in, or pick up the next step on one", icon: Upload, also: ["/sources"] },
           { href: "/thank-you-notes", label: "Thank-you notes", hint: "Every note by interview: drafted or sent", icon: Mail },
           { href: "/lessons", label: "Lessons learned", hint: "What past interviews taught you, shown on every job", icon: Lightbulb },
         ],
@@ -98,7 +99,6 @@ export const NAV: readonly NavEntry[] = [
         items: [
           { href: "/questions", label: "Question bank", hint: "Every question you were asked, by company, round and interviewer", icon: MessageCircleQuestion },
           { href: "/questions/categories", label: "Categories", hint: "Your list of what each question tests: hiring, coaching, demos…", icon: Tags },
-          { href: "/sources", label: "Imported sources", hint: "Everything you have imported, and what came out of it", icon: FolderOpen },
         ],
       },
     ],
@@ -162,9 +162,15 @@ export function headerLinks(): NavLink[] {
  */
 export function activeHref(pathname: string, links: readonly NavLink[] = headerLinks()): string | null {
   let best: string | null = null;
-  for (const { href } of links) {
-    const match = href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
-    if (match && (best === null || href.length > best.length)) best = href;
+  let bestLength = -1;
+  for (const { href, also = [] } of links) {
+    for (const path of [href, ...also]) {
+      const match = path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`);
+      if (match && path.length > bestLength) {
+        best = href;
+        bestLength = path.length;
+      }
+    }
   }
   return best;
 }

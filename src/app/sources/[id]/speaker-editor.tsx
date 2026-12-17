@@ -268,6 +268,10 @@ export function SpeakerEditor({
   const groupCounts = new Map<string, number>();
   for (const i of visible)
     groupCounts.set(groupOf(i), (groupCounts.get(groupOf(i)) ?? 0) + 1);
+  /** Every heading in view is folded shut, so the one toggle opens them all. */
+  const allFolded =
+    groupCounts.size > 0 &&
+    [...groupCounts.keys()].every((k) => folded.has(k));
   const toggleFold = (key: string) =>
     setFolded((s) => {
       const next = new Set(s);
@@ -447,7 +451,29 @@ export function SpeakerEditor({
             );
           })}
         </ul>
-        <TranscriptExport
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={allFolded}
+            aria-label={allFolded ? "Expand all" : "Collapse all"}
+            title={
+              allFolded
+                ? "Expand all: open every heading in the transcript"
+                : "Collapse all: fold every heading shut, so you see only the times and sections"
+            }
+            disabled={groupCounts.size === 0}
+            onClick={() =>
+              setFolded(allFolded ? new Set() : new Set(groupCounts.keys()))
+            }
+            className={buttonClass("secondary", "size-10 !px-0")}
+          >
+            {allFolded ? (
+              <ChevronsUpDown aria-hidden />
+            ) : (
+              <ChevronsDownUp aria-hidden />
+            )}
+          </button>
+          <TranscriptExport
           title={title}
           versions={[
             {
@@ -483,6 +509,7 @@ export function SpeakerEditor({
             },
           ]}
         />
+        </div>
       </div>
 
       <div
@@ -736,37 +763,14 @@ export function SpeakerEditor({
         </p>
       </div>
 
-      <div className="mb-2 flex flex-wrap items-center gap-3 text-xs text-muted">
-        {filtering ||
-        timeFiltering ||
-        sectionFiltering ||
-        (onlyMatches && pattern) ? (
-          <p>
-            Showing {visible.length} of {total} parts.
-          </p>
-        ) : null}
-        <span className="ml-auto flex gap-1">
-          <button
-            type="button"
-            title="Fold every heading shut, so you see only the times and sections"
-            onClick={() => setFolded(new Set(groupCounts.keys()))}
-            className={buttonClass("ghost", "h-8 px-2 text-xs")}
-          >
-            <ChevronsDownUp aria-hidden />
-            Collapse all
-          </button>
-          <button
-            type="button"
-            title="Open every heading"
-            disabled={folded.size === 0}
-            onClick={() => setFolded(new Set())}
-            className={buttonClass("ghost", "h-8 px-2 text-xs")}
-          >
-            <ChevronsUpDown aria-hidden />
-            Expand all
-          </button>
-        </span>
-      </div>
+      {filtering ||
+      timeFiltering ||
+      sectionFiltering ||
+      (onlyMatches && pattern) ? (
+        <p className="mb-2 text-xs text-muted">
+          Showing {visible.length} of {total} parts.
+        </p>
+      ) : null}
       <ol
         ref={listRef}
         className="max-h-[36rem] space-y-3 overflow-auto rounded-xl border border-line bg-surface p-4 text-sm"

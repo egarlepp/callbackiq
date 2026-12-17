@@ -1,12 +1,17 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import { SortableTable } from "@/components/sortable-table";
-import { Banner, ButtonLink, CellLink, Chip, PageHeader } from "@/components/ui";
+import { Banner, CellLink, Chip, PageHeader } from "@/components/ui";
+import { ImportsTabs } from "@/components/imports-tabs";
 import { companyHref, interviewHref, jobHref } from "@/lib/links";
 import { requireUnlocked } from "@/lib/app/server";
 import { listSources } from "@/lib/services/sources";
 import { IMPORT_STATUS as STATUS } from "@/components/import-status";
 
+
+function kindLabel(s: { kind: string; format: string }): string {
+  if (s.format === "audio") return "Recording";
+  return s.kind === "notes" ? "Notes" : "Transcript";
+}
 
 export default async function SourcesPage({ searchParams }: { searchParams: Promise<{ ok?: string }> }) {
   const { ok } = await searchParams;
@@ -14,16 +19,10 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
   const sources = listSources(ctx.database.db);
   return (
     <>
-      <PageHeader
-        title="Sources"
-        actions={
-          <ButtonLink title="Import another transcript or document" href="/import" icon={<Plus />}>
-            Import another
-          </ButtonLink>
-        }
-      >
-        Interview transcripts and notes you have imported. Each is encrypted on this computer.
+      <PageHeader title="Imports" eyebrow="Transcripts, notes and recordings">
+        Everything you have imported, each encrypted on this computer. Open one to see the steps left on it.
       </PageHeader>
+      <ImportsTabs active="imported" count={sources.length} />
       {ok ? <Banner tone="ok">{ok}</Banner> : null}
       {sources.length === 0 ? (
         <p className="rounded-xl border border-line bg-surface p-6 text-sm">
@@ -32,9 +31,10 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
       ) : (
         <SortableTable
           id="src"
-          caption="Sources"
+          caption="Imported"
           columns={[
             { key: "title", label: "Title" },
+            { key: "kind", label: "Kind" },
             { key: "company", label: "Company" },
             { key: "role", label: "Role" },
             { key: "date", label: "Date", tdClassName: "whitespace-nowrap" },
@@ -42,13 +42,14 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
           ]}
           rows={sources.map((s) => ({
             key: s.id,
-            sort: { title: s.title, company: s.company, role: s.role, date: s.interviewDate, status: STATUS[s.status]?.label ?? s.status },
+            sort: { title: s.title, kind: kindLabel(s), company: s.company, role: s.role, date: s.interviewDate, status: STATUS[s.status]?.label ?? s.status },
             cells: {
               title: (
                 <Link href={`/sources/${s.id}`} className="font-bold text-ink underline decoration-line-2 underline-offset-4 hover:decoration-accent">
                   {s.title}
                 </Link>
               ),
+              kind: kindLabel(s),
               company: s.company && s.companyId ? <CellLink href={companyHref(s.companyId)}>{s.company}</CellLink> : (s.company ?? "–"),
               role: s.role && s.roleId ? <CellLink href={jobHref(s.roleId)}>{s.role}</CellLink> : (s.role ?? "–"),
               date: s.interviewDate && s.roleId && s.roundId ? <CellLink href={interviewHref(s.roleId, s.roundId)}>{s.interviewDate}</CellLink> : (s.interviewDate ?? "–"),
