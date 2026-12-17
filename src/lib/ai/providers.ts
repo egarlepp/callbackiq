@@ -146,7 +146,7 @@ export const FEATURE_GROUPS: readonly { title: string; features: readonly AiFeat
   { title: "Practice and answers", features: ["score-answer", "suggest-answer", "bank-answer", "mock-follow-up", "mock-debrief"] },
   { title: "Jobs and companies", features: ["analyze-job", "research-company", "interviewer-profile", "prep-questions"] },
   { title: "Cheat sheets", features: ["sheet-research", "sheet-compose", "sheet-check", "sheet-sort", "role-structure"] },
-  { title: "After the interview", features: ["debrief-synopsis", "own-questions", "thank-you", "lesson-score", "lesson-checks"] },
+  { title: "After the interview", features: ["debrief-synopsis", "own-questions", "person-details", "thank-you", "lesson-score", "lesson-checks"] },
 ];
 
 /** Every feature appears in exactly one group (a test checks this). */

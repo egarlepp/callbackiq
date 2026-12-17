@@ -6,8 +6,9 @@ import type { ClaudeClient } from "./client";
 /*
  * Thank-you note drafts after an interview, one per interviewer. The app never
  * sends them: the user copies, edits and sends them from their own mail. Only
- * the job brief, the round, the interviewers' names and the user's own
- * debrief notes are sent. Pay and the cover letter never are.
+ * the job brief, the round, the interviewers' names, the user's own debrief
+ * notes and the lines about each interviewer the user turned on for notes are
+ * sent. Pay and the cover letter never are.
  */
 
 export const MAX_THANK_YOU_WORDS = 160;
@@ -18,6 +19,7 @@ Rules:
 - Warm, specific and brief: at most ${MAX_THANK_YOU_WORDS} words in the body, three short paragraphs at most. Plain text, no Markdown.
 - Refer only to topics that appear in the candidate's debrief notes. Never invent details of the conversation, names, numbers or follow-ups.
 - Make no claims about the candidate's experience or results beyond what the candidate's notes say they discussed. If you need a detail you do not have, leave a placeholder in square brackets, such as [the project you mentioned].
+- Each interviewer may have lines under <what_they_shared>: things they told the candidate about themselves, such as a follow-up the candidate promised. Use at most one or two of that interviewer's own lines, lightly and naturally, and only in their own note. A follow-up line is a promise: mention it as done or coming, without inventing what was sent. Never use a line for anyone else.
 - Reaffirm interest in the role in one sentence, and mention a next step only if the notes give one.
 - Open with "Hi <first name>," and end with "Best regards," on its own line, with no name after it.
 - subject is short and plain, such as "Thank you for today".
@@ -36,6 +38,8 @@ export interface ThankYouRequest {
   wentWell: string;
   nextSteps: string;
   jobBrief: string | null;
+  /** Lines each interviewer shared that the user let notes use, by name. */
+  shared?: readonly { name: string; lines: readonly string[] }[];
 }
 
 export interface ThankYouResult {
@@ -53,9 +57,20 @@ export function thankYouInput(req: ThankYouRequest): string {
     `What went well: ${flattenOutline(req.wentWell) || "(none written)"}`,
     `Next steps: ${req.nextSteps.trim() || "(none written)"}`,
     "</debrief_notes>",
+    ...sharedBlock(req.shared ?? []),
   ]
     .filter((l): l is string => Boolean(l))
     .join("\n");
+}
+
+function sharedBlock(shared: readonly { name: string; lines: readonly string[] }[]): string[] {
+  const people = shared.filter((p) => p.name.trim() && p.lines.length);
+  if (!people.length) return [];
+  return [
+    "<what_they_shared>",
+    ...people.flatMap((p) => [`${p.name.trim()}:`, ...p.lines.slice(0, 8).map((l) => `- ${l.replace(/\s+/g, " ").trim().slice(0, 400)}`)]),
+    "</what_they_shared>",
+  ];
 }
 
 /** Keeps one draft per interviewer, in the order given, and trims what the model returned. */

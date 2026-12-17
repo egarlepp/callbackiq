@@ -1,3 +1,4 @@
+import { DetailKindPill } from "@/components/person-detail-ui";
 import { ArrowLeft, BookOpen, Building2, CalendarDays, Clock, Layers, MessageSquare, Target, UserRound } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -143,7 +144,20 @@ export default async function InterviewDossierPage({ params }: { params: Promise
                       </div>
                     </div>
                   ) : null}
-                  {!x.profile?.summary && !common.length ? <p className="text-muted">Nothing more on them yet.</p> : null}
+                  {p.shared[x.id]?.length ? (
+                    <div>
+                      <div className="text-xs font-bold tracking-widest text-accent-text uppercase">What they&rsquo;ve shared</div>
+                      <ul className="mt-1.5 space-y-1">
+                        {(p.shared[x.id] ?? []).map((d) => (
+                          <li key={d.id} className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-x-2">
+                            <DetailKindPill kind={d.kind} />
+                            <span className="text-ink">{d.detail}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                  {!x.profile?.summary && !common.length && !p.shared[x.id]?.length ? <p className="text-muted">Nothing more on them yet.</p> : null}
                 </div>
               </section>
             ))}

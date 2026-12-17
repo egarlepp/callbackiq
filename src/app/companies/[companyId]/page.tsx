@@ -37,6 +37,7 @@ import {
 } from "../actions";
 import { AddPersonForm } from "./add-person-form";
 import { PersonFields } from "./person-fields";
+import { PersonShared } from "./person-shared";
 import { CompanyBadge } from "@/components/company-badge";
 import { JobsTable } from "@/components/home-jobs";
 import { jobsRoundProgress } from "@/lib/services/hiring-process";
@@ -82,6 +83,7 @@ export default async function CompanyPage({
     removed?: string;
     merged?: string;
     profile?: string;
+    detail?: string;
     add?: string;
     edit?: string;
   }>;
@@ -145,6 +147,8 @@ export default async function CompanyPage({
       {sp.saved && sp.person ? <Banner tone="ok">Person saved.</Banner> : null}
       {sp.removed ? <Banner tone="ok">Person removed.</Banner> : null}
       {sp.merged ? <Banner tone="ok">Merged. Their interviews and the questions they asked are now on one person.</Banner> : null}
+      {sp.detail === "added" ? <Banner tone="ok">Added to their card.</Banner> : null}
+      {sp.detail === "same" ? <Banner tone="info">That line is already on their card.</Banner> : null}
       {sp.profile ? <Banner tone="ok">LinkedIn summary read. Only the summary is kept, never the PDF.</Banner> : null}
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
@@ -557,6 +561,8 @@ function PersonPanel({ companyId, person: p, others, closeHref }: { companyId: s
             </Link>
           </p>
         ) : null}
+
+        <PersonShared companyId={companyId} personId={p.id} name={p.name} details={p.details} />
 
         <form action={updatePersonAction.bind(null, companyId, p.id)} className="space-y-4">
           <PersonFields

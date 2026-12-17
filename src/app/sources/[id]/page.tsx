@@ -1,4 +1,4 @@
-import { ArrowRightLeft, AudioLines, CheckCheck, ChevronRight, Clock, FileText, ListTree, MessageCircleQuestion, MessagesSquare, Settings2, SpellCheck, GitCompareArrows, Link2Off, Save, Sparkles, Tags, Undo2, UserCheck, UserPen, Users } from "lucide-react";
+import { ArrowRightLeft, Contact, AudioLines, CheckCheck, ChevronRight, Clock, FileText, ListTree, MessageCircleQuestion, MessagesSquare, Settings2, SpellCheck, GitCompareArrows, Link2Off, Save, Sparkles, Tags, Undo2, UserCheck, UserPen, Users } from "lucide-react";
 import { companyHref, interviewHref as interviewPageHref, jobHref } from "@/lib/links";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -38,6 +38,8 @@ import { JobInterviewPicker } from "@/components/job-interview-picker";
 import { deletePreview } from "@/lib/services/source-delete";
 import { importInterviewChoices } from "@/lib/services/interview-link";
 import { jobOptions } from "@/lib/services/jobs";
+import { detailsFromSource, findingsView, sourcePeople } from "@/lib/services/person-details";
+import { PeopleCard } from "./people-card";
 
 /** A section heading with its icon on the left, like every card title. */
 function SectionTitle({ id, icon, children }: { id: string; icon: ReactNode; children: ReactNode }) {
@@ -86,10 +88,10 @@ export default async function SourcePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; saved?: string; moved?: string; unlinked?: string; section?: string; learned?: string; fixed?: string; suggested?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string; moved?: string; unlinked?: string; section?: string; learned?: string; fixed?: string; suggested?: string; kept?: string }>;
 }) {
   const { id } = await params;
-  const { error, saved, moved, unlinked, section, learned, fixed, suggested } = await searchParams;
+  const { error, saved, moved, unlinked, section, learned, fixed, suggested, kept } = await searchParams;
   const ctx = await requireUnlocked();
   const row = getSource(ctx.database.db, id);
   if (!row) notFound();
@@ -117,6 +119,7 @@ export default async function SourcePage({
   const canMeasure = hasRecording && Boolean(doc.wordTimes?.length) && !doc.speakerAudio;
   const audioTooClose = Boolean(doc.speakerAudio && !doc.speakerAudio.fit.separable);
   const toCheck = doc.speakers ? partsToCheck(doc.speakers) : 0;
+  const keptHere = detailsFromSource(ctx.database.db, id);
   const hasFixes = isTranscript && activeFixes(ctx.database.db, doc.companyId).length > 0;
   const importFixes = doc.fixesApplied ?? [];
   const measureButton = canMeasure ? (
@@ -219,6 +222,7 @@ export default async function SourcePage({
             sectionsSplit: Boolean(show?.sections && !show.outdated),
             status: doc.status,
             lessonsChecked: Boolean(doc.lessonCheck),
+            peopleKept: keptHere.length > 0,
           },
           { interview: doc.roleId && doc.roundId ? interviewPageHref(doc.roleId, doc.roundId) : null },
         )}
@@ -293,6 +297,7 @@ export default async function SourcePage({
                 sections={show?.sections && !show.outdated ? show.sections : undefined}
                 slotEndMs={call ? call.minutes * 60_000 : null}
                 clipUrl={hasRecording && transcriptTimes(doc.speakers.parts).exact ? `/api/sources/${id}/clip` : null}
+                people={sourcePeople(ctx.database.db, id).map((p) => ({ id: p.id, name: p.name }))}
                 initialSection={section !== undefined && /^\d+$/.test(section) ? Number(section) : undefined}
                 timesAction={
                   hasRecording && !transcriptTimes(doc.speakers.parts).exact ? (
@@ -583,6 +588,22 @@ export default async function SourcePage({
       ) : null}
 
       </section>
+
+      {doc.parsedText?.trim() && (doc.kind === "transcript" || doc.kind === "notes") ? (
+        <PeopleCard
+          docId={id}
+          title={
+            <SectionTitle id="people-title" icon={<Contact />}>
+              About the people
+            </SectionTitle>
+          }
+          findings={findingsView(ctx.database.db, id)}
+          kept={keptHere}
+          hasKey={hasKey}
+          hasCompany={Boolean(doc.companyId)}
+          justKept={kept !== undefined && /^\d+$/.test(kept) ? Number(kept) : null}
+        />
+      ) : null}
 
       <section id="manage" className="mt-10 scroll-mt-24 rounded-xl border border-line bg-surface p-5 text-sm" aria-labelledby="manage-title">
         <SectionTitle id="manage-title" icon={<Settings2 />}>

@@ -1,3 +1,4 @@
+import { detailsForPeople, type PersonDetailView } from "./person-details";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { AppDatabase } from "../db/client";
@@ -53,6 +54,8 @@ export interface InterviewPage {
   isPast: boolean;
   today: string;
   people: RoundInterviewerView[];
+  /** What each person on the panel has said about themselves in calls, by their id. */
+  shared: Record<string, PersonDetailView[]>;
   prep: PrepStepView[];
   sheet: SheetView | null;
   runOfShow: RunOfShowSegment[];
@@ -181,6 +184,7 @@ export function interviewPage(db: AppDatabase, roleId: string, roundId: string, 
   const sheetAsk = sheetSection(sheet, "ask").map((it) => it.text || it.label).filter(Boolean);
   const recap = roundRecaps(db, [roundId]).get(roundId) ?? { sources: [], questions: [] };
   const earlier = job.rounds.slice(0, index).map((r) => r.id);
+  const people = roundInterviewerViews(db, roundId);
 
   return {
     job,
@@ -188,7 +192,8 @@ export function interviewPage(db: AppDatabase, roleId: string, roundId: string, 
     number: index + 1,
     isPast: round.date < today,
     today,
-    people: roundInterviewerViews(db, roundId),
+    people,
+    shared: Object.fromEntries(detailsForPeople(db, people.map((p) => p.id))),
     prep: roundPrep(db, roundId, today),
     sheet,
     runOfShow: stored?.runOfShow?.length ? stored.runOfShow : defaultRunOfShow(round.name),

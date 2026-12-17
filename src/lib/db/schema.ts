@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { SheetProfile } from "../cheatsheet/role-profile";
 import { blob, index, integer, real, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
+import { PERSON_DETAIL_KINDS, type PersonDetailKind } from "../people/detail-kinds";
 
 /*
  * Portability: no SQLite-only features (no FTS, no JSON1 queries, no
@@ -807,6 +808,61 @@ export const interviewers = sqliteTable(
   (t) => [index("interviewers_company_idx").on(t.companyId)],
 );
 
+export { PERSON_DETAIL_KINDS, type PersonDetailKind };
+
+/**
+ * Something an interviewer said about themselves in a call: their background,
+ * what they care about at work, common ground with the user, something the
+ * user promised to follow up on, or a personal detail they chose to share.
+ * Saved only when the user ticks it (or adds it by hand), on that person.
+ * Someone else's data: it stays in the vault, is deleted with the person, and
+ * is sent to Claude only for a thank-you note and only when `useInNotes` is on.
+ */
+export const personDetails = sqliteTable(
+  "person_details",
+  {
+    id: id(),
+    interviewerId: text("interviewer_id")
+      .notNull()
+      .references(() => interviewers.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: PERSON_DETAIL_KINDS }).notNull(),
+    /** One short line in the user's words, such as "Training for a marathon in October". */
+    detail: text("detail").notNull(),
+    /** Their words in the transcript, when it came from one. */
+    quote: text("quote"),
+    /** The transcript it came from. Kept when the transcript is deleted: the user chose to keep the detail. */
+    sourceDocId: text("source_doc_id").references((): AnySQLiteColumn => sourceDocuments.id, { onDelete: "set null" }),
+    /** The interview it came up in. */
+    roundId: text("round_id").references((): AnySQLiteColumn => interviewRounds.id, { onDelete: "set null" }),
+    /** Where in the call it was said, in ms from the start. */
+    atMs: integer("at_ms"),
+    /** Claude may use it when drafting a thank-you note to this person. */
+    useInNotes: integer("use_in_notes", { mode: "boolean" }).notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index("person_details_interviewer_idx").on(t.interviewerId)],
+);
+
+/** One detail Claude found in a transcript, before the user decides. */
+export interface PersonFinding {
+  kind: PersonDetailKind;
+  detail: string;
+  /** Their words, checked to be in the transcript. */
+  quote: string;
+  /** The name of who said it, as the transcript has it. */
+  speaker: string;
+  /** The company person it was matched to, or null when the user has to pick. */
+  interviewerId: string | null;
+  atMs: number | null;
+  /** The time is estimated from the word count rather than taken from a recording. */
+  estimated: boolean;
+}
+
+export interface PersonFindings {
+  items: PersonFinding[];
+  createdAt: string;
+}
+
 export interface InterviewerProfile {
   /** Their LinkedIn headline or current title line. */
   headline: string;
@@ -886,6 +942,8 @@ export const sourceDocuments = sqliteTable(
     sections: text("sections", { mode: "json" }).$type<TranscriptSections>(),
     /** The call scored against the lessons learned. Null: not scored yet. */
     lessonCheck: text("lesson_check", { mode: "json" }).$type<TranscriptLessonCheck>(),
+    /** What the interviewers said about themselves, found by Claude and awaiting the user's ticks. Null: none waiting. */
+    personFindings: text("person_findings", { mode: "json" }).$type<PersonFindings>(),
     /** Raw extraction output awaiting review. Cleared once the review is saved. */
     extraction: text("extraction", { mode: "json" }).$type<StoredExtraction>(),
     /** Model answers awaiting review, for "answers" documents. Cleared once the review is saved. */

@@ -4,7 +4,7 @@
  * and its tests read the same list.
  */
 
-export type ImportStepId = "file" | "speakers" | "times" | "sections" | "questions" | "lessons";
+export type ImportStepId = "file" | "speakers" | "times" | "sections" | "questions" | "lessons" | "people";
 export type ImportStepState = "done" | "next" | "todo" | "waiting";
 
 export interface ImportStepFacts {
@@ -22,6 +22,8 @@ export interface ImportStepFacts {
   /** pending | parsed | reviewed | failed */
   status: string;
   lessonsChecked: boolean;
+  /** Something the interviewers said about themselves was kept from this import. */
+  peopleKept?: boolean;
 }
 
 /** Where a step's result shows up. `href` null: on this page. */
@@ -138,6 +140,19 @@ export function importSteps(f: ImportStepFacts, links: ImportStepLinks): ImportS
     else if (!f.hasInterview) waiting.set("lessons", "filed under an interview first");
     else if (!f.speakersLabeled) waiting.set("lessons", "speakers labeled first");
   }
+
+  steps.push({
+    id: "people",
+    title: "Keep what the interviewers shared",
+    why: "Their background, priorities, common ground and the follow-ups you promised, kept on each person for the next call and your thank-you notes.",
+    optional: true,
+    href: "#people",
+    feeds: [
+      { label: "People on the company page", href: null },
+      { label: "Who you're meeting", href: links.interview },
+    ],
+  });
+  if (f.peopleKept) done.add("people");
 
   let nextGiven = false;
   return steps.map((s) => {

@@ -23,6 +23,12 @@ export interface SheetInterviewer {
   /** Their part in the process, such as "Hiring manager". */
   role: string | null;
   profile: InterviewerProfile | null;
+  /**
+   * What they said about themselves in earlier calls, kept by the user, as
+   * "Kind: line". Printed on the sheet's people section in code; never put in
+   * a prompt (interviewerLine leaves it out).
+   */
+  shared?: string[];
 }
 
 export interface SheetContext {
