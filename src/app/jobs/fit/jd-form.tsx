@@ -8,12 +8,13 @@ import { JobPicker } from "@/components/job-picker";
 import { Banner, Field, inputClass } from "@/components/ui";
 import type { JobOption } from "@/lib/services/jobs";
 
-export function JobDescriptionForm({ jobs, defaultJob }: { jobs: readonly JobOption[]; defaultJob?: string }) {
+/** Adds a job description. With `fixedJob` the form is for that job only (no picker), as on a job's Job Fit panel. */
+export function JobDescriptionForm({ jobs, defaultJob, fixedJob }: { jobs: readonly JobOption[]; defaultJob?: string; fixedJob?: string }) {
   const [state, action] = useActionState<JdFormState, FormData>(importJobDescriptionAction, {});
   return (
     <form action={action} className="max-w-2xl space-y-5 rounded-xl border border-line bg-surface p-6">
       {state.error ? <Banner tone="error">{state.error}</Banner> : null}
-      <JobPicker jobs={jobs} defaultValue={defaultJob} required label="For which job?" />
+      {fixedJob ? <input type="hidden" name="roleId" value={fixedJob} /> : <JobPicker jobs={jobs} defaultValue={defaultJob} required label="For which job?" />}
       <Field label="File" hint=".txt, .md, .docx or .pdf">
         <input name="file" type="file" accept=".txt,.md,.markdown,.docx,.pdf" className="text-sm" />
       </Field>

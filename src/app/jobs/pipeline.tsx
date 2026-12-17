@@ -1,0 +1,176 @@
+import { BriefcaseBusiness, CalendarClock, FilePlus2, Gauge, Mic, Sparkles, Target, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { SortableTable } from "@/components/sortable-table";
+import { ButtonLink, CellLink, Chip, MetricCard } from "@/components/ui";
+import { SubmitButton } from "@/components/submit-button";
+import { CompanyBadge } from "@/components/company-badge";
+import { JobRegionCell } from "@/components/job-region-cell";
+import { regionLabels } from "@/lib/questions/regions";
+import { companyHref, interviewHref, jobFitHref, jobHref } from "@/lib/links";
+import { JOB_STAGES } from "@/lib/db/schema";
+import { formatDate, formatTime, relativeDay } from "@/lib/jobs/calendar";
+import { OUTCOME_LABELS, STAGE_LABELS, STAGE_TONES } from "@/lib/jobs/labels";
+import type { JobSummary } from "@/lib/services/jobs";
+import type { JobFitSummary, JobsPageMetrics } from "@/lib/services/job-fit";
+import { analyzeRoleAction } from "./fit/actions";
+import { FitMeter } from "./fit/fit-meter";
+
+const dateFmt = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** Jobs › Job Pipeline: every job with its stage, interviews and how ready you are for its job description. */
+export function JobPipeline({
+  jobs,
+  fits,
+  metrics,
+  today,
+  hasKey,
+}: {
+  jobs: readonly JobSummary[];
+  fits: ReadonlyMap<string, JobFitSummary>;
+  metrics: JobsPageMetrics;
+  today: string;
+  hasKey: boolean;
+}) {
+  if (!jobs.length) {
+    return (
+      <div className="rounded-xl border border-line bg-surface p-8 text-center">
+        <BriefcaseBusiness className="mx-auto size-8 text-accent" aria-hidden />
+        <p className="mt-3 font-bold text-ink">No jobs yet.</p>
+        <p className="mt-1 text-sm text-muted">Add each job you are going for. Then add its interviews on the job&apos;s page, and they show on the calendar on Home.</p>
+        <ButtonLink title="Add a job you applied for or are talking to" href="/jobs/new" icon={<BriefcaseBusiness />} className="mt-4">
+          Add a job
+        </ButtonLink>
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <MetricCard label="Jobs" value={metrics.jobs} icon={<BriefcaseBusiness />} />
+        <MetricCard label="Interviews this week" value={metrics.interviewsThisWeek} detail="Today and the next 6 days" icon={<CalendarClock />} />
+        <MetricCard label="Analyzed" value={`${metrics.analyzed} of ${metrics.jobs}`} detail="Jobs with an analyzed job description" icon={<Target />} href={jobFitHref()} />
+        <MetricCard label="Average readiness" value={metrics.averageReadiness === null ? "–" : `${metrics.averageReadiness}%`} detail="Across analyzed jobs" icon={<Gauge />} />
+        <MetricCard
+          label="Competency gaps"
+          value={<span className={metrics.gaps ? "text-danger" : ""}>{metrics.gaps}</span>}
+          detail="Asked for, with no question yet"
+          icon={<TriangleAlert />}
+        />
+      </div>
+      <SortableTable
+        id="jobs"
+        caption="Job Pipeline"
+        columns={[
+          { key: "company", label: "Company" },
+          { key: "job", label: "Job" },
+          { key: "region", label: "Region" },
+          { key: "stage", label: "Stage" },
+          { key: "next", label: "Next interview" },
+          { key: "last", label: "Last interview" },
+          { key: "fit", label: "Job description · readiness" },
+          { key: "action", label: "", srLabel: "Next step", sortable: false },
+        ]}
+        rows={jobs.map((j) => {
+          const fit = fits.get(j.id);
+          const r = fit?.readiness ?? null;
+          return {
+            key: j.id,
+            sort: {
+              company: j.company,
+              job: j.title,
+              region: regionLabels(j.regions).join(", ") || null,
+              stage: JOB_STAGES.indexOf(j.stage),
+              next: j.nextRound ? `${j.nextRound.date} ${j.nextRound.time ?? ""}` : null,
+              last: j.lastRound?.date ?? null,
+              fit: r ? r.percent : fit?.state === "added" ? -1 : null,
+            },
+            cells: {
+              company: (
+                <span className="flex items-center gap-2">
+                  <CompanyBadge look={j.look} />
+                  {j.company && j.companyId ? <CellLink href={companyHref(j.companyId)}>{j.company}</CellLink> : <span className="text-muted">No company</span>}
+                </span>
+              ),
+              job: (
+                <CellLink href={jobHref(j.id)} className="font-bold">
+                  {j.title}
+                </CellLink>
+              ),
+              region: <JobRegionCell roleId={j.id} job={j.title} regions={j.regions} />,
+              stage: (
+                <>
+                  <Chip tone={STAGE_TONES[j.stage]}>{STAGE_LABELS[j.stage]}</Chip>
+                  {j.outcome ? <span className="ml-2 text-muted">{OUTCOME_LABELS[j.outcome]}</span> : null}
+                </>
+              ),
+              next: j.nextRound ? (
+                <>
+                  <CellLink href={interviewHref(j.id, j.nextRound.id)}>
+                    {formatDate(j.nextRound.date)}
+                    {j.nextRound.time ? `, ${formatTime(j.nextRound.time)}` : ""}
+                  </CellLink>
+                  <span className="block text-muted">
+                    {j.nextRound.name} · {relativeDay(today, j.nextRound.date)}
+                  </span>
+                </>
+              ) : (
+                <span className="text-muted">–</span>
+              ),
+              last: j.lastRound ? (
+                <>
+                  <CellLink href={interviewHref(j.id, j.lastRound.id)}>{formatDate(j.lastRound.date, true)}</CellLink>
+                  <span className="block text-muted">{j.lastRound.name}</span>
+                </>
+              ) : (
+                <span className="text-muted">–</span>
+              ),
+              fit: r ? (
+                <Link
+                  href={jobFitHref(j.id)}
+                  title="Open this job in Job Fit: what the job description asks for and how ready you are"
+                  className="-m-1.5 block min-w-52 rounded-lg p-1.5 hover:bg-surface-2"
+                >
+                  <FitMeter percent={r.percent} label={`${j.title} readiness`} />
+                  <span className="mt-1 block text-xs text-muted">
+                    {r.covered}/{r.total} competencies covered
+                    {r.gaps.length ? <span className="font-bold text-danger"> · {plural(r.gaps.length, "gap")}</span> : null}
+                  </span>
+                </Link>
+              ) : fit?.state === "added" ? (
+                <Link href={jobFitHref(j.id)} title="Open this job in Job Fit" className="block hover:underline">
+                  <Chip tone="product">Not analyzed</Chip>
+                  {fit.addedAt ? <span className="mt-1 block text-xs text-muted">Added {dateFmt.format(fit.addedAt)}</span> : null}
+                </Link>
+              ) : (
+                <span className="text-muted">No job description</span>
+              ),
+              action:
+                fit?.state === "analyzed" ? (
+                  <ButtonLink title="Practice the questions this job's description tests" href={jobFitHref(j.id, { hash: "practice" })} variant="secondary" icon={<Mic />}>
+                    Practice
+                  </ButtonLink>
+                ) : fit?.state === "added" ? (
+                  <form action={analyzeRoleAction.bind(null, j.id)}>
+                    <SubmitButton
+                      title={hasKey ? "Claude reads the job description and lists its competencies (uses your API key)" : "Add a Claude API key in Settings to analyze"}
+                      variant="secondary"
+                      icon={<Sparkles />}
+                      pending="Starting…"
+                      disabled={!hasKey}
+                    >
+                      Analyze
+                    </SubmitButton>
+                  </form>
+                ) : (
+                  <ButtonLink title="Add this job's description in Job Fit" href={jobFitHref(j.id)} variant="secondary" icon={<FilePlus2 />}>
+                    Add JD
+                  </ButtonLink>
+                ),
+            },
+          };
+        })}
+      />
+    </>
+  );
+}

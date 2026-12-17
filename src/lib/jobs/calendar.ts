@@ -37,6 +37,12 @@ export function localTime(d: Date): string {
 }
 
 /** True for a real calendar date (rejects 2026-02-30). */
+/** The local date `n` days after `iso` (negative goes back). */
+export function addDays(iso: string, n: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return localIsoDate(new Date(y ?? 1970, (m ?? 1) - 1, (d ?? 1) + n));
+}
+
 export function isValidIsoDate(value: string): boolean {
   if (!ISO_DATE.test(value)) return false;
   const [y, m, d] = value.split("-").map(Number) as [number, number, number];

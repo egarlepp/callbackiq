@@ -293,7 +293,7 @@ export interface CompetencyCoverage {
 export interface RoleTargeting {
   role: { id: string; title: string; company: string | null; companyId: string | null; competencies: string[]; analyzedAt: Date | null; analyzedModel: string | null };
   analysis: JobAnalysis | null;
-  jobDescription: { id: string; text: string | null; errorCode: string | null } | null;
+  jobDescription: { id: string; text: string | null; errorCode: string | null; fileId: string | null; fileName: string | null; addedAt: Date } | null;
   questions: TargetQuestion[];
   coverage: CompetencyCoverage[];
 }
@@ -311,8 +311,16 @@ export function getRoleTargeting(db: AppDatabase, roleId: string): RoleTargeting
   const { role } = row;
   const doc = role.jobDescriptionDocId
     ? db
-        .select({ id: sourceDocuments.id, text: sourceDocuments.parsedText, errorCode: sourceDocuments.errorCode })
+        .select({
+          id: sourceDocuments.id,
+          text: sourceDocuments.parsedText,
+          errorCode: sourceDocuments.errorCode,
+          fileId: sourceDocuments.fileId,
+          fileName: encryptedFiles.originalName,
+          addedAt: sourceDocuments.createdAt,
+        })
         .from(sourceDocuments)
+        .leftJoin(encryptedFiles, eq(sourceDocuments.fileId, encryptedFiles.id))
         .where(eq(sourceDocuments.id, role.jobDescriptionDocId))
         .get()
     : undefined;
@@ -390,7 +398,7 @@ export function getRoleTargeting(db: AppDatabase, roleId: string): RoleTargeting
       analyzedModel: role.analyzedModel,
     },
     analysis,
-    jobDescription: doc ? { id: doc.id, text: doc.text, errorCode: doc.errorCode } : null,
+    jobDescription: doc ? { id: doc.id, text: doc.text, errorCode: doc.errorCode, fileId: doc.fileId, fileName: doc.fileName, addedAt: doc.addedAt } : null,
     questions: list,
     coverage,
   };

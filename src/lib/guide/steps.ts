@@ -147,12 +147,13 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     id: "targeting",
     section: "use",
     title: "Target a job",
-    href: "/targeting",
+    href: "/jobs?tab=fit",
     action: "Add a job description",
     what: "Analyze a job description to get the competencies it tests, how relevant each question is, and up to ten predicted questions.",
     tips: [
-      "Open it from the job's page: a job description added with the job is already there.",
-      "Start targeted practice from the role's page to drill only what that role asks about.",
+      "Jobs › Job Fit lists every job with its readiness. Click a job's readiness on Job Pipeline to open it there.",
+      "Switch between Readiness, Side by side (the posting with Claude's evidence marked) and Matrix; the app remembers your pick.",
+      "Start targeted practice from the job in Job Fit to drill only what that job asks about.",
     ],
   },
   {
