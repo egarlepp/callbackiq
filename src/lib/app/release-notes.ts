@@ -27,6 +27,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.20.1",
+    date: "2026-12-17",
+    summary: "The Questions to ask look switch is icons only.",
+    groups: [
+      {
+        area: "Questions to ask",
+        items: [
+          "The Table, By stage and Lists switch shows icons only. Hover one to see which look it opens.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.20.0",
     date: "2026-12-17",
     summary: "Questions to ask has three looks you switch between: Table, By stage and Lists.",
