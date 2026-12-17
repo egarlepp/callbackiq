@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { startBackgroundRun } from "@/lib/app/background-runs";
 import { jobLabel } from "@/lib/app/run-labels";
 import { redirect } from "@/lib/app/fresh-redirect";
@@ -10,7 +11,7 @@ import { jobFitHref, jobHref } from "@/lib/links";
 import { logJobActivity } from "@/lib/services/job-activity";
 import { startSession } from "@/lib/services/practice";
 import { IMPORT_EXTENSIONS, MAX_UPLOAD_BYTES } from "@/lib/services/sources";
-import { analyzeRole, attachJobDescription, attachJobDescriptionSchema, organizeJobDescription, updateRoleCompetencies } from "@/lib/services/targeting";
+import { analyzeRole, attachJobDescription, attachJobDescriptionSchema, organizeJobDescription, updateRoleCompetencyMarkdown } from "@/lib/services/targeting";
 
 export interface JdFormState {
   error?: string;
@@ -75,12 +76,31 @@ export async function analyzeRoleAction(roleId: string): Promise<void> {
 
 export async function saveCompetenciesAction(roleId: string, form: FormData): Promise<void> {
   const ctx = await requireUnlocked();
+  const back = jobFitHref(roleId, { hash: "job-description" });
   try {
-    updateRoleCompetencies(ctx.database.db, roleId, str(form, "competencies").split(/\r?\n/));
+    updateRoleCompetencyMarkdown(ctx.database.db, roleId, str(form, "competencies"));
   } catch (err) {
-    redirect(withError(jobFitHref(roleId), friendlyError(err)));
+    redirect(withParam(withError(back, friendlyError(err)), "jd", "competencies"));
   }
-  redirect(withParam(jobFitHref(roleId), "saved", "1"));
+  redirect(withParam(withParam(back, "saved", "1"), "jd", "competencies"));
+}
+
+const selectedSchema = z.array(z.string().uuid()).min(1, "Tick at least one question to practice.").max(10, "Practice at most 10 ticked questions at a time.");
+
+/** Practice just the ticked questions of this job's list. */
+export async function practiceSelectedAction(roleId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  let id: string;
+  try {
+    const ids = selectedSchema.parse(form.getAll("questionIds").map(String));
+    id = startSession(ctx.database.db, {
+      methodology: str(form, "methodology") === "demo" ? "demo" : "classic",
+      filters: { targetRoleId: roleId, questionIds: ids },
+    });
+  } catch (err) {
+    redirect(withError(jobFitHref(roleId, { hash: "fit-questions" }), friendlyError(err)));
+  }
+  redirect(`/practice/${id}`);
 }
 
 export async function startTargetedPracticeAction(roleId: string, form: FormData): Promise<void> {

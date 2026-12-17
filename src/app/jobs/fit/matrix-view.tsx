@@ -1,18 +1,10 @@
-import Link from "next/link";
+import { Grid3x3 } from "lucide-react";
 import { LibraryStatusChip } from "@/components/cited-answer";
-import { tableClass, tableWrapClass, tdClass, thClass } from "@/components/ui";
+import { Card, tableClass, tableWrapClass, tdClass, thClass } from "@/components/ui";
 import { FIT_WEIGHT_LABELS } from "@/lib/jobs/fit";
 import type { RoleTargeting, TargetQuestion } from "@/lib/services/targeting";
 
-export const MATRIX_FILTERS = [
-  { id: "all", label: "All questions", title: "Every question that tests this job's competencies" },
-  { id: "unpracticed", label: "Not practiced", title: "Questions you have not practiced yet" },
-  { id: "nobest", label: "No best answer", title: "Questions with no verified best answer yet" },
-] as const;
-export type MatrixFilter = (typeof MATRIX_FILTERS)[number]["id"];
-
 const norm = (s: string) => s.trim().toLowerCase();
-const hasBest = (q: TargetQuestion) => Object.values(q.library).some((e) => e?.status === "verified" && !e.stale);
 
 /** A practiced question's cell gets darker as its score rises; an unpracticed one is grey. */
 function cellClass(q: TargetQuestion): string {
@@ -22,28 +14,15 @@ function cellClass(q: TargetQuestion): string {
   return "bg-accent/25 text-ink";
 }
 
-/** Job Fit, view 3: questions down, competencies across. An empty column is a gap. */
-export function MatrixView({ t, filter, filterHref }: { t: RoleTargeting; filter: MatrixFilter; filterHref: (f: MatrixFilter) => string }) {
-  const rows = t.questions.filter((q) => (filter === "unpracticed" ? q.seenCount === 0 : filter === "nobest" ? !hasBest(q) : true));
+/** Job Fit, view 3: questions down, competencies across. An empty column is a gap. Shows the same page as the questions card. */
+export function MatrixView({ t, rows }: { t: RoleTargeting; rows: readonly TargetQuestion[] }) {
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <nav aria-label="Which questions" className="inline-flex rounded-lg border border-line bg-surface p-0.5">
-          {MATRIX_FILTERS.map((f) => (
-            <Link
-              key={f.id}
-              href={filterHref(f.id)}
-              title={f.title}
-              aria-current={f.id === filter ? "true" : undefined}
-              className={`rounded-md px-3 py-1.5 text-xs font-bold ${f.id === filter ? "bg-thead text-white" : "text-muted hover:bg-surface-2 hover:text-ink"}`}
-            >
-              {f.label}
-              {f.id === "all" ? ` (${t.questions.length})` : ""}
-            </Link>
-          ))}
-        </nav>
-        <span className="text-xs text-muted">Darker cell: practiced with a higher score. Grey: not practiced yet.</span>
-      </div>
+    <Card
+      title="Matrix"
+      icon={<Grid3x3 />}
+      actions={<span className="text-xs text-muted">Darker cell: practiced with a higher score. Grey: not practiced yet.</span>}
+    >
+      <p className="mb-3 text-sm text-muted">The same questions as the list below: its search, filters, lists and page apply here too.</p>
       <div className={tableWrapClass}>
         <table className={tableClass}>
           <caption className="sr-only">Questions against competencies</caption>
@@ -110,6 +89,6 @@ export function MatrixView({ t, filter, filterHref }: { t: RoleTargeting; filter
           </tbody>
         </table>
       </div>
-    </div>
+    </Card>
   );
 }

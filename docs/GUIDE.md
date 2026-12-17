@@ -728,12 +728,22 @@ already there. Then **Analyze with Claude**.
 - **Readiness** per competency is a third for having questions that test it, a third for the share
   of those you have practiced, and a third for a verified best answer to one of them. The job's
   readiness weights them Core 3, Important 2, Nice to have 1 (2 for ones you added).
-- Switch between three views (the app remembers your pick): **Readiness** (the numbers, competencies
-  with no questions yet, then a card per competency), **Side by side** (the posting with the phrase
-  Claude used as evidence for each competency marked; click a phrase or a competency to see its
-  questions) and **Matrix** (every question against every competency; an empty column is a gap).
-- **Start targeted practice** draws only questions rated for that job, and scores with its
-  competencies in mind.
+- Switch between three views with the icons at the top right (hover one to see its name; the app
+  remembers your pick): **Readiness** (the numbers, competencies with no questions yet, then a card
+  per competency), **Side by side** (the posting with the phrase Claude used as evidence for each
+  competency marked; click a phrase or a competency to see its questions) and **Matrix** (every
+  question against every competency; an empty column is a gap).
+- **Job description & competencies** has three tabs: **Posting** (the job description),
+  **Competencies** and **Replace**. Competencies show as Markdown: a heading per weight (Core,
+  Important, Nice to have, or Yours for ones you add) with the posting's words quoted under each
+  name. **Edit as Markdown** opens the text with a live preview; move a competency under another
+  heading to change its weight. Analyzing again replaces your edits.
+- **Questions for this job** works like the Question bank: search, filters (competency, relevance,
+  practiced, best answer), quick lists (never practiced, no best answer, predicted), **Group** by
+  competency, the eye to open every best answer on the page, and pages of 25, 50 or 100. The Matrix
+  shows the same page. Tick up to ten questions and **Practice ticked** to practice just those.
+- **Practice for this job**, in the left column, draws only questions rated for that job, and
+  scores with its competencies in mind.
 
 ### Step 6. Set up the company and research it
 

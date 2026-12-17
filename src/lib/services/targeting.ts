@@ -15,11 +15,13 @@ import {
   roles,
   sourceDocuments,
   type JobAnalysis,
+  type JobCompetency,
   type LibraryStatus,
   type Methodology,
   type QuestionCategory,
 } from "../db/schema";
 import { looksLikeMarkdown, postingFormatOf, postingToMarkdown } from "../ingest/posting-markdown";
+import { parseCompetencyMarkdown } from "../jobs/competency-markdown";
 import { postingFileName } from "../jobs/posting";
 import { MAX_IMPORT_BYTES, upsertCompany, upsertRole } from "./sources";
 
@@ -29,17 +31,18 @@ import { MAX_IMPORT_BYTES, upsertCompany, upsertRole } from "./sources";
  * that to pick practice questions and show how well the role is covered.
  */
 
-export type TargetingErrorCode = "ROLE_NOT_FOUND" | "NO_JOB_DESCRIPTION";
+export type TargetingErrorCode = "ROLE_NOT_FOUND" | "NO_JOB_DESCRIPTION" | "BAD_COMPETENCIES";
 
 const MESSAGES: Record<TargetingErrorCode, string> = {
   ROLE_NOT_FOUND: "That role no longer exists.",
   NO_JOB_DESCRIPTION: "Add a job description to this role first.",
+  BAD_COMPETENCIES: "The competencies couldn't be read.",
 };
 
 export class TargetingError extends Error {
   readonly code: TargetingErrorCode;
-  constructor(code: TargetingErrorCode) {
-    super(MESSAGES[code]);
+  constructor(code: TargetingErrorCode, message?: string) {
+    super(message ?? MESSAGES[code]);
     this.name = "TargetingError";
     this.code = code;
   }
@@ -287,6 +290,25 @@ export function updateRoleCompetencies(db: AppDatabase, roleId: string, names: r
   const list = [...new Set(competencyListSchema.parse(names.map((n) => n.trim()).filter(Boolean)))];
   const res = db.update(roles).set({ competencies: list }).where(eq(roles.id, roleId)).run();
   if (res.changes === 0) throw new TargetingError("ROLE_NOT_FOUND");
+}
+
+/**
+ * The user's edit of the competencies as Markdown (see competency-markdown.ts):
+ * names, weights and evidence. A competency under "Yours" carries no weight
+ * from the analysis. The analysis summary is kept.
+ */
+export function updateRoleCompetencyMarkdown(db: AppDatabase, roleId: string, markdown: string): void {
+  const parsed = parseCompetencyMarkdown(markdown);
+  if (!parsed.ok) throw new TargetingError("BAD_COMPETENCIES", parsed.error);
+  const role = db.select({ analysis: roles.jdAnalysis }).from(roles).where(eq(roles.id, roleId)).get();
+  if (!role) throw new TargetingError("ROLE_NOT_FOUND");
+  const list = parsed.competencies;
+  const weighted: JobCompetency[] = list.flatMap((c) => (c.weight === null ? [] : [{ name: c.name, weight: c.weight, evidence: c.evidence ?? "" }]));
+  const analysis: JobAnalysis | null = role.analysis || weighted.length ? { summary: role.analysis?.summary ?? "", competencies: weighted } : null;
+  db.update(roles)
+    .set({ competencies: list.map((c) => c.name), jdAnalysis: analysis })
+    .where(eq(roles.id, roleId))
+    .run();
 }
 
 // ── Read models ─────────────────────────────────────────────────────────────

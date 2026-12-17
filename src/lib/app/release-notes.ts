@@ -27,6 +27,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.35.0",
+    date: "2026-12-17",
+    summary: "Job Fit is redesigned: titled cards, practice on the left, competencies you can edit as Markdown, and a questions list like the Question bank.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Job Fit's view switch is three icons (Readiness, Side by side, Matrix); hover one to see what it shows.",
+          "Every section of Job Fit is a titled card, and Practice for this job sits in the left column under your jobs.",
+          "One Job description & competencies card replaces the three folds: Posting, Competencies and Replace tabs. The posting fills the card's width.",
+          "Competencies read as Markdown, grouped by weight with the posting's words under each. Edit them as Markdown with a live preview; the heading sets the weight.",
+          "Questions for this job work like the Question bank: search, filters, quick lists, group by competency, show answers, tick a few to practice, and pages. The Matrix shows the same page.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.34.0",
     date: "2026-12-17",
     summary: "Prepare, Practice and Prove now color the menus, the interview tabs, Progress and the Guide.",

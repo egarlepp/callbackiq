@@ -5,13 +5,14 @@ import { ButtonLink, PageHeader } from "@/components/ui";
 import { claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { METHODOLOGIES } from "@/lib/db/schema";
 import { addDays, localIsoDate } from "@/lib/jobs/calendar";
-import { DEFAULT_FIT_VIEW, FIT_VIEW_COOKIE, parseFitView } from "@/lib/jobs/fit";
+import { DEFAULT_FIT_VIEW, FIT_VIEW_COOKIE, parseFitView, type FitView } from "@/lib/jobs/fit";
+import { FIT_QUESTION_KEYS, fitQuestionPage, fitQuestionParams, parseFitQuestionState, type FitQuestionKey } from "@/lib/jobs/fit-questions";
 import { jobFitSummaries, jobsPageMetrics } from "@/lib/services/job-fit";
 import { jobOptions, listJobs } from "@/lib/services/jobs";
 import { getLibraryEntryDetails, listVerifiedFacts } from "@/lib/services/library";
 import { getRoleTargeting } from "@/lib/services/targeting";
 import { FitTab } from "./fit/fit-tab";
-import { MATRIX_FILTERS, type MatrixFilter } from "./fit/matrix-view";
+import { JD_TABS, type JdTab } from "./fit/jd-card";
 import { JobPipeline } from "./pipeline";
 import { JobsTabs } from "./jobs-tabs";
 
@@ -29,10 +30,10 @@ type Params = {
   saved?: string;
   added?: string;
   organized?: string;
+  jd?: string;
 } & BestAnswerParams &
   Record<string, string | string[] | undefined>;
 
-const FIT_KEYS = ["job", "view", "comp", "mx"] as const;
 
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
@@ -85,15 +86,25 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const t = selected && !adding ? getRoleTargeting(db, selected.id) : null;
   const details = getLibraryEntryDetails(db, (t?.questions ?? []).flatMap((q) => METHODOLOGIES.flatMap((m) => (q.library[m] ? [q.library[m].id] : []))));
   const verifiedFacts = sp.bestEdit && details.has(sp.bestEdit) ? listVerifiedFacts(db) : [];
-  const matrix: MatrixFilter = MATRIX_FILTERS.some((f) => f.id === sp.mx) ? (sp.mx as MatrixFilter) : "all";
+  const qState = parseFitQuestionState(sp as Partial<Record<FitQuestionKey | "mx", string>>);
+  const paged = t ? fitQuestionPage(t.questions, qState, t.coverage.map((c) => c.name)) : null;
+  const jdTab: JdTab | null = JD_TABS.find((x) => x === sp.jd) ?? null;
 
-  const state: Partial<Record<(typeof FIT_KEYS)[number], string>> = { job: selected?.id, view, comp: sp.comp, mx: sp.mx };
-  const hrefWith = (changes: Partial<Record<"view" | "comp" | "mx", string | undefined>>, hash?: string) => {
-    const next = { ...state, ...changes };
+  /** The Job Fit URL: job, view, then the question list's state with `changes` applied (undefined drops a key). */
+  const fitHref = (view: FitView, changes: Partial<Record<FitQuestionKey, string | undefined>> = {}, hash?: string) => {
     const q = new URLSearchParams({ tab: "fit" });
-    for (const k of FIT_KEYS) if (next[k]) q.set(k, next[k] as string);
+    if (selected) q.set("job", selected.id);
+    q.set("view", view);
+    const params: Partial<Record<FitQuestionKey, string | undefined>> = { ...fitQuestionParams(qState), ...changes };
+    for (const k of FIT_QUESTION_KEYS) {
+      const v = params[k];
+      if (v) q.set(k, v);
+    }
     return `/jobs?${q.toString()}${hash ? `#${hash}` : ""}`;
   };
+  const kept = fitQuestionParams(qState);
+  const questionHidden: Record<string, string> = { tab: "fit", view, ...(selected ? { job: selected.id } : {}) };
+  for (const k of ["list", "group", "ans", "size"] as const) if (kept[k]) questionHidden[k] = kept[k];
 
   return (
     <>
@@ -105,15 +116,18 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         selected={selected}
         t={t}
         view={view}
-        comp={sp.comp ?? null}
-        matrix={matrix}
         adding={adding}
         hasKey={hasKey}
         jobOptions={jobOptions(db)}
         details={details}
         verifiedFacts={verifiedFacts}
-        here={pathWithout("/jobs", { ...sp, job: selected?.id }, ["error", "analyzed", "saved", "added", "add", "organized"])}
-        hrefWith={hrefWith}
+        here={pathWithout("/jobs", { ...sp, job: selected?.id }, ["error", "analyzed", "saved", "added", "add", "organized", "jd"])}
+        viewHref={(v) => fitHref(v)}
+        questions={qState}
+        paged={paged}
+        questionHref={(changes, hash) => fitHref(view, changes, hash)}
+        questionHidden={questionHidden}
+        jdTab={jdTab}
         panelParams={{ bestOpen: sp.bestOpen, bestEdit: sp.bestEdit, bestDone: sp.bestDone, bestError: sp.bestError }}
         notices={{ error: sp.error, analyzed: !!sp.analyzed, saved: !!sp.saved, added: !!sp.added, organized: sp.organized === "1" || sp.organized === "0" ? sp.organized : undefined, deleted: sp.bestDone === "deleted" }}
       />

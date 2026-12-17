@@ -47,7 +47,7 @@ export function SideBySideView({
   const [picked, setPicked] = useState<number | null>(null);
   const toggle = (i: number) => setPicked((p) => (p === i ? null : i));
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
       <section className="card overflow-hidden rounded-xl border border-line bg-surface">
         <div className="card-bar flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
           <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
