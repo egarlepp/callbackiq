@@ -36,7 +36,7 @@ import { monthUsageBadge, UsageTab, type UsageSearch } from "./usage-tab";
 
 export const dynamic = "force-dynamic";
 
-const pill = "rounded-full bg-[#1F3A55] px-3 py-1 text-[13px] font-bold text-[#C9D6E3]";
+const pill = "rounded-full bg-chip px-3 py-1 text-[13px] font-bold text-text";
 
 type SettingsTab = "models" | "usage";
 
@@ -261,7 +261,6 @@ export default async function SettingsPage({
             <div className="grid items-start gap-5 xl:grid-cols-2">
               <div className="flex min-w-0 flex-col gap-5">
                 <FoldCard
-                  tone="navy"
                   storageKey="settings-ai:in-use"
                   title="In use now"
                   icon={<Cpu />}
@@ -296,16 +295,15 @@ export default async function SettingsPage({
                 </FoldCard>
 
                 <FoldCard
-                  tone="navy"
                   storageKey="settings-ai:claude"
                   title="Claude connection"
                   icon={<KeyRound />}
                   summary={`${modelLabel}${status.maskedKey ? ` · key ${status.maskedKey}` : ""}`}
                   actions={
                     status.keySource ? (
-                      <span className="rounded-full bg-[#12302A] px-3 py-1 text-[13px] font-bold text-[#7FD6A8]">● Key set</span>
+                      <span className="rounded-full bg-people-soft px-3 py-1 text-[13px] font-bold text-people">● Key set</span>
                     ) : (
-                      <span className="rounded-full bg-[#F8EEDD] px-3 py-1 text-[13px] font-bold text-[#7A4508]">● Not connected</span>
+                      <span className="rounded-full bg-product-soft px-3 py-1 text-[13px] font-bold text-product">● Not connected</span>
                     )
                   }
                 >
@@ -336,7 +334,6 @@ export default async function SettingsPage({
               </div>
 
               <FoldCard
-                tone="navy"
                 storageKey="settings-ai:services"
                 title="Other AI services"
                 icon={<Cable />}
@@ -374,7 +371,6 @@ export default async function SettingsPage({
             </div>
 
             <FoldCard
-              tone="navy"
               storageKey="settings-ai:tasks"
               title="Model for each task"
               icon={<ListChecks />}
@@ -402,7 +398,6 @@ export default async function SettingsPage({
             </FoldCard>
 
             <FoldCard
-              tone="navy"
               id="sent"
               storageKey="settings-ai:sent"
               defaultOpen={false}

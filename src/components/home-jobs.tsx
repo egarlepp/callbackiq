@@ -32,8 +32,8 @@ export function HomeJobs({
   const active = jobs.filter((j) => j.stage !== "closed");
   const closed = jobs.length - active.length;
   return (
-    <section className="mb-5 overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5.5 py-4">
+    <section className="card mb-5 overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="card-bar flex flex-wrap items-center justify-between gap-3 border-b border-line px-5.5 py-4">
         <h2 className="flex items-center gap-2 text-[19px] font-bold">
           <BriefcaseBusiness className="size-5 text-accent-text" aria-hidden />
           Your jobs

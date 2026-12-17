@@ -66,7 +66,7 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
                       <th className={`${thClass} sticky left-0 z-10`}>Competency</th>
                       {map.stories.map((s, i) => (
                         <th key={s.id} className={`${thClass} min-w-40 align-bottom font-semibold whitespace-normal`} title={s.label}>
-                          <span className="block text-xs text-[#9FB2C6]">Story {i + 1}</span>
+                          <span className="block text-xs text-on-brand-muted">Story {i + 1}</span>
                           <span className="line-clamp-3">{s.label}</span>
                         </th>
                       ))}

@@ -52,7 +52,7 @@ export function InterviewCalendar({
   const byDate = new Map<string, CalendarEvent[]>();
   for (const e of events) byDate.set(e.date, [...(byDate.get(e.date) ?? []), e]);
   const label = (e: CalendarEvent) => `${e.name}, ${e.company ?? e.title}${e.time ? ` at ${formatTime(e.time)}` : ""}`;
-  const navLink = "grid size-8 place-items-center rounded-md text-[#C9D6E3] hover:bg-navy-line hover:text-white";
+  const navLink = "grid size-8 place-items-center rounded-md text-on-brand hover:bg-navy-line hover:text-white";
   const thisMonth = monthParam(month) === today.slice(0, 7);
   const possibleOn = (date: string) => invites?.possible?.get(date) ?? [];
   const possibleLabel = (p: PossibleInterview) => `Possible interview: ${p.summary}${p.time ? ` at ${formatTime(p.time)}` : ""}${p.job ? ` (looks like ${p.job})` : ""}`;
@@ -61,7 +61,7 @@ export function InterviewCalendar({
   return (
     <section
       aria-label="Interview calendar"
-      className="rounded-xl border border-navy-line bg-navy-2/85 p-4 text-[#C9D6E3] shadow-lg backdrop-blur-sm 2xl:grid 2xl:grid-cols-[308px_minmax(0,1fr)] 2xl:items-start"
+      className="rounded-xl border border-navy-line bg-navy-2/85 p-4 text-on-brand shadow-lg backdrop-blur-sm 2xl:grid 2xl:grid-cols-[308px_minmax(0,1fr)] 2xl:items-start"
     >
       {/* Wide screens: the month on the left, the upcoming list and buttons beside it, so the card is only as tall as the month. */}
       <div>
@@ -112,7 +112,7 @@ export function InterviewCalendar({
                   const maybe = possible.length > 0;
                   const cls = [
                     "relative mx-auto grid size-8 place-items-center rounded-full font-semibold",
-                    day.inMonth ? "text-[#C9D6E3]" : "text-[#4E6680]",
+                    day.inMonth ? "text-on-brand" : "text-on-brand-muted/50",
                     has ? "font-extrabold !text-navy hover:brightness-110" : "hover:bg-navy-line",
                     isToday && !has ? "ring-2 ring-teal text-white" : "",
                     isToday && has ? "ring-2 ring-white" : "",
@@ -157,7 +157,7 @@ export function InterviewCalendar({
           </Link>
         ) : null}
         {anyPossible ? (
-          <Link href="/jobs/calendar" className="mt-2 flex items-center gap-2 rounded-md px-1 py-0.5 text-xs text-[#C9D6E3] hover:text-white">
+          <Link href="/jobs/calendar" className="mt-2 flex items-center gap-2 rounded-md px-1 py-0.5 text-xs text-on-brand hover:text-white">
             <span className="size-3.5 shrink-0 rounded-full outline-2 outline-offset-0 outline-teal outline-dotted" aria-hidden />
             Possible interview, not on a job yet
           </Link>

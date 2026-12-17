@@ -95,7 +95,7 @@ export function HomeMetrics({ panels, initial, today }: { panels: MetricPanel[];
                   tabIndex={on ? 0 : -1}
                   onClick={() => pick(p.view)}
                   className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-bold transition-colors ${
-                    on ? "bg-teal text-navy" : "text-[#C9D6E3] hover:bg-navy-line hover:text-white"
+                    on ? "bg-teal text-navy" : "text-on-brand hover:bg-navy-line hover:text-white"
                   }`}
                 >
                   <Icon className="size-4" aria-hidden />
@@ -110,7 +110,7 @@ export function HomeMetrics({ panels, initial, today }: { panels: MetricPanel[];
             {META[active.view].title}
           </h2>
         )}
-        <span className="text-xs text-[#9FB2C6]">{active.aside}</span>
+        <span className="text-xs text-on-brand-muted">{active.aside}</span>
       </div>
       <div id="metrics-panel" role={panels.length > 1 ? "tabpanel" : undefined} aria-labelledby={panels.length > 1 ? `metrics-tab-${active.view}` : undefined}>
         {active.panel}

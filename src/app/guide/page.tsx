@@ -165,7 +165,7 @@ export default async function GuidePage() {
         </section>
 
         <section className="grid gap-4 md:grid-cols-3" aria-label="Running, costs and privacy">
-          <div className="rounded-xl border border-navy-line bg-navy-2 p-5 text-[#C9D6E3]">
+          <div className="rounded-xl border border-navy-line bg-navy-2 p-5 text-on-brand">
             <h2 className="text-base font-bold text-white">Start and update</h2>
             <p className="mt-2 text-sm">From the app folder, start with:</p>
             <pre className="mt-1.5 overflow-x-auto rounded-md bg-navy p-2.5 font-mono text-[13px] text-white">npm run dev</pre>

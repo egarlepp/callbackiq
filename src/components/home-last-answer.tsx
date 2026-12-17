@@ -126,9 +126,9 @@ export function HomeLastAnswer({
   return (
     <section
       aria-labelledby="last-answer-title"
-      className="flex flex-col gap-3.5 rounded-xl border border-line bg-surface p-5"
+      className="card flex flex-col gap-3.5 overflow-hidden rounded-xl border border-line bg-surface p-5"
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="card-bar -mx-5 -mt-5 flex items-center justify-between gap-2 border-b border-line px-5 py-3.5">
         <h2
           id="last-answer-title"
           className="flex items-center gap-2 text-[17px] font-bold"

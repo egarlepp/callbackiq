@@ -158,7 +158,7 @@ export function HomeDue({
   return (
     <section
       aria-labelledby="due-title"
-      className="flex scroll-mt-4 flex-col gap-3 rounded-xl bg-navy-2 p-5 text-[#C9D6E3] dark:border dark:border-navy-line"
+      className="flex scroll-mt-4 flex-col gap-3 rounded-xl bg-navy-2 p-5 text-on-brand dark:border dark:border-navy-line"
       id="due"
     >
       <h2
@@ -201,7 +201,7 @@ export function HomeDue({
                         · {l.what}
                       </span>
                       <span
-                        className={`shrink-0 text-xs font-semibold ${l.soft ? "text-[#9FB2C6]" : "text-teal"}`}
+                        className={`shrink-0 text-xs font-semibold ${l.soft ? "text-on-brand-muted" : "text-teal"}`}
                       >
                         {l.when}
                       </span>
@@ -219,7 +219,7 @@ export function HomeDue({
               +{rest.length - shown.length} more across your jobs
             </Link>
           ) : null}
-          <p className="text-xs text-[#9FB2C6]">
+          <p className="text-xs text-on-brand-muted">
             These stay here whichever job you focus on.
           </p>
         </>

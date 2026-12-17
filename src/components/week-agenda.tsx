@@ -53,14 +53,14 @@ export function WeekAgenda({ agenda }: { agenda: HomeAgenda }) {
   const nothing = !thisWeek.interviews.length;
 
   return (
-    <section aria-labelledby="this-week-title" className="mt-7 rounded-xl border border-navy-line bg-navy-2/85 p-4 text-[#C9D6E3] shadow-lg backdrop-blur-sm">
+    <section aria-labelledby="this-week-title" className="mt-7 rounded-xl border border-navy-line bg-navy-2/85 p-4 text-on-brand shadow-lg backdrop-blur-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="this-week-title" className="flex items-center gap-2 text-[15px] font-bold text-white">
           <CalendarRange className="size-4.5 shrink-0 self-center text-teal" aria-hidden />
           This week
-          <span className="text-[13px] font-semibold text-[#9FB2C6]">{rangeLabel(thisWeek.from, thisWeek.to)}</span>
+          <span className="text-[13px] font-semibold text-on-brand-muted">{rangeLabel(thisWeek.from, thisWeek.to)}</span>
         </h2>
-        <span className="text-xs text-[#9FB2C6]">Across all your jobs</span>
+        <span className="text-xs text-on-brand-muted">Across all your jobs</span>
       </div>
 
       {nothing ? (
@@ -84,7 +84,7 @@ export function WeekAgenda({ agenda }: { agenda: HomeAgenda }) {
                     <CompanyBadge look={e.look} label={who(e)} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-bold text-white">
-                        {who(e)} <span className="font-semibold text-[#C9D6E3]">· {e.name}</span>
+                        {who(e)} <span className="font-semibold text-on-brand">· {e.name}</span>
                       </span>
                       <span className="block truncate text-xs">
                         {relativeDay(today, e.date)}
@@ -110,7 +110,7 @@ export function WeekAgenda({ agenda }: { agenda: HomeAgenda }) {
       <div className="mt-3 border-t border-navy-line pt-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className={`${label} text-teal`}>
-            Next week <span className="font-semibold tracking-normal text-[#9FB2C6] normal-case">{rangeLabel(nextWeek.from, nextWeek.to)}</span>
+            Next week <span className="font-semibold tracking-normal text-on-brand-muted normal-case">{rangeLabel(nextWeek.from, nextWeek.to)}</span>
           </span>
           {nextWeek.days.length ? (
             <ul className="flex flex-wrap gap-1.5">

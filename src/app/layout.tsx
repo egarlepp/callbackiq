@@ -8,6 +8,7 @@ import { MainContainer } from "@/components/main-container";
 import { PinnedTop } from "@/components/pinned-top";
 import { appRuntime } from "@/lib/app/server";
 import { factsToVerifyCount, getUserProfile } from "@/lib/services/user-profile";
+import { BRAND_COOKIE, brandPresetCss, CARD_BARS_COOKIE, parseBrand, parseCardBars } from "@/lib/brand-colors";
 import { parseTheme, THEME_COOKIE } from "@/lib/theme";
 import "./globals.css";
 
@@ -31,8 +32,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   }
   // Rendered on the server from the cookie, so dark mode never flashes light.
   const theme = parseTheme(jar.get(THEME_COOKIE)?.value);
+  const brand = parseBrand(jar.get(BRAND_COOKIE)?.value);
+  const cardBars = parseCardBars(jar.get(CARD_BARS_COOKIE)?.value);
   return (
-    <html lang="en" data-theme={theme} suppressHydrationWarning>
+    <html lang="en" data-theme={theme} data-brand={brand} data-card-bars={cardBars} suppressHydrationWarning>
+      <head>
+        {/* Every color preset's variables, from src/lib/brand-colors.ts; <html data-brand> picks one. */}
+        <style>{brandPresetCss()}</style>
+      </head>
       <body className="min-h-screen bg-bg font-sans text-text antialiased" suppressHydrationWarning>
         <PinnedTop>
           <AppHeader unlocked={unlocked} lockAction={lockAction} me={me} />

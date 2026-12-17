@@ -20,7 +20,7 @@ const COUNT_TONE: Record<JobStage, string> = {
   screen: "text-teal",
   onsite: "text-teal",
   offer: "text-[#F2C46B]",
-  closed: "text-[#9FB2C6]",
+  closed: "text-on-brand-muted",
 };
 
 const name = (j: PipelineJob) => j.company ?? j.title;
@@ -47,7 +47,7 @@ function StageCell({ s, last }: { s: PipelineStage; last: boolean }) {
           aria-hidden
         />
       )}
-      <div className="text-[11px] font-bold tracking-[0.14em] text-[#9FB2C6] uppercase">{STAGE_LABELS[s.stage]}</div>
+      <div className="text-[11px] font-bold tracking-[0.14em] text-on-brand-muted uppercase">{STAGE_LABELS[s.stage]}</div>
       <div>
         <div className="mt-1 flex items-end gap-3">
           <span className={`text-4xl leading-none font-extrabold ${COUNT_TONE[s.stage]}`}>{s.jobs.length}</span>
@@ -68,7 +68,7 @@ function StageCell({ s, last }: { s: PipelineStage; last: boolean }) {
           ))}
           {s.jobs.length > MAX_NAMES ? ` +${s.jobs.length - MAX_NAMES} more` : ""}
         </div>
-        <div className="mt-1 text-xs text-[#9FB2C6]">{stageNote(s)}</div>
+        <div className="mt-1 text-xs text-on-brand-muted">{stageNote(s)}</div>
       </div>
     </div>
   );
