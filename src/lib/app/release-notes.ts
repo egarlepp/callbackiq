@@ -27,6 +27,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.15.1",
+    date: "2026-12-17",
+    summary: "Page descriptions use the full page width.",
+    groups: [
+      {
+        area: "Look and feel",
+        items: [
+          "The description under each page title now stretches with the browser window instead of stopping at a fixed width, so a short description sits on one line and a long one wraps only when the window runs out of room.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.15.0",
     date: "2026-12-16",
     summary: "Imports is one page with two tabs, and each import lists the steps left on it.",
