@@ -28,14 +28,13 @@ export function PageHeader({
   actions?: ReactNode;
   children?: ReactNode;
   /**
-   * A row of details under the title (pills, links). Unlike children, which is prose
-   * kept to a readable width, it uses the full page width and wraps only when it must.
+   * A row of details under the title (pills, links), shown below the description.
    */
   meta?: ReactNode;
 }) {
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1 basis-80">
         {crumbs?.length ? <Breadcrumbs items={crumbs} /> : eyebrow ? <SectionLabel>{eyebrow}</SectionLabel> : null}
         <h1 className={`text-3xl font-extrabold tracking-tight text-ink sm:text-[34px] ${icon ? "flex items-center gap-3" : ""}`}>
           {icon}
@@ -49,7 +48,7 @@ export function PageHeader({
           )}
           {icon || /[.?!:]$/.test(title.trim()) ? null : <span className="text-accent">.</span>}
         </h1>
-        {children ? <div className="mt-2 max-w-3xl text-sm text-muted">{children}</div> : null}
+        {children ? <div className="mt-2 text-sm text-muted">{children}</div> : null}
         {meta ? <div className="mt-2 text-sm text-muted">{meta}</div> : null}
       </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
