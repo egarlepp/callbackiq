@@ -16,8 +16,8 @@ export function BriefPanel({ roleId, brief, notes }: { roleId: string; brief: Jo
   const n = (v: number) => v.toLocaleString("en-US");
   const meterTitle = `${n(size)} of ${n(MAX_BRIEF_CHARS)} characters sent to Claude${cut ? `; ${n(brief.cutChars)} characters left out to fit` : ""}`;
   return (
-    <details id="brief" className="group scroll-mt-4 overflow-hidden rounded-xl border border-line bg-surface">
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-4 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
+    <details id="brief" className="card group scroll-mt-4 overflow-hidden rounded-xl border border-line bg-surface">
+      <summary className="card-bar flex cursor-pointer list-none items-center gap-2 px-5 py-4 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
         <div className="min-w-0 flex-1">
           <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
             <Eye className="size-5 text-accent-text" aria-hidden />

@@ -33,9 +33,9 @@ export default async function CalendarSettingsPage({
       {sp.error ? <Banner tone="error">{sp.error}</Banner> : null}
       <RefreshBanner sp={sp} />
       <SettingsShell current="/settings/calendars">
-        <section className="overflow-hidden rounded-xl border border-line bg-surface">
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-navy-2 px-5 py-4 text-white">
-            <h2 className="text-lg font-bold text-white">Connected calendars</h2>
+        <section className="card overflow-hidden rounded-xl border border-line bg-surface">
+          <div className="card-bar flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+            <h2 className="text-lg font-bold text-ink">Connected calendars</h2>
             <div className="flex flex-wrap items-center gap-2">
               {feeds.length ? (
                 <form action={refreshFeedsAction.bind(null, "/settings/calendars")}>

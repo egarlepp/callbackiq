@@ -417,12 +417,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <Sparkles className="size-5 text-teal" aria-hidden />
               Where your profile is used
             </h2>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[#C9D6E3]">
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-on-brand">
               <li>Suggested answers and My best answers cite verified facts only</li>
               <li>Cheat sheets and the job brief draw on your verified facts</li>
               <li>Scoring checks your claims against verified facts</li>
             </ul>
-            <p className="mt-3 text-xs text-[#9FB2C6]">Never sent to Claude: your photo, name, headline, location, regions and About me.</p>
+            <p className="mt-3 text-xs text-on-brand-muted">Never sent to Claude: your photo, name, headline, location, regions and About me.</p>
           </section>
         </aside>
       </div>

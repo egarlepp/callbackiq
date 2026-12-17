@@ -27,7 +27,7 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
-    version: "1.28.0",
+    version: "1.29.0",
     date: "2026-12-17",
     summary: "The header menus follow the order you work in, with one-line descriptions.",
     groups: [
@@ -39,6 +39,22 @@ export const RELEASES: readonly Release[] = [
           "My best answers moved from Practice to Questions, under What you answer, next to the questions it answers.",
           "Practice runs easiest first: Drill, Practice out loud, then Mock interview.",
           "Every menu description is shorter and fits on one line.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "1.28.0",
+    date: "2026-12-17",
+    summary: "Pick a theme color in Settings, and every card's title row is now a dark bar in that color.",
+    groups: [
+      {
+        area: "Look",
+        items: [
+          "Every titled card across the app has a dark title bar, like the AI models cards. Number tiles and cards inside other cards keep a plain title.",
+          "New Settings page, Colors: ten dark theme colors (Navy stays the default, plus Charcoal, Slate, Indigo, Plum, Burgundy, Espresso, Olive, Forest and Deep teal). One color paints the header, the Home banner and the card bars, and the change shows at once.",
+          "Each color is checked for readable contrast in light and dark mode. In dark mode the page takes on a dark shade of the chosen color, and bars sit a step lighter than the cards so they still read as bars.",
+          "Prefer the old look? Card title bars can be switched to plain titles on the same page.",
         ],
       },
     ],

@@ -217,7 +217,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <section className="relative overflow-hidden bg-navy text-[#C9D6E3]">
+      <section className="relative overflow-hidden bg-navy text-on-brand">
         <CircuitWire width={420} height={300} traces={HERO_TRACES} className="top-0 right-0 hidden md:block" />
         {/* Faint brand mark, turned left and cut off by the banner's bottom-right corner, under the calendar card. */}
         <WatermarkMark className="-right-24 -bottom-28 size-[380px] text-white opacity-[0.06]" />
@@ -290,10 +290,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <HomeDue items={dueItems} today={todayIso} />
             <HomeLastAnswer last={lastCard} preview={lastCard ? null : rubricPreview(installedRubrics)} />
             {setupLeft.length ? (
-              <section className="rounded-xl border border-line bg-surface p-5">
-                <CardHeading icon={ClipboardCheck} className="mb-1 text-[17px]">
-                  Setup
-                </CardHeading>
+              <section className="card overflow-hidden rounded-xl border border-line bg-surface p-5">
+                <div className="card-bar -mx-5 -mt-5 mb-4 border-b border-line px-5 py-3.5">
+                  <CardHeading icon={ClipboardCheck} className="text-[17px]">
+                    Setup
+                  </CardHeading>
+                </div>
                 <p className="mb-3 text-[13px] text-muted">
                   {setupLeft.length} {setupLeft.length === 1 ? "step" : "steps"} left. Finished steps drop off; the card goes once setup is done.
                 </p>

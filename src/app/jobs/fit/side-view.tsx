@@ -49,8 +49,8 @@ export function SideBySideView({
   const toggle = (i: number) => setPicked((p) => (p === i ? null : i));
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-      <section className="overflow-hidden rounded-xl border border-line bg-surface">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+      <section className="card overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="card-bar flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
           <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
             <FileText className="size-5 text-accent-text" aria-hidden />
             The posting
@@ -80,8 +80,8 @@ export function SideBySideView({
         </p>
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-line bg-surface">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+      <section className="card overflow-hidden rounded-xl border border-line bg-surface">
+        <div className="card-bar flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
           <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
             <Target className="size-5 text-accent-text" aria-hidden />
             What it asks for

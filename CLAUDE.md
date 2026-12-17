@@ -52,6 +52,11 @@ Zod, Tailwind v4 and Vitest. Claude calls go through `src/lib/ai/`. The reposito
   (`src/lib/services/settings.ts`); a new kind of recording adds a use in `src/lib/speech/uses.ts`.
 - **Navigation** is capped by a test; add new pages inside an existing group in
   `src/components/nav.ts`.
+- **Theme color**: never write the navy hex values in a component. Use `bg-navy`/`bg-navy-2`/`border-navy-line` (they follow
+  the preset picked in Settings, Colors, from `src/lib/brand-colors.ts`) and `text-on-brand`/`text-on-brand-muted` for text
+  on them. A new preset must pass `tests/brand-colors.test.ts`.
+- **Card title bars**: `Card`, `CollapsibleCard` and `FoldCard` get the dark title bar automatically. A hand-built card gets it
+  with the `card` class on the card and `card-bar` on its title row; `tone="plain"` keeps a plain title. Metric tiles stay plain.
 - Shared UI pieces live in `src/components/ui.tsx`; links and breadcrumbs helpers in
   `src/lib/links.ts`.
 

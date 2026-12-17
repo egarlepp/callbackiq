@@ -143,9 +143,9 @@ export default async function SpeechSettingsPage({
         {/* Choosing on the left, checking on the right; the wide tables run the full width below. */}
         <div className="grid items-start gap-5 xl:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-5">
-            <section className="overflow-hidden rounded-xl border border-line bg-surface">
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-navy-2 px-5 py-4 text-white">
-                <h2 className="text-lg font-bold text-white">In use now</h2>
+            <section className="card overflow-hidden rounded-xl border border-line bg-surface">
+              <div className="card-bar flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+                <h2 className="text-lg font-bold text-ink">In use now</h2>
                 {status.ready ? (
                   <Chip tone="people">Local</Chip>
                 ) : (

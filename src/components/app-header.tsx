@@ -35,7 +35,7 @@ function useOutsideClose(open: boolean, close: () => void) {
 
 const linkClass = (active: boolean) =>
   `flex h-11 items-center gap-1 px-2.5 text-[15px] font-semibold 2xl:px-3 ${
-    active ? "text-white shadow-[inset_0_-2px_0_#6CC3D5]" : "text-[#9FB2C6] hover:text-white"
+    active ? "text-white shadow-[inset_0_-2px_0_#6CC3D5]" : "text-on-brand-muted hover:text-white"
   }`;
 
 function MenuLink({ item, current, close }: { item: NavLink; current: string | null; close: () => void }) {
@@ -55,7 +55,7 @@ function MenuLink({ item, current, close }: { item: NavLink; current: string | n
         ) : null}
         <span className="min-w-0">
           <span className="block text-sm font-bold text-white">{item.label}</span>
-          {item.hint ? <span className="block text-xs text-[#9FB2C6]">{item.hint}</span> : null}
+          {item.hint ? <span className="block text-xs text-on-brand-muted">{item.hint}</span> : null}
         </span>
       </Link>
     </li>
@@ -186,7 +186,7 @@ function UserMenu({ me, current, openLabel, setOpenLabel, lockAction }: {
               </span>
               <span>
                 <span className="block text-sm font-bold text-white">Lock</span>
-                <span className="block text-xs text-[#9FB2C6]">Lock the vault now; it also locks itself after 30 minutes</span>
+                <span className="block text-xs text-on-brand-muted">Lock the vault now; it also locks itself after 30 minutes</span>
               </span>
             </button>
           </form>
@@ -234,7 +234,7 @@ function ThemeMenuItem() {
       </span>
       <span>
         <span className="block text-sm font-bold text-white">{dark ? "Light mode" : "Dark mode"}</span>
-        <span className="block text-xs text-[#9FB2C6]">{dark ? "Dark mode is on. Switch to light" : "Light mode is on. Switch to dark"}</span>
+        <span className="block text-xs text-on-brand-muted">{dark ? "Dark mode is on. Switch to light" : "Light mode is on. Switch to dark"}</span>
       </span>
     </button>
   );

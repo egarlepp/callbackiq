@@ -127,8 +127,8 @@ function QuestionRow({ q, i }: { q: FocusQuestion; i: number }) {
 export function HomeUpNext({ focus, fallback, today, month }: { focus: HomeFocus; fallback: FocusQuestion[]; today: string; month: string | undefined }) {
   const questions = focus.job ? focus.questions : fallback;
   return (
-    <section id="up-next" className="scroll-mt-4 overflow-hidden rounded-xl border border-line bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5.5 py-4.5">
+    <section id="up-next" className="card scroll-mt-4 overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="card-bar flex flex-wrap items-center justify-between gap-3 border-b border-line px-5.5 py-4.5">
         <h2 className="flex items-center gap-2 text-[19px] font-bold">
           <ListOrdered className="size-5 shrink-0 text-accent-text" aria-hidden />
           Up next in practice
