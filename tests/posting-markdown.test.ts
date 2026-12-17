@@ -103,6 +103,13 @@ describe("Word documents", () => {
     );
   });
 
+  it("escapes backslashes and pipes in table cells, and the view reads them back", () => {
+    const md = htmlToMarkdown("<table><tr><td>Path</td><td>Note</td></tr><tr><td>C:\\jobs\\</td><td>a | b</td></tr></table>");
+    expect(md).toContain("| C:\\\\jobs\\\\ | a \\| b |");
+    const table = parsePosting(md)[0] as Extract<PostingBlock, { kind: "table" }>;
+    expect(table.rows[1]?.map((c) => c.map((p) => p.text).join(""))).toEqual(["C:\\jobs\\", "a | b"]);
+  });
+
   it("reads Word's heading styles and bold section titles from a real .docx", async () => {
     const p = (text: string, style?: string, bold = false) =>
       `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ""}<w:r>${bold ? "<w:rPr><w:b/></w:rPr>" : ""}<w:t xml:space="preserve">${text}</w:t></w:r></w:p>`;

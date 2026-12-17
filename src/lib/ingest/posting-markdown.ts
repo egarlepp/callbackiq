@@ -285,7 +285,7 @@ function blocksToMarkdown(blocks: Block[]): string {
   return out.join("\n");
 }
 
-const cell = (s: string) => s.replace(/\n/g, " ").replace(/\|/g, "\\|");
+const cell = (s: string) => s.replace(/\n/g, " ").replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
 
 // ── PDF ─────────────────────────────────────────────────────────────────────
 
