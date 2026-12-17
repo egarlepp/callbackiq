@@ -27,6 +27,34 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.16.0",
+    date: "2026-12-17",
+    summary: "Keep what interviewers tell you about themselves on their card, found in your transcripts.",
+    groups: [
+      {
+        area: "Imports",
+        items: [
+          "Each transcript has an About the people card. Find personal details with Claude reads the call for what the interviewers said about themselves: their background, their priorities at work, common ground with you, follow-ups you promised and personal things they chose to share. Each line shows their words and when they said it.",
+          "Nothing is kept until you tick it and say who it's about; names from Who said what are matched to the company's people for you. Personal lines start unticked, and health, religion, politics and similar topics are never pulled out. Nothing you said is ever given to an interviewer.",
+          "In Who said what, Keep about them on any part keeps a line on that person by hand.",
+        ],
+      },
+      {
+        area: "Companies",
+        items: [
+          "A person's card has What they've shared, grouped by kind, each line linked to the interview and the moment in the transcript it came from. Add a line by hand, or delete one.",
+        ],
+      },
+      {
+        area: "Interviews",
+        items: [
+          "Who you're meeting, the dossier and the cheat sheet's people section show what each person has shared in earlier calls, follow-ups first.",
+          "Thank-you drafts can use a line about the person when you mark it In thank-you notes on their card. Follow-ups start marked; everything else stays out unless you turn it on.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.15.0",
     date: "2026-12-16",
     summary: "Imports is one page with two tabs, and each import lists the steps left on it.",

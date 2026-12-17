@@ -1,3 +1,5 @@
+import { DetailKindPill } from "@/components/person-detail-ui";
+import type { PersonDetailView } from "@/lib/services/person-details";
 import type { ComponentProps } from "react";
 import {
   AlertTriangle,
@@ -343,6 +345,24 @@ function LikelyCard({ p, after, view }: { p: InterviewPage; after: AfterCallView
   );
 }
 
+/** What a person on the panel told you about themselves in earlier calls: follow-ups first, at most five lines. */
+function SharedLines({ details }: { details: readonly PersonDetailView[] }) {
+  if (!details.length) return null;
+  return (
+    <ul className="mt-1.5 space-y-1">
+      {details.slice(0, 5).map((d) => (
+        <li key={d.id} className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-x-2">
+          <DetailKindPill kind={d.kind} />
+          <span className="text-ink" title={d.quote ? `“${d.quote}”` : undefined}>
+            {d.detail}
+          </span>
+        </li>
+      ))}
+      {details.length > 5 ? <li className="text-xs text-muted">and {details.length - 5} more on their card</li> : null}
+    </ul>
+  );
+}
+
 function Before({ p, ask, after, view }: { p: InterviewPage; ask: AskExtras; after: AfterCallView | undefined; view: LikelyView }) {
   const common = p.sheet?.content.sections.common ?? [];
   const cov = p.coverage;
@@ -367,6 +387,7 @@ function Before({ p, ask, after, view }: { p: InterviewPage; ask: AskExtras; aft
                     {x.role ? <span className="font-normal text-muted"> · {x.role}</span> : null}
                   </div>
                   <div className="text-muted">{x.profile?.headline ?? x.title ?? "No LinkedIn profile added yet"}</div>
+                  <SharedLines details={p.shared[x.id] ?? []} />
                 </li>
               ))}
             </ul>

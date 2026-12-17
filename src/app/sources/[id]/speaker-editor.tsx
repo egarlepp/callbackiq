@@ -60,6 +60,8 @@ import {
 } from "@/lib/ingest/transcript-times";
 import { saveSpeakersAction } from "./speaker-actions";
 import { TranscriptExport } from "./transcript-export";
+import { KeepDetail } from "./keep-detail";
+import { CANDIDATE_NAME } from "@/lib/ingest/transcript-speakers";
 
 /** How many earlier versions "Undo last edit" can step back through. */
 const HISTORY_LIMIT = 50;
@@ -86,6 +88,7 @@ export function SpeakerEditor({
   initialSection,
   slotEndMs,
   clipUrl,
+  people,
 }: {
   docId: string;
   /** The source's title, for export file names. */
@@ -108,6 +111,8 @@ export function SpeakerEditor({
   slotEndMs?: number | null;
   /** Where to fetch a few seconds of the recording (add ?at=ms), when there is one and the parts have real times. */
   clipUrl?: string | null;
+  /** The company's people, for keeping what someone said about themselves on their card. */
+  people?: readonly { id: string; name: string }[];
 }) {
   const router = useRouter();
   const listId = useId();
@@ -1029,6 +1034,16 @@ export function SpeakerEditor({
                     >
                       <Trash2 className="size-3.5" aria-hidden />
                     </button>
+                  )}
+                  {isEditing || !people?.length || name.trim().toLowerCase() === CANDIDATE_NAME.toLowerCase() ? null : (
+                    <KeepDetail
+                      key={`${i}:${text.length}`}
+                      docId={docId}
+                      text={text}
+                      atMs={times[i] ?? null}
+                      people={people}
+                      defaultPersonId={people.find((p) => p.name.trim().toLowerCase() === name.trim().toLowerCase())?.id ?? null}
+                    />
                   )}
                   {isEditing && editing.what === "split" ? (
                     <div className="mt-1 rounded-lg border border-accent bg-surface-2 p-3">

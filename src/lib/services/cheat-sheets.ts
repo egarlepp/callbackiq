@@ -1,3 +1,5 @@
+import { detailsForPeople } from "./person-details";
+import { PERSON_DETAIL_LABELS } from "../people/detail-kinds";
 import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { UnlockedContext } from "../app/runtime";
 import { z } from "zod";
@@ -234,7 +236,7 @@ export function sheetContext(db: AppDatabase, round: RoundRef): SheetContext {
     company: round.company,
     roleTitle: round.roleTitle,
     round: { name: round.name, date: round.date, time: round.time, notes: round.notes },
-    interviewers: roundInterviewerViews(db, round.id).map(({ name, title, role, profile }) => ({ name, title, role, profile })),
+    interviewers: withShared(db, roundInterviewerViews(db, round.id)),
     jobBrief: jobBriefText(db, round.roleId),
     verifiedFacts: verified,
     bestAnswers,
@@ -350,6 +352,35 @@ const PEOPLE_MAX_CHARS = SECTIONS.find((d) => d.key === "people")?.maxChars ?? 3
  * only the whole parts that fit, so it never prints a clipped string.
  */
 export function peopleItems(people: readonly SheetInterviewer[]): SheetItem[] {
+  return [...profileItems(people), ...sharedItems(people)];
+}
+
+/** The people a round's sheet is for, with what each has shared in calls (for the sheet itself, never the prompt). */
+function withShared(db: AppDatabase, people: readonly RoundInterviewerView[]): SheetInterviewer[] {
+  const shared = detailsForPeople(db, people.map((p) => p.id));
+  return people.map(({ id, name, title, role, profile }) => {
+    const lines = (shared.get(id) ?? []).map((d) => `${PERSON_DETAIL_LABELS[d.kind]}: ${d.detail}`);
+    return lines.length ? { name, title, role, profile, shared: lines } : { name, title, role, profile };
+  });
+}
+
+/** Up to four lines each person shared in earlier calls, follow-ups first, labeled by kind. A line too long to print whole is left out. */
+function sharedItems(people: readonly SheetInterviewer[]): SheetItem[] {
+  const many = people.filter((p) => p.shared?.length).length > 1;
+  return people.flatMap((p) =>
+    (p.shared ?? [])
+      .map((line) => {
+        const [label = "", ...rest] = line.split(": ");
+        const text = rest.join(": ").replace(/\s+/g, " ").trim();
+        return { label, text: many ? `${p.name.split(/\s+/)[0]}: ${text}` : text };
+      })
+      .filter((l) => l.text && l.text.length <= PEOPLE_MAX_CHARS)
+      .slice(0, 4)
+      .map((l) => item(l.text, { label: l.label })),
+  );
+}
+
+function profileItems(people: readonly SheetInterviewer[]): SheetItem[] {
   const only = people.length === 1 ? people[0] : undefined;
   if (only?.profile) return personRows(only);
   return people.map((p) => {

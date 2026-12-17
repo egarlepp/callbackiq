@@ -20,8 +20,8 @@ const states = (facts: ImportStepFacts, interview: string | null = INTERVIEW) =>
 describe("steps for an import", () => {
   it("lists a recorded transcript's steps in working order, speakers next", () => {
     const steps = importSteps(FRESH, { interview: INTERVIEW });
-    expect(steps.map((s) => s.id)).toEqual(["file", "speakers", "times", "sections", "questions", "lessons"]);
-    expect(states(FRESH)).toEqual({ file: "done", speakers: "next", times: "waiting", sections: "waiting", questions: "todo", lessons: "waiting" });
+    expect(steps.map((s) => s.id)).toEqual(["file", "speakers", "times", "sections", "questions", "lessons", "people"]);
+    expect(states(FRESH)).toEqual({ file: "done", speakers: "next", times: "waiting", sections: "waiting", questions: "todo", lessons: "waiting", people: "todo" });
     expect(importProgress(steps)).toEqual({ done: 1, total: 3 });
   });
 
@@ -48,10 +48,16 @@ describe("steps for an import", () => {
     expect(steps.find((s) => s.id === "sections")?.feeds.map((f) => f.href)).toContain(`${INTERVIEW}?tab=after#actual-run-of-show`);
   });
 
-  it("gives notes only the filing and question steps", () => {
+  it("gives notes only the filing, question and people steps", () => {
     const steps = importSteps({ ...FRESH, isTranscript: false, hasRecording: false }, { interview: INTERVIEW });
-    expect(steps.map((s) => s.id)).toEqual(["file", "questions"]);
+    expect(steps.map((s) => s.id)).toEqual(["file", "questions", "people"]);
     expect(steps[1]?.state).toBe("next");
+  });
+
+  it("marks what the interviewers shared as an optional step, done once something is kept", () => {
+    const people = (f: ImportStepFacts) => importSteps(f, { interview: INTERVIEW }).find((s) => s.id === "people");
+    expect(people(FRESH)).toMatchObject({ optional: true, state: "todo", href: "#people" });
+    expect(people({ ...FRESH, peopleKept: true })?.state).toBe("done");
   });
 
   it("keeps the menu on Imports for both tabs and every import", () => {

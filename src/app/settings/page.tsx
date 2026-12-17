@@ -56,6 +56,11 @@ const SENT = [
     "When you click Split into sections with Claude or Compare the call with your plan",
   ],
   [
+    "What interviewers shared",
+    "The transcript or notes in numbered parts with each part's start time and speaker name, the round's and company's names, and the names of the panel and the company's people",
+    "When you click Find personal details with Claude on a transcript",
+  ],
+  [
     "Lessons followed in a call",
     "Your own answers from the labeled transcript with their start times and lengths, the interviewer's words just before each, the round's name, and the lessons you turned scoring on for with their checks",
     "When you click Check this call against your lessons",
@@ -127,7 +132,7 @@ const SENT = [
   ],
   [
     "Debrief and follow-ups",
-    "The interview's transcript or notes, the questions you prepared to ask and the call's booked length (fill-in and Read my questions from the transcript); the questions asked (prep questions); your debrief notes (thank-you drafts)",
+    "The interview's transcript or notes, the questions you prepared to ask and the call's booked length (fill-in and Read my questions from the transcript); the questions asked (prep questions); your debrief notes and the interviewer lines you marked In thank-you notes (thank-you drafts)",
     "When you click Fill in from the transcript, Read my questions from the transcript, Suggest prep questions or Draft with Claude",
   ],
   [

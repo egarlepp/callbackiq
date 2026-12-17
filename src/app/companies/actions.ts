@@ -21,6 +21,7 @@ import {
 } from "@/lib/services/companies";
 import { MAX_PROFILE_PDF_BYTES } from "@/lib/services/cheat-sheets";
 import { deleteBrief, writeBrief } from "@/lib/services/research";
+import { addDetailSchema, addPersonDetail, deletePersonDetail, setDetailInNotes } from "@/lib/services/person-details";
 
 const str = (form: FormData, key: string): string => {
   const v = form.get(key);
@@ -176,6 +177,45 @@ export async function removePersonProfileAction(companyId: string, personId: str
     redirect(withError(`${companyPath(companyId)}#person-${personId}`, err));
   }
   redirect(`${companyPath(companyId)}?person=${encodeURIComponent(personId)}#person-${personId}`);
+}
+
+// ── What they shared ────────────────────────────────────────────────────────
+
+const personCard = (companyId: string, personId: string, extra = "") =>
+  `${companyPath(companyId)}?person=${encodeURIComponent(personId)}${extra}#person-${personId}`;
+
+/** Adds something they said about themselves, by hand, on their card. */
+export async function addPersonDetailAction(companyId: string, personId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  let added = false;
+  try {
+    const input = addDetailSchema.parse({ interviewerId: personId, kind: str(form, "kind"), detail: str(form, "detail"), useInNotes: form.get("useInNotes") === "on" });
+    added = addPersonDetail(ctx.database.db, input, { companyId });
+  } catch (err) {
+    redirect(withError(`${companyPath(companyId)}?person=${encodeURIComponent(personId)}#person-${personId}`, err));
+  }
+  redirect(personCard(companyId, personId, added ? "&detail=added" : "&detail=same"));
+}
+
+/** Lets Claude use one detail in thank-you notes to them, or stops it. */
+export async function setDetailInNotesAction(companyId: string, personId: string, detailId: string, on: boolean): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    setDetailInNotes(ctx.database.db, companyId, detailId, on);
+  } catch (err) {
+    redirect(withError(`${companyPath(companyId)}?person=${encodeURIComponent(personId)}#person-${personId}`, err));
+  }
+  redirect(personCard(companyId, personId));
+}
+
+export async function deletePersonDetailAction(companyId: string, personId: string, detailId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    deletePersonDetail(ctx.database.db, companyId, detailId);
+  } catch (err) {
+    redirect(withError(`${companyPath(companyId)}?person=${encodeURIComponent(personId)}#person-${personId}`, err));
+  }
+  redirect(personCard(companyId, personId));
 }
 
 // ── Research ────────────────────────────────────────────────────────────────

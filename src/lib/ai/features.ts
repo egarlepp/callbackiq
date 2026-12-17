@@ -36,6 +36,7 @@ export const AI_FEATURES = {
   "suggest-categories": "Suggest question categories",
   "lesson-score": "Lessons followed in a call",
   "lesson-checks": "Lesson check drafts",
+  "person-details": "What interviewers shared",
 } as const satisfies Record<string, string>;
 
 export type AiFeature = keyof typeof AI_FEATURES;

@@ -1,3 +1,4 @@
+import { noteDetails } from "./person-details";
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import type { ClaudeClient } from "../ai/client";
@@ -102,6 +103,15 @@ function inPanelOrder(
 
 const isSent = (n: ThankYouDraft) => Boolean(n.sentAt);
 
+/** The lines each interviewer shared that the user let thank-you notes use. */
+function sharedForNotes(db: AppDatabase, people: readonly { id: string; name: string }[]): { name: string; lines: string[] }[] {
+  const lines = noteDetails(db, people.map((p) => p.id));
+  return people.flatMap((p) => {
+    const mine = lines.get(p.id);
+    return mine?.length ? [{ name: p.name, lines: mine }] : [];
+  });
+}
+
 /**
  * Drafts thank-you notes with Claude from the debrief (or, before it is
  * saved, Claude's debrief draft) and the job brief, one per interviewer who
@@ -132,6 +142,7 @@ export async function writeThankYou(
     wentWell: source.wentWell ?? "",
     nextSteps: source.nextSteps,
     jobBrief: jobBriefText(db, round.roleId),
+    shared: sharedForNotes(db, targets),
   });
   const fresh: ThankYouDraft[] = result.drafts.map((d) => ({
     ...d,

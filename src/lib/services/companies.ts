@@ -4,6 +4,7 @@ import type { ClaudeClient } from "../ai/client";
 import { companyKey, similarCompanies, similarPeople } from "../companies/match";
 import type { AppDatabase, DbExecutor } from "../db/client";
 import {
+  personDetails,
   companies,
   hiringSteps,
   interviewers,
@@ -22,6 +23,7 @@ import { renameInWho } from "../jobs/step-who";
 import { companyLook, companyLookSchema, type CompanyLook } from "../jobs/company-look";
 import { DEFAULT_INTERVIEWER_ROLES, webLinkSchema } from "./jobs";
 import { readInterviewerProfile } from "./cheat-sheets";
+import { detailsForPeople, type PersonDetailView } from "./person-details";
 
 /*
  * Companies and the people who work there. A company is the existing
@@ -264,6 +266,8 @@ export interface PersonView {
   rounds: PersonRound[];
   /** Questions in the bank they asked. */
   questionsAsked: number;
+  /** What they said about themselves in calls, kept by the user. */
+  details: PersonDetailView[];
 }
 
 /** Everyone at a company, A to Z, with the interviews they were in. */
@@ -295,6 +299,7 @@ export function companyPeople(db: DbExecutor, companyId: string): PersonView[] {
       .all()
       .map((r) => [r.id, Number(r.n)]),
   );
+  const details = detailsForPeople(db, ids);
   return people
     .map((p) => ({
       id: p.id,
@@ -308,6 +313,7 @@ export function companyPeople(db: DbExecutor, companyId: string): PersonView[] {
       profileAt: p.profileAt,
       rounds: rounds.filter((r) => r.interviewerId === p.id).map(({ interviewerId: _drop, ...r }) => r),
       questionsAsked: asked.get(p.id) ?? 0,
+      details: details.get(p.id) ?? [],
     }))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 }
@@ -420,6 +426,7 @@ export function mergePerson(db: AppDatabase, companyId: string, fromId: string, 
       tx.insert(jobFilePeople).values({ jobFileId, interviewerId: intoId }).onConflictDoNothing().run();
     }
     tx.update(questionSources).set({ interviewerId: intoId }).where(eq(questionSources.interviewerId, fromId)).run();
+    tx.update(personDetails).set({ interviewerId: intoId }).where(eq(personDetails.interviewerId, fromId)).run();
     const fill = {
       title: into.title ?? from.title,
       interviewRole: into.interviewRole ?? from.interviewRole,

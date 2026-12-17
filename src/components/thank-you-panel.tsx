@@ -64,7 +64,8 @@ export function ThankYouPanel({
           <p className="mt-0.5 text-xs text-muted">
             One per interviewer, kept with this interview and listed on the
             Thank-you notes page. Drafted from your debrief and this job&apos;s
-            brief. Copy each into your own mail, then mark it sent; the app
+            brief, plus any line on an interviewer&apos;s card you marked In
+            thank-you notes. Copy each into your own mail, then mark it sent; the app
             never sends anything. Drafting again rewrites only notes that are
             not marked sent.
           </p>

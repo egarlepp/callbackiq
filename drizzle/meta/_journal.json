@@ -379,6 +379,13 @@
       "when": 1797454843792,
       "tag": "0053_lesson_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "6",
+      "when": 1797466602548,
+      "tag": "0054_person_details",
+      "breakpoints": true
     }
   ]
 }
