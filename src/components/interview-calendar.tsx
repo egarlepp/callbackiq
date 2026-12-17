@@ -28,6 +28,8 @@ export function InterviewCalendar({
   today,
   events,
   upcoming,
+  compact = false,
+  selectedWeek,
   invites,
   refresh,
   refreshFailed = 0,
@@ -38,6 +40,9 @@ export function InterviewCalendar({
   events: readonly CalendarEvent[];
   /** The next interviews from today, soonest first. */
   upcoming: readonly CalendarEvent[];
+  compact?: boolean;
+  /** Home banner: the month only (no upcoming list or buttons), and a day click shows that week in the card beside it. */
+  selectedWeek?: { from: string; to: string };
   /**
    * Calendar feeds: whether one is connected, how many followed interviews
    * changed, and invites that look like interviews but are on no job yet, by date.
@@ -61,7 +66,7 @@ export function InterviewCalendar({
   return (
     <section
       aria-label="Interview calendar"
-      className="rounded-xl border border-navy-line bg-navy-2/85 p-4 text-on-brand shadow-lg backdrop-blur-sm 2xl:grid 2xl:grid-cols-[308px_minmax(0,1fr)] 2xl:items-start"
+      className={`rounded-xl border border-navy-line bg-navy-2/85 p-4 text-on-brand shadow-lg backdrop-blur-sm ${compact ? "p-3" : "2xl:grid 2xl:grid-cols-[308px_minmax(0,1fr)] 2xl:items-start"}`}
     >
       {/* Wide screens: the month on the left, the upcoming list and buttons beside it, so the card is only as tall as the month. */}
       <div>
@@ -125,9 +130,10 @@ export function InterviewCalendar({
                     ? `${formatDate(day.date)}: ${lines.join("; ")}`
                     : `${formatDate(day.date)}${isToday ? ", today" : ""}: add an interview`;
                   return (
-                    <td key={day.date} className="py-1">
+                    <td key={day.date} className={`py-1 ${selectedWeek && day.date >= selectedWeek.from && day.date <= selectedWeek.to ? "bg-navy-line/70 first:rounded-l-lg last:rounded-r-lg" : ""}`}>
                       <Link
-                        href={first ? `/jobs/${first.roleId}` : maybe ? "/jobs/calendar" : `/jobs/interview?date=${day.date}`}
+                        href={compact ? `/?week=${day.date}&month=${monthParam(month)}` : first ? `/jobs/${first.roleId}` : maybe ? "/jobs/calendar" : `/jobs/interview?date=${day.date}`}
+                        scroll={false}
                         className={cls}
                         aria-label={aria}
                         title={lines.length ? `${lines.join("\n")}${maybe && !has ? "\nClick to add it to a job." : ""}` : undefined}
@@ -164,6 +170,7 @@ export function InterviewCalendar({
         ) : null}
       </div>
 
+      {compact ? null : (
       <div className="mt-3 border-t border-navy-line pt-3 2xl:mt-0 2xl:ml-5 2xl:border-t-0 2xl:border-l 2xl:pt-0 2xl:pl-5">
         <div className="mb-2 text-[11px] font-bold tracking-[0.14em] text-teal uppercase">Upcoming interviews</div>
         {upcoming.length ? (
@@ -211,6 +218,7 @@ export function InterviewCalendar({
           {invites?.connected ? "Pick from my calendar" : "Connect my calendar"}
         </Link>
       </div>
+      )}
     </section>
   );
 }

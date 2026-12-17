@@ -1,28 +1,24 @@
 import {
+  CalendarPlus,
+  CalendarSearch,
   Check,
   CircleAlert,
   Circle,
   ClipboardCheck,
-  ListChecks,
   type LucideIcon,
   Mic,
   Upload,
 } from "lucide-react";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ButtonLink } from "@/components/ui";
+import { IconLink } from "@/components/icon-link";
 import { appConfig, claudeStatus, requireUnlocked, rubrics } from "@/lib/app/server";
-import { listQuestions } from "@/lib/services/bank";
-import { CALIBRATION_GATE, latestCalibration, listGradable, MIN_GRADED_ANSWERS } from "@/lib/services/grading";
-import { questionProgress } from "@/lib/services/overview";
-import { bankUpNext, homeFocus } from "@/lib/services/home-focus";
-import { HomeUpNext } from "@/components/home-up-next";
-import { HomeDue } from "@/components/home-due";
-import { HomeLoop } from "@/components/home-loop";
-import { homeLoop } from "@/lib/services/home-loop";
-import { HomeLastAnswer } from "@/components/home-last-answer";
+import { CALIBRATION_GATE, latestCalibration } from "@/lib/services/grading";
+import { HomeCrossLoop } from "@/components/home-cross-loop";
 import { dueAcrossJobs } from "@/lib/services/home-due";
-import { lastAnswerCard, rubricPreview } from "@/lib/services/last-answer";
+import { crossLoop, generalLoop, jobLoops, loopBase } from "@/lib/services/job-loops";
+import { lastAnswerCard } from "@/lib/services/last-answer";
 import { hasEnded, roundEnds } from "@/lib/services/finished-interviews";
 import { listFacts } from "@/lib/services/profile";
 import { getSpeechModelFor } from "@/lib/services/settings";
@@ -31,7 +27,7 @@ import { transcriberStatus } from "@/lib/speech/adapter";
 import { WatermarkMark } from "@/components/brand-mark";
 import { CircuitWire, HERO_TRACES } from "@/components/circuit-wire";
 import { InterviewCalendar } from "@/components/interview-calendar";
-import { gridRange, localIsoDate, monthParam, parseMonth, relativeDay } from "@/lib/jobs/calendar";
+import { gridRange, isValidIsoDate, localIsoDate, monthParam, parseMonth, relativeDay } from "@/lib/jobs/calendar";
 import { refreshCalendarsQuietlyAction, refreshHomeCalendarAction } from "./actions";
 import { CalendarAutoRefresh } from "@/components/calendar-auto-refresh";
 import { calendarEvents, listJobs, upcomingInterviews } from "@/lib/services/jobs";
@@ -42,13 +38,15 @@ import { PAGE_GUTTER } from "@/components/page-gutter";
 import { WeekAgenda } from "@/components/week-agenda";
 import { homeAgenda } from "@/lib/services/agenda";
 import { HomeMetrics, type MetricPanel } from "@/components/home-metrics";
+import { META as METRIC_META } from "@/components/metric-meta";
+import { MetricsDisclosure } from "@/components/metrics-disclosure";
 import { MOMENTUM_ASIDE, MomentumPanel } from "@/components/momentum-panel";
 import { PipelinePanel, pipelineAside } from "@/components/pipeline-strip";
 import { READINESS_ASIDE, ReadinessPanel } from "@/components/readiness-panel";
-import { availableViews, defaultView } from "@/lib/services/home-metrics";
+import { availableViews, defaultView, METRICS_OPEN_COOKIE, momentumLine, readinessLine } from "@/lib/services/home-metrics";
 import { hasMomentum, momentumSummary } from "@/lib/services/momentum";
 import { pipelineSummary } from "@/lib/services/pipeline";
-import { readinessSummary } from "@/lib/services/readiness";
+import { CHECK_NAMES, readinessSummary } from "@/lib/services/readiness";
 
 export const dynamic = "force-dynamic";
 
@@ -81,7 +79,7 @@ function CardHeading({ icon: Icon, children, className }: { icon: LucideIcon; ch
   );
 }
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ month?: string; calError?: string; job?: string }> }) {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ month?: string; calError?: string; week?: string }> }) {
   const sp = await searchParams;
   const ctx = await requireUnlocked();
   const config = appConfig();
@@ -106,6 +104,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const jobs = listJobs(db, todayIso);
   const roundProgressByJob = jobsRoundProgress(db, jobs.filter((j) => j.stage !== "closed").map((j) => j.id), todayIso);
   const agenda = homeAgenda(db, now);
+  // A day picked on the calendar shows its week (Sunday to Saturday) in the card beside it; relative days still count from today.
+  const picked = sp.week && isValidIsoDate(sp.week) ? sp.week : null;
+  const pickedStart = picked ? new Date(`${picked}T12:00`) : null;
+  if (pickedStart) pickedStart.setDate(pickedStart.getDate() - pickedStart.getDay());
+  const shownWeek = pickedStart ? { ...homeAgenda(db, pickedStart), today: todayIso } : agenda;
   const pipeline = pipelineSummary(db, todayIso);
   const readiness = readinessSummary(db, todayIso, now);
   const momentum = momentumSummary(db, now);
@@ -122,39 +125,31 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         : { view, aside: MOMENTUM_ASIDE, panel: <MomentumPanel momentum={momentum} /> },
   );
   const firstMetricView = defaultView(metricsAvailability);
+  const metricLines = {
+    readiness: readinessLine(readiness, CHECK_NAMES),
+    pipeline: pipelineAside(pipeline),
+    momentum: momentumLine(momentum),
+  };
+  const metricsOpen = (await cookies()).get(METRICS_OPEN_COOKIE)?.value === "1";
 
   const sources = listSources(db);
   const waiting = sources.filter((s) => s.status === "parsed").length;
-  const bank = listQuestions(db);
-  const focus = homeFocus(db, jobs, sp.job, todayIso, now);
-  const bankNext = focus.job ? [] : bankUpNext(db, now);
-  const heroNext = (focus.job ? focus.questions : bankNext)[0];
-  const gradable = listGradable(db);
-  const graded = gradable.filter((g) => g.grades !== null).length;
   const calibration = latestCalibration(db);
   const facts = listFacts(db);
   const verifiedFacts = facts.filter((f) => f.verified).length;
-  const hasLinkedIn = listSources(db, ["linkedin"]).length > 0;
-  const installedRubrics = rubrics();
-  const lastCard = lastAnswerCard(db, installedRubrics);
-  const dueItems = dueAcrossJobs(agenda.thisWeek.catchUp);
-  const curveballs = bank.filter((q) => q.category === "curveball").length;
-  const loop = homeLoop(
-    db,
-    {
-      focus,
-      progress: questionProgress(db, now),
-      hasLinkedIn,
-      facts: { verified: verifiedFacts, total: facts.length },
-      curveballs,
-      scored: lastCard ? { attemptId: lastCard.attemptId } : null,
-      graded,
-      minGraded: MIN_GRADED_ANSWERS,
-      bankQuestions: bankNext,
-    },
-    todayIso,
-    now,
-  );
+  const lastCard = lastAnswerCard(db, rubrics());
+  const base = loopBase(db, lastCard, now);
+  const loops = jobLoops(db, jobs, base, todayIso, now);
+  const general = generalLoop(db, base, todayIso, now);
+  const loop = crossLoop({
+    jobs,
+    loops,
+    due: dueAcrossJobs(agenda.thisWeek.catchUp),
+    general: general.loop,
+    bankNext: general.bankNext,
+    today: todayIso,
+  });
+  const loopsByJob = new Map(loops.map((l) => [l.focus.job?.roleId ?? "", l.loop]));
   const today = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
   // Only the setup steps still to do; the card disappears once there are none. The Guide keeps the full list.
@@ -221,52 +216,37 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <CircuitWire width={420} height={300} traces={HERO_TRACES} className="top-0 right-0 hidden md:block" />
         {/* Faint brand mark, turned left and cut off by the banner's bottom-right corner, under the calendar card. */}
         <WatermarkMark className="-right-24 -bottom-28 size-[380px] text-white opacity-[0.06]" />
-        <div className={`relative pt-12 pb-9 ${PAGE_GUTTER}`}>
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_620px]">
+        <div className={`relative pt-6 pb-6 ${PAGE_GUTTER}`}>
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
-              <div className="text-[13px] font-bold tracking-[0.14em] text-teal uppercase">
+              <div className="text-[12px] font-bold tracking-[0.14em] text-teal uppercase">
                 {today} ·{" "}
                 {nextInterview
                   ? `Next interview: ${nextInterview.company ?? nextInterview.title}, ${relativeDay(todayIso, nextInterview.date).toLowerCase()}`
                   : "Ready for your next callback?"}
               </div>
-              <h1 className="mt-3.5 max-w-3xl text-4xl leading-tight font-extrabold tracking-tight text-white sm:text-[46px]">
+              <h1 className="mt-1.5 text-3xl leading-tight font-extrabold tracking-tight text-white">
                 Practice the answers <span className="text-teal">that win.</span>
               </h1>
-              {/* No max width: the line uses the whole left column (the grid stops it at the calendar),
-                  so it stays on one line when there is room and wraps to at most two when the window narrows. */}
-              <p
-                className={`mt-3.5 text-[17px] leading-relaxed ${heroNext ? "line-clamp-2" : "max-w-2xl"}`}
-                title={heroNext ? heroNext.text : undefined}
-              >
-                {heroNext ? (
-                  <>Up next: “{heroNext.text}”</>
-                ) : (
-                  <>Import an interview transcript or your notes, and CallbackIQ pulls out every question you were asked.</>
-                )}
-              </p>
-              <div className="mt-6 flex flex-wrap gap-2.5">
-                <ButtonLink title="Go to Practice out loud" href="/practice" icon={<Mic />} className="!bg-teal !text-navy">
-                  Start practicing
-                </ButtonLink>
-                <Link
-                  href="/import"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-md border border-navy-trace px-4 text-sm font-semibold text-white hover:bg-navy-line"
-                >
-                  <Upload className="size-4" aria-hidden />
-                  Import a transcript
-                </Link>
-                <Link
-                  href="/questions"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-md border border-navy-trace px-4 text-sm font-semibold text-white hover:bg-navy-line"
-                >
-                  <ListChecks className="size-4" aria-hidden />
-                  Question bank
-                </Link>
-              </div>
-              <WeekAgenda agenda={agenda} />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <IconLink href="/practice" label="Start practicing out loud" icon={<Mic />} primary />
+              <IconLink href="/import" label="Import a transcript or notes" icon={<Upload />} />
+              <IconLink href="/jobs/interview" label="Add an interview" icon={<CalendarPlus />} />
+              <IconLink
+                href={invites.connected ? "/jobs/calendar" : "/settings/calendars"}
+                label={invites.connected ? "Pick from my calendar" : "Connect my calendar"}
+                icon={<CalendarSearch />}
+              />
+            </div>
+          </div>
+          <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
+            <div className="min-w-0 [&>*]:!mt-0">
+              <WeekAgenda agenda={shownWeek} picked={picked} />
             </div>
             <InterviewCalendar
+              compact
+              selectedWeek={{ from: shownWeek.thisWeek.from, to: shownWeek.thisWeek.to }}
               month={month}
               today={todayIso}
               events={monthEvents}
@@ -277,44 +257,59 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             />
             {(await calendarsStale(ctx, now)) ? <CalendarAutoRefresh action={refreshCalendarsQuietlyAction} /> : null}
           </div>
-          {firstMetricView ? <HomeMetrics panels={metricPanels} initial={firstMetricView} today={todayIso} /> : null}
+          {firstMetricView ? (
+            <MetricsDisclosure
+              open={metricsOpen}
+              summary={
+                <>
+                  <span className="flex items-center gap-3 font-bold text-white">
+                    {metricPanels.map(({ view }) => {
+                      const Icon = METRIC_META[view].icon;
+                      return (
+                        <span key={view} className="flex items-center gap-1.5" title={`${METRIC_META[view].name}: ${metricLines[view]}`}>
+                          <Icon className="size-4 text-teal" aria-hidden />
+                          {METRIC_META[view].name}
+                        </span>
+                      );
+                    })}
+                  </span>
+                  <span className="min-w-0 text-on-brand-muted">{metricLines[firstMetricView]}</span>
+                </>
+              }
+            >
+              <HomeMetrics panels={metricPanels} initial={firstMetricView} today={todayIso} />
+            </MetricsDisclosure>
+          ) : null}
         </div>
       </section>
 
       <div className={`pt-9 pb-14 ${PAGE_GUTTER}`}>
-        <HomeJobs jobs={jobs} today={todayIso} progress={roundProgressByJob} />
-        <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
-          <HomeUpNext focus={focus} fallback={bankNext} today={todayIso} month={sp.month} />
-
-          <div className="flex flex-col gap-4">
-            <HomeDue items={dueItems} today={todayIso} />
-            <HomeLastAnswer last={lastCard} preview={lastCard ? null : rubricPreview(installedRubrics)} />
-            {setupLeft.length ? (
-              <section className="card overflow-hidden rounded-xl border border-line bg-surface p-5">
-                <div className="card-bar -mx-5 -mt-5 mb-4 border-b border-line px-5 py-3.5">
-                  <CardHeading icon={ClipboardCheck} className="text-[17px]">
-                    Setup
-                  </CardHeading>
-                </div>
-                <p className="mb-3 text-[13px] text-muted">
-                  {setupLeft.length} {setupLeft.length === 1 ? "step" : "steps"} left. Finished steps drop off; the card goes once setup is done.
-                </p>
-                <ul className="flex flex-col gap-2.5 text-sm">
-                  {setupLeft.map((item) => (
-                    <SetupItem key={item.key} state={item.state}>
-                      {item.content}
-                    </SetupItem>
-                  ))}
-                </ul>
-                <Link href="/guide" className="mt-4 inline-block text-sm font-bold text-accent-text underline">
-                  Open the setup and usage guide
-                </Link>
-              </section>
-            ) : null}
-          </div>
+        <HomeJobs jobs={jobs} today={todayIso} progress={roundProgressByJob} loops={loopsByJob} />
+        <HomeCrossLoop loop={loop} last={lastCard} />
+        <div className="mt-6 grid gap-5 lg:grid-cols-2">
+        {setupLeft.length ? (
+          <section className="card self-start overflow-hidden rounded-xl border border-line bg-surface p-5">
+            <div className="card-bar -mx-5 -mt-5 mb-4 border-b border-line px-5 py-3.5">
+              <CardHeading icon={ClipboardCheck} className="text-[17px]">
+                Setup
+              </CardHeading>
+            </div>
+            <p className="mb-3 text-[13px] text-muted">
+              {setupLeft.length} {setupLeft.length === 1 ? "step" : "steps"} left. Finished steps drop off; the card goes once setup is done.
+            </p>
+            <ul className="flex flex-col gap-2.5 text-sm">
+              {setupLeft.map((item) => (
+                <SetupItem key={item.key} state={item.state}>
+                  {item.content}
+                </SetupItem>
+              ))}
+            </ul>
+            <Link href="/guide" className="mt-4 inline-block text-sm font-bold text-accent-text underline">
+              Open the setup and usage guide
+            </Link>
+          </section>
+        ) : null}
         </div>
-
-        <HomeLoop loop={loop} />
       </div>
     </>
   );

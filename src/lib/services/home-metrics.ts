@@ -27,3 +27,26 @@ export function defaultView(a: MetricAvailability): MetricView | null {
   if (views.includes("momentum")) return "momentum";
   return views[0] ?? null;
 }
+
+/** The cookie that keeps the numbers strip open on Home until it is closed again. */
+export const METRICS_OPEN_COOKIE = "callbackiq-home-metrics-open";
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** Readiness in one line: "Next 3 interviews 40% ready on average · Most missing: cheat sheet". */
+export function readinessLine(r: { interviews: readonly unknown[]; average: number | null; weakest: string | null }, names: Record<string, string>): string {
+  if (!r.interviews.length || r.average === null) return "No interviews booked";
+  const head = `Next ${r.interviews.length === 1 ? "interview" : plural(r.interviews.length, "interview")} ${Math.round(r.average)}% ready${r.interviews.length > 1 ? " on average" : ""}`;
+  return r.weakest ? `${head} · Most missing: ${(names[r.weakest] ?? r.weakest).toLowerCase()}` : head;
+}
+
+/** Momentum in one line: reps this week, the streak and the average score. */
+export function momentumLine(m: { repsThisWeek: number; streak: number; score: number | null }): string {
+  return [
+    `${plural(m.repsThisWeek, "practice rep")} this week`,
+    m.streak > 1 ? `${m.streak}-day streak` : null,
+    m.score !== null ? `average score ${Math.round(m.score)}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}

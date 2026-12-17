@@ -12,8 +12,17 @@ import type { RoundProgress } from "@/lib/services/hiring-process";
 import { CompanyBadge } from "@/components/company-badge";
 import { JobRegionCell } from "@/components/job-region-cell";
 import { regionLabels } from "@/lib/questions/regions";
+import { JobRings } from "@/components/job-rings";
+import type { HomeLoop } from "@/lib/services/home-loop";
 
 const MAX_ROWS = 8;
+
+/** Sorts the loop column by how much of the job's loop is done. */
+function loopShare(loop: HomeLoop | undefined): number | null {
+  if (!loop) return null;
+  const total = loop.columns.reduce((n, c) => n + c.total, 0);
+  return total ? loop.columns.reduce((n, c) => n + c.done, 0) / total : null;
+}
 
 /**
  * Home's list of the jobs in play: every job not yet closed, soonest interview
@@ -23,11 +32,14 @@ export function HomeJobs({
   jobs,
   today,
   progress,
+  loops,
 }: {
   jobs: readonly JobSummary[];
   today: string;
   /** Planned-rounds progress by job id; see JobsTable. */
   progress: ReadonlyMap<string, RoundProgress>;
+  /** Each open job's loop, for its Prepare, Practice and Prove rings. */
+  loops?: ReadonlyMap<string, HomeLoop>;
 }) {
   const active = jobs.filter((j) => j.stage !== "closed");
   const closed = jobs.length - active.length;
@@ -49,7 +61,7 @@ export function HomeJobs({
       </div>
       {active.length ? (
         <div className="relative overflow-x-auto">
-          <JobsTable id="home" caption="Your jobs" jobs={active.slice(0, MAX_ROWS)} today={today} progress={progress} />
+          <JobsTable id="home" caption="Your jobs" jobs={active.slice(0, MAX_ROWS)} today={today} progress={progress} loops={loops} />
           {active.length > MAX_ROWS ? (
             <p className="border-t border-line px-5.5 py-3 text-sm">
               <Link href="/jobs" className="font-bold text-accent-text underline">
@@ -83,6 +95,7 @@ export function JobsTable({
   jobs,
   today,
   progress,
+  loops,
   showCompany = true,
 }: {
   id: string;
@@ -90,6 +103,8 @@ export function JobsTable({
   jobs: readonly JobSummary[];
   today: string;
   progress: ReadonlyMap<string, RoundProgress>;
+  /** When given, adds the Prepare · Practice · Prove column. */
+  loops?: ReadonlyMap<string, HomeLoop>;
   showCompany?: boolean;
 }) {
   return (
@@ -106,6 +121,9 @@ export function JobsTable({
           { key: "job", label: "Job", thClassName: showCompany ? "px-3" : "px-5.5", tdClassName: showCompany ? "px-3" : "px-5.5" },
           { key: "region", label: "Region", thClassName: "px-3", tdClassName: "px-3" },
           { key: "stage", label: "Stage", thClassName: "px-3", tdClassName: "px-3" },
+          ...(loops
+            ? [{ key: "loop", label: <span title="Prepare, Practice and Prove for this job, and its one next step">Prepare · Practice · Prove</span>, thClassName: "px-3", tdClassName: "px-3" }]
+            : []),
           { key: "next", label: "Next interview", thClassName: "px-3", tdClassName: "px-3" },
           { key: "last", label: "Last interview", thClassName: "px-3", tdClassName: "px-3" },
           { key: "rounds", label: "Rounds", thClassName: "px-5.5 text-right", tdClassName: "px-5.5 text-right" },
@@ -119,6 +137,7 @@ export function JobsTable({
             job: j.title,
             region: regionLabels(j.regions).join(", ") || null,
             stage: JOB_STAGES.indexOf(j.stage),
+            loop: loopShare(loops?.get(j.id)),
             next: j.nextRound ? `${j.nextRound.date} ${j.nextRound.time ?? ""}` : null,
             last: j.lastRound?.date ?? null,
             rounds: p ? p.current : j.roundCount.total,
@@ -142,6 +161,7 @@ export function JobsTable({
                 {j.workArrangement ? <div className="text-[13px] text-muted">{ARRANGEMENT_LABELS[j.workArrangement]}</div> : null}
               </>
             ),
+            loop: <JobRings roleId={j.id} loop={loops?.get(j.id)} />,
             region: <JobRegionCell roleId={j.id} job={j.title} regions={j.regions} />,
             stage: (
               <>

@@ -371,16 +371,26 @@ a job there opens a small window and keeps everything you already entered on the
 job also sets its company.
 
 - **Home** puts your week first. **This week**, on the left of the banner, lists interviews in
-  the next seven days across all jobs with how much prep is done, plus what to catch up on:
-  prep steps overdue or to do now, debriefs not written and thank-yous not drafted. **Next week** shows the
-  dates of the following interviews, one chip per day. The **Setup** card lists only the steps
-  still to do and disappears once setup is complete.
+  the next seven days across all jobs with how much prep is done. **Next week** shows the dates of
+  the following interviews, one chip per day. Click a day on the calendar beside it to see that
+  week (Sunday to Saturday) instead; **Back to this week** returns. The four icon buttons at the top
+  right (hover for their names) start practicing, import a transcript, add an interview and pick
+  one from your connected calendar. **Readiness, Pipeline and Momentum** sit folded in one line
+  under the banner: **Show** opens them and they stay open on every visit until you click **Hide**.
+- **Prepare. Practice. Prove.** Home's loop works across all your jobs. **Prepare** lists each
+  job's next prep step, soonest interview first. **Practice** has the likely questions for your next
+  round, each with a mic to answer it out loud, and a drill of all of them. **Prove** holds what is
+  owed (debriefs, thank-you notes, late prep) and your last scored answer. **Your jobs** shows a
+  ring per P for each job and its one next step, and each job's page has its own loop with the
+  round's stage (Before the round, Day of, After the round). The **Setup** card lists only the
+  steps still to do and disappears once setup is complete.
+- **Questions** shows each question's place in the loop: **Prepared** (a verified best answer),
+  **Practiced** (said out loud or reviewed) and **Proven** (scored 80 or better).
 - **Company icon and color.** When you add a job (or later, under **Edit details** on its page),
   pick an icon for the space the company is in (software, healthcare, finance and more) and a
   color. They show in This week, Next week, the calendar, Your jobs and the job page.
-- The interview shows on the **calendar** at the top right of Home, with your next interviews
-  listed under it. Click a date with an interview to open the job; click an empty date to add an
-  interview on that date.
+- The interview shows on the **calendar** at the top right of Home; hover a date to see what is on
+  it, and click it to see that week beside the calendar.
 - Each job is a **job project**: its page lists every interview round (add later rounds such as
   hiring manager, panel and onsite to the same job, and reschedule them there), its documents,
   and links to what you have done for it: questions asked for that role, transcripts, Job Fit,

@@ -27,6 +27,30 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.33.0",
+    date: "2026-12-17",
+    summary: "Prepare. Practice. Prove. now runs through Home, every job and the question bank, and the Home banner is half the height.",
+    groups: [
+      {
+        area: "Home",
+        items: [
+          "The loop works across all your jobs: Prepare lists each job's next prep step, soonest interview first; Practice has the questions for your next round with a mic on each and a drill; Prove holds debriefs, thank-you notes, late prep and your last scored answer. Up next, Due across all jobs and Last answer moved into it.",
+          "The banner is about half as tall: one title line, icon buttons with hover names (start practicing, import, add an interview, pick from my calendar) and the month calendar only.",
+          "Click a day on the calendar to see that week beside it, with Back to this week to return.",
+          "Readiness, Pipeline and Momentum fold into one line with their icons. Show opens them and they stay open on every visit until Hide.",
+        ],
+      },
+      {
+        area: "Jobs and questions",
+        items: [
+          "Your jobs has a Prepare, Practice and Prove ring for each job and its one next step.",
+          "Each job's page opens with its own loop and the round's stage: Before the round, Day of or After the round. Prove keeps every past round until its debrief is written.",
+          "The question bank's Status column is now Loop: Prepared (a verified best answer), Practiced (said out loud or reviewed) and Proven (scored 80 or better).",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.32.0",
     date: "2026-12-17",
     summary: "Backups now carry your theme and colors, and the export covers categories, AI drafts, questions to ask, lessons and stories.",

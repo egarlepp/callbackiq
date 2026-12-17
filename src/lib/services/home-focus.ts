@@ -11,7 +11,7 @@ import { pickWeight } from "./practice";
 import { roleRelevance } from "./targeting";
 
 /*
- * Home's "Up next in practice", focused on one job at a time: the job's next
+ * The focus for one job (Practice in its loop, and Home's Practice column): the job's next
  * round and the questions most likely to come up in it, with why each one is
  * likely and how many verified facts its best answer cites. Read-only apart
  * from listProcess, which keeps the job's steps in line with its interviews.

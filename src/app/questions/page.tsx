@@ -1,3 +1,5 @@
+import { QuestionLadder } from "@/components/question-ladder";
+import { ladderRank, questionLadder } from "@/lib/services/question-ladder";
 import { Eye, EyeOff, FileUp, Filter, MessageSquarePlus, Play, Search, Share2, Shuffle, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { SubmitButton } from "@/components/submit-button";
@@ -187,6 +189,8 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
   const pairOnly = sp.pair === "1";
   const answers = questionAnswers(db);
   const hasAnswer = (id: string) => hasAnyAnswer(id, answersOf(answers, id), together.get(id));
+  const ladderOf = (id: string, progress: { seenCount: number; bestScore: number | null }) =>
+    questionLadder({ verifiedBest: answersOf(answers, id).best.some((b) => b.status === "verified"), seenCount: progress.seenCount, bestScore: progress.bestScore });
   const now = new Date();
   const matching = filtered.filter(
     (r) => (!status || r.progress.status === status) && (!pairOnly || suggestions.has(r.id)) && matchesRailFilters(r, rail, hasAnswer, now),
@@ -250,7 +254,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
       case "score":
         return q.progress.bestScore ?? null;
       case "status":
-        return STATUS_ORDER[q.progress.status];
+        return ladderRank(ladderOf(q.id, q.progress)) * 3 + STATUS_ORDER[q.progress.status];
       case "prep":
         return q.prepStatus ? PREP_STATUSES.indexOf(q.prepStatus) : null;
     }
@@ -678,6 +682,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
             columns={[
               { key: "select", label: null, srLabel: "Select", sortable: false, thClassName: "w-10 pr-0", tdClassName: "pr-0" },
               { key: "question", label: "Question" },
+              { key: "status", label: <span title="Prepared: a verified best answer. Practiced: said out loud or reviewed. Proven: scored 80 or better.">Loop</span> },
               { key: "type", label: <span title="How the question is asked and scored">Type</span> },
               { key: "categories", label: <span title="Your categories: what part of the job the question tests. Manage the list under Questions, Categories.">Categories</span> },
               { key: "company", label: "Company" },
@@ -687,7 +692,6 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
               { key: "askedBy", label: "Asked by" },
               { key: "answers", label: <span title="Your own answers, your best answer and the AI answer. Open Answers under a question to read them.">Answers</span> },
               { key: "score", label: "Best score" },
-              { key: "status", label: <span title="Worked out from your practice">Status</span> },
               { key: "prep", label: <span title="Set by you, with Tag selected">Prep</span> },
               { key: "actions", label: null, srLabel: "Actions", sortable: false, tdClassName: "align-middle" },
             ]}
@@ -849,7 +853,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
                   score: <span className="font-semibold">{q.progress.bestScore ?? "Not yet"}</span>,
                   region: <RegionChips regions={q.regions} empty={<Dash />} />,
                   prep: q.prepStatus ? <span className={`font-bold whitespace-nowrap ${PREP_TONES[q.prepStatus]}`}>{PREP_LABELS[q.prepStatus]}</span> : <Dash />,
-                  status: <span className={`font-bold whitespace-nowrap ${STATUSES[q.progress.status].className}`}>{STATUSES[q.progress.status].label}</span>,
+                  status: <QuestionLadder ladder={ladderOf(q.id, q.progress)} due={q.progress.status === "due"} />,
                   actions: (
                     <form action={startPracticeAction}>
                       <input type="hidden" name="question" value={q.id} />
