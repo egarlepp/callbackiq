@@ -74,6 +74,11 @@ export function Banner({ tone, children }: { tone: "error" | "ok" | "info" | "wa
   );
 }
 
+/**
+ * The app's card. A titled card's title row is a dark bar in the theme color (Settings, Colors), unless the
+ * person chose plain bars there or `tone="plain"` asks for a plain title (small helper cards). A card nested
+ * in another card always keeps a plain title (globals.css, .card-bar).
+ */
 export function Card({
   children,
   className = "",
@@ -82,6 +87,7 @@ export function Card({
   actions,
   padded = true,
   id,
+  tone = "bar",
 }: {
   children: ReactNode;
   className?: string;
@@ -91,11 +97,12 @@ export function Card({
   actions?: ReactNode;
   padded?: boolean;
   id?: string;
+  tone?: CardTone;
 }) {
   return (
-    <section id={id} className={`overflow-hidden rounded-xl border border-line bg-surface ${className}`}>
+    <section id={id} className={`card overflow-hidden rounded-xl border border-line bg-surface ${className}`}>
       {title ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+        <div className={`${tone === "bar" ? "card-bar " : ""}flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4`}>
           <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
             {icon ? <span className="text-accent-text [&_svg]:size-5" aria-hidden>{icon}</span> : null}
             {title}
@@ -107,6 +114,12 @@ export function Card({
     </section>
   );
 }
+
+/** "bar": the title row is the theme-colored bar (when card bars are on). "plain": always a plain title. */
+export type CardTone = "bar" | "plain";
+
+/** Class for a hand-built card's title row, so it gets the same bar as Card; the card itself needs the "card" class. */
+export const CARD_BAR = "card-bar";
 
 /**
  * A card that starts collapsed: the title row opens and closes it. A short
@@ -121,6 +134,7 @@ export function CollapsibleCard({
   open = false,
   padded = true,
   id,
+  tone = "bar",
 }: {
   children: ReactNode;
   className?: string;
@@ -130,10 +144,11 @@ export function CollapsibleCard({
   open?: boolean;
   padded?: boolean;
   id?: string;
+  tone?: CardTone;
 }) {
   return (
-    <details id={id} open={open} className={`group overflow-hidden rounded-xl border border-line bg-surface ${className}`}>
-      <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
+    <details id={id} open={open} className={`card group overflow-hidden rounded-xl border border-line bg-surface ${className}`}>
+      <summary className={`${tone === "bar" ? "card-bar " : ""}flex cursor-pointer list-none items-center gap-3 px-5 py-4 hover:bg-surface-2 [&::-webkit-details-marker]:hidden`}>
         <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
           {icon ? <span className="text-accent-text [&_svg]:size-5" aria-hidden>{icon}</span> : null}
           {title}

@@ -39,7 +39,7 @@ export interface UsageSearch {
   error?: string;
 }
 
-const pill = "rounded-full bg-[#1F3A55] px-3 py-1 text-[13px] font-bold text-[#C9D6E3]";
+const pill = "rounded-full bg-chip px-3 py-1 text-[13px] font-bold text-text";
 
 const STATUS_LABELS: Record<string, string> = {
   ok: "Done",
@@ -201,7 +201,6 @@ export function UsageTab({ sp, db }: { sp: UsageSearch; db: AppDatabase }) {
       ) : null}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <FoldCard
-          tone="navy"
           storageKey="settings-ai:usage"
           title="AI usage"
           icon={<Gauge />}
@@ -283,7 +282,6 @@ export function UsageTab({ sp, db }: { sp: UsageSearch; db: AppDatabase }) {
           </div>
         </FoldCard>
         <FoldCard
-          tone="navy"
           id="limit"
           storageKey="settings-ai:limit"
           title="Monthly warning"
@@ -313,7 +311,6 @@ export function UsageTab({ sp, db }: { sp: UsageSearch; db: AppDatabase }) {
       </div>
 
         <FoldCard
-          tone="navy"
           storageKey="settings-ai:by-feature"
           title={`By feature, ${filter.month ? monthLabel(filter.month) : "all time"}`}
           icon={<ListChecks />}
@@ -331,7 +328,6 @@ export function UsageTab({ sp, db }: { sp: UsageSearch; db: AppDatabase }) {
         </FoldCard>
 
         <FoldCard
-          tone="navy"
           id="runs"
           storageKey="settings-ai:runs"
           title={`Runs, ${scope}`}

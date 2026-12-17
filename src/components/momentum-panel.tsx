@@ -9,7 +9,7 @@ import type { MomentumSummary } from "@/lib/services/momentum";
  */
 
 const TEAL = "#6CC3D5";
-const TRACE = "#2C4560";
+const TRACE = "var(--brand-trace)";
 const AMBER = "#F2C46B";
 const STEEL = "#2F5B8A";
 
@@ -20,7 +20,7 @@ function Bars({ values }: { values: number[] }) {
   return (
     <svg viewBox={`0 0 ${values.length * 8} 30`} className="h-8 w-full" preserveAspectRatio="none" aria-hidden>
       {values.map((v, i) => (
-        <rect key={i} x={i * 8 + 1} y={30 - Math.max(1.5, (v / max) * 28)} width="6" height={Math.max(1.5, (v / max) * 28)} rx="1.5" fill={i >= values.length - 7 ? TEAL : TRACE} />
+        <rect key={i} x={i * 8 + 1} y={30 - Math.max(1.5, (v / max) * 28)} width="6" height={Math.max(1.5, (v / max) * 28)} rx="1.5" style={{ fill: i >= values.length - 7 ? TEAL : TRACE }} />
       ))}
     </svg>
   );
@@ -56,7 +56,7 @@ function Split({ parts }: { parts: { n: number; color: string; title: string }[]
 function Tile({ icon, name, value, delta, href, chart, detail }: { icon: ReactNode; name: string; value: string; delta?: string | null; href: string; chart: ReactNode; detail: ReactNode }) {
   return (
     <Link href={href} className="flex flex-col bg-navy/75 px-4.5 py-4 hover:bg-navy-2">
-      <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-[#9FB2C6] uppercase [&_svg]:size-3.5 [&_svg]:text-teal">
+      <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-on-brand-muted uppercase [&_svg]:size-3.5 [&_svg]:text-teal">
         {icon}
         {name}
       </span>

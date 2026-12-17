@@ -75,7 +75,7 @@ export function CalendarSetupHelp() {
           </li>
         </ul>
       </section>
-      <section className="rounded-xl border border-navy-line bg-navy-2 p-5 text-sm text-[#C9D6E3]">
+      <section className="rounded-xl border border-navy-line bg-navy-2 p-5 text-sm text-on-brand">
         <h3 className="flex items-center gap-2 text-base font-bold text-white">
           <KeyRound className="size-4 text-teal" aria-hidden />
           The link works like a password

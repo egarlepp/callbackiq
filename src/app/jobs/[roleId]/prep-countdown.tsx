@@ -133,7 +133,7 @@ export function PrepCountdown({
   const past = interview !== null && interview.date < today;
   return (
     <section id="prep" className="scroll-mt-4 overflow-hidden rounded-xl border border-line bg-surface">
-      <div id={interview ? `prep-${interview.id}` : undefined} className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-navy px-5 py-4 text-[#C9D6E3]">
+      <div id={interview ? `prep-${interview.id}` : undefined} className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-navy px-5 py-4 text-on-brand">
         <div className="flex w-full items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-bold text-white">
             <ListChecks className="size-5 text-teal" aria-hidden />
@@ -149,7 +149,7 @@ export function PrepCountdown({
         <div className="min-w-0">
           <div className="text-xs font-bold tracking-wide text-teal uppercase">
             Round {round.number}
-            {rounds.length > 1 ? <span className="font-semibold text-[#C9D6E3] normal-case"> · {index + 1} of {rounds.length} rounds</span> : null}
+            {rounds.length > 1 ? <span className="font-semibold text-on-brand normal-case"> · {index + 1} of {rounds.length} rounds</span> : null}
           </div>
           <div className="text-sm font-bold text-white">{round.name}</div>
           <div className="text-xs">
@@ -158,7 +158,7 @@ export function PrepCountdown({
         </div>
         {interview ? (
           <div className="text-right">
-            <div className={`text-2xl font-extrabold ${past ? "text-[#C9D6E3]" : "text-teal"}`}>{countdown(today, interview.date)}</div>
+            <div className={`text-2xl font-extrabold ${past ? "text-on-brand" : "text-teal"}`}>{countdown(today, interview.date)}</div>
             <div className="text-xs">
               {completed.length} of {steps.length} done
             </div>

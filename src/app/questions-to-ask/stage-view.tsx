@@ -527,9 +527,9 @@ export function StageView({
         {interview ? (
           <aside
             aria-label="This interview's list"
-            className="rounded-xl border border-line bg-surface lg:col-start-2 2xl:sticky 2xl:col-start-auto 2xl:top-[calc(var(--pinned-top,0px)+1rem)]"
+            className="card overflow-hidden rounded-xl border border-line bg-surface lg:col-start-2 2xl:sticky 2xl:col-start-auto 2xl:top-[calc(var(--pinned-top,0px)+1rem)]"
           >
-            <h2 className="flex items-center gap-2 border-b border-line px-4 py-3 font-bold text-ink">
+            <h2 className="card-bar flex items-center gap-2 border-b border-line px-4 py-3 font-bold text-ink">
               <ListChecks aria-hidden className="size-5 text-accent-text" />
               List for {interview.name}
               <span className="ml-auto text-xs font-semibold text-muted">

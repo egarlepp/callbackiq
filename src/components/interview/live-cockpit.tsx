@@ -182,7 +182,7 @@ export function LiveCockpit({
                 key={s.key}
                 type="button"
                 onClick={() => setPicked(s.key)}
-                className={`max-w-full truncate rounded-full px-2.5 py-1 text-xs font-bold ${story?.key === s.key ? "bg-teal text-navy" : "border border-navy-trace text-[#C9D6E3]"}`}
+                className={`max-w-full truncate rounded-full px-2.5 py-1 text-xs font-bold ${story?.key === s.key ? "bg-teal text-navy" : "border border-navy-trace text-on-brand"}`}
               >
                 {s.question.length > 48 ? `${s.question.slice(0, 46)}…` : s.question}
               </button>
@@ -315,7 +315,7 @@ export function LiveCockpit({
   };
 
   return (
-    <div className="space-y-3 rounded-2xl bg-navy p-4 text-[#C9D6E3] sm:p-5">
+    <div className="space-y-3 rounded-2xl bg-navy p-4 text-on-brand sm:p-5">
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-3">
           <Clock className="size-6 text-teal" aria-hidden />

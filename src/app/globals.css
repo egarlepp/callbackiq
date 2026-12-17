@@ -33,6 +33,15 @@
   --danger: #a3262a;
   --danger-soft: #fbe9e9;
   --chip: #eef1f6;
+  /* Theme color (Settings, Colors). These are the Navy preset's; src/lib/brand-colors.ts sets the others. */
+  --brand: #0b1828;
+  --brand-2: #0e2137;
+  --brand-line: #1c3149;
+  --brand-trace: #2c4560;
+  --brand-pill: #1f3a55;
+  --on-brand: #c9d6e3;
+  --on-brand-muted: #9fb2c6;
+  --bar: #0e2137;
 }
 
 [data-theme="dark"] {
@@ -59,6 +68,8 @@
   --danger: #f09a9a;
   --danger-soft: #3a1c22;
   --chip: #1c3149;
+  /* A step lighter than the cards, so a dark title bar still reads as a bar on a dark page. */
+  --bar: #163252;
 }
 
 @theme inline {
@@ -85,11 +96,15 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-chip: var(--chip);
-  /* Brand colors that stay the same in both modes. */
-  --color-navy: #0b1828;
-  --color-navy-2: #0e2137;
-  --color-navy-line: #1c3149;
-  --color-navy-trace: #2c4560;
+  /* The theme color, the same in both modes. The "navy" names predate the color presets: they follow the preset. */
+  --color-navy: var(--brand);
+  --color-navy-2: var(--brand-2);
+  --color-navy-line: var(--brand-line);
+  --color-navy-trace: var(--brand-trace);
+  --color-brand-pill: var(--brand-pill);
+  --color-on-brand: var(--on-brand);
+  --color-on-brand-muted: var(--on-brand-muted);
+  --color-bar: var(--bar);
   --color-teal: #6cc3d5;
   --color-steel: #2f5b8a;
   /* Older pages use the neutral scale: tint it toward the brand navy. */
@@ -171,7 +186,45 @@
  */
 .lucide-trash-2,
 .lucide-trash {
-  color: var(--color-danger);
+  color: var(--danger);
+}
+
+/*
+ * Card title bars (Eric, 2026-12-17): every titled card's title row is a dark bar in the theme color, unless
+ * Settings, Colors has card bars set to plain. A card inside another card keeps a plain title, so dense pages
+ * don't turn into stripes. Inside the bar the color tokens switch to their on-dark values, so the title, icons,
+ * pills, links and buttons placed there stay readable without each needing a dark variant.
+ */
+:where([data-card-bars="dark"]) .card:not(.card .card) > .card-bar,
+:where([data-card-bars="dark"]) .card:not(.card .card) > form > .card-bar {
+  background-color: var(--bar);
+  border-bottom-color: transparent;
+  --ink: #ffffff;
+  --text: var(--on-brand);
+  --muted: var(--on-brand-muted);
+  --accent: #6cc3d5;
+  --accent-text: #6cc3d5;
+  --on-accent: var(--brand);
+  --surface: rgb(255 255 255 / 0.06);
+  --surface-2: rgb(255 255 255 / 0.12);
+  --line: rgb(255 255 255 / 0.14);
+  --line-2: rgb(255 255 255 / 0.3);
+  --field: rgb(0 0 0 / 0.2);
+  --chip: var(--brand-pill);
+  --people: #7fd6a8;
+  --people-soft: rgb(127 214 168 / 0.16);
+  --process: #8db8e8;
+  --process-soft: rgb(141 184 232 / 0.16);
+  --product: #e8b062;
+  --product-soft: rgb(232 176 98 / 0.16);
+  --danger: #f09a9a;
+  --danger-soft: rgb(240 154 154 / 0.16);
+  color: var(--text);
+}
+
+/* A bar that opens a card shows its hover as a faint lift, since the bar's own color wins over hover fills. */
+:where([data-card-bars="dark"]) .card:not(.card .card) > summary.card-bar:hover {
+  background-image: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06));
 }
 
 /* Printouts start at the top of the page, not under a pinned header. */

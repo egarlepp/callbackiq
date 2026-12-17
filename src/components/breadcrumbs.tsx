@@ -39,7 +39,7 @@ export function Breadcrumbs({ items, className = "" }: { items: Crumb[]; classNa
                 {c.label}
               </Link>
             ) : (
-              <span className={i === last ? "text-white" : "text-[#9FB2C6]"}>{c.label}</span>
+              <span className={i === last ? "text-white" : "text-on-brand-muted"}>{c.label}</span>
             )}
           </li>
         ))}

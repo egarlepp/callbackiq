@@ -41,7 +41,7 @@ export function VersionBadge() {
         aria-label={`Version ${APP_VERSION}. Show what's new`}
         title="What's new"
         onClick={() => setOpen((v) => !v)}
-        className="-mb-0.5 rounded px-0.5 text-[11px] leading-none font-semibold text-[#9FB2C6] hover:text-teal hover:underline focus-visible:text-teal"
+        className="-mb-0.5 rounded px-0.5 text-[11px] leading-none font-semibold text-on-brand-muted hover:text-teal hover:underline focus-visible:text-teal"
       >
         v{APP_VERSION}
       </button>
@@ -60,7 +60,7 @@ export function VersionBadge() {
               type="button"
               onClick={close}
               aria-label="Close what's new"
-              className="grid size-8 place-items-center rounded-md text-[#9FB2C6] hover:bg-navy-line hover:text-white"
+              className="grid size-8 place-items-center rounded-md text-on-brand-muted hover:bg-navy-line hover:text-white"
             >
               <X className="size-4" aria-hidden />
             </button>
@@ -77,11 +77,11 @@ export function VersionBadge() {
                       </span>
                     ) : null}
                   </h3>
-                  <time dateTime={release.date} className="shrink-0 text-xs text-[#9FB2C6]">
+                  <time dateTime={release.date} className="shrink-0 text-xs text-on-brand-muted">
                     {formatReleaseDate(release.date)}
                   </time>
                 </header>
-                <p className="mt-1 text-sm text-[#C9D6E3]">{release.summary}</p>
+                <p className="mt-1 text-sm text-on-brand">{release.summary}</p>
                 {release.groups.map((group) => (
                   <div key={group.area} className="mt-3">
                     <h4 className="text-xs font-bold tracking-wider text-teal uppercase">{group.area}</h4>

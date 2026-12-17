@@ -39,9 +39,9 @@ export function ReadinessPanel({ readiness, today }: { readiness: ReadinessSumma
               <CompanyBadge look={e.look} size="md" label={who} />
               <span className="min-w-0">
                 <span className="block truncate text-sm font-bold text-white">
-                  {who} <span className="font-semibold text-[#C9D6E3]">· {e.name}</span>
+                  {who} <span className="font-semibold text-on-brand">· {e.name}</span>
                 </span>
-                <span className="block text-xs text-[#9FB2C6]">
+                <span className="block text-xs text-on-brand-muted">
                   {weekdayShort(e.date)}
                   {e.time ? ` ${formatTime(e.time)}` : ""} · {relativeDay(today, e.date).toLowerCase()}
                 </span>
@@ -60,7 +60,7 @@ export function ReadinessPanel({ readiness, today }: { readiness: ReadinessSumma
                     href={c.href}
                     title={CHECK_NAMES[c.key]}
                     className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold [&_svg]:size-3.5 ${
-                      c.value >= 1 ? "bg-teal/15 text-teal" : "border border-dashed border-navy-trace text-[#9FB2C6] hover:text-white"
+                      c.value >= 1 ? "bg-teal/15 text-teal" : "border border-dashed border-navy-trace text-on-brand-muted hover:text-white"
                     }`}
                   >
                     {c.value >= 1 ? <Check aria-hidden /> : CHECK_ICONS[c.key]}
@@ -85,7 +85,7 @@ export function ReadinessPanel({ readiness, today }: { readiness: ReadinessSumma
       })}
       <div className="flex flex-col justify-between gap-3 rounded-xl border border-navy-line bg-navy/60 p-4">
         <div>
-          <div className="text-[11px] font-bold tracking-[0.14em] text-[#9FB2C6] uppercase">Next {interviews.length === 1 ? "interview" : `${interviews.length} interviews`}</div>
+          <div className="text-[11px] font-bold tracking-[0.14em] text-on-brand-muted uppercase">Next {interviews.length === 1 ? "interview" : `${interviews.length} interviews`}</div>
           <div className="mt-1 text-3xl font-extrabold text-white">{readiness.average}%</div>
           <div className="text-xs">ready on average</div>
         </div>

@@ -13,7 +13,7 @@ export function CalendarRefreshButton() {
       aria-busy={pending}
       aria-label={pending ? "Reading your calendars" : "Refresh calendars"}
       title="Read your calendars again and update the days"
-      className="grid size-8 place-items-center rounded-md text-[#C9D6E3] hover:bg-navy-line hover:text-white disabled:opacity-70"
+      className="grid size-8 place-items-center rounded-md text-on-brand hover:bg-navy-line hover:text-white disabled:opacity-70"
     >
       <RefreshCw className={`size-4 ${pending ? "animate-spin" : ""}`} aria-hidden />
     </button>

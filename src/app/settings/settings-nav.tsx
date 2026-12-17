@@ -1,4 +1,4 @@
-import { AudioLines, CalendarDays, DatabaseBackup, KeyRound, SpellCheck, Timer } from "lucide-react";
+import { AudioLines, CalendarDays, DatabaseBackup, KeyRound, Palette, SpellCheck, Timer } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -27,6 +27,11 @@ const SECTIONS = [
     href: "/settings/calendars",
     label: "Calendars",
     icon: <CalendarDays className="size-4" aria-hidden />,
+  },
+  {
+    href: "/settings/colors",
+    label: "Colors",
+    icon: <Palette className="size-4" aria-hidden />,
   },
   {
     href: "/settings/backup",

@@ -48,9 +48,9 @@ export function StatusCard({
   const [current, setCurrent] = useState<JobStage>(stage);
   const showOutcome = OUTCOME_STAGES.includes(current) || outcome !== null;
   return (
-    <section className="rounded-xl border border-line bg-surface">
+    <section className="card overflow-hidden rounded-xl border border-line bg-surface">
       <form action={action}>
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
+        <div className="card-bar flex items-center justify-between gap-3 border-b border-line px-5 py-3">
           <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
             <span className="text-accent-text [&_svg]:size-5" aria-hidden>
               <Flag />

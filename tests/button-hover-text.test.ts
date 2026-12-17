@@ -29,6 +29,6 @@ describe("every button has hover text", () => {
 
   it("delete icons are red everywhere", () => {
     const css = readFileSync("src/app/globals.css", "utf8");
-    expect(css).toMatch(/\.lucide-trash-2,\s*\.lucide-trash\s*\{\s*color:\s*var\(--color-danger\)/);
+    expect(css).toMatch(/\.lucide-trash-2,\s*\.lucide-trash\s*\{\s*color:\s*var\(--danger\)/);
   });
 });
