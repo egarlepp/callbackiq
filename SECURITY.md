@@ -33,6 +33,7 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
 | Cheat sheets, interviewer profiles, debriefs, thank-you notes, company research | Rows in the encrypted database. An imported cheat sheet's original file is kept as an encrypted file and shown in a sandboxed frame with scripts off |
 | Profile photo | Checked by its first bytes (PNG, JPEG or WebP, 20 MB at most), then turned upright, cropped square and scaled to 512 px locally with sharp; the stored copy has no metadata (no GPS, camera or date). Stored as an encrypted file, served decrypted only to the app's own pages with no caching. Never sent to Claude |
 | Claude usage log | Rows in the encrypted database. Counts only (feature, model, tokens, searches, duration, estimated cost), never prompts or replies |
+| Speech run log | Rows in the encrypted database. What the run was for, the model, audio length, duration and a short error, never audio or transcript text |
 | Backups (`*.ciqbackup`, Settings > Backup and export) | A tar of the files above exactly as stored, so still encrypted; the database is a `VACUUM INTO` snapshot under the same SQLCipher key. Opens only with the passphrase in use when it was made, or the recovery key. A plain-JSON header and manifest list the app version, date, entry names, sizes and SHA-256 hashes |
 
 ## Backup and restore

@@ -1,4 +1,4 @@
-import { appConfig, appRuntime, claudeClient, friendlyError } from "@/lib/app/server";
+import { appConfig, appRuntime, claudeClient, friendlyError, withSpeechRunLog } from "@/lib/app/server";
 import { startBackgroundRun } from "@/lib/app/background-runs";
 import { speakerLabelRun } from "@/lib/app/speaker-run";
 import { canLabelFromAudio } from "@/lib/services/speakers";
@@ -58,7 +58,7 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const config = appConfig();
-    const transcriber = await createTranscriber(config.speech, getSpeechModelFor(ctx.database.db, "recording-import"));
+    const transcriber = withSpeechRunLog(await createTranscriber(config.speech, getSpeechModelFor(ctx.database.db, "recording-import")), "recording-import");
     const result = await importRecording(ctx, config.dataDir, transcriber, {
       audio: Buffer.from(await audio.arrayBuffer()),
       mimeType: audio.type,

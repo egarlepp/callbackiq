@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.25.0",
+    date: "2026-12-17",
+    summary: "Speech model settings laid out across the page, and a log of every speech model run.",
+    groups: [
+      {
+        area: "Settings",
+        items: [
+          "The Speech model page now uses the full width: picking a model on the left, the model for each use and the test on the right, with Compare models, Voice separation and Getting more models below.",
+          "New Speech runs log: every time a speech model turns audio into text, for a practice answer, an imported recording, transcript times, a comparison or the test, it records what it was for, which model ran, how much audio it heard and how long it took.",
+          "Speech runs totals each model's runs, audio heard, time working and speed, filters by month and use, and lists every run ten to a page. Only those facts are kept, never the audio or the words.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.24.0",
     date: "2026-12-17",
     summary: "Questions to ask By stage: colored stages, renaming, and every job's interviews under their stage.",

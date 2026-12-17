@@ -130,7 +130,9 @@ smallest Parakeet model, then Whisper "small", any Whisper, Qwen3-ASR, then anyt
 
 Each use can have its own model (spoken answers, recorded interviews, transcript times), and
 **Compare models** runs one clip of your own recording through up to four models side by side,
-with timings and, when you paste what was said, a word error rate for each.
+with timings and, when you paste what was said, a word error rate for each. **Speech runs** logs
+every transcription (what it was for, which model, how much audio and how long it took), never the
+audio or the words.
 
 Without any model, practice still works: the transcript comes from the browser's live captions
 (Chrome sends that audio to Google, Edge to Microsoft) and fillers are not counted. You can point
