@@ -72,7 +72,7 @@ export function TaskModelsForm({
         {sections.map((section) => (
           <fieldset key={section.title} className="overflow-hidden rounded-lg border border-line">
             <legend className="sr-only">{section.title}</legend>
-            <div className="flex items-center justify-between border-b border-line bg-process-soft px-4 py-2.5 text-[13px] font-bold tracking-wide text-process uppercase">
+            <div className="flex items-center justify-between border-b border-line bg-[var(--bar-light)] px-4 py-2.5 text-[13px] font-bold tracking-wide text-accent-text uppercase">
               <span>{section.title}</span>
               <span className="text-[12px] font-semibold tracking-normal normal-case opacity-80">
                 {section.rows.filter((r) => r.current).length ? `${section.rows.filter((r) => r.current).length} changed` : `${section.rows.length} tasks`}
