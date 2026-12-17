@@ -12,7 +12,7 @@ import type { FocusJob, FocusQuestion, HomeFocus, NextRound } from "@/lib/servic
  * the questions most likely to come up in it, one at a time or as a drill.
  */
 
-const DOTS = ["bg-navy-2", "bg-steel", "bg-[#5D7A9C]"];
+const DOTS = ["bg-navy-2", "bg-navy-2/85", "bg-navy-2/70"];
 
 const jobLabel = (j: FocusJob) => j.company ?? j.title;
 
@@ -153,7 +153,7 @@ export function HomeUpNext({ focus, fallback, today, month }: { focus: HomeFocus
             <button
               type="submit"
               title={`Practice these ${questions.length} questions out loud, one after another`}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-steel px-4 text-sm font-bold text-white hover:brightness-110"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-accent px-4 text-sm font-bold text-on-accent hover:brightness-110"
             >
               <Play className="size-4" aria-hidden />
               {questions.length === 1 ? "Start a 1-question drill" : `Start a ${questions.length}-question drill`}

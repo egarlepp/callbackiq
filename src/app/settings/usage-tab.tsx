@@ -4,7 +4,7 @@ import { saveUsageLimitAction } from "./usage/actions";
 import { FoldCard } from "@/components/fold-card";
 import { SortableTable, type TableColumn, type TableRow } from "@/components/sortable-table";
 import { SubmitButton } from "@/components/submit-button";
-import { Banner, Button, buttonClass, Field, inputClass, MetricCard, selectClass, tableClass, tableWrapClass, tdClass, thClass } from "@/components/ui";
+import { Banner, Button, buttonClass, Field, inputClass, MetricCard, selectClass, tableBleedClass, tableClass, tdClass, thClass } from "@/components/ui";
 import { AI_FEATURE_IDS, featureLabel } from "@/lib/ai/features";
 import { PRICE_TABLE_VERSION } from "@/lib/ai/pricing";
 import {
@@ -322,7 +322,7 @@ export function UsageTab({ sp, db }: { sp: UsageSearch; db: AppDatabase }) {
             columns={featureColumns}
             rows={featureRows}
             caption="Claude use by feature"
-            wrapClassName="relative overflow-x-auto"
+            wrapClassName={tableBleedClass}
             empty={<p className="px-4 py-6 text-sm text-muted">No Claude runs in this period.</p>}
           />
         </FoldCard>
@@ -339,7 +339,7 @@ export function UsageTab({ sp, db }: { sp: UsageSearch; db: AppDatabase }) {
             </span>
           }
         >
-          <div className={`${tableWrapClass} rounded-none border-0`}>
+          <div className={tableBleedClass}>
             <table className={tableClass}>
               <caption className="sr-only">Claude runs, {USAGE_PAGE_SIZE} a page</caption>
               <thead>

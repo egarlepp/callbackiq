@@ -3,7 +3,7 @@ import { ArrowLeft, BookOpen, Building2, CalendarDays, Clock, Layers, MessageSqu
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PrintButton } from "@/components/sheet-print-button";
-import { Breadcrumbs } from "@/components/ui";
+import { Breadcrumbs, tableWrapClass } from "@/components/ui";
 import { requireUnlocked } from "@/lib/app/server";
 import { backToInterviewLabel, interviewHref, jobCrumbs } from "@/lib/links";
 import type { SheetItem } from "@/lib/db/schema";
@@ -187,7 +187,7 @@ export default async function InterviewDossierPage({ params }: { params: Promise
           Role fit
         </H2>
         {p.coverage.length ? (
-          <div className="relative overflow-x-auto rounded-xl border border-line bg-surface">
+          <div className={tableWrapClass}>
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="bg-surface-2 text-left">
