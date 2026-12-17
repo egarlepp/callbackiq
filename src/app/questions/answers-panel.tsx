@@ -80,7 +80,10 @@ export function AnswersPanel({
   facts,
   back,
   together,
+  stacked = false,
 }: {
+  /** One column (the detail panel is narrow), instead of yours beside best and AI on wide screens. */
+  stacked?: boolean;
   /** The "Asked together" part, shown across the top when the question has any. */
   together?: ReactNode;
   answers: QuestionAnswers;
@@ -92,7 +95,7 @@ export function AnswersPanel({
     <div className="text-xs">
       {/* Full table width on desktop: your answers on the left, your best answer and the AI answer on the right. */}
       {together ? <div className="mb-3">{together}</div> : null}
-      <div className="grid gap-4 rounded-lg border border-line bg-surface p-4 xl:grid-cols-2">
+      <div className={`grid gap-4 rounded-lg border border-line bg-surface p-4 ${stacked ? "" : "xl:grid-cols-2"}`}>
         <section className="min-w-0">
           <h4 className="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-ink">
             <MessageSquareText className="size-4" aria-hidden />

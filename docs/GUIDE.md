@@ -584,11 +584,28 @@ and questions are tagged with them. With no interview picked, the names only hel
 
 ### Step 4. Tidy the question bank
 
-**Questions.** Every question in your bank, as cards or a table, with filters for category,
-company, role and interviewer, and a search box. Each row shows your best score and whether the
-question is new, due for review or practiced; **Practice** next to a question starts a session on
-just that one. A question's category decides which rubric scores it, so set it carefully during
-review in Step 2.
+**Questions.** Every question in your bank in one table, a page at a time (25, 50 or 100 rows;
+pick under the table). Each row shows your best score and whether the question is new, due for
+review or practiced; **Practice** next to a question starts a session on just that one. A
+question's type decides which rubric scores it, so set it carefully during review in Step 2.
+
+- **Lists on the left.** Ready-made lists with counts: Never practiced, Due for review, No answer
+  yet, Asked 2+ times, Needs my detail, Ready and Added this week, then every type, category and
+  company. Click one to filter the table (it keeps your other filters); click it again to turn it
+  off. **All questions** clears every filter.
+- **Filters.** Search, Category, Company and Status sit on the bar; **More filters** holds type,
+  theme, round, region, prep, asked by, job, answers and the rest. Each filter that is on shows as
+  a chip above the table; click a chip to remove it, or **Clear all**.
+- **A question's panel.** Click a question to open it on the right: its answers, other wordings,
+  categories, theme, rounds and regions (with **Save**), where it was asked, and **Practice**. The
+  arrows step to the previous or next question on the page; the cross closes it.
+- **Group.** Turn on **Group** to put the list in groups, by category to start; pick another
+  grouping (type, theme, company, job, round, asked by, region, status, prep) beside it. A question
+  sits in the group of its first value, so a question in two categories shows once. Each group
+  heading shows its size, how much of it you have practiced and **Only this group**.
+- **Saved views.** **Save this view** (bottom left) keeps the filters, sort, grouping and rows per
+  page under a name. Saving with a name you already use replaces that view; the bin deletes it
+  (the questions stay).
 
 The table shows the **Company** and **Job** each question was asked for (the job links to its
 page) and the **Round**: the interview on the job page it came from, numbered as in that job's
@@ -602,7 +619,7 @@ it tests, such as Hiring, Coaching, Enablement or Demo capability. This is separ
 A new vault starts with a short list; **Questions, Categories** is where you add, rename, recolor,
 describe, merge, archive or delete them. When Claude extracts questions it ticks the categories
 it thinks fit (marked with a spark) and, when none fits, suggests a new name that joins your
-list only if you click **Add**. Set them per question under **Edit categories, theme, rounds and
+list only if you click **Add**. Set them per question in its panel (click the question), under **Categories, theme, rounds and
 regions**, when adding a question, or in bulk; the **Categories** column and filter show them.
 Each category also shows which of your roles test it.
 
@@ -623,7 +640,8 @@ page has:
 - **Jobs using this role:** link a job to the role, or stop using it. A job that uses a role lists
   the role's categories first when you review its transcripts.
 
-**Tag many at once.** Tick questions (or **Select all** for everything the filters show), press
+**Tag many at once.** Tick questions (or **Select page**, then **Select all N that match** for
+every question the filters show, on every page), press
 **Tag selected**, then add, remove or replace categories, set a theme, add, remove or replace **Asked in** rounds, and optionally
 change the type. **Where it was asked** sets the job (pick a company first to narrow the list),
 the round (that job's interviews) and who asked, from a list showing each interviewer's title and
@@ -645,7 +663,7 @@ in the background, saving as it goes. Filter **Category** by *none yet* to see w
 **Answers.** The **Answers** column says what each question has: how many answers you gave
 (from interview transcripts and practice), whether you have a best answer (draft or verified) and
 whether Claude wrote an AI answer, with its gap count. **Answers** under a question opens them all in a full-width row below it;
-**Show answers** at the top opens every question's at once.
+**Show answers** at the top opens them for every question on the page.
 
 **AI answers.** Tick questions (or none, to use the whole list) and press **AI answers**. Pick the
 ticked questions or every question in the list, Classic STAR or Demo, and whether to skip questions
@@ -662,7 +680,8 @@ verified best answer.
 
 **Sorting.** Click any column header in a list table, here or elsewhere in the app, to sort by
 it; click again to reverse and a third time to go back to the page's own order. The sort is kept
-in the page address, so a reload or the Filter button keeps it.
+in the page address, so a reload or the Filter button keeps it. On the Question bank the sort
+covers every page and takes you back to page 1.
 
 ### Step 5. Target a job
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useMemo, useState, type ReactNode } from "react";
 import { RowPanelsContext, rowPanelId } from "@/components/row-panels";
 import { tableClass, tableWrapClass, tdClass, thClass } from "@/components/ui";
@@ -30,6 +30,8 @@ export interface TableRow {
    * of the table when the table scrolls sideways.
    */
   panels?: readonly { key: string; content: ReactNode; defaultOpen?: boolean }[];
+  /** A full-width row shown above this one, such as a group heading. */
+  before?: ReactNode;
 }
 
 const panelKey = (rowKey: string, key: string) => `${rowKey}\u0000${key}`;
@@ -62,6 +64,7 @@ export function SortableTable({
   headRowClassName,
   thClassName = thClass,
   tdClassName = tdClass,
+  serverSort = false,
 }: {
   /** Short and unique on the page, such as "q" or "jobs"; names the URL parameters. */
   id: string;
@@ -75,10 +78,20 @@ export function SortableTable({
   headRowClassName?: string;
   thClassName?: string;
   tdClassName?: string;
+  /**
+   * The page sorts the rows itself (it shows one page of a longer list, so the
+   * sort has to cover rows not sent here). A header click then loads the page
+   * again with the new sort, back on its first page, instead of reordering
+   * the rows in the browser.
+   */
+  serverSort?: boolean;
 }) {
   const params = useSearchParams();
+  const router = useRouter();
   const sortableKeys = useMemo(() => columns.filter((c) => c.sortable !== false).map((c) => c.key), [columns]);
-  const [sort, setSort] = useState(() => parseTableSort(params, id, sortableKeys));
+  const [localSort, setSort] = useState(() => parseTableSort(params, id, sortableKeys));
+  // Server-sorted tables read the URL every render: a saved view or a Back link can change the sort without a remount.
+  const sort = serverSort ? parseTableSort(params, id, sortableKeys) : localSort;
 
   const hasPanels = rows.some((r) => r.panels?.length);
   const defaultOpen = useMemo(() => rows.flatMap((r) => (r.panels ?? []).filter((p) => p.defaultOpen).map((p) => panelKey(r.key, p.key))), [rows]);
@@ -105,7 +118,7 @@ export function SortableTable({
   );
   const panelsState = useMemo(() => ({ isOpen: (rowKey: string, key: string) => open.has(panelKey(rowKey, key)), toggle, tableId: id }), [open, toggle, id]);
 
-  const ordered = useMemo(() => (sort ? sortRows(rows, (r) => cellSortValue(r, sort.key), sort.dir) : rows), [rows, sort]);
+  const ordered = useMemo(() => (sort && !serverSort ? sortRows(rows, (r) => cellSortValue(r, sort.key), sort.dir) : rows), [rows, sort, serverSort]);
 
   const onSort = (key: string) => {
     const next = nextSort(sort, key);
@@ -118,6 +131,12 @@ export function SortableTable({
     } else {
       url.delete(names.sort);
       url.delete(names.dir);
+    }
+    if (serverSort) {
+      url.delete("page");
+      const qs = url.toString();
+      router.push(`${window.location.pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
+      return;
     }
     const qs = url.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`);
@@ -165,6 +184,13 @@ export function SortableTable({
             const shown = (r.panels ?? []).filter((p) => open.has(panelKey(r.key, p.key)));
             return (
               <Fragment key={r.key}>
+                {r.before ? (
+                  <tr className="border-t-0!">
+                    <td colSpan={columns.length} className="p-0">
+                      {r.before}
+                    </td>
+                  </tr>
+                ) : null}
                 <tr className={`${r.className ?? ""} ${stripe}`}>
                   {columns.map((c) => (
                     <td key={c.key} className={`${tdClassName} ${c.tdClassName ?? ""}`}>

@@ -46,7 +46,17 @@ export function BulkTagBar({
   aiCategories,
   texts,
   together,
+  matchingIds,
+  pageRowIds,
 }: {
+  /** The questions on the page shown, in order: when they change (another page), the count starts again. */
+  pageRowIds: readonly string[];
+  /**
+   * Every question the filters match, on every page. The table shows one
+   * page; "Select all N that match" picks these, and AI answers / AI
+   * categories offer them as "every question in this list".
+   */
+  matchingIds: readonly string[];
   back: string;
   /** The interviews each listed question was asked in, and their labels, for the Asked together panel. */
   together: { keys: Readonly<Record<string, readonly string[]>>; labels: Readonly<Record<string, string>> };
@@ -66,15 +76,27 @@ export function BulkTagBar({
   workCategories: CategoryOption[];
   where: WhereOptions;
 }) {
-  const [count, setCount] = useState(0);
+  const [pageCount, setCount] = useState(0);
+  // Every match on every page is selected, not just the ticked rows on this one.
+  const [allMatching, setAllMatching] = useState(false);
   const [total, setTotal] = useState(0);
   const [open, setOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [catOpen, setCatOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [togetherOpen, setTogetherOpen] = useState(false);
-  const [checkedIds, setCheckedIds] = useState<string[]>([]);
-  const [allIds, setAllIds] = useState<string[]>([]);
+  const [pageCheckedIds, setCheckedIds] = useState<string[]>([]);
+  const [pageIds, setAllIds] = useState<string[]>([]);
+  const allIds = [...matchingIds];
+  // A new filter, sort or page is a new list: what "all that match" meant no longer holds.
+  const matchSignature = matchingIds.join(",");
+  const [seenMatches, setSeenMatches] = useState(matchSignature);
+  if (seenMatches !== matchSignature) {
+    setSeenMatches(matchSignature);
+    setAllMatching(false);
+  }
+  const checkedIds = allMatching ? allIds : pageCheckedIds;
+  const count = allMatching ? matchingIds.length : pageCount;
   const [confirming, setConfirming] = useState(false);
   const [themeMode, setThemeMode] = useState<ThemeMode>("keep");
   const [theme, setTheme] = useState("");
@@ -150,11 +172,17 @@ export function BulkTagBar({
     setCount(boxes.filter((b) => b.checked).length);
     setAllIds(boxes.map((b) => b.value));
     setCheckedIds(boxes.filter((b) => b.checked).map((b) => b.value));
+    // Unticking any row on the page ends "all that match".
+    if (boxes.some((b) => !b.checked)) setAllMatching(false);
     setConfirming(false);
   }, []);
 
+  const pageSignature = pageRowIds.join(",");
   useEffect(() => {
     recount();
+  }, [recount, pageSignature]);
+
+  useEffect(() => {
     const onChange = (e: Event) => {
       if (e.target instanceof HTMLInputElement && e.target.dataset.bulkRow !== undefined) recount();
     };
@@ -163,11 +191,12 @@ export function BulkTagBar({
   }, [recount]);
 
   useEffect(() => {
-    if (allRef.current) allRef.current.indeterminate = count > 0 && count < total;
-  }, [count, total]);
+    if (allRef.current) allRef.current.indeterminate = pageCount > 0 && pageCount < total;
+  }, [pageCount, total]);
 
   const selectAll = (on: boolean) => {
     for (const b of rowBoxes()) b.checked = on;
+    if (!on) setAllMatching(false);
     recount();
   };
 
@@ -272,6 +301,7 @@ export function BulkTagBar({
         setAiOpen(false);
         setLinkOpen(false);
         setTogetherOpen(false);
+        setAllMatching(false);
         reset();
       }}
       className="sticky top-[var(--pinned-top,0px)] z-10 mb-3 rounded-xl border border-line bg-surface/95 px-4 py-3 backdrop-blur"
@@ -282,15 +312,50 @@ export function BulkTagBar({
           <input
             ref={allRef}
             type="checkbox"
-            checked={total > 0 && count === total}
+            checked={total > 0 && pageCount === total}
             onChange={(e) => selectAll(e.target.checked)}
             disabled={total === 0}
-            aria-label="Select every question in this list"
+            aria-label="Select every question on this page"
             className="size-5 shrink-0 cursor-pointer accent-accent disabled:cursor-not-allowed"
           />
-          Select all {total ? `(${total})` : ""}
+          {matchingIds.length > total ? "Select page" : "Select all"} {total ? `(${total})` : ""}
         </label>
-        <span className="text-sm text-muted">{count ? `${count} selected` : "Tick questions to tag several at once"}</span>
+        <span className="text-sm text-muted">
+          {allMatching ? (
+            <>
+              <strong className="text-ink">All {matchingIds.length} that match are selected</strong>, on every page.{" "}
+              <button type="button" title="Go back to only the ticked rows on this page" onClick={() => setAllMatching(false)} className="cursor-pointer font-semibold text-accent-text underline">
+                Only this page
+              </button>
+            </>
+          ) : count ? (
+            <>
+              {count} selected
+              {total > 0 && pageCount === total && matchingIds.length > total ? (
+                <>
+                  {" "}
+                  ·{" "}
+                  <button
+                    type="button"
+                    title={`Select every question the filters match, on every page (${matchingIds.length})`}
+                    onClick={() => {
+                      setAllMatching(true);
+                      setConfirming(false);
+                    }}
+                    className="cursor-pointer font-semibold text-accent-text underline"
+                  >
+                    Select all {matchingIds.length} that match
+                  </button>
+                </>
+              ) : null}
+            </>
+          ) : (
+            "Tick questions to tag several at once"
+          )}
+        </span>
+        {allMatching
+          ? matchingIds.filter((id) => !pageIds.includes(id)).map((id) => <input key={id} type="hidden" name="questionId" value={id} />)
+          : null}
         <div className="ml-auto flex items-center gap-2">
           <button
             title="Have Claude write answers for the ticked questions, or every question in this list, from your verified facts"
