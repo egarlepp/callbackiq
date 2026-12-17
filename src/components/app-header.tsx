@@ -35,7 +35,7 @@ function useOutsideClose(open: boolean, close: () => void) {
 
 const linkClass = (active: boolean) =>
   `flex h-11 items-center gap-1 px-2.5 text-[15px] font-semibold 2xl:px-3 ${
-    active ? "text-white shadow-[inset_0_-2px_0_#6CC3D5]" : "text-on-brand-muted hover:text-white"
+    active ? "text-white shadow-[inset_0_-2px_0_var(--brand-accent)]" : "text-on-brand-muted hover:text-white"
   }`;
 
 function MenuLink({ item, current, close }: { item: NavLink; current: string | null; close: () => void }) {

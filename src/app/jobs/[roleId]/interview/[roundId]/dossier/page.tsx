@@ -101,7 +101,7 @@ export default async function InterviewDossierPage({ params }: { params: Promise
               <section key={x.id} className="grid overflow-hidden rounded-xl border border-line bg-surface md:grid-cols-2">
                 <div className="bg-navy p-5 text-on-brand">
                   <div className="flex items-center gap-3">
-                    <div className="grid size-14 shrink-0 place-items-center rounded-full bg-[#2F7F94] text-xl font-extrabold text-white" aria-hidden>
+                    <div className="grid size-14 shrink-0 place-items-center rounded-full bg-teal text-xl font-extrabold text-navy" aria-hidden>
                       {x.name
                         .split(/\s+/)
                         .map((w) => w[0])

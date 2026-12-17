@@ -221,7 +221,7 @@ export function LiveCockpit({
                             return next;
                           })
                         }
-                        className="mt-0.5 size-4 accent-[#6CC3D5]"
+                        className="mt-0.5 size-4 accent-[var(--brand-accent)]"
                       />
                       <span className={asked.has(i) ? "text-[#8292A6] line-through" : ""}>{q}</span>
                     </label>

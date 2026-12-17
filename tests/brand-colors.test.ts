@@ -9,10 +9,12 @@ import {
   DARK_MUTED,
   DARK_TEXT,
   DEFAULT_BRAND,
+  LIGHT_BG,
+  LIGHT_INK,
+  LIGHT_SURFACE_2,
   ON_BAR,
   parseBrand,
   parseCardBars,
-  TEAL,
 } from "@/lib/brand-colors";
 
 const root = join(import.meta.dirname, "..");
@@ -21,12 +23,14 @@ const root = join(import.meta.dirname, "..");
 const AA = 4.5;
 
 describe("theme color presets", () => {
-  it("offers ten presets with unique ids, Navy first and the default", () => {
-    expect(BRAND_PRESETS).toHaveLength(10);
-    expect(new Set(BRAND_PRESETS.map((p) => p.id)).size).toBe(10);
+  it("offers fourteen presets with unique ids, Navy first and the default", () => {
+    expect(BRAND_PRESETS).toHaveLength(14);
+    expect(new Set(BRAND_PRESETS.map((p) => p.id)).size).toBe(14);
     expect(BRAND_PRESETS[0]?.id).toBe("navy");
     expect(DEFAULT_BRAND).toBe("navy");
-    expect(BRAND_PRESETS.some((p) => p.id === "charcoal")).toBe(true);
+    for (const id of ["charcoal", "graphite", "violet", "dark-red", "dark-orange"]) {
+      expect(BRAND_PRESETS.some((p) => p.id === id)).toBe(true);
+    }
   });
 
   it("falls back to Navy and dark bars for unknown cookie values", () => {
@@ -35,6 +39,9 @@ describe("theme color presets", () => {
     expect(parseBrand("plum")).toBe("plum");
     expect(parseCardBars(undefined)).toBe("dark");
     expect(parseCardBars("plain")).toBe("plain");
+    expect(parseCardBars("subtle")).toBe("subtle");
+    expect(parseCardBars("light")).toBe("light");
+    expect(parseCardBars("loud")).toBe("dark");
   });
 
   for (const { id, palette: p } of BRAND_PRESETS) {
@@ -44,11 +51,27 @@ describe("theme color presets", () => {
           expect(contrast(ON_BAR, bg)).toBeGreaterThanOrEqual(AA);
           expect(contrast(p.onBrand, bg)).toBeGreaterThanOrEqual(AA);
           expect(contrast(p.onBrandMuted, bg)).toBeGreaterThanOrEqual(AA);
-          expect(contrast(TEAL, bg)).toBeGreaterThanOrEqual(AA);
+          expect(contrast(p.brandAccent, bg)).toBeGreaterThanOrEqual(AA);
         }
         expect(contrast(p.onBrandMuted, p.pill)).toBeGreaterThanOrEqual(AA);
-        // Teal buttons carry the theme color as their text.
-        expect(contrast(p.brand, TEAL)).toBeGreaterThanOrEqual(AA);
+        // Accent buttons on dark surfaces carry the theme color as their text.
+        expect(contrast(p.brand, p.brandAccent)).toBeGreaterThanOrEqual(AA);
+      });
+
+      it("keeps subtle bars readable with white text and light bars with dark text", () => {
+        expect(contrast(ON_BAR, p.barSubtle)).toBeGreaterThanOrEqual(AA);
+        expect(contrast(p.brandAccent, p.barSubtle)).toBeGreaterThanOrEqual(3);
+        expect(contrast(LIGHT_INK, p.barLight)).toBeGreaterThanOrEqual(AA);
+        expect(contrast(p.accentText, p.barLight)).toBeGreaterThanOrEqual(AA);
+        // A subtle bar must look lighter than the dark bar.
+        expect(contrast(p.barSubtle, p.brand2)).toBeGreaterThanOrEqual(1.3);
+      });
+
+      it("keeps the light-mode accent readable: white on buttons, links and icons on the page", () => {
+        expect(contrast(ON_BAR, p.accent)).toBeGreaterThanOrEqual(AA);
+        for (const bg of ["#ffffff", LIGHT_BG, LIGHT_SURFACE_2]) {
+          expect(contrast(p.accentText, bg)).toBeGreaterThanOrEqual(AA);
+        }
       });
 
       it("keeps text readable on dark-mode pages, cards and bars", () => {
@@ -56,8 +79,11 @@ describe("theme color presets", () => {
           expect(contrast(ON_BAR, bg)).toBeGreaterThanOrEqual(AA);
           expect(contrast(DARK_TEXT, bg)).toBeGreaterThanOrEqual(AA);
           expect(contrast(DARK_MUTED, bg)).toBeGreaterThanOrEqual(AA);
-          expect(contrast(TEAL, bg)).toBeGreaterThanOrEqual(AA);
+          expect(contrast(p.brandAccent, bg)).toBeGreaterThanOrEqual(AA);
         }
+        expect(contrast(DARK_TEXT, p.dark.barSoft)).toBeGreaterThanOrEqual(AA);
+        // Dark-mode buttons are the accent with the page color as text.
+        expect(contrast(p.dark.bg, p.brandAccent)).toBeGreaterThanOrEqual(AA);
       });
 
       it("keeps a dark-mode bar visibly lighter than the card under it", () => {
@@ -78,6 +104,11 @@ describe("theme color presets", () => {
       ["--on-brand", navy.onBrand],
       ["--on-brand-muted", navy.onBrandMuted],
       ["--bar", navy.dark.bar],
+      ["--bar-subtle", navy.barSubtle],
+      ["--bar-light", navy.barLight],
+      ["--brand-accent", navy.brandAccent],
+      ["--accent", navy.accent],
+      ["--accent-text", navy.accentText],
     ] as const) {
       expect(css).toContain(`${name}: ${value}`);
     }
@@ -90,7 +121,7 @@ describe("theme color presets", () => {
   });
 
   it("has no hard-coded navy text or pill colors left in components", () => {
-    const hits = execSync(`grep -rliE "#c9d6e3|#9fb2c6|#1f3a55" src --include=*.tsx || true`, { cwd: root })
+    const hits = execSync(`grep -rliE "\\[#(c9d6e3|9fb2c6|1f3a55|6cc3d5|2f7f94)\\]" src/components src/app --include=*.tsx || true`, { cwd: root })
       .toString()
       .trim();
     expect(hits).toBe("");

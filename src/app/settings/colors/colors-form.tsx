@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, PanelTop, Rows3 } from "lucide-react";
+import { Check } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { BRAND_PRESETS, brandCookie, cardBarsCookie, parseBrand, parseCardBars, type BrandPreset, type CardBars } from "@/lib/brand-colors";
 
@@ -26,7 +26,7 @@ function Swatch({ preset }: { preset: BrandPreset }) {
         <span key={i} className="block overflow-hidden rounded-md border border-line" style={{ background: m.page }}>
           <span className="flex h-3 items-center gap-1 px-1.5" style={{ background: p.brand }}>
             <span className="h-1 w-4 rounded-full bg-white/80" />
-            <span className="h-1 w-2 rounded-full" style={{ background: "#6cc3d5" }} />
+            <span className="h-1 w-2 rounded-full" style={{ background: p.brandAccent }} />
           </span>
           <span className="m-1.5 block overflow-hidden rounded-sm border" style={{ background: m.card, borderColor: m.line }}>
             <span className="flex h-3 items-center px-1" style={{ background: m.bar }}>
@@ -85,10 +85,39 @@ export function ColorPresets({ initial }: { initial: string }) {
   );
 }
 
-const BAR_CHOICES: { value: CardBars; label: string; hint: string; icon: typeof PanelTop }[] = [
-  { value: "dark", label: "Dark bars", hint: "Each card's title row is a bar in the theme color", icon: PanelTop },
-  { value: "plain", label: "Plain titles", hint: "Titles sit on the card itself, with a thin line under them", icon: Rows3 },
+const BAR_CHOICES: { value: CardBars; label: string; hint: string }[] = [
+  { value: "dark", label: "Dark bars", hint: "Each card's title row is a bar in the theme color" },
+  { value: "subtle", label: "Subtle bars", hint: "A few shades lighter, still with white text" },
+  { value: "light", label: "Light bars", hint: "A pale tint of the theme color with dark text" },
+  { value: "plain", label: "Plain titles", hint: "Titles sit on the card itself, with a thin line under them" },
 ];
+
+/** A tiny card in this style, drawn with the live theme variables so it follows the color and light/dark mode. */
+function BarPreview({ value }: { value: CardBars }) {
+  const bar =
+    value === "dark"
+      ? { background: "var(--bar)", ink: "#ffffff" }
+      : value === "subtle"
+        ? { background: "var(--bar-subtle)", ink: "#ffffff" }
+        : value === "light"
+          ? { background: "var(--bar-light)", ink: "var(--ink)" }
+          : { background: "transparent", ink: "var(--ink)" };
+  return (
+    <span className="block w-full overflow-hidden rounded-md border border-line bg-surface" aria-hidden>
+      <span
+        className={`flex h-5 items-center gap-1.5 px-2 ${value === "plain" ? "border-b border-line" : ""}`}
+        style={{ background: bar.background }}
+      >
+        <span className="size-2 rounded-sm" style={{ background: value === "light" || value === "plain" ? "var(--accent-text)" : "var(--brand-accent)" }} />
+        <span className="h-1.5 w-14 rounded-full" style={{ background: bar.ink }} />
+      </span>
+      <span className="block space-y-1 p-2">
+        <span className="block h-1 w-20 rounded-full bg-line-2" />
+        <span className="block h-1 w-12 rounded-full bg-line-2" />
+      </span>
+    </span>
+  );
+}
 
 export function CardBarChoice({ initial }: { initial: CardBars }) {
   const current = useHtmlData(() => parseCardBars(document.documentElement.dataset.cardBars), initial);
@@ -97,10 +126,9 @@ export function CardBarChoice({ initial }: { initial: CardBars }) {
     document.cookie = cardBarsCookie(value);
   };
   return (
-    <div role="radiogroup" aria-label="Card title bars" className="grid gap-3 sm:grid-cols-2">
+    <div role="radiogroup" aria-label="Card title bars" className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3">
       {BAR_CHOICES.map((c) => {
         const on = c.value === current;
-        const Icon = c.icon;
         return (
           <button
             key={c.value}
@@ -109,16 +137,18 @@ export function CardBarChoice({ initial }: { initial: CardBars }) {
             aria-checked={on}
             title={on ? `${c.label} are in use` : `Use ${c.label.toLowerCase()} on cards`}
             onClick={() => choose(c.value)}
-            className={`flex items-start gap-3 rounded-lg border p-3 text-left transition-colors hover:bg-surface-2 ${
+            className={`flex flex-col gap-2.5 rounded-lg border p-3 text-left transition-colors hover:bg-surface-2 ${
               on ? "border-accent ring-2 ring-accent" : "border-line"
             }`}
           >
-            <Icon className="mt-0.5 size-5 shrink-0 text-accent-text" aria-hidden />
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-bold text-ink">{c.label}</span>
-              <span className="block text-xs text-muted">{c.hint}</span>
+            <BarPreview value={c.value} />
+            <span className="flex items-start gap-2">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-ink">{c.label}</span>
+                <span className="block text-xs text-muted">{c.hint}</span>
+              </span>
+              {on ? <Check className="size-4 shrink-0 text-accent-text" aria-hidden /> : null}
             </span>
-            {on ? <Check className="size-4 shrink-0 text-accent-text" aria-hidden /> : null}
           </button>
         );
       })}

@@ -8,7 +8,7 @@ import type { MomentumSummary } from "@/lib/services/momentum";
  * Colors checked on navy. Charts are decorative; each tile states its numbers.
  */
 
-const TEAL = "#6CC3D5";
+const TEAL = "var(--brand-accent)";
 const TRACE = "var(--brand-trace)";
 const AMBER = "#F2C46B";
 const STEEL = "#2F5B8A";
@@ -36,8 +36,8 @@ function Line({ values }: { values: (number | null)[] }) {
   const last = xy[xy.length - 1];
   return (
     <svg viewBox={`0 0 ${w} 32`} className="h-8 w-full overflow-visible" preserveAspectRatio="none" aria-hidden>
-      <polyline points={xy.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke={TEAL} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-      {last ? <circle cx={last.x} cy={last.y} r="2.5" fill={TEAL} /> : null}
+      <polyline points={xy.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" style={{ stroke: TEAL }} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      {last ? <circle cx={last.x} cy={last.y} r="2.5" style={{ fill: TEAL }} /> : null}
     </svg>
   );
 }
