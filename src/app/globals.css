@@ -256,6 +256,12 @@
   background-image: linear-gradient(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.04));
 }
 
+/* A table inside a card is square, so its header row meets the card's title bar with no rounded corners showing
+   through. A table on its own keeps its rounded box. */
+.card .table-wrap {
+  border-radius: 0;
+}
+
 /* Printouts start at the top of the page, not under a pinned header. */
 @media print {
   .pinned-top {

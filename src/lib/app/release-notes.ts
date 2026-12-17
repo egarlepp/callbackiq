@@ -27,6 +27,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.30.1",
+    date: "2026-12-17",
+    summary: "Tables inside cards meet the card's title bar with square corners.",
+    groups: [
+      {
+        area: "Look",
+        items: [
+          "A table inside a card no longer has rounded top corners, so its header row joins the card's title bar with no background showing through (the Runs table on AI models and usage was the clearest case). Tables on their own keep their rounded box.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.30.0",
     date: "2026-12-17",
     summary: "Shorter card bars, Subtle and Light bar styles, icons that match the theme, and four new colors.",

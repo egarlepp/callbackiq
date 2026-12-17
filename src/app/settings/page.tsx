@@ -6,7 +6,7 @@ import {
   Chip,
   PageHeader,
   tableClass,
-  tableWrapClass,
+  tableBleedClass,
   tdClass,
   thClass,
 } from "@/components/ui";
@@ -416,7 +416,7 @@ export default async function SettingsPage({
                   Audio is transcribed on this computer, and nothing from a connected calendar is ever sent. <Chip>Local only</Chip>
                 </p>
               </div>
-              <div className={`${tableWrapClass} rounded-none border-x-0 border-b-0`}>
+              <div className={`${tableBleedClass} border-t border-line`}>
                 <table className={tableClass}>
                   <thead>
                     <tr>

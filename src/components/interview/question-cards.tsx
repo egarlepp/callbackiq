@@ -199,7 +199,7 @@ function Compare({ after }: { after: AfterCallView }) {
         {cameUp} of {after.rows.length} likely questions came up; {after.unexpected.length} asked in the call {after.unexpected.length === 1 ? "was" : "were"} not on your list. Matches are made by wording: attach
         the ones it missed, or mark a wrong match as not the same.
       </p>
-      <div className="relative overflow-x-auto rounded-lg border border-line">
+      <div className="table-wrap relative overflow-x-auto rounded-lg border border-line">
         <table className="w-full min-w-[44rem] text-left text-sm">
           <thead className="bg-surface-2 text-xs font-bold tracking-wide text-muted uppercase">
             <tr>
