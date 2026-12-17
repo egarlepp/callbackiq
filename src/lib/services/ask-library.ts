@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import type { AppDatabase, DbExecutor } from "../db/client";
 import {
@@ -70,6 +70,8 @@ export type AskQuestionInput = z.input<typeof askQuestionSchema>;
 export type AskQuestionRow = typeof askQuestions.$inferSelect;
 
 export interface AskedRecord {
+  /** The asked_back row. */
+  id: string;
   roundId: string;
   roleId: string;
   roundName: string;
@@ -77,6 +79,9 @@ export interface AskedRecord {
   jobTitle: string;
   company: string | null;
   answer: string | null;
+  answeredBy: string | null;
+  /** Marked as an answer worth reusing. */
+  useful: boolean;
 }
 
 export interface AskQuestionView extends AskQuestionRow {
@@ -184,8 +189,11 @@ function askedRecords(db: DbExecutor, askQuestionIds: readonly string[] | null):
   const rows = db
     .select({
       askQuestionId: askedBack.askQuestionId,
+      id: askedBack.id,
       roundId: askedBack.roundId,
       answer: askedBack.answer,
+      answeredBy: askedBack.answeredBy,
+      useful: askedBack.useful,
       roleId: interviewRounds.roleId,
       roundName: interviewRounds.name,
       date: interviewRounds.date,
@@ -216,6 +224,21 @@ export interface AskFilters {
   audience?: string;
   role?: string;
   theme?: string;
+  /** never: not asked in any interview; asked: asked at least once; useful: has an answer marked useful. */
+  asked?: AskedFilter;
+  origin?: AskQuestionOrigin;
+}
+
+export const ASKED_FILTERS = ["never", "asked", "useful"] as const;
+export type AskedFilter = (typeof ASKED_FILTERS)[number];
+export const parseAskedFilter = (v: string | undefined): AskedFilter | undefined => (ASKED_FILTERS as readonly string[]).includes(v ?? "") ? (v as AskedFilter) : undefined;
+
+/** Whether a question passes the Asked filter. */
+export function matchesAsked(q: Pick<AskQuestionView, "asked">, filter: AskedFilter | undefined): boolean {
+  if (!filter) return true;
+  if (filter === "never") return q.asked.length === 0;
+  if (filter === "asked") return q.asked.length > 0;
+  return q.asked.some((a) => a.useful);
 }
 
 const hasTag = (tags: readonly string[], want: string) => tags.some((t) => t.toLowerCase() === want.toLowerCase());
@@ -239,8 +262,10 @@ export function listAskQuestions(db: AppDatabase, filters: AskFilters = {}): Ask
       if (filters.audience && !hasTag(q.audiences, filters.audience)) return false;
       if (filters.role && !hasTag(q.roleTags, filters.role)) return false;
       if (filters.theme && (q.theme ?? "").toLowerCase() !== filters.theme.toLowerCase()) return false;
+      if (filters.origin && q.origin !== filters.origin) return false;
+      if (!matchesAsked(q, filters.asked)) return false;
       if (words.length) {
-        const hay = normalizeText(`${q.text} ${q.why ?? ""} ${q.theme ?? ""}`);
+        const hay = normalizeText(`${q.text} ${q.why ?? ""} ${q.theme ?? ""} ${q.asked.map((a) => a.answer ?? "").join(" ")}`);
         if (!words.every((w) => hay.includes(w))) return false;
       }
       return true;
@@ -548,6 +573,52 @@ export function saveAskedBack(db: AppDatabase, roleId: string, roundId: string, 
     }
     return asked;
   });
+}
+
+/** Marks or unmarks what they said as worth reusing. */
+export function setAskedBackUseful(db: DbExecutor, askedBackId: string, useful: boolean): void {
+  const res = db.update(askedBack).set({ useful }).where(eq(askedBack.id, askedBackId)).run();
+  if (res.changes === 0) throw new AskLibraryError("NOT_FOUND", "That answer is no longer recorded.");
+}
+
+// ── Upcoming interviews ─────────────────────────────────────────────────────
+
+export interface UpcomingInterview {
+  roundId: string;
+  roleId: string;
+  name: string;
+  date: string;
+  jobTitle: string;
+  companyId: string | null;
+  company: string | null;
+}
+
+/** Interviews from today on, soonest first. */
+export function upcomingInterviews(db: DbExecutor, today: string, limit = 40): UpcomingInterview[] {
+  return db
+    .select({
+      roundId: interviewRounds.id,
+      roleId: interviewRounds.roleId,
+      name: interviewRounds.name,
+      date: interviewRounds.date,
+      jobTitle: roles.title,
+      companyId: roles.companyId,
+      company: companies.name,
+    })
+    .from(interviewRounds)
+    .innerJoin(roles, eq(roles.id, interviewRounds.roleId))
+    .leftJoin(companies, eq(companies.id, roles.companyId))
+    .where(gte(interviewRounds.date, today))
+    .orderBy(asc(interviewRounds.date), asc(interviewRounds.time))
+    .limit(limit)
+    .all();
+}
+
+/** The job an interview belongs to. */
+export function roundRoleId(db: DbExecutor, roundId: string): string {
+  const row = db.select({ roleId: interviewRounds.roleId }).from(interviewRounds).where(eq(interviewRounds.id, roundId)).get();
+  if (!row) throw new AskLibraryError("ROUND_NOT_FOUND", "That interview no longer exists.");
+  return row.roleId;
 }
 
 // ── Importing from cheat sheets ─────────────────────────────────────────────

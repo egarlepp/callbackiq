@@ -27,6 +27,24 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.20.0",
+    date: "2026-12-17",
+    summary: "Questions to ask has three looks you switch between: Table, By stage and Lists.",
+    groups: [
+      {
+        area: "Questions to ask",
+        items: [
+          "A switch at the top picks how the page looks: Table, By stage or Lists. The page opens on the one you used last, and your search and filters carry over.",
+          "Table works like the Question bank: cards across the top filter by theme, new Theme and Last asked columns, and Edit tags and notes and What they said open under the row.",
+          "By stage shows one stage of the process at a time, grouped by who to ask, beside the list for your next interview of that stage. Add a question with one click, reorder or remove one, and see which themes the list leaves out.",
+          "Lists has ready-made lists on the left (Never asked, Useful answers, On upcoming interviews and more), a compact table in pages, and a panel with everything about the question you click.",
+          "Tick questions and use Add to an interview to put them on an upcoming interview's list. Star an interviewer's answer as Useful to find it again later.",
+          "Add a question and Import from cheat sheets now open as panels at the top instead of long forms at the bottom.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.19.0",
     date: "2026-12-17",
     summary: "The Question bank now has pages, ready-made lists on the left, a panel for each question and a Group switch, so a big bank stays easy to work through.",

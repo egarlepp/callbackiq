@@ -3,8 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "@/lib/app/fresh-redirect";
 import { friendlyError, requireUnlocked } from "@/lib/app/server";
+import type { AppDatabase } from "@/lib/db/client";
+import { askListFor, editAskList } from "@/lib/services/interview-page";
 import {
   addAskQuestion,
+  addAskToInterview,
+  roundRoleId,
+  setAskedBackUseful,
   addStarterAskQuestions,
   bulkTagAskQuestions,
   deleteAskQuestions,
@@ -46,7 +51,7 @@ function backTo(form: FormData): string {
 const withParam = (back: string, key: string, value: string) => {
   const [path, qs = ""] = back.split("?");
   const params = new URLSearchParams(qs);
-  for (const k of ["error", "added", "saved", "deleted", "tagged", "starter", "imported", "edit"]) params.delete(k);
+  for (const k of ["error", "added", "saved", "deleted", "tagged", "starter", "imported", "edit", "add", "import", "toRound", "listChanged", "useful"]) params.delete(k);
   params.set(key, value);
   return `${path}?${params.toString()}`;
 };
@@ -87,6 +92,16 @@ export async function bulkAskAction(form: FormData): Promise<void> {
   const ctx = await requireUnlocked();
   const back = backTo(form);
   const ids = strings(form, "askId");
+  if (str(form, "intent") === "interview") {
+    let n = 0;
+    try {
+      n = addToRound(ctx.database.db, str(form, "bulkRound"), ids);
+    } catch (err) {
+      redirect(withParam(back, "error", friendlyError(err)));
+    }
+    revalidatePath(PAGE);
+    redirect(withParam(back, "toRound", String(n)));
+  }
   if (str(form, "intent") === "delete") {
     const n = deleteAskQuestions(ctx.database.db, ids);
     revalidatePath(PAGE);
@@ -134,4 +149,56 @@ export async function importSheetAsksAction(form: FormData): Promise<void> {
   }
   revalidatePath(PAGE);
   redirect(withParam(PAGE, "imported", String(n)));
+}
+
+/** Puts library questions on an interview's list, after what is on it. Returns how many were added. */
+function addToRound(db: AppDatabase, roundId: string, ids: readonly string[]): number {
+  if (!roundId) throw new Error("Pick an interview first.");
+  if (!ids.length) throw new Error("Tick at least one question.");
+  const roleId = roundRoleId(db, roundId);
+  return addAskToInterview(db, roleId, roundId, ids, askListFor(db, roleId, roundId));
+}
+
+/** One question's "Add to Round N" button, or the Add to an interview picker on a question. */
+export async function addToRoundAction(form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const back = backTo(form);
+  let n = 0;
+  try {
+    n = addToRound(ctx.database.db, str(form, "roundId"), strings(form, "askId"));
+  } catch (err) {
+    redirect(withParam(back, "error", friendlyError(err)));
+  }
+  revalidatePath(PAGE);
+  redirect(withParam(back, "toRound", String(n)));
+}
+
+/** Removes a question from an interview's list or moves it one place. */
+export async function editRoundListAction(form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const back = backTo(form);
+  const op = str(form, "op");
+  try {
+    if (op !== "remove" && op !== "up" && op !== "down") throw new Error("Unknown change.");
+    const roundId = str(form, "roundId");
+    const { db } = ctx.database;
+    editAskList(db, roundRoleId(db, roundId), roundId, Number(str(form, "index")), op);
+  } catch (err) {
+    redirect(withParam(back, "error", friendlyError(err)));
+  }
+  revalidatePath(PAGE);
+  redirect(withParam(back, "listChanged", op));
+}
+
+/** Stars (or unstars) what they said, as an answer worth reusing. */
+export async function setUsefulAction(askedBackId: string, useful: boolean, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const back = backTo(form);
+  try {
+    setAskedBackUseful(ctx.database.db, askedBackId, useful);
+  } catch (err) {
+    redirect(withParam(back, "error", friendlyError(err)));
+  }
+  revalidatePath(PAGE);
+  redirect(withParam(back, "useful", useful ? "1" : "0"));
 }

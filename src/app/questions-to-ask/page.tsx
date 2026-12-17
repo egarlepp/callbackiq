@@ -1,27 +1,60 @@
-import { ClipboardList, Download, Filter, MessageSquareQuote, Pencil, Plus, Save, Search, Sparkles, Trash2, X } from "lucide-react";
+import { CircleDashed, ClipboardList, Download, FileText, Globe, Inbox, MessageSquarePlus, MessageSquareReply, PenLine, Plus, Save, Sparkles, Star, Tag, CalendarDays, X } from "lucide-react";
+import { cookies } from "next/headers";
 import Link from "next/link";
-import { KeepSortFields } from "@/components/keep-sort-fields";
-import { SortableTable } from "@/components/sortable-table";
 import { SubmitButton } from "@/components/submit-button";
-import { Banner, buttonClass, Card, CellLink, Chip, Field, inputClass, PageHeader, selectClass } from "@/components/ui";
-import { companyHref } from "@/lib/links";
+import { Banner, buttonClass, ButtonLink, Card, PageHeader } from "@/components/ui";
 import { requireUnlocked } from "@/lib/app/server";
-import { formatDate } from "@/lib/jobs/calendar";
-import { askTagChoices, getAskQuestion, listAskQuestions, sheetAskCandidates, STARTER_ASK_QUESTIONS, type AskQuestionRow } from "@/lib/services/ask-library";
-import { normalizeText } from "@/lib/services/similar";
-import { addAskQuestionAction, addStarterAction, deleteAskQuestionAction, importSheetAsksAction, updateAskQuestionAction } from "./actions";
-import { ASK_BULK_FORM_ID, AskBulkBar } from "./bulk-bar";
-import { TagPicker } from "./tag-picker";
+import { localIsoDate } from "@/lib/jobs/calendar";
+import { ANY_STAGE, ASK_VIEW_COOKIE, DEFAULT_ASK_VIEW, onList, orderStages, parseAskView, type AskView } from "@/lib/questions/ask-views";
+import { DEFAULT_PAGE_SIZE, paginate, parsePage, parsePageSize } from "@/lib/questions/bank-view";
+import {
+  askTagChoices,
+  getAskQuestion,
+  interviewContext,
+  listAskQuestions,
+  parseAskedFilter,
+  sheetAskCandidates,
+  STARTER_ASK_QUESTIONS,
+  tagMatches,
+  upcomingInterviews,
+  type AskQuestionView,
+} from "@/lib/services/ask-library";
+import { askListFor } from "@/lib/services/interview-page";
+import { normalizeText, rankSimilar } from "@/lib/services/similar";
+import { compareSortValues, parseTableSort, type SortValue } from "@/lib/table/sort";
+import { BankPager } from "../questions/bank-pager";
+import { addAskQuestionAction, addStarterAction, importSheetAsksAction, updateAskQuestionAction } from "./actions";
+import { AskBulkBar } from "./bulk-bar";
+import { AskFilters } from "./filters";
+import { AskDetail, AskRail, CompactAskTable, type AskRailLink } from "./lists-view";
+import { QuestionFields } from "./question-fields";
+import { StageView, type StageInterview } from "./stage-view";
+import { AskTable, OtherDirection, ThemeCards } from "./table-view";
+import { AskViewSwitch } from "./view-switch";
 
 export const dynamic = "force-dynamic";
 
 type Params = {
+  view?: string;
   q?: string;
   company?: string;
   stage?: string;
   audience?: string;
   role?: string;
   theme?: string;
+  asked?: string;
+  /** Lists: where questions came from. */
+  origin?: string;
+  /** Lists: only questions on an upcoming interview's list. */
+  next?: string;
+  /** By stage: the interview whose list is being built. */
+  round?: string;
+  /** Lists: the question open in the side panel. */
+  open?: string;
+  page?: string;
+  size?: string;
+  add?: string;
+  import?: string;
   edit?: string;
   error?: string;
   added?: string;
@@ -30,102 +63,204 @@ type Params = {
   tagged?: string;
   starter?: string;
   imported?: string;
+  toRound?: string;
+  listChanged?: string;
+  useful?: string;
   askSort?: string;
   askDir?: string;
 };
 
-const FILTER_KEYS = ["q", "company", "stage", "audience", "role", "theme", "askSort", "askDir"] as const;
-const ORIGIN_LABELS: Record<AskQuestionRow["origin"], string> = { mine: "Yours", starter: "Starter", cheat_sheet: "From a cheat sheet", interview: "From an interview" };
+/** Parameters that describe what is shown, kept across links and after a save. */
+const KEEP = ["view", "q", "company", "stage", "audience", "role", "theme", "asked", "origin", "next", "round", "open", "page", "size", "askSort", "askDir"] as const;
+type KeepKey = (typeof KEEP)[number];
+const ORIGINS = ["starter", "mine", "cheat_sheet", "interview"] as const;
+const COMPANY_DOTS = ["#2F7F94", "#C2410C", "#7C3AED", "#15803D", "#B45309", "#BE185D", "#1D4ED8"];
 
-const Dash = () => <span className="text-muted">–</span>;
-const Chips = ({ items, tone }: { items: readonly string[]; tone?: "people" | "process" | "product" }) =>
-  items.length ? (
-    <div className="flex flex-wrap gap-1">
-      {items.map((t) => (
-        <Chip key={t} tone={tone}>
-          {t}
-        </Chip>
-      ))}
-    </div>
-  ) : (
-    <span className="text-xs text-muted">Any</span>
-  );
-
-function QuestionFields({
-  q,
-  choices,
-  idPrefix,
-}: {
-  q: AskQuestionRow | null;
-  choices: ReturnType<typeof askTagChoices>;
-  idPrefix: string;
-}) {
-  return (
-    <div className="space-y-4">
-      <Field label="Question">
-        <textarea name="text" required minLength={5} maxLength={300} rows={2} defaultValue={q?.text ?? ""} placeholder="What does success look like in the first 90 days?" className={inputClass} />
-      </Field>
-      <Field label="Why ask it" hint="optional: what you are listening for">
-        <textarea name="why" maxLength={1000} rows={2} defaultValue={q?.why ?? ""} className={inputClass} />
-      </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Theme" hint="optional">
-          <input name="theme" list={`${idPrefix}-themes`} maxLength={120} defaultValue={q?.theme ?? ""} placeholder="Pick or type" className={inputClass} />
-          <datalist id={`${idPrefix}-themes`}>
-            {choices.themes.map((t) => (
-              <option key={t} value={t} />
-            ))}
-          </datalist>
-        </Field>
-        <Field label="Company">
-          <select name="companyId" defaultValue={q?.companyId ?? ""} className={selectClass}>
-            <option value="">Any company</option>
-            {choices.companies.map((c) => (
-              <option key={c.id} value={c.id}>
-                Only {c.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
-      <TagPicker idPrefix={idPrefix} name="stage" legend="When in the process" hint="none ticked: any interview" choices={choices.stages} selected={q?.stages} />
-      <TagPicker idPrefix={idPrefix} name="audience" legend="Who to ask" hint="roles or titles, such as VP Sales" choices={choices.audiences} selected={q?.audiences} />
-      <TagPicker idPrefix={idPrefix} name="roleTag" legend="Kind of job" hint="matched to job titles; none ticked: any job" choices={choices.roles} selected={q?.roleTags} />
-    </div>
-  );
-}
+const LIST_SORT_KEYS = ["question", "theme", "when", "asked"] as const;
+const listSortValue = (q: AskQuestionView, key: string): SortValue =>
+  key === "question" ? q.text : key === "theme" ? q.theme : key === "when" ? (q.stages[0] ?? null) : key === "asked" ? q.asked.length : null;
 
 export default async function QuestionsToAskPage({ searchParams }: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
   const ctx = await requireUnlocked();
   const { db } = ctx.database;
+  const jar = await cookies();
+  const view: AskView = parseAskView(sp.view) ?? parseAskView(jar.get(ASK_VIEW_COOKIE)?.value) ?? DEFAULT_ASK_VIEW;
 
+  const state: Partial<Record<KeepKey, string>> = { view };
+  for (const k of KEEP) if (k !== "view" && sp[k]) state[k] = sp[k];
+  const build = (s: Partial<Record<KeepKey, string>>, extra: Record<string, string> = {}) => {
+    const p = new URLSearchParams();
+    for (const k of KEEP) if (s[k]) p.set(k, s[k] as string);
+    for (const [k, v] of Object.entries(extra)) p.set(k, v);
+    return `/questions-to-ask?${p.toString()}`;
+  };
+  /** This page with some parameters changed (undefined drops one). */
+  const hrefWith = (changes: Partial<Record<KeepKey, string | undefined>>, extra?: Record<string, string>) => build({ ...state, ...changes }, extra);
+  const here = hrefWith({});
+
+  const today = localIsoDate(new Date());
   const all = listAskQuestions(db);
-  const rows = listAskQuestions(db, {
+  const asked = parseAskedFilter(sp.asked);
+  const origin = (ORIGINS as readonly string[]).includes(sp.origin ?? "") ? (sp.origin as (typeof ORIGINS)[number]) : undefined;
+  const filtered = listAskQuestions(db, {
     q: sp.q || undefined,
     companyId: sp.company && sp.company !== "any" ? sp.company : undefined,
     company: sp.company === "any" ? "any" : undefined,
-    stage: sp.stage || undefined,
+    stage: view === "stages" ? undefined : sp.stage || undefined,
     audience: sp.audience || undefined,
     role: sp.role || undefined,
     theme: sp.theme || undefined,
+    asked,
+    origin: view === "lists" ? origin : undefined,
   });
   const choices = askTagChoices(db);
-  const editing = sp.edit ? getAskQuestion(db, sp.edit) : null;
   const candidates = sheetAskCandidates(db);
   const have = new Set(all.map((q) => normalizeText(q.text)));
   const startersLeft = STARTER_ASK_QUESTIONS.filter((s) => !have.has(normalizeText(s.text))).length;
+  const editing = sp.edit && view !== "table" ? getAskQuestion(db, sp.edit) : null;
 
-  const keep = new URLSearchParams();
-  for (const k of FILTER_KEYS) if (sp[k]) keep.set(k, sp[k] as string);
-  const here = keep.toString() ? `/questions-to-ask?${keep.toString()}` : "/questions-to-ask";
-  const editHref = (id: string) => `${here}${here.includes("?") ? "&" : "?"}edit=${encodeURIComponent(id)}#edit`;
-  const filtersOn = Boolean(sp.q || sp.company || sp.stage || sp.audience || sp.role || sp.theme);
-  const usedStages = [...new Set(all.flatMap((q) => q.stages))].sort((a, b) => a.localeCompare(b));
+  // Upcoming interviews and what is on their lists (the interview's own list, else its cheat sheet's).
+  const upcoming = upcomingInterviews(db, today).map((i) => ({ ...i, list: askListFor(db, i.roleId, i.roundId) }));
+  const interviewOptions = upcoming.map((i) => ({ id: i.roundId, label: `${i.company ?? i.jobTitle} · ${i.name} · ${i.date}` }));
+  const planned = (q: AskQuestionView) => upcoming.filter((i) => onList(q.text, i.list));
+
+  const usedStages = orderStages(all.flatMap((q) => q.stages));
   const usedAudiences = [...new Set(all.flatMap((q) => q.audiences))].sort((a, b) => a.localeCompare(b));
   const usedRoles = [...new Set(all.flatMap((q) => q.roleTags))].sort((a, b) => a.localeCompare(b));
   const usedThemes = [...new Set(all.flatMap((q) => (q.theme ? [q.theme] : [])))].sort((a, b) => a.localeCompare(b));
-  const asked = all.filter((q) => q.asked.length).length;
+  const filterChoices = { stages: usedStages, audiences: usedAudiences, companies: choices.companies, roles: usedRoles, themes: usedThemes };
+  const askedCount = all.filter((q) => q.asked.length).length;
+  const usefulCount = all.filter((q) => q.asked.some((a) => a.useful)).length;
+  const filtersOn = Boolean(sp.q || sp.company || sp.audience || sp.role || sp.theme || sp.asked || (view !== "stages" && sp.stage) || (view === "lists" && (sp.origin || sp.next)));
+  const clearHref = build({ view, askSort: sp.askSort, askDir: sp.askDir, round: sp.round });
+
+  const emptyTable = all.length ? (
+    <p className="p-5 text-sm text-muted">No questions match these filters.</p>
+  ) : (
+    <p className="p-5 text-sm text-muted">No questions yet. Start with the starter set, import the ones on your cheat sheets, or add your own.</p>
+  );
+
+  // ── By stage ──
+  let stageBody: React.ReactNode = null;
+  if (view === "stages") {
+    const roundPicked = sp.round ? upcoming.find((i) => i.roundId === sp.round) : undefined;
+    const stage =
+      sp.stage === ANY_STAGE || usedStages.some((s) => s.toLowerCase() === sp.stage?.toLowerCase())
+        ? (sp.stage as string)
+        : (roundPicked && usedStages.find((s) => tagMatches(s, roundPicked.name))) ?? usedStages.find((s) => upcoming.some((i) => tagMatches(s, i.name))) ?? usedStages[0] ?? ANY_STAGE;
+    const nextOfStage = stage === ANY_STAGE ? upcoming[0] : upcoming.find((i) => tagMatches(stage, i.name));
+    const chosen = roundPicked ?? nextOfStage ?? null;
+    const interview: StageInterview | null = chosen ? { ...chosen, context: interviewContext(db, chosen.roleId, chosen.roundId) } : null;
+    stageBody = (
+      <StageView
+        questions={filtered}
+        library={all}
+        stages={usedStages}
+        stage={stage}
+        interview={interview}
+        interviews={upcoming}
+        back={hrefWith({ stage, round: interview?.roundId })}
+        stageHref={(s) => hrefWith({ stage: s, round: undefined })}
+        roundFormKeep={{ view, stage, q: sp.q, company: sp.company, audience: sp.audience, role: sp.role, theme: sp.theme, asked: sp.asked }}
+      />
+    );
+  }
+
+  // ── Lists ──
+  let listsBody: React.ReactNode = null;
+  if (view === "lists") {
+    const nextOnly = sp.next === "1";
+    const shown = nextOnly ? filtered.filter((q) => planned(q).length > 0) : filtered;
+    const sort = parseTableSort(new URLSearchParams(Object.entries({ askSort: sp.askSort ?? "", askDir: sp.askDir ?? "" }).filter(([, v]) => v)), "ask", LIST_SORT_KEYS);
+    const sorted = sort ? [...shown].sort((a, b) => compareSortValues(listSortValue(a, sort.key), listSortValue(b, sort.key)) * (sort.dir === "asc" ? 1 : -1)) : shown;
+    const size = parsePageSize(sp.size);
+    const paged = paginate(sorted, parsePage(sp.page), size);
+    const open = sp.open ? all.find((q) => q.id === sp.open) : undefined;
+    const idx = open ? sorted.findIndex((q) => q.id === open.id) : -1;
+    const near = (d: number) => {
+      const t = idx >= 0 ? sorted[idx + d] : undefined;
+      return t ? hrefWith({ open: t.id, page: String(Math.floor((idx + d) / size) + 1) }) : null;
+    };
+    const rail = (key: string, label: string, icon: React.ReactNode, count: number, changes: Partial<Record<KeepKey, string | undefined>>, active: boolean, title: string): AskRailLink => ({
+      key,
+      label,
+      icon,
+      count,
+      href: hrefWith({ ...changes, page: undefined, open: undefined }),
+      active,
+      title,
+    });
+    const noList = { asked: undefined, next: undefined };
+    const companyIds = [...new Set(all.flatMap((q) => (q.companyId ? [q.companyId] : [])))];
+    const sections = [
+      {
+        title: "Lists",
+        links: [
+          rail("all", "All questions", <Inbox />, all.length, noList, !sp.asked && !nextOnly, "Every question in your library"),
+          rail("never", "Never asked", <CircleDashed />, all.length - askedCount, { asked: "never", next: undefined }, asked === "never" && !nextOnly, "Questions you have not asked in an interview yet"),
+          rail("asked", "Asked", <MessageSquareReply />, askedCount, { asked: "asked", next: undefined }, asked === "asked" && !nextOnly, "Questions you have asked at least once"),
+          rail("useful", "Useful answers", <Star />, usefulCount, { asked: "useful", next: undefined }, asked === "useful" && !nextOnly, "Questions with an answer you starred as useful"),
+          rail("next", "On upcoming interviews", <CalendarDays />, all.filter((q) => planned(q).length).length, { asked: undefined, next: "1" }, nextOnly, "Questions on the list of an interview coming up"),
+        ],
+      },
+      {
+        title: "Themes",
+        links: usedThemes.map((t) =>
+          rail(`t-${t}`, t, <Tag />, all.filter((q) => q.theme?.toLowerCase() === t.toLowerCase()).length, { theme: sp.theme?.toLowerCase() === t.toLowerCase() ? undefined : t }, sp.theme?.toLowerCase() === t.toLowerCase(), `Only ${t} questions (click again to show every theme)`),
+        ),
+      },
+      {
+        title: "Companies",
+        links: [
+          rail("c-any", "Any company", <Globe />, all.filter((q) => !q.companyId).length, { company: sp.company === "any" ? undefined : "any" }, sp.company === "any", "Questions worth asking at any company"),
+          ...companyIds.map((id, i) => {
+            const name = choices.companies.find((c) => c.id === id)?.name ?? "Company";
+            return { ...rail(`c-${id}`, name, null, all.filter((q) => q.companyId === id).length, { company: sp.company === id ? undefined : id }, sp.company === id, `Only questions for ${name}`), dot: COMPANY_DOTS[i % COMPANY_DOTS.length] };
+          }),
+        ],
+      },
+      {
+        title: "Source",
+        links: ORIGINS.map((o) => {
+          const label = o === "starter" ? "Starter" : o === "mine" ? "Yours" : o === "cheat_sheet" ? "From cheat sheets" : "From interviews";
+          const icon = o === "starter" ? <Sparkles /> : o === "mine" ? <PenLine /> : o === "cheat_sheet" ? <FileText /> : <MessageSquareReply />;
+          return rail(`o-${o}`, label, icon, all.filter((q) => q.origin === o).length, { origin: origin === o ? undefined : o }, origin === o, `Only questions ${label.toLowerCase()}`);
+        }).filter((l) => l.count > 0),
+      },
+    ];
+    const lookalikes = open ? rankSimilar(open.text, all.filter((q) => q.id !== open.id), (q) => q.text, { limit: 3 }).map((r) => ({ id: r.item.id, text: r.item.text })) : [];
+    listsBody = (
+      <div className={`grid items-start gap-5 ${open ? "lg:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)] xl:grid-cols-[14rem_minmax(0,1fr)_minmax(22rem,28rem)]" : "xl:grid-cols-[15rem_minmax(0,1fr)]"}`}>
+        <div className={open ? "hidden xl:block" : ""}>
+          <AskRail sections={sections} />
+        </div>
+        <div className="min-w-0 space-y-3">
+          <BankPager compact page={paged.page} pages={paged.pages} total={paged.total} from={paged.from} to={paged.to} size={size} hrefFor={(n) => hrefWith({ page: String(n) })} sizeHref={(s) => hrefWith({ size: s === DEFAULT_PAGE_SIZE ? undefined : String(s), page: undefined })} />
+          <CompactAskTable rows={paged.items} openId={open?.id} openHref={(id) => hrefWith({ open: id })} empty={emptyTable} />
+          <BankPager page={paged.page} pages={paged.pages} total={paged.total} from={paged.from} to={paged.to} size={size} hrefFor={(n) => hrefWith({ page: String(n) })} sizeHref={(s) => hrefWith({ size: s === DEFAULT_PAGE_SIZE ? undefined : String(s), page: undefined })} />
+        </div>
+        {open ? (
+          <div>
+            <AskDetail
+              q={open}
+              back={here}
+              closeHref={hrefWith({ open: undefined })}
+              prevHref={near(-1)}
+              nextHref={near(1)}
+              editHref={hrefWith({}, { edit: open.id })}
+              openHref={(id) => hrefWith({ open: id })}
+              plannedIn={planned(open)}
+              lookalikes={lookalikes}
+              interviews={upcoming}
+            />
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
+  const panelOpen = sp.add ? "add" : sp.import ? "import" : null;
 
   return (
     <>
@@ -133,29 +268,29 @@ export default async function QuestionsToAskPage({ searchParams }: { searchParam
         title="Questions to ask"
         eyebrow="Interviews"
         actions={
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <AskViewSwitch current={view} hrefs={{ table: hrefWith({ view: "table", open: undefined, page: undefined }), stages: hrefWith({ view: "stages", open: undefined, page: undefined }), lists: hrefWith({ view: "lists" }) }} />
             {startersLeft ? (
               <form action={addStarterAction}>
                 <SubmitButton title="Add the starter questions you do not have yet" icon={<Sparkles />} variant="secondary" pending="Adding…">
-                  {all.length ? `Add ${startersLeft} starter questions` : "Start with 18 starter questions"}
+                  {all.length ? `Add ${startersLeft} starters` : "Start with 18 starter questions"}
                 </SubmitButton>
               </form>
             ) : null}
             {candidates.length ? (
-              <a title="Jump to questions found in your cheat sheets" href="#import" className={buttonClass("secondary")}>
-                <Download aria-hidden />
+              <ButtonLink title="Questions on your cheat sheets that are not in the library yet" href={panelOpen === "import" ? here : hrefWith({}, { import: "1" })} variant="secondary" icon={<Download />}>
                 Import from cheat sheets ({candidates.length})
-              </a>
+              </ButtonLink>
             ) : null}
-            <a title="Jump to the form for adding a question" href="#add" className={buttonClass("primary")}>
-              <Plus aria-hidden />
+            <ButtonLink title="Write a question to ask, with when and whom to ask it" href={panelOpen === "add" ? here : hrefWith({}, { add: "1" })} icon={<MessageSquarePlus />}>
               Add a question
-            </a>
+            </ButtonLink>
           </div>
         }
       >
-        The questions you ask the interviewer back, tagged by when in the process, who to ask, the company and the kind of job. Each interview page suggests the ones that fit and keeps what they said. {all.length} in your library
-        {asked ? `, ${asked} asked in an interview` : ""}.
+        {all.length} questions you ask the interviewer back
+        {askedCount ? `. ${askedCount} asked in an interview` : ""}
+        {usefulCount ? `, ${usefulCount} with a useful answer` : ""}. Each interview page suggests the ones that fit and keeps what they said.
       </PageHeader>
 
       {sp.error ? <Banner tone="error">{sp.error}</Banner> : null}
@@ -165,179 +300,14 @@ export default async function QuestionsToAskPage({ searchParams }: { searchParam
       {sp.tagged ? <Banner tone="ok">Tagged {sp.tagged} {sp.tagged === "1" ? "question" : "questions"}.</Banner> : null}
       {sp.starter ? <Banner tone="ok">Added {sp.starter} starter questions. They suit any job: edit, retag or delete them freely.</Banner> : null}
       {sp.imported ? <Banner tone="ok">Imported {sp.imported} {sp.imported === "1" ? "question" : "questions"} from your cheat sheets.</Banner> : null}
-
-      {editing ? (
-        <Card id="edit" title="Edit question" icon={<Pencil />} className="mb-6 scroll-mt-4">
-          <form action={updateAskQuestionAction.bind(null, editing.id)} className="space-y-4">
-            <input type="hidden" name="back" value={here} />
-            <QuestionFields q={editing} choices={choices} idPrefix="edit" />
-            <div className="flex flex-wrap gap-3">
-              <SubmitButton title="Save your edits to this question" icon={<Save />} pending="Saving…">
-                Save
-              </SubmitButton>
-              <Link title="Close without saving" href={here} className={buttonClass("ghost")}>
-                <X aria-hidden />
-                Cancel
-              </Link>
-              <button title="Delete this question" formAction={deleteAskQuestionAction.bind(null, editing.id)} className={buttonClass("danger", "ml-auto")}>
-                <Trash2 aria-hidden />
-                Delete
-              </button>
-            </div>
-          </form>
-        </Card>
+      {sp.toRound ? (
+        <Banner tone="ok">{sp.toRound === "0" ? "Those questions were already on that interview's list." : `Added ${sp.toRound} ${sp.toRound === "1" ? "question" : "questions"} to the interview's list.`}</Banner>
       ) : null}
+      {sp.listChanged === "remove" ? <Banner tone="ok">Taken off the interview&apos;s list. It stays in your library.</Banner> : null}
 
-      <form className="mb-4 flex flex-wrap items-center gap-2.5" role="search">
-        <KeepSortFields tableIds={["ask"]} />
-        <label className="relative min-w-60 flex-[1_1_300px]">
-          <span className="sr-only">Search questions to ask</span>
-          <Search className="pointer-events-none absolute top-3 left-3.5 size-4 text-muted" aria-hidden />
-          <input name="q" defaultValue={sp.q} placeholder="Search questions and notes…" className={`${inputClass} pl-10`} />
-        </label>
-        <select name="stage" defaultValue={sp.stage ?? ""} aria-label="When in the process" className={selectClass}>
-          <option value="">When: any</option>
-          {usedStages.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <select name="audience" defaultValue={sp.audience ?? ""} aria-label="Who to ask" className={selectClass}>
-          <option value="">Who: anyone</option>
-          {usedAudiences.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-        <select name="company" defaultValue={sp.company ?? ""} aria-label="Company" className={selectClass}>
-          <option value="">All companies</option>
-          <option value="any">Any company (general)</option>
-          {choices.companies.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-        {usedRoles.length ? (
-          <select name="role" defaultValue={sp.role ?? ""} aria-label="Kind of job" className={selectClass}>
-            <option value="">Job: any</option>
-            {usedRoles.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        ) : null}
-        {usedThemes.length ? (
-          <select name="theme" defaultValue={sp.theme ?? ""} aria-label="Theme" className={selectClass}>
-            <option value="">Theme: all</option>
-            {usedThemes.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        ) : null}
-        <button title="Apply the filters" type="submit" className={buttonClass("secondary")}>
-          <Filter aria-hidden />
-          Filter
-        </button>
-        {filtersOn ? (
-          <Link title="Clear every filter" href="/questions-to-ask" className={buttonClass("ghost")}>
-            <X aria-hidden />
-            Clear
-          </Link>
-        ) : null}
-      </form>
-
-      <AskBulkBar back={here} themes={choices.themes} stages={choices.stages} audiences={choices.audiences} roles={choices.roles} companies={choices.companies} />
-      <SortableTable
-        id="ask"
-        caption="Questions to ask"
-        empty={
-          all.length ? (
-            <p className="p-5 text-sm text-muted">No questions match these filters.</p>
-          ) : (
-            <p className="p-5 text-sm text-muted">No questions yet. Start with the starter set, import the ones on your cheat sheets, or add your own below.</p>
-          )
-        }
-        columns={[
-          { key: "select", label: null, srLabel: "Select", sortable: false, thClassName: "w-10 pr-0", tdClassName: "pr-0" },
-          { key: "question", label: "Question" },
-          { key: "when", label: "When in the process" },
-          { key: "who", label: "Who to ask" },
-          { key: "company", label: "Company" },
-          { key: "job", label: "Kind of job" },
-          { key: "asked", label: "Asked" },
-          { key: "actions", label: null, srLabel: "Actions", sortable: false, tdClassName: "align-middle" },
-        ]}
-        rows={rows.map((q) => ({
-          key: q.id,
-          sort: {
-            question: q.text,
-            when: q.stages[0] ?? null,
-            who: q.audiences[0] ?? null,
-            company: q.company ?? null,
-            job: q.roleTags[0] ?? null,
-            asked: q.asked.length,
-          },
-          cells: {
-            select: (
-              <input
-                type="checkbox"
-                name="askId"
-                value={q.id}
-                form={ASK_BULK_FORM_ID}
-                data-bulk-row=""
-                aria-label={`Select: ${q.text.slice(0, 80)}`}
-                className="mt-0.5 size-5 cursor-pointer accent-accent"
-              />
-            ),
-            question: (
-              <div className="min-w-72">
-                <div className="font-semibold text-ink">{q.text}</div>
-                {q.why ? <div className="mt-0.5 text-xs text-muted">{q.why}</div> : null}
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  {q.theme ? <Chip>{q.theme}</Chip> : null}
-                  {q.origin !== "mine" ? <span className="text-xs text-muted">{ORIGIN_LABELS[q.origin]}</span> : null}
-                </div>
-                {q.asked.length ? (
-                  <details className="mt-1.5 text-xs">
-                    <summary className="cursor-pointer font-semibold text-accent-text">What they said ({q.asked.length})</summary>
-                    <ul className="mt-1.5 space-y-1.5">
-                      {q.asked.map((a) => (
-                        <li key={a.roundId} className="rounded-lg bg-surface-2 p-2">
-                          <Link href={`/jobs/${a.roleId}/interview/${a.roundId}?tab=after#asked-back`} className="font-bold text-accent-text hover:underline">
-                            {[a.company, a.roundName].filter(Boolean).join(" · ")}, {formatDate(a.date)}
-                          </Link>
-                          <div className="text-ink">{a.answer ?? <span className="text-muted">Asked; no answer noted.</span>}</div>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ) : null}
-              </div>
-            ),
-            when: <Chips items={q.stages} tone="process" />,
-            who: <Chips items={q.audiences} tone="people" />,
-            company: q.company && q.companyId ? <CellLink href={companyHref(q.companyId)}>{q.company}</CellLink> : <span className="text-xs text-muted">Any</span>,
-            job: q.roleTags.length ? <Chips items={q.roleTags} tone="product" /> : <span className="text-xs text-muted">Any</span>,
-            asked: q.asked.length ? `${q.asked.length}×` : <Dash />,
-            actions: (
-              <Link href={editHref(q.id)} className="inline-flex min-h-9 items-center gap-1.5 text-sm font-bold text-accent-text hover:underline">
-                <Pencil className="size-4" aria-hidden />
-                Edit
-              </Link>
-            ),
-          },
-        }))}
-      />
-
-      <div className="mt-8 grid items-start gap-6 lg:grid-cols-2">
-        <Card id="add" title="Add a question" icon={<Plus />} className="scroll-mt-4">
-          <form action={addAskQuestionAction} className="space-y-4">
+      {panelOpen === "add" ? (
+        <Card id="add" title="Add a question" icon={<Plus />} className="mb-6 scroll-mt-4" actions={<CloseLink href={here} />}>
+          <form action={addAskQuestionAction} className="max-w-4xl space-y-4">
             <input type="hidden" name="back" value={here} />
             <QuestionFields q={null} choices={choices} idPrefix="add" />
             <SubmitButton title="Add this question to your library" icon={<Plus />} pending="Adding…">
@@ -345,8 +315,10 @@ export default async function QuestionsToAskPage({ searchParams }: { searchParam
             </SubmitButton>
           </form>
         </Card>
+      ) : null}
 
-        <Card id="import" title="Import from cheat sheets" icon={<ClipboardList />} className="scroll-mt-4">
+      {panelOpen === "import" ? (
+        <Card id="import" title="Import from cheat sheets" icon={<ClipboardList />} className="mb-6 scroll-mt-4" actions={<CloseLink href={here} />}>
           {candidates.length ? (
             <form action={importSheetAsksAction} className="space-y-3">
               <p className="text-sm text-muted">
@@ -381,15 +353,58 @@ export default async function QuestionsToAskPage({ searchParams }: { searchParam
             </form>
           ) : (
             <p className="text-sm text-muted">
-              Nothing to import: every question to ask on your <Link href="/cheat-sheets" className="font-semibold text-accent-text underline">cheat sheets</Link> is in the library already.
+              Nothing to import: every question to ask on your{" "}
+              <Link href="/cheat-sheets" className="font-semibold text-accent-text underline">
+                cheat sheets
+              </Link>{" "}
+              is in the library already.
             </p>
           )}
         </Card>
-      </div>
-      <p className="mt-6 flex items-center gap-2 text-xs text-muted">
-        <MessageSquareQuote className="size-4" aria-hidden />
-        Questions asked of you live in the <Link href="/questions" className="font-semibold text-accent-text underline">Question bank</Link>; this list is the other direction.
-      </p>
+      ) : null}
+
+      {editing ? (
+        <Card id="edit" title="Edit question" icon={<PenLine />} className="mb-6 scroll-mt-4" actions={<CloseLink href={here} />}>
+          <form action={updateAskQuestionAction.bind(null, editing.id)} className="max-w-4xl space-y-4">
+            <input type="hidden" name="back" value={here} />
+            <QuestionFields q={editing} choices={choices} idPrefix="edit" />
+            <SubmitButton title="Save your edits to this question" icon={<Save />} pending="Saving…">
+              Save
+            </SubmitButton>
+          </form>
+        </Card>
+      ) : null}
+
+      {view === "table" ? <ThemeCards all={all} theme={sp.theme} hrefFor={(t) => hrefWith({ theme: t })} /> : null}
+
+      <AskFilters
+        view={view}
+        values={{ q: sp.q, stage: view === "stages" ? undefined : sp.stage, audience: sp.audience, company: sp.company, role: sp.role, theme: sp.theme, asked: sp.asked }}
+        choices={filterChoices}
+        show={view === "table" ? ["stage", "audience", "company", "role", "asked"] : view === "stages" ? ["audience", "company", "theme", "asked"] : ["stage", "audience"]}
+        keep={view === "stages" ? { stage: sp.stage, round: sp.round } : view === "lists" ? { origin: sp.origin, next: sp.next, size: sp.size, open: sp.open, theme: sp.theme, company: sp.company, asked: sp.asked } : { theme: sp.theme }}
+        clearHref={clearHref}
+        on={filtersOn}
+      />
+
+      {view !== "stages" ? <AskBulkBar back={here} interviews={interviewOptions} themes={choices.themes} stages={choices.stages} audiences={choices.audiences} roles={choices.roles} companies={choices.companies} /> : null}
+
+      {view === "table" ? (
+        <AskTable rows={filtered} empty={emptyTable} choices={choices} back={here} editId={sp.edit} editHref={(id) => `${hrefWith({}, { edit: id })}#edit`} closeEditHref={here} />
+      ) : null}
+      {stageBody}
+      {listsBody}
+
+      <OtherDirection />
     </>
+  );
+}
+
+function CloseLink({ href }: { href: string }) {
+  return (
+    <Link href={href} title="Close this panel" className={buttonClass("ghost", "min-h-9 px-3 text-[13px]")}>
+      <X aria-hidden />
+      Close
+    </Link>
   );
 }

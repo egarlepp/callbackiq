@@ -866,6 +866,21 @@ so on), who to ask (a role such as Hiring manager, or a title such as VP Sales),
 any company, and the kind of job, and add a note on what you are listening for. Filter, sort, and
 tag or delete many at once.
 
+The switch at the top right picks how the page looks, and the page remembers your choice:
+
+- **Table**: every question with its theme, tags, how often you asked it and when you last did.
+  Cards across the top filter by theme. **Edit tags and notes** and **What they said** open
+  under the row. Tick questions to tag them, delete them, or **Add to an interview**.
+- **By stage**: the stages of the process across the top. Pick one to see its questions grouped
+  by who to ask, with the last thing an interviewer said. The list of the next interview of that
+  stage sits beside them: **Add to** puts a question on it, and the arrows and the cross reorder or
+  remove one. **Themes not on the list yet** shows what the list leaves out.
+- **Lists**: ready-made lists on the left (Never asked, Asked, Useful answers, On upcoming
+  interviews, each theme, company and source), a compact table in pages, and a panel for the
+  question you click, with what they said, the interview lists it is on and look-alikes.
+
+Star an answer as **Useful** (in What they said) to mark one worth reusing in your own answers.
+
 - **Start with 18 starter questions** gives you general questions that suit any job; edit,
   retag or delete them freely.
 - **Import from cheat sheets** lists the questions to ask on your saved sheets, with look-alikes
