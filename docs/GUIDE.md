@@ -1112,10 +1112,13 @@ download a backup first (below). The version badge next to the app name in the h
 ### Backing up
 
 Open **Settings > Backup and export** and press **Download backup**. You get one
-`.ciqbackup` file with everything: the database, imported documents and recordings, and your
-Claude API and calendar settings. It stays encrypted, so it is safe to copy to a USB drive or
+`.ciqbackup` file with everything: the whole database (every table, so new features are covered
+without a change to the backup), every stored file (documents, recordings, job files, CVs, your
+profile photo), your AI keys and services, calendar links and kept or hidden calendar events, and
+your theme and colors. It stays encrypted, so it is safe to copy to a USB drive or
 cloud storage. It opens only with the passphrase you use now, or your recovery key; if you change
-your passphrase later, older backups still need the old one. Speech models are not included.
+your passphrase later, older backups still need the old one. Speech and voice-separation models
+are not included: install them again on the new computer and pick them in Settings, Speech model.
 
 **Moving to another computer.** Install CallbackIQ there, start it, and on the setup screen choose
 **Restore from a backup**. Pick the file, enter the backup's passphrase or recovery key, and the
@@ -1125,9 +1128,12 @@ from a newer version asks you to update the app first.
 **Restoring over existing data** is in the same Settings section. You type REPLACE to confirm, and
 the data that was there is moved to `data\pre-restore-<date>\` rather than deleted.
 
-**Questions and answers outside the app.** The same page exports your question bank with your
-best answers (and practice answers if you like) as Markdown, CSV or JSON. That file is not
-encrypted, so keep it somewhere private.
+**Questions and answers outside the app.** The same page exports your question bank as Markdown,
+CSV or JSON: each question with its type, your categories, theme, regions, other wordings, the
+questions asked together with it, the jobs and people who asked it, your best answers, and (each
+ticked by default) Claude's draft answers, practice answers, your questions to ask with what
+interviewers said back, lessons learned and stories. CSV with any of those last three ticked
+downloads as a ZIP of CSV files. That file is not encrypted, so keep it somewhere private.
 
 **Upkeep checklist**
 

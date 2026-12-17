@@ -13,9 +13,11 @@ interface StagedSummary {
   appVersion: string;
   files: number;
   bytes: number;
-  hasClaudeKey: boolean;
-  hasCalendars: boolean;
+  /** What the backup's settings files hold, such as "calendar links". */
+  settings: string[];
   schema: "same" | "older" | "newer";
+  /** Database updates the restore applies to an older backup. */
+  pending: number;
 }
 
 const when = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
@@ -94,13 +96,17 @@ export function RestoreForm({ replacing }: { replacing: boolean }) {
         <dt className="font-bold text-ink">App version</dt>
         <dd>
           v{staged.appVersion}
-          {staged.schema === "older" ? <span className="text-muted"> · older, it will be updated as it is restored</span> : null}
+          {staged.schema === "older" ? (
+            <span className="text-muted">
+              {" "}
+              · older, {staged.pending} database {staged.pending === 1 ? "update" : "updates"} will be applied as it is restored
+            </span>
+          ) : null}
         </dd>
         <dt className="font-bold text-ink">Contents</dt>
         <dd>
-          Database, {staged.files} {staged.files === 1 ? "file" : "files"}
-          {staged.hasClaudeKey ? ", Claude API settings" : ""}
-          {staged.hasCalendars ? ", calendar links" : ""} · {formatBytes(staged.bytes)}
+          The whole database, {staged.files} {staged.files === 1 ? "file" : "files"}
+          {staged.settings.length ? `, ${staged.settings.join(", ")}` : ""} · {formatBytes(staged.bytes)}
         </dd>
       </dl>
       {staged.schema === "newer" ? (

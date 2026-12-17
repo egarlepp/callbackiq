@@ -3,6 +3,7 @@ import { z } from "zod";
 import { parseRouting, routingSchema, type AiRouting } from "../ai/providers";
 import type { SpeechConfig } from "../config";
 import type { AppDatabase } from "../db/client";
+import { CARD_BAR_STYLES } from "../brand-colors";
 import { appSettings } from "../db/schema";
 import { discoverSpeechModels, type SpeechModelFile } from "../speech/catalog";
 import { inspectModel, unloadModel, type ModelInfo } from "../speech/transcribe-cpp";
@@ -192,4 +193,39 @@ export function setAiRouting(db: AppDatabase, routing: z.input<typeof routingSch
   const empty = valid.default === null && Object.keys(valid.features).length === 0;
   setSetting(db, AI_ROUTING_KEY, empty ? null : JSON.stringify(valid));
   return valid;
+}
+
+// ── Look (theme, colors, card bars) ─────────────────────────────────────────
+
+const LOOK_KEY = "ui.look";
+
+/**
+ * The light/dark theme, color preset and card title bars, as last picked.
+ * The browser reads them from cookies, so the page paints in the right colors
+ * before the vault is unlocked; this copy in the vault is what a backup carries
+ * to another computer, where the restore sets the cookies again.
+ */
+export const lookSchema = z.object({
+  theme: z.enum(["light", "dark"]).optional(),
+  brand: z.string().regex(/^[a-z0-9-]{1,40}$/).optional(),
+  cardBars: z.enum(CARD_BAR_STYLES).optional(),
+});
+export type Look = z.infer<typeof lookSchema>;
+
+export function getLook(db: AppDatabase): Look {
+  const raw = getSetting(db, LOOK_KEY);
+  if (!raw) return {};
+  try {
+    const parsed = lookSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Merges a change into the saved look; fields left out keep their value. */
+export function saveLook(db: AppDatabase, change: Look): Look {
+  const next = { ...getLook(db), ...lookSchema.parse(change) };
+  setSetting(db, LOOK_KEY, JSON.stringify(next));
+  return next;
 }

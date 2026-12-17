@@ -10,6 +10,7 @@ import { themeCookie } from "@/lib/theme";
 import { activeHref, groupLinks, isGroup, NAV, USER_MENU, type NavGroup, type NavLink } from "./nav";
 import { PAGE_GUTTER } from "./page-gutter";
 import { VersionBadge } from "./version-badge";
+import { rememberLookAction } from "@/app/look-actions";
 
 export { NAV } from "./nav";
 
@@ -214,6 +215,7 @@ function useTheme(): { dark: boolean; toggle: () => void } {
     document.documentElement.dataset.theme = next;
     // Read by the root layout on the next request, so every page renders in the chosen theme.
     document.cookie = themeCookie(next);
+    void rememberLookAction({ theme: next }).catch(() => undefined);
   }, [dark]);
   return { dark, toggle };
 }

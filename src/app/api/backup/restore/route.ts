@@ -1,6 +1,7 @@
 import { appConfig, appRuntime, friendlyError } from "@/lib/app/server";
 import { sameOrigin } from "@/lib/app/same-origin";
-import { BackupError, compareMigrations, saveStagedManifest, stageBackup } from "@/lib/backup/backup";
+import { BackupError, compareMigrations, saveStagedManifest, stageBackup, type SchemaComparison } from "@/lib/backup/backup";
+import { settingsInBackup } from "@/lib/backup/constants";
 
 /*
  * Step 1 of a restore: receives the backup file as the raw request body and
@@ -13,6 +14,10 @@ import { BackupError, compareMigrations, saveStagedManifest, stageBackup } from 
  */
 
 export const dynamic = "force-dynamic";
+
+function schemaSummary(c: SchemaComparison): { schema: SchemaComparison["status"]; pending: number } {
+  return { schema: c.status, pending: c.status === "older" ? c.pending : 0 };
+}
 
 const json = (status: number, body: Record<string, unknown>) => Response.json(body, { status });
 
@@ -33,9 +38,8 @@ export async function POST(request: Request): Promise<Response> {
       appVersion: m.appVersion,
       files: m.entries.filter((e) => e.path.startsWith("files/")).length,
       bytes: m.entries.reduce((n, e) => n + e.size, 0),
-      hasClaudeKey: m.entries.some((e) => e.path === "settings/claude.json"),
-      hasCalendars: m.entries.some((e) => e.path === "settings/calendars.json"),
-      schema: compareMigrations(m.migrations, config.migrationsDir).status,
+      settings: settingsInBackup(m.entries.map((e) => e.path)),
+      ...schemaSummary(compareMigrations(m.migrations, config.migrationsDir)),
     });
   } catch (err) {
     if (err instanceof BackupError) return json(400, { error: err.message });

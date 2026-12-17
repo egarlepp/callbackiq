@@ -31,6 +31,11 @@ Zod, Tailwind v4 and Vitest. Claude calls go through `src/lib/ai/`. The reposito
   rejects a minor above 99, so CI fails on `0.100.0`.
 - No gaps: each pull request takes the next number after `main`. When several are open, the
   later ones renumber when an earlier one merges.
+- **New tables, data folders and settings files** must be listed for backups and exports, or
+  `tests/backup-coverage.test.ts` fails: a table in `QA_EXPORT_TABLES` or `BACKUP_ONLY_TABLES`
+  (`src/lib/services/qa-export.ts`), a name under the data folder in `DATA_FOLDER_LAYOUT`, a sealed
+  settings file in `SETTINGS_FILES` (both `src/lib/backup/constants.ts`). Keep user data in the
+  database, `files/` or `settings/`; anything else is not in a backup.
 - Migrations: edit `src/lib/db/schema.ts`, then `npx drizzle-kit generate --name <name>`. Never
   edit a migration that has shipped. Two open pull requests must not take the same migration
   number.

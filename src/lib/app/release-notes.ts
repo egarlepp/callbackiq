@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.32.0",
+    date: "2026-12-17",
+    summary: "Backups now carry your theme and colors, and the export covers categories, AI drafts, questions to ask, lessons and stories.",
+    groups: [
+      {
+        area: "Backup and export",
+        items: [
+          "A backup now carries your theme, color preset and card title bars, and restoring one sets them in this browser. Everything else was already in every backup, because it copies the whole database, every stored file and every settings file.",
+          "Restoring shows what the backup holds (AI keys and services, calendar links, kept and hidden calendar events) and how many database updates an older backup will get.",
+          "The questions and answers export now adds each question's categories, theme, regions, other wordings, jobs and the questions asked together with it, plus Claude's draft answers.",
+          "Three new sections can be ticked in the export: questions to ask with what interviewers said back, lessons learned and stories. CSV with any of them comes as a ZIP of CSV files.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.31.1",
     date: "2026-12-17",
     summary: "The group headings on AI models' Model for each task card follow the theme.",
