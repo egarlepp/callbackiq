@@ -25,9 +25,11 @@ import {
 /*
  * The main navigation, left to right, in the order you work: run the search
  * (Jobs), get through each round (Interviews), build up the questions you are
- * asked, practice, then see how it is going. Your Profile, Settings and the
- * Guide live in the photo menu at the right of the header (USER_MENU). Plain
- * links sit on the bar; groups open a menu of sections. Add new pages here.
+ * asked and your answers to them, practice, then see how it is going. Inside
+ * each menu the items follow the same working order, and each hint fits on
+ * one line of the menu. Your Profile, Settings and the Guide live in the photo
+ * menu at the right of the header (USER_MENU). Plain links sit on the bar;
+ * groups open a menu of sections. Add new pages here.
  */
 
 export interface NavLink {
@@ -62,10 +64,15 @@ export const NAV: readonly NavEntry[] = [
       {
         title: "Your search",
         items: [
-          { href: "/companies", label: "Companies", hint: "Each company: its jobs, its people and a research brief", icon: Building2 },
-          { href: "/jobs", label: "Jobs", hint: "Job Pipeline: where each job stands. Job Fit: what each job description asks for and how ready you are", icon: Briefcase, also: ["/targeting"] },
-          { href: "/roles", label: "Roles", hint: "The kinds of job you go for: their question categories, coverage and sheet structure", icon: Users },
-          { href: "/jobs/calendar", label: "Calendar invites", hint: "Add interviews from your Google or Outlook calendar", icon: CalendarPlus },
+          { href: "/jobs", label: "Jobs", hint: "Each job's stage, and how well you fit", icon: Briefcase, also: ["/targeting"] },
+          { href: "/companies", label: "Companies", hint: "Their jobs, their people, a research brief", icon: Building2 },
+          { href: "/jobs/calendar", label: "Calendar invites", hint: "Turn calendar invites into interviews", icon: CalendarPlus },
+        ],
+      },
+      {
+        title: "Set up once",
+        items: [
+          { href: "/roles", label: "Roles", hint: "Job types and their question categories", icon: Users },
         ],
       },
     ],
@@ -76,16 +83,16 @@ export const NAV: readonly NavEntry[] = [
       {
         title: "Before the call",
         items: [
-          { href: "/cheat-sheets", label: "Cheat sheets", hint: "One page per interview, to read before the call", icon: FileText },
-          { href: "/questions-to-ask", label: "Questions to ask", hint: "What you ask them back, by stage, interviewer and company", icon: MessagesSquare },
+          { href: "/questions-to-ask", label: "Questions to ask", hint: "What you ask them, by stage and person", icon: MessagesSquare },
+          { href: "/cheat-sheets", label: "Cheat sheets", hint: "One page to read before each call", icon: FileText },
         ],
       },
       {
         title: "After the call",
         items: [
-          { href: "/import", label: "Imports", hint: "Transcripts, notes and recordings: bring one in, or pick up the next step on one", icon: Upload, also: ["/sources"] },
-          { href: "/thank-you-notes", label: "Thank-you notes", hint: "Every note by interview: drafted or sent", icon: Mail },
-          { href: "/lessons", label: "Lessons learned", hint: "What past interviews taught you, shown on every job", icon: Lightbulb },
+          { href: "/import", label: "Imports", hint: "Bring in a transcript, notes or recording", icon: Upload, also: ["/sources"] },
+          { href: "/thank-you-notes", label: "Thank-you notes", hint: "Drafted and sent, by interview", icon: Mail },
+          { href: "/lessons", label: "Lessons learned", hint: "What each interview taught you", icon: Lightbulb },
         ],
       },
     ],
@@ -94,9 +101,16 @@ export const NAV: readonly NavEntry[] = [
     label: "Questions",
     sections: [
       {
+        title: "What they ask",
         items: [
-          { href: "/questions", label: "Question bank", hint: "Every question you were asked, by company, round and interviewer", icon: MessageCircleQuestion },
-          { href: "/questions/categories", label: "Categories", hint: "Your list of what each question tests: hiring, coaching, demos…", icon: Tags },
+          { href: "/questions", label: "Question bank", hint: "Every question asked, by company", icon: MessageCircleQuestion },
+          { href: "/questions/categories", label: "Categories", hint: "What each question tests", icon: Tags },
+        ],
+      },
+      {
+        title: "What you answer",
+        items: [
+          { href: "/library", label: "My best answers", hint: "Your verified answer to each question", icon: Star },
         ],
       },
     ],
@@ -105,11 +119,11 @@ export const NAV: readonly NavEntry[] = [
     label: "Practice",
     sections: [
       {
+        title: "Easiest first",
         items: [
-          { href: "/practice", label: "Practice out loud", hint: "One question at a time, scored straight away", icon: Mic },
-          { href: "/mock", label: "Mock interview", hint: "A full interview with follow-ups, then a debrief", icon: Users },
           { href: "/library/drill", label: "Drill", hint: "Flashcards of your best answers", icon: Layers },
-          { href: "/library", label: "My best answers", hint: "Your verified answer to each question", icon: Star },
+          { href: "/practice", label: "Practice out loud", hint: "One question, scored straight away", icon: Mic },
+          { href: "/mock", label: "Mock interview", hint: "A full interview with follow-ups", icon: Users },
         ],
       },
     ],
@@ -119,9 +133,9 @@ export const NAV: readonly NavEntry[] = [
     sections: [
       {
         items: [
-          { href: "/progress", label: "Progress", hint: "Score and delivery trends", icon: BarChart3 },
-          { href: "/stories", label: "Story map", hint: "Which of your stories cover which competency", icon: MapIcon },
-          { href: "/grading", label: "Grading", hint: "Grade answers and check the scorer agrees", icon: ClipboardCheck },
+          { href: "/progress", label: "Progress", hint: "Score and delivery over time", icon: BarChart3 },
+          { href: "/stories", label: "Story map", hint: "Which stories cover which competency", icon: MapIcon },
+          { href: "/grading", label: "Grading", hint: "Check the scorer against your grades", icon: ClipboardCheck },
         ],
       },
     ],
