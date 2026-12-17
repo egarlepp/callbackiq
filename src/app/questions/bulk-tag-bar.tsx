@@ -1,7 +1,7 @@
 "use client";
 
 import { CategoryPicker, type CategoryOption } from "@/components/category-picker";
-import { Check, Link2, Sparkles, Tags, X } from "lucide-react";
+import { Check, Link2, Share2, Sparkles, Tags, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RegionCheckboxes } from "@/components/region-checkboxes";
 import { SubmitButton } from "@/components/submit-button";
@@ -13,6 +13,7 @@ import type { WhereOptions } from "@/lib/services/bank";
 import { bulkTagQuestionsAction } from "./actions";
 import { AiAnswersPanel, type AiPanelInfo } from "./ai-answers-panel";
 import { LinkQuestionsPanel } from "./link-questions-panel";
+import { TogetherPanel } from "./together-panel";
 
 /** The id the row checkboxes point at with their form="" attribute. */
 export const BULK_FORM_ID = "bulk-tags";
@@ -42,8 +43,11 @@ export function BulkTagBar({
   where,
   ai,
   texts,
+  together,
 }: {
   back: string;
+  /** The interviews each listed question was asked in, and their labels, for the Asked together panel. */
+  together: { keys: Readonly<Record<string, readonly string[]>>; labels: Readonly<Record<string, string>> };
   /** Each listed question's wording by id, for the link panel. */
   texts: Readonly<Record<string, string>>;
   /** Facts, cost and key status for the AI answers panel. */
@@ -63,6 +67,7 @@ export function BulkTagBar({
   const [open, setOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [togetherOpen, setTogetherOpen] = useState(false);
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const [allIds, setAllIds] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
@@ -261,6 +266,7 @@ export function BulkTagBar({
         setOpen(false);
         setAiOpen(false);
         setLinkOpen(false);
+        setTogetherOpen(false);
         reset();
       }}
       className="sticky top-[var(--pinned-top,0px)] z-10 mb-3 rounded-xl border border-line bg-surface/95 px-4 py-3 backdrop-blur"
@@ -302,6 +308,7 @@ export function BulkTagBar({
               keepPlace();
               setOpen(false);
               setAiOpen(false);
+              setTogetherOpen(false);
               setLinkOpen((o) => !o);
             }}
             disabled={count < 2}
@@ -311,6 +318,23 @@ export function BulkTagBar({
             <Link2 aria-hidden />
             Same question
           </button>
+          <button
+            title="Link the ticked questions as asked together in one interview: each stays its own question and shows the answer you gave to all of them"
+            type="button"
+            onClick={() => {
+              keepPlace();
+              setOpen(false);
+              setAiOpen(false);
+              setLinkOpen(false);
+              setTogetherOpen((o) => !o);
+            }}
+            disabled={count < 2}
+            aria-expanded={togetherOpen}
+            className={buttonClass("secondary", "min-h-9 px-3 text-[13px]")}
+          >
+            <Share2 aria-hidden />
+            Asked together
+          </button>
           <button title="Set company, job, round, asked by, region or status on the ticked questions" type="button" onClick={() => setOpen((o) => !o)} disabled={!count} aria-expanded={open} className={buttonClass("secondary", "min-h-9 px-3 text-[13px]")}>
             <Tags aria-hidden />
             Tag selected
@@ -319,6 +343,8 @@ export function BulkTagBar({
       </div>
 
       {linkOpen ? <LinkQuestionsPanel checkedIds={checkedIds} texts={texts} onClose={() => setLinkOpen(false)} /> : null}
+
+      {togetherOpen ? <TogetherPanel checkedIds={checkedIds} texts={texts} keys={together.keys} labels={together.labels} onClose={() => setTogetherOpen(false)} /> : null}
 
       {aiOpen ? <AiAnswersPanel info={ai} checkedIds={checkedIds} allIds={allIds} onClose={() => setAiOpen(false)} /> : null}
 

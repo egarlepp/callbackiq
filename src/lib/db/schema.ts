@@ -1104,6 +1104,12 @@ export const questionWorkCategories = sqliteTable(
   (t) => [uniqueIndex("question_work_categories_uq").on(t.questionId, t.categoryId), index("question_work_categories_category_idx").on(t.categoryId)],
 );
 
+/** A set of askings in one interview that the user answered together (see questionSources.askedTogetherId). */
+export const askedTogether = sqliteTable("asked_together", {
+  id: id(),
+  createdAt: createdAt(),
+});
+
 /**
  * Each time a question was asked: by which interviewer, for which role, in
  * which document. This is how questions are tagged by role and interviewer;
@@ -1138,6 +1144,18 @@ export const questionSources = sqliteTable(
     followUpOfId: text("follow_up_of_id").references((): AnySQLiteColumn => questionSources.id, {
       onDelete: "set null",
     }),
+    /**
+     * Askings of separate questions in one interview that the user answered in
+     * one reply. Each question stays its own; the answer is shown on all of them.
+     */
+    askedTogetherId: text("asked_together_id").references((): AnySQLiteColumn => askedTogether.id, { onDelete: "set null" }),
+    /**
+     * Where in its transcript the question was asked: 1 = the first question.
+     * Set on import; null for askings that did not come from a transcript.
+     */
+    askedOrder: integer("asked_order"),
+    /** The user said this asking was not part of a neighbor's question, so the bank stops suggesting it. */
+    notTogether: integer("not_together", { mode: "boolean" }).notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [
@@ -1145,6 +1163,7 @@ export const questionSources = sqliteTable(
     index("question_sources_interviewer_idx").on(t.interviewerId),
     index("question_sources_role_idx").on(t.roleId),
     index("question_sources_round_idx").on(t.roundId),
+    index("question_sources_together_idx").on(t.askedTogetherId),
   ],
 );
 

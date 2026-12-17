@@ -269,6 +269,7 @@ export function saveReview(ctx: UnlockedContext, docId: string, decisions: reado
           verbatimSpan: q.verbatim,
           context: q.context?.trim() || null,
           followUpOfId: followUpOf,
+          askedOrder: i + 1,
         })
         .returning({ id: questionSources.id })
         .get().id;

@@ -98,7 +98,7 @@ export interface BankRound {
 }
 
 /** Numbers every job's interviews by date, as the job page does. */
-function roundNumbers(db: AppDatabase): Map<string, BankRound> {
+export function roundNumbers(db: DbExecutor): Map<string, BankRound> {
   const all = db
     .select({ id: interviewRounds.id, roleId: interviewRounds.roleId, name: interviewRounds.name, date: interviewRounds.date, time: interviewRounds.time })
     .from(interviewRounds)

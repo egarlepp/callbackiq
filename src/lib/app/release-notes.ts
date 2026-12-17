@@ -27,6 +27,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.17.0",
+    date: "2026-12-17",
+    summary: "Link questions you answered in one reply, so the answer shows on each while every question stays its own.",
+    groups: [
+      {
+        area: "Question bank",
+        items: [
+          "Tick questions an interviewer asked in one go and press Asked together. Each question keeps its own row and practice, and the answer you gave shows on all of them under Answers as a shared answer, with the questions it covered.",
+          "Possibly asked together finds questions from a transcript with no answer of their own, next to one that has an answer. Link each one, say Not together, or link them all at once.",
+          "Unlink takes a question back out. Nothing is copied or moved, so its own answers and scores stay where they were.",
+        ],
+      },
+      {
+        area: "Interviews",
+        items: [
+          "Every import now records the order the questions were asked in, and transcripts you imported before are numbered from the order they were saved. The questions asked in an interview are numbered in that order. Tick the ones asked together and link them right there; a question without its own answer points to the one that has it.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.16.0",
     date: "2026-12-17",
     summary: "Keep what interviewers tell you about themselves on their card, found in your transcripts.",

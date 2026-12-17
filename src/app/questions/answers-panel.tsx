@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { BookmarkPlus, ExternalLink, MessageSquareText, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { CitedAnswer, LIBRARY_STATUS_LABELS } from "@/components/cited-answer";
@@ -14,14 +15,15 @@ const SHOW_MINE = 4;
 const dateLabel = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 /** The one-line summary of a question's answers, for the Answers column. */
-export function AnswerCounts({ answers }: { answers: QuestionAnswers }) {
+export function AnswerCounts({ answers, shared = 0 }: { answers: QuestionAnswers; /** Answers given to it with other questions, saved under one of those. */ shared?: number }) {
   const { mine, best, ai } = answers;
-  if (!mine.length && !best.length && !ai.length) return <span className="text-muted">None yet</span>;
+  if (!mine.length && !best.length && !ai.length && !shared) return <span className="text-muted">None yet</span>;
   const verified = best.some((b) => b.status === "verified");
   const gapTotal = ai.reduce((n, a) => n + a.gaps, 0);
   return (
     <ul className="min-w-28 space-y-1 text-[13px] whitespace-nowrap">
       {mine.length ? <li className="font-semibold text-ink">{mine.length} by you</li> : null}
+      {shared ? <li className="font-semibold text-process" title="Answered together with other questions; saved under one of them">{shared} shared</li> : null}
       {best.length ? <li className={verified ? "font-semibold text-people" : "text-text"}>Best: {verified ? "verified" : "draft"}</li> : null}
       {ai.length ? (
         <li className="text-process">
@@ -63,8 +65,8 @@ function OwnAnswer({ a }: { a: MyAnswer }) {
 }
 
 /** The label of a question's Answers toggle, such as "Answers (2 yours, AI)". */
-export function answersLabel({ mine, best, ai }: QuestionAnswers): string {
-  const parts = [mine.length ? `${mine.length} yours` : null, best.length ? "best" : null, ai.length ? "AI" : null].filter(Boolean);
+export function answersLabel({ mine, best, ai }: QuestionAnswers, shared = 0): string {
+  const parts = [mine.length ? `${mine.length} yours` : null, shared ? `${shared} shared` : null, best.length ? "best" : null, ai.length ? "AI" : null].filter(Boolean);
   return parts.length ? `Answers (${parts.join(", ")})` : "Answers: none yet";
 }
 
@@ -77,7 +79,10 @@ export function AnswersPanel({
   answers,
   facts,
   back,
+  together,
 }: {
+  /** The "Asked together" part, shown across the top when the question has any. */
+  together?: ReactNode;
   answers: QuestionAnswers;
   facts: ReadonlyMap<string, { text: string; verified: boolean }>;
   back: string;
@@ -86,6 +91,7 @@ export function AnswersPanel({
   return (
     <div className="text-xs">
       {/* Full table width on desktop: your answers on the left, your best answer and the AI answer on the right. */}
+      {together ? <div className="mb-3">{together}</div> : null}
       <div className="grid gap-4 rounded-lg border border-line bg-surface p-4 xl:grid-cols-2">
         <section className="min-w-0">
           <h4 className="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-ink">
