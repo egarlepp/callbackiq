@@ -27,6 +27,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.22.0",
+    date: "2026-12-17",
+    summary: "Calendar invites is redesigned: a list or a full calendar, a details panel, and a one-click Add for suggested invites.",
+    groups: [
+      {
+        area: "Calendar invites",
+        items: [
+          "A List | Calendar switch at the top. List shows a small month calendar, the invites with tabs (All, Suggested, Coming up, Earlier) and the selected invite's details on the right. Click a day on the month to see only that day's invites.",
+          "Calendar shows the full week or month: invites to add are dashed, interviews already on a job are solid, and clicking an invite opens its details on the right.",
+          "Invites that match a job have an Add button with the job and its next fitting round filled in. Add books that round from the invite. A note confirms it, with Open job and an Undo that works for 15 minutes.",
+          "The form now picks the round from the job's hiring steps (or Another round to name a new one) instead of typing a name.",
+          "Not an interview hides an event from this page, the Home calendar circles and the Book it picker. Show other events lists it again with a Show again button.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.21.0",
     date: "2026-12-17",
     summary: "Jobs and Job descriptions are one page: Job Pipeline and Job Fit.",
