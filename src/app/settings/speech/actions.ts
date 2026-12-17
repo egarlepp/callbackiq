@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "@/lib/app/fresh-redirect";
-import { appConfig, friendlyError, requireUnlocked } from "@/lib/app/server";
+import { appConfig, friendlyError, requireUnlocked, withSpeechRunLog } from "@/lib/app/server";
 import { getPickedSpeechModel, pickSpeechModel, pickSpeechUseModels } from "@/lib/services/settings";
 import { SPEECH_USES, type SpeechUseModels } from "@/lib/speech/uses";
 import { speechSelfTest, type SelfTestResult } from "@/lib/speech/self-test";
@@ -51,6 +51,7 @@ export async function testSpeechAction(
   return speechSelfTest(
     appConfig().speech,
     getPickedSpeechModel(ctx.database.db),
+    (t) => withSpeechRunLog(t, "self-test"),
   );
 }
 

@@ -180,7 +180,7 @@ export function SpeechCompare({
               Stop
             </Button>
           ) : null}
-          <span className="text-xs text-muted">Runs on this computer only. Loading each model can take a minute; nothing is saved.</span>
+          <span className="text-xs text-muted">Runs on this computer only. Loading each model can take a minute; only the run log keeps a line per model.</span>
         </div>
       </form>
 

@@ -166,7 +166,15 @@ side by side with the load and transcribe time, the speed (above 1x is faster th
 how many fillers each kept and what timings it gives. Paste what was actually said in that clip
 to get each model's **word error rate**: the share of words it got wrong, left out or added, so
 lower is better. The clip is decoded in the vault's private temp folder and deleted when the run
-ends; nothing about the run is saved. **Stop** halts after the model that is running.
+ends; nothing about the run is saved except one line per model in **Speech runs**. **Stop** halts
+after the model that is running.
+
+**Speech runs.** Every time a speech model turns audio into text (a practice answer, an imported
+recording, times for a pasted transcript, a comparison or the test), the run is logged: when, what
+it was for, which model ran, how much audio it heard, how long it took (loading the model included)
+and whether it finished. The **Speech runs** card at the bottom of the page totals them by model
+with a speed figure, filters by month and use, and lists every run, ten to a page. Only those facts
+are kept, never the audio or the words.
 
 No model at all still works: the transcript then comes from the browser's live captions, which
 Chrome sends to Google (Edge sends it to Microsoft). Filler words are not counted in that mode.

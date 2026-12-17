@@ -4,7 +4,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import type { SpeechConfig } from "../config";
 import { withTempDir } from "../vault/temp";
-import { createTranscriber, transcriberStatus } from "./adapter";
+import { createTranscriber, transcriberStatus, type SpeechTranscriber } from "./adapter";
 import { preloadModel } from "./transcribe-cpp";
 
 /*
@@ -94,6 +94,8 @@ async function timed<T>(
 export async function speechSelfTest(
   config: SpeechConfig,
   picked: string | null,
+  /** Wraps the transcriber before the test run, such as to log it. */
+  wrap?: (transcriber: SpeechTranscriber) => SpeechTranscriber,
 ): Promise<SelfTestResult> {
   const steps: SelfTestStep[] = [];
   const add = (
@@ -174,8 +176,9 @@ export async function speechSelfTest(
   }
 
   try {
-    const transcriber = await createTranscriber(config, picked);
-    if (!transcriber) throw new Error("No speech model is ready.");
+    const found = await createTranscriber(config, picked);
+    if (!found) throw new Error("No speech model is ready.");
+    const transcriber = wrap ? wrap(found) : found;
     const { value, seconds } = await timed(() =>
       withTempDir(config.dataDir, async (dir) => {
         const wav = path.join(dir, "silence.wav");

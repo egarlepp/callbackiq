@@ -6,6 +6,9 @@ import { AiError, ClaudeClient, type UsageEvent } from "../ai/client";
 import { EMPTY_ROUTING, resolveTarget, type AiRouting, type RouteConnection } from "../ai/providers";
 import { getAiRouting } from "../services/settings";
 import { recordClaudeUsage } from "../services/claude-usage";
+import { recordSpeechRun } from "../services/speech-runs";
+import type { SpeechTranscriber } from "../speech/adapter";
+import { loggedTranscriber, type SpeechRunKind } from "../speech/run-log";
 import { loadConfig, type AppConfig } from "../config";
 import { loadRubrics, type Rubric } from "../rubrics";
 import { maskApiKey, type ClaudeSettings } from "../settings/claude-settings";
@@ -125,6 +128,23 @@ function usageSink(roleId: string | null): (event: UsageEvent) => void {
       console.warn(`[usage] could not record a ${event.feature} run: ${err instanceof Error ? err.name : "error"}`);
     }
   };
+}
+
+/**
+ * Wraps a transcriber so each run lands in the speech run log
+ * (Settings > Speech model). A locked vault or a write error drops the row.
+ */
+export function withSpeechRunLog(transcriber: SpeechTranscriber, kind: SpeechRunKind): SpeechTranscriber;
+export function withSpeechRunLog(transcriber: SpeechTranscriber | null, kind: SpeechRunKind): SpeechTranscriber | null;
+export function withSpeechRunLog(transcriber: SpeechTranscriber | null, kind: SpeechRunKind): SpeechTranscriber | null {
+  if (!transcriber) return null;
+  return loggedTranscriber(transcriber, kind, (event) => {
+    try {
+      recordSpeechRun(appRuntime().require().database.db, event);
+    } catch (err) {
+      console.warn(`[speech] could not record a ${event.kind} run: ${err instanceof Error ? err.name : "error"}`);
+    }
+  });
 }
 
 const VAULT_MESSAGES: Partial<Record<VaultError["code"], string>> = {

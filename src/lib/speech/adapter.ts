@@ -39,6 +39,8 @@ export interface SpeechHints {
 export interface SpeechTranscriber {
   /** Stored with each attempt, e.g. "whisper.cpp ggml-small.en". Never contains user content. */
   readonly name: string;
+  /** The model's display name for logs and screens, such as "Parakeet TDT 0.6B v2". */
+  readonly label?: string;
   transcribe(audioPath: string, workDir: string, hints?: SpeechHints): Promise<Transcription>;
 }
 
@@ -50,9 +52,11 @@ function deliveryFor(words: TimedWord[], audioSeconds: number, timing: TimingDet
 
 export class WhisperCppTranscriber implements SpeechTranscriber {
   readonly name: string;
+  readonly label: string;
 
   constructor(private readonly config: SpeechConfig & { whisperModel: string }) {
-    this.name = `whisper.cpp ${path.basename(config.whisperModel).replace(/^ggml-|\.bin$/g, "")}`;
+    this.label = path.basename(config.whisperModel).replace(/^ggml-|\.bin$/g, "");
+    this.name = `whisper.cpp ${this.label}`;
   }
 
   async transcribe(audioPath: string, workDir: string, hints?: SpeechHints): Promise<Transcription> {
@@ -70,11 +74,13 @@ export class WhisperCppTranscriber implements SpeechTranscriber {
 
 export class TranscribeCppTranscriber implements SpeechTranscriber {
   readonly name: string;
+  readonly label: string;
 
   constructor(
     private readonly model: SpeechModelFile,
     private readonly ffmpeg: string,
   ) {
+    this.label = model.label;
     this.name = `transcribe.cpp ${model.fileName.replace(/\.(bin|gguf)$/i, "")}`;
   }
 

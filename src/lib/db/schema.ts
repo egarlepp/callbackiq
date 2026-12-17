@@ -1712,6 +1712,37 @@ export const claudeUsage = sqliteTable(
   (t) => [index("claude_usage_created_idx").on(t.createdAt), index("claude_usage_feature_idx").on(t.feature)],
 );
 
+// ── Speech runs ─────────────────────────────────────────────────────────────
+
+/**
+ * One row per time a speech model turned audio into text: a practice answer,
+ * an imported recording, times for a pasted transcript, a model comparison or
+ * the self-test. Metadata only, never the audio or the text heard. Rows are
+ * never edited or deleted by the app.
+ */
+export const speechRuns = sqliteTable(
+  "speech_runs",
+  {
+    id: id(),
+    createdAt: createdAt(),
+    /** What the run was for: a SPEECH_RUN_KINDS id (src/lib/speech/run-log.ts). */
+    kind: text("kind").notNull(),
+    /** The engine and model, such as "transcribe.cpp parakeet-tdt-0.6b-v2". */
+    engine: text("engine").notNull(),
+    /** The model's display name, such as "Parakeet TDT 0.6B v2". */
+    model: text("model").notNull(),
+    /** "ok" or "failed". */
+    status: text("status").notNull(),
+    /** Length of the audio as the engine measured it; null when the run failed. */
+    audioSeconds: real("audio_seconds"),
+    /** Wall-clock time the model worked, loading included when it had to load. */
+    durationMs: integer("duration_ms").notNull().default(0),
+    /** A short reason when the run failed. Never contains what was said. */
+    error: text("error"),
+  },
+  (t) => [index("speech_runs_created_idx").on(t.createdAt), index("speech_runs_kind_idx").on(t.kind)],
+);
+
 // ── Questions to ask ────────────────────────────────────────────────────────
 
 export const ASK_QUESTION_ORIGINS = ["mine", "starter", "cheat_sheet", "interview"] as const;
