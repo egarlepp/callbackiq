@@ -240,6 +240,31 @@ export function saveRunOfShow(db: AppDatabase, roleId: string, roundId: string, 
   db.update(interviewRounds).set({ runOfShow: value }).where(eq(interviewRounds.id, roundId)).run();
 }
 
+/** An interview's questions to ask: its own list, else the ones on its cheat sheet. */
+export function askListFor(db: AppDatabase, roleId: string, roundId: string): string[] {
+  const stored = db
+    .select({ askQuestions: interviewRounds.askQuestions })
+    .from(interviewRounds)
+    .where(and(eq(interviewRounds.id, roundId), eq(interviewRounds.roleId, roleId)))
+    .get();
+  if (!stored) throw new InterviewPageError("ROUND_NOT_FOUND");
+  return stored.askQuestions ?? sheetSection(getSheet(db, roundId), "ask").map((it) => it.text || it.label).filter(Boolean);
+}
+
+/** Takes one question off an interview's list, or moves it up or down one place. Returns the new list. */
+export function editAskList(db: AppDatabase, roleId: string, roundId: string, index: number, op: "remove" | "up" | "down"): string[] {
+  const lines = [...askListFor(db, roleId, roundId)];
+  if (!Number.isInteger(index) || index < 0 || index >= lines.length) return lines;
+  if (op === "remove") lines.splice(index, 1);
+  else {
+    const to = op === "up" ? index - 1 : index + 1;
+    if (to < 0 || to >= lines.length) return lines;
+    [lines[index], lines[to]] = [lines[to] as string, lines[index] as string];
+  }
+  db.update(interviewRounds).set({ askQuestions: lines }).where(eq(interviewRounds.id, roundId)).run();
+  return lines;
+}
+
 /** Saves the questions to ask, one per line; blank goes back to the cheat sheet's. */
 export function saveAskQuestions(db: AppDatabase, roleId: string, roundId: string, raw: string): number {
   ownedRound(db, roleId, roundId);

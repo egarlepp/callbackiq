@@ -15,7 +15,11 @@ import {
   deleteAskQuestions,
   importSheetAsks,
   listAskQuestions,
+  matchesAsked,
   roleTagMatches,
+  roundRoleId,
+  setAskedBackUseful,
+  upcomingInterviews,
   saveAskedBack,
   saveInterviewAsksToLibrary,
   scoreAskQuestion,
@@ -26,7 +30,7 @@ import {
   unsavedAsks,
   updateAskQuestion,
 } from "@/lib/services/ask-library";
-import { interviewPage } from "@/lib/services/interview-page";
+import { askListFor, editAskList, interviewPage } from "@/lib/services/interview-page";
 import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
 
 // Synthetic data only: fictional companies and people.
@@ -130,6 +134,48 @@ describe("questions to ask library", () => {
     expect(rows.every((r) => r.companyId === co.id && r.audiences[0] === "Hiring manager")).toBe(true);
     bulkTagAskQuestions(db, { ids: [a], theme: { mode: "clear" }, company: { mode: "any" } });
     expect(listAskQuestions(db)[0]).toMatchObject({ theme: null, companyId: null });
+  });
+
+  it("stars useful answers and filters by asked, source and what they said", () => {
+    const { db } = ctx.database;
+    const { job, screen } = seed();
+    const a = addAskQuestion(db, { text: "What are the next steps after this?" });
+    addAskQuestion(db, { text: "Why is this role open now?" }, "starter");
+    saveAskedBack(db, job.id, screen.id, [{ question: "What are the next steps after this?", asked: true, answer: "A panel with the regional pod next week" }]);
+    const rec = listAskQuestions(db).find((q) => q.id === a)?.asked[0];
+    expect(rec).toMatchObject({ useful: false, answer: "A panel with the regional pod next week", answeredBy: null });
+    expect(listAskQuestions(db, { asked: "never" }).map((q) => q.text)).toEqual(["Why is this role open now?"]);
+    expect(listAskQuestions(db, { asked: "asked" })).toHaveLength(1);
+    expect(listAskQuestions(db, { asked: "useful" })).toHaveLength(0);
+    setAskedBackUseful(db, rec!.id, true);
+    expect(listAskQuestions(db, { asked: "useful" }).map((q) => q.id)).toEqual([a]);
+    expect(listAskQuestions(db, { q: "regional pod" }).map((q) => q.id)).toEqual([a]);
+    expect(listAskQuestions(db, { origin: "starter" })).toHaveLength(1);
+    expect(matchesAsked({ asked: [] }, undefined)).toBe(true);
+    expect(() => setAskedBackUseful(db, "missing", true)).toThrow(AskLibraryError);
+  });
+
+  it("lists upcoming interviews and edits an interview's list", () => {
+    const { db } = ctx.database;
+    const { job, screen, hm } = seed();
+    expect(upcomingInterviews(db, "2026-12-10").map((i) => i.roundId)).toEqual([hm.id]);
+    expect(upcomingInterviews(db, "2026-11-01").map((i) => i.name)).toEqual(["Recruiter screen", "Hiring manager"]);
+    expect(upcomingInterviews(db, "2026-12-10")[0]).toMatchObject({ company: "Northwind Ledger", jobTitle: "Director of Solutions Engineering" });
+    expect(roundRoleId(db, screen.id)).toBe(job.id);
+    expect(() => roundRoleId(db, "missing")).toThrow(AskLibraryError);
+
+    const ids = ["First question to ask?", "Second question to ask?", "Third question to ask?"].map((text) => addAskQuestion(db, { text }));
+    addAskToInterview(db, job.id, hm.id, ids, askListFor(db, job.id, hm.id));
+    expect(askListFor(db, job.id, hm.id)).toHaveLength(3);
+    expect(editAskList(db, job.id, hm.id, 2, "up")).toEqual(["First question to ask?", "Third question to ask?", "Second question to ask?"]);
+    expect(editAskList(db, job.id, hm.id, 0, "up")[0]).toBe("First question to ask?");
+    expect(editAskList(db, job.id, hm.id, 0, "remove")).toEqual(["Third question to ask?", "Second question to ask?"]);
+    expect(editAskList(db, job.id, hm.id, 9, "remove")).toHaveLength(2);
+    editAskList(db, job.id, hm.id, 0, "remove");
+    editAskList(db, job.id, hm.id, 0, "remove");
+    // An emptied list stays empty instead of falling back to the cheat sheet.
+    expect(interviewPage(db, job.id, hm.id).askQuestions).toEqual([]);
+    expect(() => askListFor(db, job.id, "missing")).toThrow();
   });
 
   it("adds starter questions once", () => {

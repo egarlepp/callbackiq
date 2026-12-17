@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Tags, Trash2, X } from "lucide-react";
+import { CalendarPlus, Check, Tags, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { buttonClass, inputClass, selectClass } from "@/components/ui";
 import { bulkAskAction } from "./actions";
@@ -22,8 +22,11 @@ export function AskBulkBar({
   audiences,
   roles,
   companies,
+  interviews,
 }: {
   back: string;
+  /** Interviews coming up, to put the ticked questions on one's list. */
+  interviews: readonly { id: string; label: string }[];
   themes: readonly string[];
   stages: readonly string[];
   audiences: readonly string[];
@@ -33,6 +36,7 @@ export function AskBulkBar({
   const [count, setCount] = useState(0);
   const [total, setTotal] = useState(0);
   const [open, setOpen] = useState(false);
+  const [toInterview, setToInterview] = useState(false);
   const [themeMode, setThemeMode] = useState("keep");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [returnTo, setReturnTo] = useState(back);
@@ -97,9 +101,26 @@ export function AskBulkBar({
           />
           Select all {total ? `(${total})` : ""}
         </label>
-        <span className="text-sm text-muted">{count ? `${count} selected` : "Tick questions to tag or delete several at once"}</span>
-        <div className="ml-auto flex items-center gap-2">
-          <button title="Set stage, interviewer, company or job on the ticked questions" type="button" onClick={() => setOpen((o) => !o)} disabled={!count} aria-expanded={open} className={buttonClass("secondary", "min-h-9 px-3 text-[13px]")}>
+        <span className="text-sm text-muted">{count ? `${count} selected` : "Tick questions to tag, add to an interview or delete"}</span>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <button
+            title={interviews.length ? "Put the ticked questions on an upcoming interview's list" : "No interviews coming up: add one on a job's page first"}
+            type="button"
+            onClick={() => {
+              setToInterview((o) => !o);
+              setOpen(false);
+            }}
+            disabled={!count || !interviews.length}
+            aria-expanded={toInterview}
+            className={buttonClass("secondary", "min-h-9 px-3 text-[13px]")}
+          >
+            <CalendarPlus aria-hidden />
+            Add to an interview
+          </button>
+          <button title="Set stage, interviewer, company or job on the ticked questions" type="button" onClick={() => {
+              setOpen((o) => !o);
+              setToInterview(false);
+            }} disabled={!count} aria-expanded={open} className={buttonClass("secondary", "min-h-9 px-3 text-[13px]")}>
             <Tags aria-hidden />
             Tag selected
           </button>
@@ -122,6 +143,25 @@ export function AskBulkBar({
           )}
         </div>
       </div>
+      {toInterview && count && interviews.length ? (
+        <div className="mt-3 flex flex-wrap items-end gap-3 border-t border-line pt-3 text-[13px]">
+          <label className="flex flex-col gap-1">
+            <span className="font-bold text-ink">Interview</span>
+            <select name="bulkRound" required defaultValue={interviews[0]?.id} className={`${selectClass} min-h-9 py-1 text-[13px]`}>
+              {interviews.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {i.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button title="Add the ticked questions to the end of that interview's list" type="submit" name="intent" value="interview" onClick={keepUrl} className={buttonClass("primary", "min-h-9 px-3 text-[13px]")}>
+            <CalendarPlus aria-hidden />
+            Add {count} to its list
+          </button>
+          <span className="text-xs text-muted">Questions already on its list are skipped. An interview holds up to 12.</span>
+        </div>
+      ) : null}
       {open && count ? (
         <div className="mt-3 space-y-3 border-t border-line pt-3">
           <div className="flex flex-wrap items-end gap-4 text-[13px]">

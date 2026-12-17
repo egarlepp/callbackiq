@@ -1741,6 +1741,8 @@ export const askedBack = sqliteTable(
     askedAs: text("asked_as"),
     /** The interviewer who answered, when the transcript shows it. */
     answeredBy: text("answered_by"),
+    /** The user marked this answer as worth reusing (a star on Questions to ask). */
+    useful: integer("useful", { mode: "boolean" }).notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

@@ -1,0 +1,1 @@
+ALTER TABLE `asked_back` ADD `useful` integer DEFAULT false NOT NULL;
