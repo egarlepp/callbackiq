@@ -27,6 +27,26 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.34.0",
+    date: "2026-12-17",
+    summary: "Prepare, Practice and Prove now color the menus, the interview tabs, Progress and the Guide.",
+    groups: [
+      {
+        area: "Prepare. Practice. Prove.",
+        items: [
+          "Menu icons are tinted by the part of the loop the page serves: green for Prepare, blue for Practice, amber for Prove, with a key at the bottom of each menu.",
+          "An interview's tabs carry their part of the loop: Before the call is Prepare, Live is Practice, After the call is Prove.",
+          "Progress opens with By the loop: questions prepared, your average score out loud, and questions proven and rounds debriefed, each with its last six weeks.",
+          "The Guide's working steps are grouped under Prepare, Practice and Prove.",
+        ],
+      },
+      {
+        area: "Fixes",
+        items: ["Home's calendar shows the notice when interviews changed in your calendar again; the smaller calendar had dropped it."],
+      },
+    ],
+  },
+  {
     version: "1.33.0",
     date: "2026-12-17",
     summary: "Prepare. Practice. Prove. now runs through Home, every job and the question bank, and the Home banner is half the height.",

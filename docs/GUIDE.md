@@ -252,7 +252,7 @@ it off.
 In the older Outlook on the web, the same setting is under **Shared calendars, Calendar
 publishing**.
 
-**Using it.** **Jobs, Calendar invites** (or **Pick from my calendar** under the Home calendar)
+**Using it.** **Jobs, Calendar invites** (or the **Pick from my calendar** icon at the top of Home)
 lists events that look like interviews, coming up and from the past four weeks (under
 **Earlier**, so you can add an interview that already happened): their titles mention an interview, screen,
 panel and similar, they were sent through a hiring tool such as Greenhouse or Lever, or they match
@@ -279,7 +279,7 @@ as soon as you unlock.
 
 **Possible interviews on Home.** Days on the Home calendar with an invite that looks like an
 interview, or matches one of your jobs, and is not on a job yet get a dotted circle. Hover the day
-to see the invites; click it to open Calendar invites and add one to a job.
+to see the invites; the line under the calendar opens Calendar invites to add one to a job.
 
 **When an invite changes.** Calendars are read when you unlock and when you click **Refresh**. If
 an interview you added moves, its date and time follow the invite and it is flagged ("Moved from
@@ -384,6 +384,9 @@ job also sets its company.
   ring per P for each job and its one next step, and each job's page has its own loop with the
   round's stage (Before the round, Day of, After the round). The **Setup** card lists only the
   steps still to do and disappears once setup is complete.
+- **The loop elsewhere.** Menu icons are tinted green (Prepare), blue (Practice) or amber (Prove).
+  An interview's tabs carry theirs: Before the call is Prepare, Live is Practice, After the call is Prove.
+  **Progress** opens with **By the loop**, and the in-app Guide groups its working steps the same way.
 - **Questions** shows each question's place in the loop: **Prepared** (a verified best answer),
   **Practiced** (said out loud or reviewed) and **Proven** (scored 80 or better).
 - **Company icon and color.** When you add a job (or later, under **Edit details** on its page),

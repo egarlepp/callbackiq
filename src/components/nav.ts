@@ -32,6 +32,11 @@ import {
  * groups open a menu of sections. Add new pages here.
  */
 
+/** The loop's three kinds of work, as Home and the job page name them. */
+export type NavP = "prepare" | "practice" | "prove";
+
+export const NAV_P_LABELS: Record<NavP, string> = { prepare: "Prepare", practice: "Practice", prove: "Prove" };
+
 export interface NavLink {
   href: string;
   label: string;
@@ -39,6 +44,8 @@ export interface NavLink {
   hint?: string;
   /** Shown to the left of the label in menus. */
   icon?: LucideIcon;
+  /** Which of the 3Ps the page serves (Prepare, Practice, Prove): it colors the menu icon. */
+  p?: NavP;
   /** Other paths that belong to this page, such as a second tab with its own address. */
   also?: readonly string[];
 }
@@ -64,15 +71,15 @@ export const NAV: readonly NavEntry[] = [
       {
         title: "Your search",
         items: [
-          { href: "/jobs", label: "Jobs", hint: "Each job's stage, and how well you fit", icon: Briefcase, also: ["/targeting"] },
-          { href: "/companies", label: "Companies", hint: "Their jobs, their people, a research brief", icon: Building2 },
-          { href: "/jobs/calendar", label: "Calendar invites", hint: "Turn calendar invites into interviews", icon: CalendarPlus },
+          { p: "prepare", href: "/jobs", label: "Jobs", hint: "Each job's stage, and how well you fit", icon: Briefcase, also: ["/targeting"] },
+          { p: "prepare", href: "/companies", label: "Companies", hint: "Their jobs, their people, a research brief", icon: Building2 },
+          { p: "prepare", href: "/jobs/calendar", label: "Calendar invites", hint: "Turn calendar invites into interviews", icon: CalendarPlus },
         ],
       },
       {
         title: "Set up once",
         items: [
-          { href: "/roles", label: "Roles", hint: "Job types and their question categories", icon: Users },
+          { p: "prepare", href: "/roles", label: "Roles", hint: "Job types and their question categories", icon: Users },
         ],
       },
     ],
@@ -83,16 +90,16 @@ export const NAV: readonly NavEntry[] = [
       {
         title: "Before the call",
         items: [
-          { href: "/questions-to-ask", label: "Questions to ask", hint: "What you ask them, by stage and person", icon: MessagesSquare },
-          { href: "/cheat-sheets", label: "Cheat sheets", hint: "One page to read before each call", icon: FileText },
+          { p: "prepare", href: "/questions-to-ask", label: "Questions to ask", hint: "What you ask them, by stage and person", icon: MessagesSquare },
+          { p: "prepare", href: "/cheat-sheets", label: "Cheat sheets", hint: "One page to read before each call", icon: FileText },
         ],
       },
       {
         title: "After the call",
         items: [
-          { href: "/import", label: "Imports", hint: "Bring in a transcript, notes or recording", icon: Upload, also: ["/sources"] },
-          { href: "/thank-you-notes", label: "Thank-you notes", hint: "Drafted and sent, by interview", icon: Mail },
-          { href: "/lessons", label: "Lessons learned", hint: "What each interview taught you", icon: Lightbulb },
+          { p: "prove", href: "/import", label: "Imports", hint: "Bring in a transcript, notes or recording", icon: Upload, also: ["/sources"] },
+          { p: "prove", href: "/thank-you-notes", label: "Thank-you notes", hint: "Drafted and sent, by interview", icon: Mail },
+          { p: "prove", href: "/lessons", label: "Lessons learned", hint: "What each interview taught you", icon: Lightbulb },
         ],
       },
     ],
@@ -103,14 +110,14 @@ export const NAV: readonly NavEntry[] = [
       {
         title: "What they ask",
         items: [
-          { href: "/questions", label: "Question bank", hint: "Every question asked, by company", icon: MessageCircleQuestion },
-          { href: "/questions/categories", label: "Categories", hint: "What each question tests", icon: Tags },
+          { p: "prepare", href: "/questions", label: "Question bank", hint: "Every question asked, by company", icon: MessageCircleQuestion },
+          { p: "prepare", href: "/questions/categories", label: "Categories", hint: "What each question tests", icon: Tags },
         ],
       },
       {
         title: "What you answer",
         items: [
-          { href: "/library", label: "My best answers", hint: "Your verified answer to each question", icon: Star },
+          { p: "prepare", href: "/library", label: "My best answers", hint: "Your verified answer to each question", icon: Star },
         ],
       },
     ],
@@ -121,9 +128,9 @@ export const NAV: readonly NavEntry[] = [
       {
         title: "Easiest first",
         items: [
-          { href: "/library/drill", label: "Drill", hint: "Flashcards of your best answers", icon: Layers },
-          { href: "/practice", label: "Practice out loud", hint: "One question, scored straight away", icon: Mic },
-          { href: "/mock", label: "Mock interview", hint: "A full interview with follow-ups", icon: Users },
+          { p: "practice", href: "/library/drill", label: "Drill", hint: "Flashcards of your best answers", icon: Layers },
+          { p: "practice", href: "/practice", label: "Practice out loud", hint: "One question, scored straight away", icon: Mic },
+          { p: "practice", href: "/mock", label: "Mock interview", hint: "A full interview with follow-ups", icon: Users },
         ],
       },
     ],
@@ -133,9 +140,9 @@ export const NAV: readonly NavEntry[] = [
     sections: [
       {
         items: [
-          { href: "/progress", label: "Progress", hint: "Score and delivery over time", icon: BarChart3 },
-          { href: "/stories", label: "Story map", hint: "Which stories cover which competency", icon: MapIcon },
-          { href: "/grading", label: "Grading", hint: "Check the scorer against your grades", icon: ClipboardCheck },
+          { p: "prove", href: "/progress", label: "Progress", hint: "Score and delivery over time", icon: BarChart3 },
+          { p: "prove", href: "/stories", label: "Story map", hint: "Which stories cover which competency", icon: MapIcon },
+          { p: "prove", href: "/grading", label: "Grading", hint: "Check the scorer against your grades", icon: ClipboardCheck },
         ],
       },
     ],

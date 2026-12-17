@@ -168,6 +168,12 @@ export function InterviewCalendar({
             Possible interview, not on a job yet
           </Link>
         ) : null}
+        {compact && invites?.changed ? (
+          <Link href="/jobs/calendar" className="mt-2 flex items-center gap-2 rounded-md bg-[#F8EEDD] px-3 py-1.5 text-xs font-bold text-[#7A4508] hover:brightness-105">
+            <CircleAlert className="size-3.5 shrink-0" aria-hidden />
+            {invites.changed} {invites.changed === 1 ? "interview" : "interviews"} changed in your calendar
+          </Link>
+        ) : null}
       </div>
 
       {compact ? null : (
