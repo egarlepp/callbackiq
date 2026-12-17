@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.30.0",
+    date: "2026-12-17",
+    summary: "Shorter card bars, Subtle and Light bar styles, icons that match the theme, and four new colors.",
+    groups: [
+      {
+        area: "Look",
+        items: [
+          "Card title bars are shorter, so cards take less space.",
+          "Settings, Colors now offers four bar styles: Dark, Subtle (a few shades lighter, still white text), Light (a pale tint with dark text) and Plain titles.",
+          "Icons, links, buttons and the header's accents now take a matching shade of the theme color, so Plum gets purple icons instead of teal. Navy, Charcoal and Graphite keep teal.",
+          "Four new colors: Graphite (a medium-dark gray), Violet, Dark red and Dark orange. Every color is still checked for readable contrast in light and dark mode.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.29.0",
     date: "2026-12-17",
     summary: "The header menus follow the order you work in, with one-line descriptions.",

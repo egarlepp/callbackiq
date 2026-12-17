@@ -16,16 +16,17 @@ export default async function ColorsSettingsPage() {
   return (
     <>
       <PageHeader title="Colors" eyebrow="Settings">
-        One theme color paints the header, the Home banner and the title bar of every card, in light and dark mode. A pick
-        shows at once and is kept in this browser.
+        One theme color paints the header, the Home banner, the title bar of every card and the accent on icons and links,
+        in light and dark mode. A pick shows at once and is kept in this browser.
       </PageHeader>
       <SettingsShell current="/settings/colors">
         <Card title="Theme color" icon={<Palette />}>
           <ColorPresets initial={brand} />
           <p className="mt-4 text-xs text-muted">
-            Only dark colors are offered. The header and bars carry white text, light icons, teal accents and pills, which
-            a light color would wash out. Each color is checked for readable contrast in light and dark mode, and in dark
-            mode the page itself takes on a dark shade of the same color.
+            Only dark colors are offered. The header and bars carry white text, light icons, accents and pills, which a
+            light color would wash out. Icons, links and buttons take a matching accent (Navy, Charcoal and Graphite keep
+            teal). Each color is checked for readable contrast in light and dark mode, and in dark mode the page itself
+            takes on a dark shade of the same color.
           </p>
         </Card>
         <Card title="Card title bars" icon={<PanelTop />}>

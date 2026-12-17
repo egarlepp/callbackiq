@@ -42,6 +42,9 @@
   --on-brand: #c9d6e3;
   --on-brand-muted: #9fb2c6;
   --bar: #0e2137;
+  --bar-subtle: #2a4a6e;
+  --bar-light: #ecf1f8;
+  --brand-accent: #6cc3d5;
 }
 
 [data-theme="dark"] {
@@ -70,6 +73,8 @@
   --chip: #1c3149;
   /* A step lighter than the cards, so a dark title bar still reads as a bar on a dark page. */
   --bar: #163252;
+  --bar-subtle: #132b46;
+  --bar-light: #132b46;
 }
 
 @theme inline {
@@ -105,7 +110,8 @@
   --color-on-brand: var(--on-brand);
   --color-on-brand-muted: var(--on-brand-muted);
   --color-bar: var(--bar);
-  --color-teal: #6cc3d5;
+  /* The accent on dark surfaces (teal on Navy); follows the color preset. */
+  --color-teal: var(--brand-accent);
   --color-steel: #2f5b8a;
   /* Older pages use the neutral scale: tint it toward the brand navy. */
   --color-neutral-50: #f7f8fa;
@@ -155,13 +161,13 @@
   stroke-width: 1.2px;
 }
 .wire .wire-base {
-  stroke: #6cc3d542;
+  stroke: color-mix(in srgb, var(--brand-accent) 26%, transparent);
 }
 .wire .wire-base circle {
   fill: none;
 }
 .wire .wire-pulse {
-  stroke: var(--color-teal, #6cc3d5);
+  stroke: var(--brand-accent);
   stroke-width: 1.6px;
   stroke-linecap: round;
   stroke-dasharray: 26 520;
@@ -190,20 +196,29 @@
 }
 
 /*
- * Card title bars (Eric, 2026-12-17): every titled card's title row is a dark bar in the theme color, unless
- * Settings, Colors has card bars set to plain. A card inside another card keeps a plain title, so dense pages
- * don't turn into stripes. Inside the bar the color tokens switch to their on-dark values, so the title, icons,
- * pills, links and buttons placed there stay readable without each needing a dark variant.
+ * Card title bars (Eric, 2026-12-17). Settings, Colors picks the style:
+ *   dark   - the title row is a bar in the theme color (default)
+ *   subtle - a few shades lighter, still with white text
+ *   light  - a pale tint of the theme color with dark text
+ *   plain  - no bar, a thin line under the title
+ * A card inside another card keeps a plain title, so dense pages don't turn into stripes. On dark and subtle bars
+ * the color tokens switch to their on-dark values, so the title, icons, pills, links and buttons placed there stay
+ * readable without each needing a dark variant. Bars are a little shorter than a plain title row.
  */
-:where([data-card-bars="dark"]) .card:not(.card .card) > .card-bar,
-:where([data-card-bars="dark"]) .card:not(.card .card) > form > .card-bar {
-  background-color: var(--bar);
+:where([data-card-bars="dark"], [data-card-bars="subtle"], [data-card-bars="light"]) .card:not(.card .card) > .card-bar,
+:where([data-card-bars="dark"], [data-card-bars="subtle"], [data-card-bars="light"]) .card:not(.card .card) > form > .card-bar {
+  padding-top: 0.625rem;
+  padding-bottom: 0.625rem;
   border-bottom-color: transparent;
+}
+:where([data-card-bars="dark"], [data-card-bars="subtle"]) .card:not(.card .card) > .card-bar,
+:where([data-card-bars="dark"], [data-card-bars="subtle"]) .card:not(.card .card) > form > .card-bar {
+  background-color: var(--bar);
   --ink: #ffffff;
   --text: var(--on-brand);
   --muted: var(--on-brand-muted);
-  --accent: #6cc3d5;
-  --accent-text: #6cc3d5;
+  --accent: var(--brand-accent);
+  --accent-text: var(--brand-accent);
   --on-accent: var(--brand);
   --surface: rgb(255 255 255 / 0.06);
   --surface-2: rgb(255 255 255 / 0.12);
@@ -221,10 +236,24 @@
   --danger-soft: rgb(240 154 154 / 0.16);
   color: var(--text);
 }
+:where([data-card-bars="subtle"]) .card:not(.card .card) > .card-bar,
+:where([data-card-bars="subtle"]) .card:not(.card .card) > form > .card-bar {
+  background-color: var(--bar-subtle);
+  --chip: rgb(0 0 0 / 0.22);
+}
+/* Light bars keep the page's own tokens: dark text on a pale tint in light mode, a faint tint in dark mode. */
+:where([data-card-bars="light"]) .card:not(.card .card) > .card-bar,
+:where([data-card-bars="light"]) .card:not(.card .card) > form > .card-bar {
+  background-color: var(--bar-light);
+  --chip: var(--surface);
+}
 
 /* A bar that opens a card shows its hover as a faint lift, since the bar's own color wins over hover fills. */
-:where([data-card-bars="dark"]) .card:not(.card .card) > summary.card-bar:hover {
+:where([data-card-bars="dark"], [data-card-bars="subtle"]) .card:not(.card .card) > summary.card-bar:hover {
   background-image: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06));
+}
+:where([data-card-bars="light"]) .card:not(.card .card) > summary.card-bar:hover {
+  background-image: linear-gradient(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.04));
 }
 
 /* Printouts start at the top of the page, not under a pinned header. */
