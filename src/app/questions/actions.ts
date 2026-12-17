@@ -7,6 +7,7 @@ import { METHODOLOGIES, type Methodology, type PrepStatus, type QuestionCategory
 import { addQuestion, bulkTagQuestions, setQuestionTags, type AddQuestionResult } from "@/lib/services/bank";
 import { suggestCategoriesForQuestion } from "@/lib/services/review";
 import { addWordings, deleteWording, linkQuestions, makeWordingMain, unlinkWording } from "@/lib/services/question-links";
+import { categorizeQuestionsWithAi, MAX_AI_CATEGORIZE_PER_RUN } from "@/lib/services/ai-categories";
 import { deleteAiAnswer, MAX_AI_ANSWERS_PER_RUN, saveAiAnswerToLibrary, writeAiAnswers } from "@/lib/services/bank-answers";
 
 /** Saves a question's categories, theme, rounds and regions from the Question bank, then returns to the same filtered list. */
@@ -109,6 +110,38 @@ export async function writeAiAnswersAction(form: FormData): Promise<void> {
     },
   );
   redirect(withParam(back, run.started ? "aiStarted" : "aiRunning", String(n)));
+}
+
+/**
+ * Has Claude set the categories of the questions picked in the bank (ticked
+ * rows, the uncategorized ones in the list, or the whole list), as a
+ * background run. Categories are only added, never taken off.
+ */
+export async function categorizeWithAiAction(form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const back = safeBank(form.get("back"));
+  const ids = [...new Set(form.getAll("aiCatQuestionId").filter((v): v is string => typeof v === "string" && v.length > 0 && v.length <= 64))];
+  if (!ids.length) redirect(withParam(back, "error", "No questions to categorize: tick some, or pick every question in this list."));
+  if (ids.length > MAX_AI_CATEGORIZE_PER_RUN) redirect(withParam(back, "error", `Pick at most ${MAX_AI_CATEGORIZE_PER_RUN} questions in one run.`));
+  const onlyUncategorized = form.get("aiCatOnlyNone") === "on";
+  const allowNew = form.get("aiCatAllowNew") === "on";
+  const client = await claudeClient();
+  if (!client) redirect(withParam(back, "error", "Add your Claude API key in Settings first."));
+  const n = ids.length;
+  const run = startBackgroundRun(
+    ctx,
+    { feature: "suggest-categories", key: "bank-categories", label: `Categorize with AI: ${n} ${n === 1 ? "question" : "questions"}`, href: back },
+    async () => {
+      const r = await categorizeQuestionsWithAi(ctx.database.db, client, ids, { onlyUncategorized, allowNew });
+      const parts = [`${r.tagged} ${r.tagged === 1 ? "question" : "questions"} categorized`];
+      if (r.untouched) parts.push(`${r.untouched} left without a category`);
+      if (r.skipped) parts.push(`${r.skipped} already had one`);
+      if (r.newCategories.length) parts.push(`new on your list: ${[...new Set(r.newCategories)].join(", ")}`);
+      else if (r.proposed.length) parts.push(`Claude also proposed: ${r.proposed.slice(0, 5).join(", ")}`);
+      return { message: `${parts.join("; ")}.`, href: back, failed: false };
+    },
+  );
+  redirect(withParam(back, run.started ? "catStarted" : "catRunning", String(n)));
 }
 
 /** Copies an AI answer into My best answers as a draft, then opens it there to check and verify. */

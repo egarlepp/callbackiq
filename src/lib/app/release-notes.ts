@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.18.0",
+    date: "2026-12-17",
+    summary: "Let Claude set the categories of your bank questions instead of ticking them one by one.",
+    groups: [
+      {
+        area: "Question bank",
+        items: [
+          "AI categories, above the table, has Claude put questions in categories from your list: the ticked ones, every question with no category yet, or the whole list. It reads each question and the start of your own answer to it.",
+          "It only adds categories, never takes any off, and by default skips questions that already have one. It runs in the background and saves as it goes.",
+          "When nothing on your list fits a question, Claude names a new category in the notice; tick the option to let it add the new category to your list itself.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.17.0",
     date: "2026-12-17",
     summary: "Link questions you answered in one reply, so the answer shows on each while every question stays its own.",

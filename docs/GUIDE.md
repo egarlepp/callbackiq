@@ -634,6 +634,14 @@ has; **Replace** makes this the only place it was asked and removes earlier link
 (To do, Working on it, Ready, Skip) can be set the same way. Prep is yours to set; **Status** is
 still worked out from your practice. You confirm before anything is saved.
 
+**AI categories.** Press **AI categories** above the table to have Claude set categories instead
+of ticking them by hand. Pick the ticked questions, every question in the list with no category
+yet, or the whole list. Claude reads each question and the start of your own newest answer to it
+and adds up to three categories from your list. It never takes a category off, and by default it
+skips questions that already have one. When nothing on your list fits, it names a new category in
+the notice; tick **let Claude add a new category** to have it added to your list instead. It runs
+in the background, saving as it goes. Filter **Category** by *none yet* to see what is left.
+
 **Answers.** The **Answers** column says what each question has: how many answers you gave
 (from interview transcripts and practice), whether you have a best answer (draft or verified) and
 whether Claude wrote an AI answer, with its gap count. **Answers** under a question opens them all in a full-width row below it;

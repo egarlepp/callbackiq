@@ -12,6 +12,7 @@ import { regionLabels } from "@/lib/questions/regions";
 import type { WhereOptions } from "@/lib/services/bank";
 import { bulkTagQuestionsAction } from "./actions";
 import { AiAnswersPanel, type AiPanelInfo } from "./ai-answers-panel";
+import { AiCategoriesPanel, type AiCategoriesInfo } from "./ai-categories-panel";
 import { LinkQuestionsPanel } from "./link-questions-panel";
 import { TogetherPanel } from "./together-panel";
 
@@ -42,6 +43,7 @@ export function BulkTagBar({
   workCategories,
   where,
   ai,
+  aiCategories,
   texts,
   together,
 }: {
@@ -52,6 +54,8 @@ export function BulkTagBar({
   texts: Readonly<Record<string, string>>;
   /** Facts, cost and key status for the AI answers panel. */
   ai: AiPanelInfo;
+  /** Category list, key status and which listed questions have a category, for Categorize with AI. */
+  aiCategories: AiCategoriesInfo;
   themes: readonly string[];
   /** Asked in choices, from DEFAULT_ROUNDS plus those in use (filterOptions). */
   roundChoices: readonly string[];
@@ -66,6 +70,7 @@ export function BulkTagBar({
   const [total, setTotal] = useState(0);
   const [open, setOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [catOpen, setCatOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [togetherOpen, setTogetherOpen] = useState(false);
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
@@ -130,7 +135,7 @@ export function BulkTagBar({
   // Return to the list as it is now, including a sort picked since the page loaded.
   const keepPlace = () => {
     const params = new URLSearchParams(window.location.search);
-    for (const k of ["tagged", "error", "aiStarted", "aiRunning", "linked", "linkedTo", "wording", "wordingsAdded", "wordingsOpen", "add", "added", "addedTo", "addedAnswer", "addedWordings"]) params.delete(k);
+    for (const k of ["tagged", "error", "aiStarted", "aiRunning", "catStarted", "catRunning", "linked", "linkedTo", "wording", "wordingsAdded", "wordingsOpen", "add", "added", "addedTo", "addedAnswer", "addedWordings"]) params.delete(k);
     const qs = params.toString();
     setReturnTo(`${window.location.pathname}${qs ? `?${qs}` : ""}`);
   };
@@ -292,6 +297,7 @@ export function BulkTagBar({
             type="button"
             onClick={() => {
               keepPlace();
+              setCatOpen(false);
               setAiOpen((o) => !o);
             }}
             disabled={!total}
@@ -302,12 +308,31 @@ export function BulkTagBar({
             AI answers
           </button>
           <button
+            title="Have Claude set the categories of the ticked questions, the ones with no category, or every question in this list"
+            type="button"
+            onClick={() => {
+              keepPlace();
+              setOpen(false);
+              setAiOpen(false);
+              setLinkOpen(false);
+              setTogetherOpen(false);
+              setCatOpen((o) => !o);
+            }}
+            disabled={!total}
+            aria-expanded={catOpen}
+            className={buttonClass("secondary", "min-h-9 px-3 text-[13px]")}
+          >
+            <Sparkles aria-hidden />
+            AI categories
+          </button>
+          <button
             title="Link the ticked questions as one question asked in other words"
             type="button"
             onClick={() => {
               keepPlace();
               setOpen(false);
               setAiOpen(false);
+              setCatOpen(false);
               setTogetherOpen(false);
               setLinkOpen((o) => !o);
             }}
@@ -325,6 +350,7 @@ export function BulkTagBar({
               keepPlace();
               setOpen(false);
               setAiOpen(false);
+              setCatOpen(false);
               setLinkOpen(false);
               setTogetherOpen((o) => !o);
             }}
@@ -345,6 +371,8 @@ export function BulkTagBar({
       {linkOpen ? <LinkQuestionsPanel checkedIds={checkedIds} texts={texts} onClose={() => setLinkOpen(false)} /> : null}
 
       {togetherOpen ? <TogetherPanel checkedIds={checkedIds} texts={texts} keys={together.keys} labels={together.labels} onClose={() => setTogetherOpen(false)} /> : null}
+
+      {catOpen ? <AiCategoriesPanel info={aiCategories} checkedIds={checkedIds} allIds={allIds} onClose={() => setCatOpen(false)} /> : null}
 
       {aiOpen ? <AiAnswersPanel info={ai} checkedIds={checkedIds} allIds={allIds} onClose={() => setAiOpen(false)} /> : null}
 
