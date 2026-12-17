@@ -184,6 +184,11 @@ export function kindForName(name: string | null | undefined): RoundKind | null {
   return best?.kind ?? null;
 }
 
+/** The kind a name is exactly (a label or alias, ignoring case and punctuation); null when it only contains one. */
+export function exactKindForName(name: string | null | undefined): RoundKind | null {
+  return name ? (BY_NAME.get(norm(name)) ?? null) : null;
+}
+
 /** The catalog label a saved tag means, or the tag as typed when it is not in the catalog. */
 export function canonicalRoundLabel(tag: string): string {
   return kindForName(tag)?.label ?? tag.trim();

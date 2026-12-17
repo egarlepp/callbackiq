@@ -890,10 +890,15 @@ The switch at the top right picks how the page looks, and the page remembers you
 - **Table**: every question with its theme, tags, how often you asked it and when you last did.
   Cards across the top filter by theme. **Edit tags and notes** and **What they said** open
   under the row. Tick questions to tag them, delete them, or **Add to an interview**.
-- **By stage**: the stages of the process across the top. Pick one to see its questions grouped
-  by who to ask, with the last thing an interviewer said. The list of the next interview of that
-  stage sits beside them: **Add to** puts a question on it, and the arrows and the cross reorder or
-  remove one. **Themes not on the list yet** shows what the list leaves out.
+- **By stage**: colored stage cards across the top. Every job's interviews sit under the stage
+  they belong to, matched by the round kind on the job's hiring process or by the interview's
+  name, so "Avery Lin - Hiring manager interview" lands under Hiring manager round together
+  with the questions imported for it. A stage first shows all its questions, grouped by who to
+  ask. The list on the left names its interviews, coming up and past: pick one to see the
+  questions that fit it (the ones written for it first) and its list beside them. **Add to list**
+  puts a question on it, and the arrows and the cross reorder or remove one. **Themes not on the
+  list yet** shows what the list leaves out. The pencil beside the stage name renames the stage
+  on every question in it; interviews of the same kind still land there.
 - **Lists**: ready-made lists on the left (Never asked, Asked, Useful answers, On upcoming
   interviews, each theme, company and source), a compact table in pages, and a panel for the
   question you click, with what they said, the interview lists it is on and look-alikes.
@@ -903,7 +908,8 @@ Star an answer as **Useful** (in What they said) to mark one worth reusing in yo
 - **Start with 18 starter questions** gives you general questions that suit any job; edit,
   retag or delete them freely.
 - **Import from cheat sheets** lists the questions to ask on your saved sheets, with look-alikes
-  of ones you have pointed out first; tick the ones to keep and **Import ticked questions**.
+  of ones you have pointed out first, grouped by cheat sheet; tick the ones to keep (**Tick all** /
+  **Untick all** work on the whole list or one sheet) and **Import ticked questions**.
 - Questions on an interview that are not in the library can be saved to it from the interview
   page, tagged with the company, the interview and the interviewers' roles.
 - Everything here runs on this computer; nothing is sent to Claude.
