@@ -102,8 +102,8 @@ const SENT = [
   ],
   [
     "Company research",
-    "The company name and role title, for web searches",
-    "When you ask for a brief",
+    "The company name, the role title, and any Dig deeper topics and phrase you picked, for web searches",
+    "When you ask for a brief, or press Add to this brief",
   ],
   [
     "Cheat sheet",

@@ -32,24 +32,45 @@ export const BADGE_INK = "#0B1828";
 
 /** Icons by the space a company is in, each with the color it gets unless the user picks one. */
 export const COMPANY_ICONS = {
+  // Keys are stored on companies: never rename one, only add. The order here is the picker's order.
   building: { label: "General", color: null },
   cpu: { label: "Software and AI", color: "blue" },
+  code: { label: "Developer tools", color: "teal" },
   cloud: { label: "Cloud and infrastructure", color: "teal" },
   shield: { label: "Security", color: "slate" },
+  chart: { label: "Data and analytics", color: "blue" },
+  microchip: { label: "Semiconductors and hardware", color: "blue" },
+  radio: { label: "Telecom and media", color: "pink" },
   banknote: { label: "Finance and fintech", color: "green" },
+  umbrella: { label: "Insurance", color: "teal" },
+  coins: { label: "Crypto and Web3", color: "amber" },
+  scale: { label: "Legal", color: "violet" },
+  handshake: { label: "Consulting and services", color: "violet" },
+  people: { label: "HR and recruiting", color: "violet" },
+  megaphone: { label: "Marketing and advertising", color: "pink" },
   heart: { label: "Healthcare", color: "red" },
   flask: { label: "Biotech and pharma", color: "violet" },
   cart: { label: "Retail and e-commerce", color: "orange" },
+  shirt: { label: "Fashion and beauty", color: "pink" },
+  utensils: { label: "Food, drink and restaurants", color: "orange" },
+  wheat: { label: "Agriculture", color: "green" },
+  house: { label: "Real estate and property", color: "orange" },
+  hardhat: { label: "Construction and engineering", color: "amber" },
   factory: { label: "Manufacturing", color: "amber" },
+  car: { label: "Automotive and mobility", color: "red" },
+  satellite: { label: "Aerospace and defense", color: "slate" },
   truck: { label: "Logistics and transport", color: "amber" },
+  ship: { label: "Maritime and shipping", color: "teal" },
   zap: { label: "Energy and utilities", color: "amber" },
+  fuel: { label: "Oil, gas and mining", color: "slate" },
+  leaf: { label: "Climate and sustainability", color: "green" },
   school: { label: "Education", color: "mint" },
   landmark: { label: "Government and public sector", color: "slate" },
-  radio: { label: "Telecom and media", color: "pink" },
+  charity: { label: "Nonprofit and social impact", color: "red" },
   plane: { label: "Travel and hospitality", color: "teal" },
-  rocket: { label: "Startup", color: "pink" },
-  handshake: { label: "Consulting and services", color: "violet" },
   gamepad: { label: "Gaming and entertainment", color: "pink" },
+  dumbbell: { label: "Sports and fitness", color: "mint" },
+  rocket: { label: "Startup", color: "pink" },
 } as const satisfies Record<string, { label: string; color: CompanyColor | null }>;
 export type CompanyIcon = keyof typeof COMPANY_ICONS;
 export const COMPANY_ICON_KEYS = Object.keys(COMPANY_ICONS) as CompanyIcon[];
@@ -91,4 +112,22 @@ export function companyLook(name: string | null, icon: string | null | undefined
   const i: CompanyIcon = isIcon(icon) ? icon : "building";
   const c: CompanyColor = isColor(color) ? color : (COMPANY_ICONS[i].color ?? colorFromName(name ?? ""));
   return { icon: i, color: c, hex: COMPANY_COLORS[c].hex, space: COMPANY_ICONS[i].label };
+}
+
+/**
+ * The icon for an industry name as written by a person or by research, such
+ * as "Legal" or "legal tech": the exact label or key first, then a label that
+ * contains the words or is contained in them. Null when nothing fits.
+ */
+export function iconForIndustry(value: string | null | undefined): CompanyIcon | null {
+  const v = (value ?? "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
+  if (!v) return null;
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  for (const key of COMPANY_ICON_KEYS) if (key === v || norm(COMPANY_ICONS[key].label) === v) return key;
+  for (const key of COMPANY_ICON_KEYS) {
+    if (key === "building") continue;
+    const words = norm(COMPANY_ICONS[key].label).split(" ").filter((w) => w.length > 3 && w !== "and");
+    if (words.some((w) => v.split(" ").includes(w))) return key;
+  }
+  return null;
 }

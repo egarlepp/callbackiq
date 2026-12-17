@@ -21,6 +21,7 @@ import {
 } from "../db/schema";
 import { renameInWho } from "../jobs/step-who";
 import { companyLook, companyLookSchema, type CompanyLook } from "../jobs/company-look";
+import { COMPANY_TEXT_DETAIL_KEYS, COMPANY_TEXT_DETAILS, detailUpdates, readDetails, RESEARCH_DETAIL_KEYS, type CompanyTextDetail, type ResearchDetailKey } from "../companies/company-details";
 import { DEFAULT_INTERVIEWER_ROLES, webLinkSchema } from "./jobs";
 import { readInterviewerProfile } from "./cheat-sheets";
 import { detailsForPeople, type PersonDetailView } from "./person-details";
@@ -67,6 +68,14 @@ const optionalText = (max: number) =>
     .default(null)
     .transform((v) => (v ? v : null));
 
+/** One About card text detail: undefined keeps the stored value, blank clears it. */
+const detailText = (key: CompanyTextDetail) =>
+  z
+    .string()
+    .nullable()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v ? v.replace(/\s+/g, " ").trim().slice(0, COMPANY_TEXT_DETAILS[key].max) || null : null));
+
 export const companyNameSchema = z.string().trim().min(1, "Enter the company's name").max(120, "Keep the name under 120 characters");
 
 export const companyInputSchema = z.object({
@@ -85,6 +94,16 @@ export const companyInputSchema = z.object({
     .transform((v) => (v ? v.replace(/\r\n/g, "\n").trim().slice(0, 20_000) || null : null)),
   /** Null leaves the look as it is (the picker was not touched). */
   look: companyLookSchema.nullable().default(null),
+  /** The About card's text details; a key left out (undefined) keeps what is stored, like hq. */
+  details: z
+    .object({
+      summary: detailText("summary"),
+      founded: detailText("founded"),
+      employees: detailText("employees"),
+      ownership: detailText("ownership"),
+      ceo: detailText("ceo"),
+    })
+    .default({ summary: undefined, founded: undefined, employees: undefined, ownership: undefined, ceo: undefined }),
 });
 export type CompanyInput = z.input<typeof companyInputSchema>;
 
@@ -137,10 +156,16 @@ export function findOrCreateCompany(db: DbExecutor, name: string, input: Omit<Co
   const data = companyInputSchema.parse({ ...input, name: clean });
   const id = db
     .insert(companies)
-    .values({ name: data.name, website: data.website, hq: data.hq ?? null, notes: data.notes, ...(data.look ?? {}) })
+    .values({ name: data.name, website: data.website, hq: data.hq ?? null, notes: data.notes, ...definedDetails(data.details), ...(data.look ?? {}) })
     .returning({ id: companies.id })
     .get().id;
   return { id, created: true };
+}
+
+function definedDetails(details: Partial<Record<CompanyTextDetail, string | null | undefined>>): Partial<Record<CompanyTextDetail, string | null>> {
+  const out: Partial<Record<CompanyTextDetail, string | null>> = {};
+  for (const k of COMPANY_TEXT_DETAIL_KEYS) if (details[k] !== undefined) out[k] = details[k] ?? null;
+  return out;
 }
 
 /** Edits a company. A rename onto another company's name is refused, so two records never share a name. */
@@ -153,7 +178,14 @@ export function updateCompany(db: AppDatabase, companyId: string, input: Company
     const clash = others.find((c) => c.name === data.name || companyKey(c.name) === companyKey(data.name));
     if (clash) throw new CompanyError("NAME_TAKEN", `It is called ${clash.name}.`);
     tx.update(companies)
-      .set({ name: data.name, website: data.website, notes: data.notes, ...(data.hq !== undefined ? { hq: data.hq } : {}), ...(data.look ?? {}) })
+      .set({
+        name: data.name,
+        website: data.website,
+        notes: data.notes,
+        ...(data.hq !== undefined ? { hq: data.hq } : {}),
+        ...definedDetails(data.details),
+        ...(data.look ?? {}),
+      })
       .where(eq(companies.id, companyId))
       .run();
   });
@@ -166,13 +198,26 @@ export function updateCompany(db: AppDatabase, companyId: string, input: Company
  */
 /** Sets the company's HQ to what a research brief found, when the user picks "Use it". */
 export function applyResearchHq(db: AppDatabase, companyId: string, briefId: string): void {
+  applyResearchDetails(db, companyId, briefId, ["hq"]);
+}
+
+/**
+ * Sets the ticked details to what a research brief found, replacing the
+ * company's own. Keys the brief found nothing for are skipped; a brief of
+ * another company is refused.
+ */
+export function applyResearchDetails(db: AppDatabase, companyId: string, briefId: string, keys: readonly string[]): number {
   const brief = db
-    .select({ hq: researchBriefs.hq })
+    .select({ hq: researchBriefs.hq, details: researchBriefs.details })
     .from(researchBriefs)
     .where(and(eq(researchBriefs.id, briefId), eq(researchBriefs.companyId, companyId)))
     .get();
-  if (!brief?.hq) throw new CompanyError("COMPANY_NOT_FOUND");
-  db.update(companies).set({ hq: brief.hq }).where(eq(companies.id, companyId)).run();
+  if (!brief) throw new CompanyError("COMPANY_NOT_FOUND");
+  const picked = keys.filter((k): k is ResearchDetailKey => (RESEARCH_DETAIL_KEYS as string[]).includes(k));
+  const updates = detailUpdates(readDetails(brief.details, brief.hq), picked);
+  if (Object.keys(updates).length === 0) return 0;
+  db.update(companies).set(updates).where(eq(companies.id, companyId)).run();
+  return Object.keys(updates).length;
 }
 
 export function deleteCompany(db: AppDatabase, companyId: string): void {
@@ -494,6 +539,11 @@ export interface CompanyPage {
   notes: string | null;
   icon: string | null;
   color: string | null;
+  summary: string | null;
+  founded: string | null;
+  employees: string | null;
+  ownership: string | null;
+  ceo: string | null;
   look: CompanyLook;
   jobs: CompanyJob[];
   people: PersonView[];
@@ -539,6 +589,11 @@ export function getCompanyPage(db: AppDatabase, companyId: string, today: string
     notes: c.notes,
     icon: c.icon,
     color: c.color,
+    summary: c.summary,
+    founded: c.founded,
+    employees: c.employees,
+    ownership: c.ownership,
+    ceo: c.ceo,
     look: companyLook(c.name, c.icon, c.color),
     jobs,
     people: companyPeople(db, companyId),
