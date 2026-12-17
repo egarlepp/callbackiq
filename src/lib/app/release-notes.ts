@@ -43,6 +43,19 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    version: "1.31.1",
+    date: "2026-12-17",
+    summary: "The group headings on AI models' Model for each task card follow the theme.",
+    groups: [
+      {
+        area: "Look",
+        items: [
+          "On Settings, AI models, the group headings in Model for each task (Imports and transcripts, Profile and facts and the rest) are now a light shade of the theme color instead of always light blue, in light and dark mode.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.31.0",
     date: "2026-12-17",
     summary: "Job descriptions are organized as Markdown when you add them, shown formatted, and download as .md.",
