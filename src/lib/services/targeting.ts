@@ -19,6 +19,8 @@ import {
   type Methodology,
   type QuestionCategory,
 } from "../db/schema";
+import { looksLikeMarkdown, postingFormatOf, postingToMarkdown } from "../ingest/posting-markdown";
+import { postingFileName } from "../jobs/posting";
 import { MAX_IMPORT_BYTES, upsertCompany, upsertRole } from "./sources";
 
 /*
@@ -117,6 +119,8 @@ async function storeJobDescription(
   original: Buffer | undefined,
   resolveRole: (tx: DbExecutor) => { roleId: string; companyId: string | null },
 ): Promise<string> {
+  // Organized as Markdown here, on this machine: Word and PDF keep their own structure, text gets headings and bullets.
+  const markdown = await postingToMarkdown(data.text, data.fileName, original);
   const stored = await ctx.files.put(original ?? Buffer.from(data.text, "utf8"));
   const { db } = ctx.database;
   try {
@@ -138,7 +142,7 @@ async function storeJobDescription(
           format: data.fileName ? (FORMAT_BY_EXT[extOf(data.fileName)] ?? "text") : "pasted",
           title: data.company ? `${data.role} at ${data.company}` : data.role,
           fileId: stored.id,
-          parsedText: data.text,
+          parsedText: markdown,
           status: "pending",
           companyId,
           roleId,
@@ -153,6 +157,57 @@ async function storeJobDescription(
     await ctx.files.remove(stored.id);
     throw err;
   }
+}
+
+// ── The posting as Markdown ─────────────────────────────────────────────────
+
+function jobDescriptionRow(db: AppDatabase, roleId: string) {
+  return db
+    .select({
+      docId: sourceDocuments.id,
+      text: sourceDocuments.parsedText,
+      fileId: sourceDocuments.fileId,
+      fileName: encryptedFiles.originalName,
+      format: sourceDocuments.format,
+      role: roles.title,
+      company: companies.name,
+    })
+    .from(roles)
+    .innerJoin(sourceDocuments, eq(roles.jobDescriptionDocId, sourceDocuments.id))
+    .leftJoin(encryptedFiles, eq(sourceDocuments.fileId, encryptedFiles.id))
+    .leftJoin(companies, eq(roles.companyId, companies.id))
+    .where(eq(roles.id, roleId))
+    .get();
+}
+
+/** The job's description as a Markdown download: its text and a file name built from the company and job. */
+export function jobDescriptionMarkdown(db: AppDatabase, roleId: string): { markdown: string; fileName: string } | null {
+  const row = jobDescriptionRow(db, roleId);
+  if (!row?.text) return null;
+  return { markdown: row.text, fileName: postingFileName(row.company, row.role) };
+}
+
+/** True when a stored posting is still the flat text from before postings were organized as Markdown. */
+export function postingNeedsOrganizing(text: string | null): boolean {
+  return Boolean(text && text.trim() && !looksLikeMarkdown(text));
+}
+
+/**
+ * Organizes a job description stored before postings were kept as Markdown:
+ * Word, PDF and Markdown files are read again from the encrypted original,
+ * anything else is organized from its text. The wording stays the same, so
+ * the analysis and its evidence still apply. Returns whether anything changed.
+ */
+export async function organizeJobDescription(ctx: UnlockedContext, roleId: string): Promise<boolean> {
+  const { db } = ctx.database;
+  const row = jobDescriptionRow(db, roleId);
+  if (!row?.text) throw new TargetingError("NO_JOB_DESCRIPTION");
+  const fileName = row.format === "pasted" ? null : row.fileName;
+  const original = row.fileId && postingFormatOf(fileName) !== "text" ? await ctx.files.read(row.fileId).catch(() => undefined) : undefined;
+  const markdown = await postingToMarkdown(row.text, fileName, original);
+  if (markdown.trim() === row.text.trim()) return false;
+  db.update(sourceDocuments).set({ parsedText: markdown }).where(eq(sourceDocuments.id, row.docId)).run();
+  return true;
 }
 
 // ── Analysis ────────────────────────────────────────────────────────────────

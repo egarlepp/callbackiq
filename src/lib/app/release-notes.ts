@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.31.0",
+    date: "2026-12-17",
+    summary: "Job descriptions are organized as Markdown when you add them, shown formatted, and download as .md.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Adding a job description now organizes it as Markdown on your computer, with no AI and no change to its wording. A .md file is kept as written; a Word file keeps its headings, bullets, numbered lists, bold, italics and links; a PDF gets headings from larger or bold lines and bullets from bullet marks; pasted or .txt text gets headings, bullets and bold lead-ins added.",
+          "Job Fit and the job page show the posting formatted, and the evidence highlights in the side-by-side view still mark the right words.",
+          "Download now always gives a .md file named after the company and job. A Word or PDF upload also keeps an Original link.",
+          "A job description added before this version shows an Organize as Markdown button that organizes it in place. Its analysis stays as it was.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.30.0",
     date: "2026-12-17",
     summary: "Shorter card bars, Subtle and Light bar styles, icons that match the theme, and four new colors.",

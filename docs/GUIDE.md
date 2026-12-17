@@ -702,6 +702,13 @@ gets an add form right there (paste, or `.txt`, `.md`, `.docx`, `.pdf`); **Add a
 at the top of Jobs does the same with a job picker. A job description added with the job is
 already there. Then **Analyze with Claude**.
 
+- Adding a job description organizes it as Markdown on your PC, with no AI and no change to its
+  wording: a `.md` file is kept as written, a Word file keeps its headings, bullets, numbered lists,
+  bold and links, a PDF gets headings from larger or bold lines and bullets from bullet marks, and
+  pasted or `.txt` text gets headings, bullets and bold lead-ins. The posting shows formatted, and
+  **Download .md** always gives a Markdown file (Word and PDF uploads also keep an **Original**
+  link). A job description added before v1.31.0 has an **Organize as Markdown** button.
+
 - Claude reads it, with your bank's question wording (not your answers), and returns the
   competencies it tests, how relevant each bank question is, and up to ten predicted questions you
   have not been asked yet. Those join your bank, marked as predicted.

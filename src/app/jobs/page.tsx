@@ -28,6 +28,7 @@ type Params = {
   analyzed?: string;
   saved?: string;
   added?: string;
+  organized?: string;
 } & BestAnswerParams &
   Record<string, string | string[] | undefined>;
 
@@ -111,10 +112,10 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         jobOptions={jobOptions(db)}
         details={details}
         verifiedFacts={verifiedFacts}
-        here={pathWithout("/jobs", { ...sp, job: selected?.id }, ["error", "analyzed", "saved", "added", "add"])}
+        here={pathWithout("/jobs", { ...sp, job: selected?.id }, ["error", "analyzed", "saved", "added", "add", "organized"])}
         hrefWith={hrefWith}
         panelParams={{ bestOpen: sp.bestOpen, bestEdit: sp.bestEdit, bestDone: sp.bestDone, bestError: sp.bestError }}
-        notices={{ error: sp.error, analyzed: !!sp.analyzed, saved: !!sp.saved, added: !!sp.added, deleted: sp.bestDone === "deleted" }}
+        notices={{ error: sp.error, analyzed: !!sp.analyzed, saved: !!sp.saved, added: !!sp.added, organized: sp.organized === "1" || sp.organized === "0" ? sp.organized : undefined, deleted: sp.bestDone === "deleted" }}
       />
     </>
   );

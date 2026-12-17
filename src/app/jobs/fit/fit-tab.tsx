@@ -19,13 +19,16 @@ import {
   SectionLabel,
 } from "@/components/ui";
 import { DEFAULT_METHODOLOGY, METHODOLOGIES } from "@/lib/db/schema";
-import { competencyPercent, FIT_WEIGHT_LABELS, fitTone, highlightPosting, type FitView } from "@/lib/jobs/fit";
+import { competencyPercent, FIT_WEIGHT_LABELS, fitTone, type FitView } from "@/lib/jobs/fit";
+import { highlightPostingBlocks, parsePosting } from "@/lib/jobs/posting";
+import { PostingActions } from "@/components/posting-actions";
+import { PostingView } from "@/components/posting-view";
 import { STAGE_LABELS } from "@/lib/jobs/labels";
 import { jobFitHref, jobHref } from "@/lib/links";
 import type { JobFitSummary } from "@/lib/services/job-fit";
 import type { JobOption, JobSummary } from "@/lib/services/jobs";
 import type { LibraryEntryDetail } from "@/lib/services/library";
-import type { RoleTargeting, TargetQuestion } from "@/lib/services/targeting";
+import { postingNeedsOrganizing, type RoleTargeting, type TargetQuestion } from "@/lib/services/targeting";
 import { analyzeRoleAction, saveCompetenciesAction, startTargetedPracticeAction } from "./actions";
 import { FitMeter } from "./fit-meter";
 import { JobDescriptionForm } from "./jd-form";
@@ -56,7 +59,7 @@ export interface FitTabProps {
   /** This page with some of its Job Fit parameters changed (undefined drops one). */
   hrefWith: (changes: Partial<Record<"view" | "comp" | "mx", string | undefined>>, hash?: string) => string;
   panelParams: BestAnswerParams;
-  notices: { error?: string; analyzed?: boolean; saved?: boolean; added?: boolean; deleted?: boolean };
+  notices: { error?: string; analyzed?: boolean; saved?: boolean; added?: boolean; deleted?: boolean; organized?: "1" | "0" };
 }
 
 function questionStatus(q: TargetQuestion): SideCompetency["list"][number]["status"] {
@@ -125,6 +128,8 @@ export function FitTab(p: FitTabProps) {
         {p.notices.added ? <Banner tone="ok">Job description added. Analyze it to see what it asks for.</Banner> : null}
         {p.notices.analyzed ? <Banner tone="ok">Analysis saved. The competencies and question ratings below are up to date.</Banner> : null}
         {p.notices.saved ? <Banner tone="ok">Competencies saved.</Banner> : null}
+        {p.notices.organized === "1" ? <Banner tone="ok">The job description is organized as Markdown. Its wording is unchanged.</Banner> : null}
+        {p.notices.organized === "0" ? <Banner tone="ok">The job description had nothing more to organize.</Banner> : null}
         {p.notices.deleted ? <Banner tone="ok">Best answer deleted.</Banner> : null}
         {p.adding ? (
           <section>
@@ -147,6 +152,15 @@ function JobPane(p: FitTabProps & { selected: JobSummary }) {
   const fit = fits.get(j.id);
   const readiness = fit?.readiness ?? null;
   const download = t?.jobDescription?.fileId ? `/api/jobs/${j.id}/files/${t.jobDescription.fileId}` : null;
+  const postingActions = t?.jobDescription ? (
+    <PostingActions
+      roleId={j.id}
+      originalName={t.jobDescription.fileName}
+      originalHref={download}
+      needsOrganizing={postingNeedsOrganizing(t.jobDescription.text)}
+      returnTo="fit"
+    />
+  ) : null;
   const viewHrefs = { readiness: p.hrefWith({ view: "readiness" }), side: p.hrefWith({ view: "side" }), matrix: p.hrefWith({ view: "matrix" }) };
   return (
     <>
@@ -216,7 +230,7 @@ function JobPane(p: FitTabProps & { selected: JobSummary }) {
         </section>
       ) : p.view === "side" && t.jobDescription.text ? (
         <SideBySideView
-          segments={highlightPosting(t.jobDescription.text, t.coverage.map((c) => c.evidence))}
+          posting={highlightPostingBlocks(t.jobDescription.text, t.coverage.map((c) => c.evidence))}
           competencies={t.coverage.map((c) => ({
             name: c.name,
             weightLabel: (c.weight ? FIT_WEIGHT_LABELS[c.weight] : undefined) ?? "Yours",
@@ -231,8 +245,7 @@ function JobPane(p: FitTabProps & { selected: JobSummary }) {
             list: t.questions.filter((q) => q.competencies.some((x) => norm(x) === norm(c.name))).map((q) => ({ id: q.id, text: q.text, status: questionStatus(q) })),
             href: p.hrefWith({ comp: c.name }, "fit-questions"),
           }))}
-          fileName={t.jobDescription.fileName}
-          downloadHref={download}
+          downloads={postingActions}
           editHref="#edit-competencies"
         />
       ) : p.view === "matrix" ? (
@@ -248,12 +261,8 @@ function JobPane(p: FitTabProps & { selected: JobSummary }) {
           {t.jobDescription.text && (p.view !== "side" || !readiness) ? (
             <details className="rounded-xl border border-line bg-surface px-5 py-3">
               <summary className="cursor-pointer text-sm font-bold text-accent-text">Read the job description</summary>
-              <p className="mt-3 max-h-[32rem] overflow-y-auto rounded-md bg-surface-2 p-4 text-sm leading-relaxed whitespace-pre-wrap">{t.jobDescription.text}</p>
-              {download ? (
-                <a href={download} download className="mt-2 inline-block text-sm font-bold text-accent-text hover:underline">
-                  Download{t.jobDescription.fileName ? ` · ${t.jobDescription.fileName}` : ""}
-                </a>
-              ) : null}
+              <div className="mt-3 mb-2">{postingActions}</div>
+              <PostingView blocks={parsePosting(t.jobDescription.text)} className="max-h-[40rem] overflow-y-auto rounded-md bg-surface-2 p-5" />
             </details>
           ) : null}
           <details className="rounded-xl border border-line bg-surface px-5 py-3">

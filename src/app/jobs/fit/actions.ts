@@ -6,11 +6,11 @@ import { redirect } from "@/lib/app/fresh-redirect";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { outcomeMessage } from "@/lib/app/phase3-errors";
 import { extractDocumentText } from "@/lib/ingest/parse";
-import { jobFitHref } from "@/lib/links";
+import { jobFitHref, jobHref } from "@/lib/links";
 import { logJobActivity } from "@/lib/services/job-activity";
 import { startSession } from "@/lib/services/practice";
 import { IMPORT_EXTENSIONS, MAX_UPLOAD_BYTES } from "@/lib/services/sources";
-import { analyzeRole, attachJobDescription, attachJobDescriptionSchema, updateRoleCompetencies } from "@/lib/services/targeting";
+import { analyzeRole, attachJobDescription, attachJobDescriptionSchema, organizeJobDescription, updateRoleCompetencies } from "@/lib/services/targeting";
 
 export interface JdFormState {
   error?: string;
@@ -95,4 +95,18 @@ export async function startTargetedPracticeAction(roleId: string, form: FormData
     redirect(withError(jobFitHref(roleId, { hash: "practice" }), friendlyError(err)));
   }
   redirect(`/practice/${id}`);
+}
+
+/** Organizes a posting stored before postings were kept as Markdown, then returns to Job Fit or the job page. */
+export async function organizeJobDescriptionAction(roleId: string, returnTo: "fit" | "job"): Promise<void> {
+  const ctx = await requireUnlocked();
+  const href = returnTo === "job" ? `${jobHref(roleId)}#files` : jobFitHref(roleId);
+  let changed: boolean;
+  try {
+    changed = await organizeJobDescription(ctx, roleId);
+  } catch (err) {
+    redirect(withError(href, friendlyError(err)));
+  }
+  if (changed) logJobActivity(ctx.database.db, roleId, "Organized the job description as Markdown");
+  redirect(withParam(href, "organized", changed ? "1" : "0"));
 }

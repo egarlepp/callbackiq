@@ -83,6 +83,8 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** Strips the quote marks and ellipses Claude wraps evidence in, so it can be found in the posting. */
 export function cleanEvidence(evidence: string): string {
   return evidence
+    .replace(/\*\*|__/g, "")
+    .replace(/^\s*(?:[-*•]|#{1,6})\s+/, "")
     .trim()
     .replace(/^["“”'‘’]+|["“”'‘’]+$/g, "")
     .replace(/^(?:\.{3}|…)\s*|\s*(?:\.{3}|…)$/g, "")
@@ -90,12 +92,8 @@ export function cleanEvidence(evidence: string): string {
     .trim();
 }
 
-/**
- * Splits the posting into runs, marking where each competency's evidence
- * appears (first match, case and spacing ignored). Evidence that isn't found
- * word for word, or that overlaps an earlier match, is simply not marked.
- */
-export function highlightPosting(text: string, evidence: readonly (string | null)[]): PostingSegment[] {
+/** Where each competency's evidence first appears in `text` (case and spacing ignored), overlaps dropped. */
+export function evidenceHits(text: string, evidence: readonly (string | null)[]): { start: number; end: number; competency: number }[] {
   const hits: { start: number; end: number; competency: number }[] = [];
   evidence.forEach((raw, competency) => {
     const phrase = raw ? cleanEvidence(raw) : "";
@@ -105,10 +103,25 @@ export function highlightPosting(text: string, evidence: readonly (string | null
     if (m) hits.push({ start: m.index, end: m.index + m[0].length, competency });
   });
   hits.sort((a, b) => a.start - b.start || b.end - a.end);
-  const segments: PostingSegment[] = [];
+  const kept: typeof hits = [];
   let at = 0;
   for (const h of hits) {
     if (h.start < at) continue;
+    kept.push(h);
+    at = h.end;
+  }
+  return kept;
+}
+
+/**
+ * Splits the posting into runs, marking where each competency's evidence
+ * appears (first match, case and spacing ignored). Evidence that isn't found
+ * word for word, or that overlaps an earlier match, is simply not marked.
+ */
+export function highlightPosting(text: string, evidence: readonly (string | null)[]): PostingSegment[] {
+  const segments: PostingSegment[] = [];
+  let at = 0;
+  for (const h of evidenceHits(text, evidence)) {
     if (h.start > at) segments.push({ text: text.slice(at, h.start) });
     segments.push({ text: text.slice(h.start, h.end), competency: h.competency });
     at = h.end;
