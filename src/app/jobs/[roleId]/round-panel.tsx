@@ -1,4 +1,5 @@
 import { BookOpen, FileText, FileUp, Lightbulb, ListPlus, Share2, Sparkles, Unlink } from "lucide-react";
+import { aiLastRun } from "@/lib/app/server";
 import { SortableTable } from "@/components/sortable-table";
 import Link from "next/link";
 import { acceptPrepQuestionsAction, attachRoundTranscriptAction, draftBestAnswersAction, prepQuestionsAction } from "../actions";
@@ -234,12 +235,26 @@ export function RoundPanel({
       {recap.questions.length ? (
         <div className="flex flex-wrap items-center gap-3">
           <form action={draftBestAnswersAction.bind(null, roleId, roundId)}>
-            <SubmitButton title="Claude drafts a best answer for each question that has none (uses your API key)" icon={<BookOpen />} variant="secondary" disabled={!hasKey || missingBest === 0} pending="Drafting… about 15 seconds an answer">
+            <SubmitButton
+              lastRun={aiLastRun(`best-answers:${roundId}`)}
+              title="Claude drafts a best answer for each question that has none (uses your API key)"
+              icon={<BookOpen />}
+              variant="secondary"
+              disabled={!hasKey || missingBest === 0}
+              pending="Drafting… about 15 seconds an answer"
+            >
               {missingBest ? `Draft best answers (${missingBest})` : "Every answer has a best answer"}
             </SubmitButton>
           </form>
           <form action={prepQuestionsAction.bind(null, roleId, roundId)}>
-            <SubmitButton title="Claude suggests questions to prepare for this interview (uses your API key)" icon={<Lightbulb />} variant="secondary" disabled={!hasKey} pending="Thinking…">
+            <SubmitButton
+              lastRun={aiLastRun(`prep-questions:${roundId}`)}
+              title="Claude suggests questions to prepare for this interview (uses your API key)"
+              icon={<Lightbulb />}
+              variant="secondary"
+              disabled={!hasKey}
+              pending="Thinking…"
+            >
               {prepQuestions?.length ? "Suggest prep questions again" : "Suggest prep questions"}
             </SubmitButton>
           </form>

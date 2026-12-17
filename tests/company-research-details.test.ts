@@ -10,8 +10,9 @@ import { companies, researchBriefAdditions } from "@/lib/db/schema";
 import { COMPANY_ICON_KEYS, COMPANY_ICONS, iconForIndustry } from "@/lib/jobs/company-look";
 import { briefSections, matchSections } from "@/lib/research/brief-sections";
 import { cleanPhrase, cleanTopics, MAX_TOPICS } from "@/lib/research/brief-topics";
-import { applyResearchDetails, CompanyError, findOrCreateCompany, updateCompany } from "@/lib/services/companies";
-import { addToBrief, deleteBrief, deleteBriefAddition, getCompanyResearch, ResearchError, writeBrief } from "@/lib/services/research";
+import { applyFoundDetails, applyResearchDetails, CompanyError, findOrCreateCompany, foundDetailsFor, updateCompany } from "@/lib/services/companies";
+import { addToBrief, deleteBrief, deleteBriefAddition, fillCompanyDetails, getCompanyResearch, ResearchError, writeBrief } from "@/lib/services/research";
+import { finishRun, insertRun, lastRun, lastRunNote, recordLastRun } from "@/lib/services/ai-runs";
 import { COMPANY_ICON_COMPONENTS } from "@/components/company-badge";
 import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
 
@@ -173,6 +174,39 @@ describe("research with details and additions", () => {
     // Editing keeps details the form does not send, and a blank one clears it.
     updateCompany(db, id, { name: "Quillmark", details: { founded: "" } });
     expect(companyRow(id)).toMatchObject({ founded: null, employees: "about 400 (2026)" });
+  });
+
+  it("fills details alone for a company whose brief predates them, and lists the ones that differ", async () => {
+    const { db } = ctx.database;
+    const id = findOrCreateCompany(db, "Quillmark").id;
+    updateCompany(db, id, { name: "Quillmark", details: { ceo: "Sam Typed" } });
+    expect(foundDetailsFor(db, id)).toBeNull();
+
+    const { client, create } = briefClient(`Here is what I found.\n${HEADER}\n## Extra\nIgnored.`);
+    expect(await fillCompanyDetails(db, client, id)).toBeGreaterThanOrEqual(4);
+    const sent = JSON.stringify(create.mock.calls[0]?.[0]);
+    expect(sent).toContain("Quillmark");
+    expect(sent).not.toContain("Sam Typed");
+    expect(companyRow(id)).toMatchObject({ ceo: "Sam Typed", founded: "2017", summary: "Contract review software for law firms." });
+
+    const found = foundDetailsFor(db, id)!;
+    expect(found.details.ceo).toBe("Dana Okafor");
+    expect(applyFoundDetails(db, id, ["ceo", "nonsense"])).toBe(1);
+    expect(companyRow(id).ceo).toBe("Dana Okafor");
+  });
+
+  it("remembers when each AI run last finished, past the 30-day run list", () => {
+    const { db } = ctx.database;
+    expect(lastRunNote(lastRun(db, "company-details:c1"))).toBe("Not run with AI yet.");
+    const at = new Date("2026-12-17T15:04:00Z");
+    const id = insertRun(db, { feature: "company-details", key: "company-details:c1", label: "Company details: Quillmark", href: "/companies/c1#about" });
+    finishRun(db, id, { status: "done", message: "Filled.", resultHref: null }, at);
+    expect(lastRun(db, "company-details:c1")).toMatchObject({ status: "done" });
+    expect(lastRun(db, "company-details:c1")!.at.getTime()).toBe(at.getTime());
+    expect(lastRunNote(lastRun(db, "company-details:c1"))).toMatch(/^Last run with AI: .*2026/);
+
+    recordLastRun(db, "company-details:c1", "company-details", "failed", new Date("2026-12-18T09:00:00Z"));
+    expect(lastRunNote(lastRun(db, "company-details:c1"))).toMatch(/\(it failed\)/);
   });
 
   it("adds researched topics to the latest brief, shows them, and removes them", async () => {

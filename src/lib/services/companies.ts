@@ -21,7 +21,16 @@ import {
 } from "../db/schema";
 import { renameInWho } from "../jobs/step-who";
 import { companyLook, companyLookSchema, type CompanyLook } from "../jobs/company-look";
-import { COMPANY_TEXT_DETAIL_KEYS, COMPANY_TEXT_DETAILS, detailUpdates, readDetails, RESEARCH_DETAIL_KEYS, type CompanyTextDetail, type ResearchDetailKey } from "../companies/company-details";
+import {
+  COMPANY_TEXT_DETAIL_KEYS,
+  COMPANY_TEXT_DETAILS,
+  detailUpdates,
+  readDetails,
+  RESEARCH_DETAIL_KEYS,
+  type CompanyTextDetail,
+  type ResearchDetailKey,
+  type ResearchDetails,
+} from "../companies/company-details";
 import { DEFAULT_INTERVIEWER_ROLES, webLinkSchema } from "./jobs";
 import { readInterviewerProfile } from "./cheat-sheets";
 import { detailsForPeople, type PersonDetailView } from "./person-details";
@@ -213,8 +222,37 @@ export function applyResearchDetails(db: AppDatabase, companyId: string, briefId
     .where(and(eq(researchBriefs.id, briefId), eq(researchBriefs.companyId, companyId)))
     .get();
   if (!brief) throw new CompanyError("COMPANY_NOT_FOUND");
+  return setFound(db, companyId, readDetails(brief.details, brief.hq), keys);
+}
+
+/**
+ * The details the latest research found for a company: what a brief or Fill
+ * details saved on the company, else (for briefs written before that) the
+ * latest brief's own.
+ */
+export function foundDetailsFor(db: AppDatabase, companyId: string): { details: ResearchDetails; at: Date } | null {
+  const c = db.select({ found: companies.foundDetails, at: companies.foundDetailsAt }).from(companies).where(eq(companies.id, companyId)).get();
+  if (!c) return null;
+  if (c.found && c.at) return { details: readDetails(c.found), at: c.at };
+  const brief = db
+    .select({ hq: researchBriefs.hq, details: researchBriefs.details, at: researchBriefs.fetchedAt })
+    .from(researchBriefs)
+    .where(eq(researchBriefs.companyId, companyId))
+    .orderBy(desc(researchBriefs.fetchedAt))
+    .get();
+  return brief ? { details: readDetails(brief.details, brief.hq), at: brief.at } : null;
+}
+
+/** Sets the ticked details to what the latest research found (foundDetailsFor). */
+export function applyFoundDetails(db: AppDatabase, companyId: string, keys: readonly string[]): number {
+  const found = foundDetailsFor(db, companyId);
+  if (!found) throw new CompanyError("COMPANY_NOT_FOUND");
+  return setFound(db, companyId, found.details, keys);
+}
+
+function setFound(db: AppDatabase, companyId: string, details: ResearchDetails, keys: readonly string[]): number {
   const picked = keys.filter((k): k is ResearchDetailKey => (RESEARCH_DETAIL_KEYS as string[]).includes(k));
-  const updates = detailUpdates(readDetails(brief.details, brief.hq), picked);
+  const updates = detailUpdates(details, picked);
   if (Object.keys(updates).length === 0) return 0;
   db.update(companies).set(updates).where(eq(companies.id, companyId)).run();
   return Object.keys(updates).length;

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import type { ClaudeClient } from "../ai/client";
-import { mergeSources, researchCompany, researchMore, type ResearchExtras } from "../ai/research-company";
+import { mergeSources, researchCompany, researchDetails, researchMore, type ResearchExtras } from "../ai/research-company";
 import { detailsToFill, readDetails, type ResearchDetails } from "../companies/company-details";
 import type { AppDatabase } from "../db/client";
 import { companies, researchBriefAdditions, researchBriefs, roles, type BriefSource } from "../db/schema";
@@ -73,10 +73,32 @@ export async function writeBrief(db: AppDatabase, client: ClaudeClient, companyI
     const now = tx.select().from(companies).where(eq(companies.id, companyId)).get();
     if (now) {
       const fill = detailsToFill(now, result.details);
-      if (Object.keys(fill).length) tx.update(companies).set(fill).where(eq(companies.id, companyId)).run();
+      tx.update(companies)
+        .set({ ...fill, foundDetails: { ...result.details }, foundDetailsAt: new Date() })
+        .where(eq(companies.id, companyId))
+        .run();
     }
     return id;
   });
+}
+
+/**
+ * Looks up only the About card details (a few web searches, no brief) and
+ * fills the company's empty ones, like a brief does. For companies whose brief
+ * was written before briefs carried details, or to refresh them.
+ */
+export async function fillCompanyDetails(db: AppDatabase, client: ClaudeClient, companyId: string): Promise<number> {
+  const company = db.select({ name: companies.name }).from(companies).where(eq(companies.id, companyId)).get();
+  if (!company) throw new ResearchError("COMPANY_NOT_FOUND");
+  const { details } = await researchDetails(client, company.name);
+  const now = db.select().from(companies).where(eq(companies.id, companyId)).get();
+  if (!now) throw new ResearchError("COMPANY_NOT_FOUND");
+  const fill = detailsToFill(now, details);
+  db.update(companies)
+    .set({ ...fill, foundDetails: { ...details }, foundDetailsAt: new Date() })
+    .where(eq(companies.id, companyId))
+    .run();
+  return Object.keys(fill).length;
 }
 
 /** Researches extra topics and a phrase and adds them to a brief as extra sections. */

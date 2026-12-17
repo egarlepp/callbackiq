@@ -1,4 +1,5 @@
 import { FolderGit2, Link2, Sparkles } from "lucide-react";
+import { aiLastRun } from "@/lib/app/server";
 import { importWebProfileAction } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -52,7 +53,14 @@ export function WebLinksImport({ githubUrl, portfolioUrl, hasKey }: { githubUrl:
             <p className="text-xs text-muted">{r.reads}</p>
           </div>
           <form action={importWebProfileAction.bind(null, r.source)}>
-            <SubmitButton title={r.title} variant="secondary" icon={<Sparkles />} pending="Reading…" disabled={!r.url || !hasKey}>
+            <SubmitButton
+              lastRun={aiLastRun(`web-profile-facts:${r.source}`)}
+              title={r.title}
+              variant="secondary"
+              icon={<Sparkles />}
+              pending="Reading…"
+              disabled={!r.url || !hasKey}
+            >
               {r.button}
             </SubmitButton>
           </form>

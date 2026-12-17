@@ -167,9 +167,9 @@ export function MetricCard({ label, value, detail, icon, href }: { label: string
   );
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function Field({ label, hint, children, className = "" }: { label: string; hint?: string; children: ReactNode; className?: string }) {
   return (
-    <label className="block text-sm">
+    <label className={`block text-sm ${className}`}>
       <span className="font-bold text-ink">{label}</span>
       {hint ? <span className="ml-2 text-muted">{hint}</span> : null}
       <div className="mt-1.5">{children}</div>

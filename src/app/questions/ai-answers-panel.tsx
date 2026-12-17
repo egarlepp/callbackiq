@@ -19,6 +19,8 @@ export interface AiPanelInfo {
   costBasis: "measured" | "guess" | null;
   modelLabel: string;
   concurrency: number;
+  /** "Last run with AI: …" per methodology, for the button's hover text. */
+  lastRun: Record<Methodology, string>;
 }
 
 /** Rough wall time of one answer, in seconds, with thinking. Used only for the time hint. */
@@ -120,6 +122,7 @@ export function AiAnswersPanel({ info, checkedIds, allIds, onClose }: { info: Ai
         {info.hasKey ? (
           <SubmitButton
             title="Send the picked questions, your verified facts, your own answers and the job brief to Claude to write AI answers"
+            lastRun={info.lastRun[method]}
             icon={<Sparkles />}
             pending="Starting…"
             disabled={toWrite === 0}

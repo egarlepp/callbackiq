@@ -15,6 +15,7 @@ export function SubmitButton({
   value,
   title,
   formAction,
+  lastRun,
 }: {
   children: ReactNode;
   pending?: string;
@@ -28,10 +29,22 @@ export function SubmitButton({
   title: string;
   /** Posts the form to this action instead of the form's own. */
   formAction?: (form: FormData) => void | Promise<void>;
+  /** For a button that runs AI: when it last ran (lastRunTitle), added to the hover text. */
+  lastRun?: string;
 }) {
   const { pending } = useFormStatus();
+  const hover = lastRun ? `${title.replace(/\.?\s*$/, ".")} ${lastRun}` : title;
   return (
-    <button type="submit" name={name} value={value} title={title} formAction={formAction} className={buttonClass(variant)} disabled={disabled || pending} aria-busy={pending}>
+    <button
+      type="submit"
+      name={name}
+      value={value}
+      title={hover}
+      formAction={formAction}
+      className={buttonClass(variant)}
+      disabled={disabled || pending}
+      aria-busy={pending}
+    >
       {pending ? <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : icon}
       {pending ? (pendingLabel ?? "Working…") : children}
     </button>

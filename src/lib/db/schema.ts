@@ -375,6 +375,10 @@ export const companies = sqliteTable(
     ownership: text("ownership"),
     /** Who runs it. */
     ceo: text("ceo"),
+    /** The About card details the latest research found (a brief or Fill details), offered where they differ from the company's own. */
+    foundDetails: text("found_details", { mode: "json" }).$type<Record<string, string | null>>(),
+    /** When foundDetails was researched. */
+    foundDetailsAt: integer("found_details_at", { mode: "timestamp_ms" }),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("companies_name_uq").on(t.name)],
@@ -1858,3 +1862,16 @@ export const aiRuns = sqliteTable(
   },
   (t) => [index("ai_runs_status_idx").on(t.status), index("ai_runs_key_idx").on(t.runKey)],
 );
+
+/**
+ * When each AI action last finished, by run key (one row per key, kept after
+ * ai_runs are pruned), so an AI button's hover can say when it last ran.
+ */
+export const aiLastRuns = sqliteTable("ai_last_runs", {
+  /** The run key, such as "research-company:<companyId>". */
+  runKey: text("run_key").primaryKey(),
+  /** An id from AI_FEATURES. */
+  feature: text("feature").notNull(),
+  status: text("status", { enum: ["done", "failed"] }).notNull(),
+  finishedAt: integer("finished_at", { mode: "timestamp_ms" }).notNull(),
+});

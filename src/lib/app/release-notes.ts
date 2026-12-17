@@ -27,6 +27,28 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.25.0",
+    date: "2026-12-17",
+    summary: "Company About card filled from research, a Dig deeper button, and when each AI button last ran.",
+    groups: [
+      {
+        area: "Companies",
+        items: [
+          "The About card is titled with the company's name and lays its details out two to a row.",
+          "Fill details on the About card looks up what they do, founded, size, ownership and CEO with a short web search, for briefs written before research gathered them. It fills only empty details; any that differ from yours are listed to tick.",
+          "Dig deeper is now a button beside Write a fresh brief. The topics and phrase you pick go into Add to this brief or a fresh brief.",
+          "The People card's description uses the card's full width.",
+        ],
+      },
+      {
+        area: "AI runs",
+        items: [
+          "Hover over a button that runs AI to see when it last ran, such as Write a fresh brief, Extract questions or Draft best answers. Runs from before this version show from the last 30 days, and research briefs from their date.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.24.0",
     date: "2026-12-17",
     summary: "Questions to ask By stage: colored stages, renaming, and every job's interviews under their stage.",

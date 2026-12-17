@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { extractAction, saveReviewAction, suggestReviewCategoriesAction } from "../../actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, CATEGORY_LABELS, Chip, inputClass, PageHeader, selectClass } from "@/components/ui";
-import { appConfig, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
+import { aiLastRun, appConfig, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { QUESTION_CATEGORIES } from "@/lib/db/schema";
 import { DUPLICATE_THRESHOLD } from "@/lib/services/dedup";
 import { prepareReview } from "@/lib/services/review";
@@ -124,7 +124,7 @@ export default async function SourcePage({
   const importFixes = doc.fixesApplied ?? [];
   const measureButton = canMeasure ? (
     <form action={speakersFromRecordingAction.bind(null, id)}>
-      <SubmitButton
+      <SubmitButton lastRun={aiLastRun(`label-speakers:${id}`)}
         variant="secondary"
         title={`Measure how loud each word is in the stored recording, on this computer, to tell your voice from the other side, then label the speakers${hasKey ? " (Claude names them, using your API key)" : ""}`}
         icon={<AudioLines />}
@@ -140,7 +140,7 @@ export default async function SourcePage({
   const voicesButton =
     voiceModels?.installed && voiceModels.engine ? (
       <form action={voicesFromRecordingAction.bind(null, id)}>
-        <SubmitButton
+        <SubmitButton lastRun={aiLastRun(`label-speakers:${id}`)}
           variant="secondary"
           title={`${voicesDone ? "Separate the voices again" : "Tell the two voices apart by how they sound"}, on this computer (about ten minutes for an hour of audio; nothing is sent anywhere), then label the speakers again with voice and loudness together${hasKey ? " (Claude names them, using your API key)" : ""}`}
           icon={<AudioLines />}
@@ -302,7 +302,7 @@ export default async function SourcePage({
                 timesAction={
                   hasRecording && !transcriptTimes(doc.speakers.parts).exact ? (
                     <form action={timesFromRecordingAction.bind(null, id)}>
-                      <SubmitButton variant="secondary" title="Read the stored recording again on this computer to learn when each part was said (nothing is sent anywhere; takes about as long as the import did)" icon={<Clock />} pending="Starting…">
+                      <SubmitButton lastRun={aiLastRun(`transcript-times:${id}`)} variant="secondary" title="Read the stored recording again on this computer to learn when each part was said (nothing is sent anywhere; takes about as long as the import did)" icon={<Clock />} pending="Starting…">
                         Get times from the recording
                       </SubmitButton>
                     </form>
@@ -312,7 +312,7 @@ export default async function SourcePage({
                   <>
                     {hasKey || fromAudio ? (
                       <form action={labelSpeakersAction.bind(null, id)}>
-                        <SubmitButton variant="secondary" title={labelAgainTitle(hasKey, fromAudio, doc.speakers.textEdited === true)} icon={<Sparkles />} pending="Starting…">
+                        <SubmitButton lastRun={aiLastRun(`label-speakers:${id}`)} variant="secondary" title={labelAgainTitle(hasKey, fromAudio, doc.speakers.textEdited === true)} icon={<Sparkles />} pending="Starting…">
                           {hasKey ? "Label again with Claude" : "Label again from the recording"}
                         </SubmitButton>
                       </form>
@@ -364,7 +364,7 @@ export default async function SourcePage({
                   </form>
                 ) : null}
                 <form action={labelSpeakersAction.bind(null, id)}>
-                  <SubmitButton variant={namedLines ? "secondary" : undefined} title={labelTitle(hasKey, fromAudio)} disabled={!hasKey && !fromAudio} icon={<Users />} pending="Starting…">
+                  <SubmitButton lastRun={aiLastRun(`label-speakers:${id}`)} variant={namedLines ? "secondary" : undefined} title={labelTitle(hasKey, fromAudio)} disabled={!hasKey && !fromAudio} icon={<Users />} pending="Starting…">
                     {fromAudio ? "Label speakers" : "Label speakers with Claude"}
                   </SubmitButton>
                 </form>
@@ -415,7 +415,7 @@ export default async function SourcePage({
           </p>
           <RunOfShowCompare show={show} />
           <form action={splitSectionsAction.bind(null, id, undefined)} className="mt-3">
-            <SubmitButton
+            <SubmitButton lastRun={aiLastRun(`transcript-sections:${id}`)}
               variant={show.sections ? "ghost" : "primary"}
               disabled={!hasKey}
               title={hasKey ? "Claude splits the call into its sections and compares them with your plan (sends the labeled transcript, the speakers' names and the plan; uses your API key)" : "Add your Claude API key in Settings first"}
@@ -439,7 +439,7 @@ export default async function SourcePage({
             long interview takes a few minutes.
           </p>
           <ExtractOptionsFields picked={picks} available={hasInterview} showCore />
-          <SubmitButton title="The AI model picked for Question extraction pulls the interview questions out of this source" disabled={!hasKey} icon={<Sparkles />} pending="Extracting… this can take a few minutes">
+          <SubmitButton lastRun={aiLastRun(`extract-questions:${id}`)} title="The AI model picked for Question extraction pulls the interview questions out of this source" disabled={!hasKey} icon={<Sparkles />} pending="Extracting… this can take a few minutes">
             {doc.status === "failed" ? "Try extraction again" : "Extract questions"}
           </SubmitButton>
           {!hasKey ? (
@@ -467,7 +467,7 @@ export default async function SourcePage({
           ) : null}
           {categoryOptions.length ? (
             <div className="flex flex-wrap items-center gap-3 text-sm">
-              <SubmitButton
+              <SubmitButton lastRun={aiLastRun(`suggest-categories:${id}`)}
                 variant="secondary"
                 formAction={suggestReviewCategoriesAction.bind(null, id, review.length)}
                 disabled={!hasKey}

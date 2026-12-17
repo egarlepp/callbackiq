@@ -2,7 +2,7 @@ import { and, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import type { AiFeature } from "../ai/features";
 import type { LocalRunFeature } from "../app/local-runs";
 import type { AppDatabase } from "../db/client";
-import { aiRuns, type AiRunStatus } from "../db/schema";
+import { aiLastRuns, aiRuns, type AiRunStatus } from "../db/schema";
 
 /*
  * The log of background Claude runs: what is running, what finished and has
@@ -74,6 +74,40 @@ export function finishRun(db: AppDatabase, id: string, outcome: { status: "done"
     })
     .where(and(eq(aiRuns.id, id), eq(aiRuns.status, "running")))
     .run();
+  const run = db.select({ key: aiRuns.runKey, feature: aiRuns.feature }).from(aiRuns).where(eq(aiRuns.id, id)).get();
+  if (run) recordLastRun(db, run.key, run.feature, outcome.status, now);
+}
+
+/** Notes when an AI action keyed `key` last finished, for its button's hover. Also for AI calls that are not background runs. */
+export function recordLastRun(db: AppDatabase, key: string, feature: string, status: "done" | "failed" = "done", at = new Date()): void {
+  db.insert(aiLastRuns)
+    .values({ runKey: key, feature, status, finishedAt: at })
+    .onConflictDoUpdate({ target: aiLastRuns.runKey, set: { feature, status, finishedAt: at } })
+    .run();
+}
+
+export interface LastRun {
+  at: Date;
+  status: "done" | "failed";
+}
+
+/** When the AI action keyed `key` last finished, or null if it never has. */
+export function lastRun(db: AppDatabase, key: string): LastRun | null {
+  const row = db.select().from(aiLastRuns).where(eq(aiLastRuns.runKey, key)).get();
+  return row ? { at: row.finishedAt, status: row.status } : null;
+}
+
+const lastRunFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+/** The hover line for an AI button: when it last ran, or that it has not yet. */
+export function lastRunNote(run: LastRun | null): string {
+  if (!run) return "Not run with AI yet.";
+  return `Last run with AI: ${lastRunFmt.format(run.at)}${run.status === "failed" ? " (it failed)" : ""}.`;
+}
+
+/** lastRunNote for a key, in one call. */
+export function lastRunTitle(db: AppDatabase, key: string): string {
+  return lastRunNote(lastRun(db, key));
 }
 
 /**

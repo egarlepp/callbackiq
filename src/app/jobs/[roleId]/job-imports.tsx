@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { extractAction } from "@/app/actions";
+import { aiLastRun } from "@/lib/app/server";
 import { unlinkSourceAction } from "@/app/sources/[id]/manage-actions";
 import { DeleteImportForm } from "@/components/delete-import-form";
 import {
@@ -66,7 +67,7 @@ function ExtractButton({ item, hasKey }: { item: JobImport; hasKey: boolean }) {
         disabled={!hasKey}
         title={
           hasKey
-            ? "Claude pulls the interview questions out of this import (uses your API key)"
+            ? `Claude pulls the interview questions out of this import (uses your API key). ${aiLastRun(`extract-questions:${item.id}`)}`.trim()
             : "Add your Claude API key in Settings to extract"
         }
         className={`${smallButton} disabled:cursor-not-allowed disabled:opacity-50`}

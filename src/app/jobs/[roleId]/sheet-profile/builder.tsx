@@ -2,6 +2,7 @@ import { Check, ChevronRight, Save, Sparkles, Trash2, Undo2, Users } from "lucid
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/submit-button";
+import { aiLastRun } from "@/lib/app/server";
 import { Banner, Chip, inputClass, tableClass, tableWrapClass, tdClass, thClass } from "@/components/ui";
 import { CUSTOM_ASK_MAX, CUSTOM_TITLE_MAX } from "@/lib/cheatsheet/extras";
 import {
@@ -63,10 +64,23 @@ function UpdateButtons({ roleId, hasKey }: { roleId: string; hasKey: boolean }) 
   const how = hasKey ? "Claude proposes the structure from your role, industry, level and specification" : "Claude is not set up, so the app's own list for this role is used";
   return (
     <>
-      <SubmitButton icon={<Sparkles />} pending="Starting…" formAction={updateStructureAction.bind(null, roleId, "keep")} title={`${how}. Lines you edited and every tick stay as you left them.`}>
+      <SubmitButton
+        icon={<Sparkles />}
+        pending="Starting…"
+        formAction={updateStructureAction.bind(null, roleId, "keep")}
+        lastRun={aiLastRun(`role-structure:${roleId}`)}
+        title={`${how}. Lines you edited and every tick stay as you left them.`}
+      >
         Update, keep my edits and ticks
       </SubmitButton>
-      <SubmitButton icon={<Sparkles />} variant="secondary" pending="Starting…" formAction={updateStructureAction.bind(null, roleId, "overwrite")} title={`${how}. Every line and tick is replaced, including your edits. Undo puts them back.`}>
+      <SubmitButton
+        icon={<Sparkles />}
+        variant="secondary"
+        pending="Starting…"
+        formAction={updateStructureAction.bind(null, roleId, "overwrite")}
+        lastRun={aiLastRun(`role-structure:${roleId}`)}
+        title={`${how}. Every line and tick is replaced, including your edits. Undo puts them back.`}
+      >
         Update, overwrite everything
       </SubmitButton>
     </>

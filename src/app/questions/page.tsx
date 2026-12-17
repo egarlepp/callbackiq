@@ -17,7 +17,7 @@ import { companyHref, interviewHref, jobHref, personHref } from "@/lib/links";
 import { KeepSortFields } from "@/components/keep-sort-fields";
 import { RowPanelToggle } from "@/components/row-panels";
 import { SortableTable } from "@/components/sortable-table";
-import { claudeClient, claudeStatus, requireUnlocked } from "@/lib/app/server";
+import { aiLastRun, claudeClient, claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { aiAnswerReadiness, AI_ANSWER_CONCURRENCY, answersOf, estimateAiAnswerCost, questionAnswers } from "@/lib/services/bank-answers";
 import { listFacts } from "@/lib/services/profile";
 import { modelLabel } from "@/lib/ai/pricing";
@@ -654,6 +654,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
               categoryNames: categoryList.map((c) => c.name),
               categorizedIds: matching.filter((q) => q.categories.length > 0).map((q) => q.id),
               modelLabel: modelLabel((await claudeClient())?.modelFor("suggest-categories") ?? claude.model),
+              lastRun: aiLastRun("bank-categories"),
             }}
             ai={{
               hasKey: claude.ready,
@@ -664,6 +665,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
               costBasis: estimate?.basis ?? null,
               modelLabel: estimate?.modelLabel ?? modelLabel(answerModel),
               concurrency: AI_ANSWER_CONCURRENCY,
+              lastRun: { classic: aiLastRun("bank-answers:classic"), demo: aiLastRun("bank-answers:demo") },
             }}
           />
           <div className="mb-2">

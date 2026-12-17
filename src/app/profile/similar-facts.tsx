@@ -1,3 +1,4 @@
+import { aiLastRun } from "@/lib/app/server";
 import { Check, CopyPlus, GitCompareArrows, PenLine, ScanSearch, Sparkles } from "lucide-react";
 import { flagSimilarFactsAction, flagSimilarFactsWithClaudeAction, resolveSimilarFactAction } from "../actions";
 import { FACT_TYPE_LABELS, type FactType } from "./fact-types";
@@ -36,6 +37,7 @@ export function SimilarFacts({ pairs, hasFacts, hasKey, factCount }: { pairs: re
       </form>
       <form action={flagSimilarFactsWithClaudeAction}>
         <SubmitButton
+          lastRun={aiLastRun("similar-facts")}
           variant="ghost"
           icon={<Sparkles />}
           pending="Claude is reading your facts…"

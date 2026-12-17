@@ -1,3 +1,4 @@
+import { aiLastRun } from "@/lib/app/server";
 import { Contact, Sparkles, Trash2, Save } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -133,6 +134,7 @@ export function PeopleCard({
       ) : (
         <form action={findPersonDetailsAction.bind(null, docId)}>
           <SubmitButton
+            lastRun={aiLastRun(`person-details:${docId}`)}
             variant={kept.length ? "ghost" : "secondary"}
             disabled={!hasKey}
             title={

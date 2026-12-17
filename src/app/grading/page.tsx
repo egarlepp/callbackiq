@@ -14,8 +14,8 @@ import {
   MethodologyToggle,
   PageHeader,
   tableWrapClass,
-  } from "@/components/ui";
-import { claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
+} from "@/components/ui";
+import { aiLastRun, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { DEFAULT_METHODOLOGY, METHODOLOGIES } from "@/lib/db/schema";
 import { CALIBRATION_GATE, latestCalibration, listGradable, MIN_GRADED_ANSWERS } from "@/lib/services/grading";
 
@@ -70,7 +70,9 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
           </ButtonLink>
         ) : null}
         <form action={calibrateAction.bind(null, methodology)}>
-          <SubmitButton title="Scores your graded answers with Claude and compares them with your grades (uses your API key)"
+          <SubmitButton
+            lastRun={aiLastRun(`calibrate:${methodology}`)}
+            title="Scores your graded answers with Claude and compares them with your grades (uses your API key)"
             variant="secondary"
             icon={<Scale />}
             disabled={graded.length < MIN_GRADED_ANSWERS || !hasKey}

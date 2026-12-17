@@ -6,6 +6,7 @@ import { AiError, ClaudeClient, type UsageEvent } from "../ai/client";
 import { EMPTY_ROUTING, resolveTarget, type AiRouting, type RouteConnection } from "../ai/providers";
 import { getAiRouting } from "../services/settings";
 import { recordClaudeUsage } from "../services/claude-usage";
+import { lastRunTitle } from "../services/ai-runs";
 import { loadConfig, type AppConfig } from "../config";
 import { loadRubrics, type Rubric } from "../rubrics";
 import { maskApiKey, type ClaudeSettings } from "../settings/claude-settings";
@@ -184,4 +185,16 @@ export function friendlyError(err: unknown): string {
   if (err instanceof ZodError) return err.issues[0]?.message ?? "Some fields are not valid.";
   if (err instanceof Error) return err.message;
   return "Something went wrong.";
+}
+
+/**
+ * The hover line for an AI button: when the AI action keyed `key` last ran
+ * (such as "analyze-job:<roleId>"). For server components; empty while locked.
+ */
+export function aiLastRun(key: string): string {
+  try {
+    return lastRunTitle(appRuntime().require().database.db, key);
+  } catch {
+    return "";
+  }
 }

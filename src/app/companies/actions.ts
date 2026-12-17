@@ -9,7 +9,7 @@ import { COMPANY_TEXT_DETAIL_KEYS } from "@/lib/companies/company-details";
 import { cleanPhrase, cleanTopics } from "@/lib/research/brief-topics";
 import {
   addPerson,
-  applyResearchDetails,
+  applyFoundDetails,
   deleteCompany,
   deletePerson,
   findOrCreateCompany,
@@ -22,7 +22,7 @@ import {
   type PersonInput,
 } from "@/lib/services/companies";
 import { MAX_PROFILE_PDF_BYTES } from "@/lib/services/cheat-sheets";
-import { addToBrief, deleteBrief, deleteBriefAddition, writeBrief } from "@/lib/services/research";
+import { addToBrief, deleteBrief, deleteBriefAddition, fillCompanyDetails, writeBrief } from "@/lib/services/research";
 import { addDetailSchema, addPersonDetail, deletePersonDetail, setDetailInNotes } from "@/lib/services/person-details";
 
 const str = (form: FormData, key: string): string => {
@@ -86,12 +86,12 @@ export async function updateCompanyAction(companyId: string, form: FormData): Pr
 }
 
 /** Takes the ticked details a research brief found, replacing the company's own. */
-export async function applyResearchDetailsAction(companyId: string, briefId: string, form: FormData): Promise<void> {
+export async function applyResearchDetailsAction(companyId: string, form: FormData): Promise<void> {
   const ctx = await requireUnlocked();
   const keys = form.getAll("use").filter((v): v is string => typeof v === "string");
   let n = 0;
   try {
-    n = applyResearchDetails(ctx.database.db, companyId, briefId, keys);
+    n = applyFoundDetails(ctx.database.db, companyId, keys);
   } catch (err) {
     redirect(withError(`${companyPath(companyId)}#about`, err));
   }
@@ -244,6 +244,29 @@ export async function writeBriefAction(companyId: string, form: FormData): Promi
     async () => {
       await writeBrief(db, client, companyId, roleId, extras);
       return { message: "The brief is saved on the company page, and empty About details are filled in.", href: `${companyPath(companyId)}?written=1#research` };
+    },
+  );
+  redirect(href);
+}
+
+/** Looks up only the About card details with a few web searches and fills the empty ones. */
+export async function fillDetailsAction(companyId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  const client = await claudeClient({ roleId: null });
+  if (!client) redirect(`${companyPath(companyId)}?error=NO_API_KEY#about`);
+  const db = ctx.database.db;
+  const href = `${companyPath(companyId)}#about`;
+  startBackgroundRun(
+    ctx,
+    { feature: "company-details", key: `company-details:${companyId}`, label: `Company details: ${companyLabel(db, companyId)}`, href },
+    async () => {
+      const n = await fillCompanyDetails(db, client, companyId);
+      return {
+        message: n
+          ? `${n === 1 ? "1 empty detail" : `${n} empty details`} filled in on the company page.`
+          : "Nothing new to fill in; any differences are listed on the company page.",
+        href: `${companyPath(companyId)}?filled=${n}#about`,
+      };
     },
   );
   redirect(href);
