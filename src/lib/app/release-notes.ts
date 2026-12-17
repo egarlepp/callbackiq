@@ -27,6 +27,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.27.0",
+    date: "2026-12-17",
+    summary: "AI models and AI usage on one Settings page, with Models and Usage tabs and cards that fold.",
+    groups: [
+      {
+        area: "Settings",
+        items: [
+          "AI usage moved into AI models as a Usage tab. The Models tab badge counts tasks with their own model; the Usage tab badge shows this month's estimated cost.",
+          "On Models, the Claude connection and other AI services sit side by side, and Model for each task lists its six groups in two columns with lighter group headings.",
+          "Every card folds from its title bar, and the app remembers which ones you closed. What is sent starts folded.",
+          "Each other AI service starts folded to its name and the models it offers; open it to see the address, Refresh, Remove and the model picker.",
+          "Old links to AI usage open the Usage tab with the same filters.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.26.0",
     date: "2026-12-17",
     summary: "Company About card filled from research, a Dig deeper button, and when each AI button last ran.",

@@ -109,7 +109,7 @@ it to be added if you need it.
 
 ### 2.2 Add your Claude API key
 
-Open the menu under your photo at the top right, then **Settings**, **AI models**.
+Open the menu under your photo at the top right, then **Settings**, **AI models and usage**.
 
 1. Paste your key and choose a model. **Claude Fable 5.2** is the most capable and costs the most;
    **Claude Opus 5.5** gives the best feedback for the price; **Sonnet 5.5** is faster and cheaper;
@@ -118,17 +118,19 @@ Open the menu under your photo at the top right, then **Settings**, **AI models*
    it encrypted in the vault.
 3. The page also lists exactly what is sent to Claude, and when.
 
-The page is called **AI models**. Below the Claude connection you can:
+The page has two tabs, **Models** and **Usage**. Every card folds from its title bar, and the app
+remembers which ones you closed. On **Models**, beside the Claude connection you can:
 
 - **Add other AI services.** Under **Other AI services**, open **Add a connection** and pick a
   service: Ollama or LM Studio on this computer, OpenAI, OpenRouter, Groq, Google Gemini, xAI, or any
   other server with an OpenAI-style API. Paste its key if it needs one and press **Add connection**.
-  The app asks the service for its model list (free) and only saves a connection that answers. Then
-  tick the models to offer, or type a model name, and press **Save models**.
+  The app asks the service for its model list (free) and only saves a connection that answers. Each
+  service then shows folded to its name and the models it offers; open it to tick the models to
+  offer, type a model name and press **Save models**, refresh its model list or remove it.
 - **Pick a model for each task.** Under **Model for each task**, set the default and, where you want
   something else, a model per task: for example Fable 5.2 for cheat sheets, Opus 5.5 for scoring and
   a local model for speaker labels. Company research and cheat sheet research search the web, so
-  they only take Claude models. Compare the results and the costs under **Settings**, **AI usage**.
+  they only take Claude models. Compare the results and the costs on the **Usage** tab.
 
 For a local model, give it a large context window: Ollama's default is small, and a long transcript
 would be cut off. Set `OLLAMA_CONTEXT_LENGTH=32768` (or more) before starting Ollama. If a model
@@ -1167,7 +1169,7 @@ comparable across jobs and with your agreement check.
 
 To spend less, switch to Sonnet 5.5 in Settings for everyday practice.
 
-**Settings, AI usage** shows this month's and all-time estimated cost, the average per run,
+The **Usage** tab of **Settings, AI models and usage** shows this month's and all-time estimated cost, the average per run,
 tokens, and a **By feature** table of what the money went on. Every run is listed with its time,
 feature, job, model, tokens, web searches, duration and estimated cost; filter by month and
 feature, and **Export CSV**. Set an optional monthly warning amount and the page tells you at 80%

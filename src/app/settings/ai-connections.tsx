@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, Eye, EyeOff, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
-import { useActionState, useMemo, useState } from "react";
+import { Check, ChevronDown, Eye, EyeOff, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
+import { useActionState, useId, useMemo, useState } from "react";
 import { Banner, Button, Chip, inputClass, selectClass } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import type { AiPreset } from "@/lib/ai/providers";
@@ -104,7 +104,7 @@ function AddConnectionFields({ presets, action }: { presets: readonly AiPreset[]
       </div>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="local" checked={local} onChange={(e) => setLocal(e.target.checked)} className="size-4 accent-[var(--color-accent)]" />
-        Runs on this computer (runs cost $0 in AI usage)
+        Runs on this computer (its runs cost $0 on the Usage tab)
       </label>
       <div>
         <SubmitButton title="Check that the service answers with this address and key, then save the connection" icon={<Plus />} pending="Checking the connection…">
@@ -115,7 +115,10 @@ function AddConnectionFields({ presets, action }: { presets: readonly AiPreset[]
   );
 }
 
-/** One connection: its address, and which of its models the task pickers offer. */
+/**
+ * One connection, folded by default to its name and the models it offers;
+ * opening it shows the address, the buttons and the model picker.
+ */
 export function ConnectionCard({
   connection,
   saveModelsAction,
@@ -138,81 +141,99 @@ export function ConnectionCard({
   }, [choices, filter, connection.models]);
   const typedOnly = connection.models.filter((m) => !connection.available.includes(m));
 
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
+
   return (
-    <div className="rounded-xl border border-line bg-surface-2 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-bold text-ink">{connection.name}</h3>
+    <div className="rounded-xl border border-line bg-surface-2">
+      <button
+        type="button"
+        title={open ? `Hide ${connection.name}'s details` : `Show ${connection.name}'s address, buttons and model picker`}
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls={bodyId}
+        className="flex w-full items-start gap-3 rounded-xl p-4 text-left hover:bg-surface"
+      >
+        <ChevronDown className={`mt-0.5 size-5 shrink-0 text-muted transition-transform ${open ? "" : "-rotate-90"}`} aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="text-base font-bold text-ink">{connection.name}</span>
             {connection.local ? <Chip tone="process">This computer</Chip> : <Chip>Online service</Chip>}
             <Chip>{connection.models.length} offered</Chip>
-          </div>
-          <div className="mt-1 font-mono text-[13px] text-muted">
+          </span>
+          <span className="mt-1 block truncate font-mono text-[13px] text-text">
+            {connection.models.length ? connection.models.join(" · ") : "No models offered yet: open to pick some"}
+          </span>
+        </span>
+      </button>
+      <div id={bodyId} hidden={!open} className="border-t border-line px-4 pt-3 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="font-mono text-[13px] text-muted">
             {connection.baseUrl}
             {connection.maskedKey ? ` · key ${connection.maskedKey}` : " · no key"}
           </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <form action={refresh}>
-            <input type="hidden" name="id" value={connection.id} />
-            <SubmitButton title={`Ask ${connection.name} for its model list again`} variant="secondary" icon={<RefreshCw />} pending="Checking…">
-              Refresh models
-            </SubmitButton>
-          </form>
-          <form action={removeAction}>
-            <input type="hidden" name="id" value={connection.id} />
-            <SubmitButton title={`Remove ${connection.name} and its key; tasks that used it go back to the default model`} variant="danger" icon={<Trash2 />} pending="Removing…">
-              Remove
-            </SubmitButton>
-          </form>
-        </div>
-      </div>
-      <div className="mt-3">
-        <StateBanner state={state} />
-      </div>
-      <form action={save} className="mt-3 flex flex-col gap-3">
-        <input type="hidden" name="id" value={connection.id} />
-        {choices.length > 8 ? (
-          <div className="relative max-w-sm">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <input
-              type="search"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              placeholder={`Filter ${choices.length} models`}
-              aria-label="Filter models"
-              className={`${inputClass} pl-9`}
-            />
+          <div className="flex flex-wrap gap-2">
+            <form action={refresh}>
+              <input type="hidden" name="id" value={connection.id} />
+              <SubmitButton title={`Ask ${connection.name} for its model list again`} variant="secondary" icon={<RefreshCw />} pending="Checking…">
+                Refresh models
+              </SubmitButton>
+            </form>
+            <form action={removeAction}>
+              <input type="hidden" name="id" value={connection.id} />
+              <SubmitButton title={`Remove ${connection.name} and its key; tasks that used it go back to the default model`} variant="danger" icon={<Trash2 />} pending="Removing…">
+                Remove
+              </SubmitButton>
+            </form>
           </div>
-        ) : null}
-        {choices.length ? (
-          <fieldset>
-            <legend className="text-sm font-bold text-ink">Models to offer in the task pickers</legend>
-            <div className="mt-2 grid max-h-64 gap-x-4 gap-y-1.5 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-              {choices.map((m) => (
-                <label key={m} className={`flex items-center gap-2 text-sm ${shown.includes(m) ? "" : "hidden"}`}>
-                  <input type="checkbox" name="model" value={m} defaultChecked={connection.models.includes(m)} className="size-4 accent-[var(--color-accent)]" />
-                  <span className="font-mono text-[13px] break-all">{m}</span>
-                  {typedOnly.includes(m) ? <span className="text-[12px] text-muted">(typed)</span> : null}
-                </label>
-              ))}
+        </div>
+        <div className="mt-3">
+          <StateBanner state={state} />
+        </div>
+        <form action={save} className="mt-3 flex flex-col gap-3">
+          <input type="hidden" name="id" value={connection.id} />
+          {choices.length > 8 ? (
+            <div className="relative max-w-sm">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
+              <input
+                type="search"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder={`Filter ${choices.length} models`}
+                aria-label="Filter models"
+                className={`${inputClass} pl-9`}
+              />
             </div>
-          </fieldset>
-        ) : (
-          <p className="text-sm text-muted">The service listed no models. Type the model names it serves below.</p>
-        )}
-        <div className="max-w-md">
-          <label htmlFor={`typed-${connection.id}`} className="text-sm font-bold text-ink">
-            Add a model by name <span className="font-normal text-muted">(optional)</span>
-          </label>
-          <input id={`typed-${connection.id}`} name="typed" spellCheck={false} placeholder="e.g. qwen3:14b" className={`${inputClass} mt-1.5 font-mono`} />
-        </div>
-        <div>
-          <SubmitButton title="Save which models the Model for each task pickers offer" icon={<Check />} pending="Saving…">
-            Save models
-          </SubmitButton>
-        </div>
-      </form>
+          ) : null}
+          {choices.length ? (
+            <fieldset>
+              <legend className="text-sm font-bold text-ink">Models to offer in the task pickers</legend>
+              <div className="mt-2 grid max-h-64 gap-x-4 gap-y-1.5 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+                {choices.map((m) => (
+                  <label key={m} className={`flex items-center gap-2 text-sm ${shown.includes(m) ? "" : "hidden"}`}>
+                    <input type="checkbox" name="model" value={m} defaultChecked={connection.models.includes(m)} className="size-4 accent-[var(--color-accent)]" />
+                    <span className="font-mono text-[13px] break-all">{m}</span>
+                    {typedOnly.includes(m) ? <span className="text-[12px] text-muted">(typed)</span> : null}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ) : (
+            <p className="text-sm text-muted">The service listed no models. Type the model names it serves below.</p>
+          )}
+          <div className="max-w-md">
+            <label htmlFor={`typed-${connection.id}`} className="text-sm font-bold text-ink">
+              Add a model by name <span className="font-normal text-muted">(optional)</span>
+            </label>
+            <input id={`typed-${connection.id}`} name="typed" spellCheck={false} placeholder="e.g. qwen3:14b" className={`${inputClass} mt-1.5 font-mono`} />
+          </div>
+          <div>
+            <SubmitButton title="Save which models the Model for each task pickers offer" icon={<Check />} pending="Saving…">
+              Save models
+            </SubmitButton>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

@@ -162,7 +162,7 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
 ## What is sent to Claude
 
 Every Claude call names one of the features in `src/lib/ai/features.ts`, and
-the same names appear on Settings, AI usage. When a call is for a job, that
+the same names appear on the Usage tab of Settings, AI models and usage. When a call is for a job, that
 job's short brief (What Claude sees, on the job page, which you can read, edit
 and switch off by section) goes with it. Answer scoring never gets the brief.
 Pay, cover letters, the CV picked for a job, calendar data and the card at the

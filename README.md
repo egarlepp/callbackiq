@@ -173,7 +173,7 @@ that.
   or another install with the passphrase in use when it was made, or the recovery key.
 - The same page exports questions and answers as Markdown, CSV or JSON.
   **That export is not encrypted.** Keep it somewhere private, and delete it when you are done.
-- **Settings, AI usage** shows estimated cost per run at Anthropic's list prices. Your actual
+- **Settings, AI models and usage**, **Usage** tab, shows estimated cost per run at Anthropic's list prices. Your actual
   bill is on the [Console usage page](https://console.anthropic.com/usage).
 - **If you lose both your passphrase and your recovery key, your data cannot be recovered.**
 

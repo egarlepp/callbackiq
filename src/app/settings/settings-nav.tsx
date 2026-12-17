@@ -1,17 +1,12 @@
-import { AudioLines, CalendarDays, DatabaseBackup, Gauge, KeyRound, SpellCheck, Timer } from "lucide-react";
+import { AudioLines, CalendarDays, DatabaseBackup, KeyRound, SpellCheck, Timer } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 const SECTIONS = [
   {
     href: "/settings",
-    label: "AI models",
+    label: "AI models and usage",
     icon: <KeyRound className="size-4" aria-hidden />,
-  },
-  {
-    href: "/settings/usage",
-    label: "AI usage",
-    icon: <Gauge className="size-4" aria-hidden />,
   },
   {
     href: "/settings/speech",
