@@ -65,6 +65,8 @@ type Params = {
   /** "1" opens every question's answers. */
   answers?: string;
   aiStarted?: string;
+  catStarted?: string;
+  catRunning?: string;
   aiRunning?: string;
   /** "1" opens the Add a question panel. */
   add?: string;
@@ -94,7 +96,7 @@ const WORDING_DONE: Record<string, string> = {
 };
 
 /** Result and panel params, dropped from links built from the current page. */
-const TRANSIENT = new Set(["error", "tagged", "aiStarted", "aiRunning", "add", "added", "addedTo", "addedAnswer", "addedWordings", "linked", "linkedTo", "wording", "wordingsAdded", "wordingsOpen", "together", "togetherDone"]);
+const TRANSIENT = new Set(["error", "tagged", "aiStarted", "aiRunning", "catStarted", "catRunning", "add", "added", "addedTo", "addedAnswer", "addedWordings", "linked", "linkedTo", "wording", "wordingsAdded", "wordingsOpen", "together", "togetherDone"]);
 
 const STATUSES: Record<PracticeStatus, { label: string; className: string }> = {
   new: { label: "New", className: "text-muted" },
@@ -255,6 +257,12 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
           Claude is writing AI answers for {sp.aiStarted} {sp.aiStarted === "1" ? "question" : "questions"} in the background. You can keep working; a notice shows when it ends.
         </Banner>
       ) : null}
+      {sp.catStarted ? (
+        <Banner tone="ok">
+          Claude is setting categories for {sp.catStarted} {sp.catStarted === "1" ? "question" : "questions"} in the background. You can keep working; a notice shows when it ends.
+        </Banner>
+      ) : null}
+      {sp.catRunning ? <Banner tone="info">Categories are already being set. Nothing new was started; wait for that run to finish.</Banner> : null}
       {sp.aiRunning ? <Banner tone="info">AI answers are already being written. Nothing new was started; wait for that run to finish.</Banner> : null}
       {sp.together ? (
         <Banner tone="ok">
@@ -430,6 +438,12 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
         where={whereOptions(db)}
         texts={Object.fromEntries(rows.map((q) => [q.id, q.text]))}
         together={choices}
+        aiCategories={{
+          hasKey: claude.ready,
+          categoryNames: categoryList.map((c) => c.name),
+          categorizedIds: rows.filter((q) => q.categories.length > 0).map((q) => q.id),
+          modelLabel: modelLabel((await claudeClient())?.modelFor("suggest-categories") ?? claude.model),
+        }}
         ai={{
           hasKey: claude.ready,
           verifiedFacts: readiness.verifiedFacts,

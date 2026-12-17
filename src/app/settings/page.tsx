@@ -42,8 +42,8 @@ const SENT = [
   ],
   [
     "Suggest categories",
-    "The questions under review (or the one you are adding), the start of your answer to each, and your question categories' names and descriptions",
-    "When you click Suggest categories on a transcript review or Add a question",
+    "The questions under review, the one you are adding or the bank questions you pick, the start of your answer to each, and your question categories' names and descriptions",
+    "When you click Suggest categories on a transcript review or Add a question, or Categorize under AI categories in the Question bank",
   ],
   [
     "Speaker labels",
