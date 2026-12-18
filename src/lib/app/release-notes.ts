@@ -27,6 +27,17 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.41.1",
+    date: "2026-12-18",
+    summary: "Open jobs and Closed jobs tables sit flush under their card's title bar.",
+    groups: [
+      {
+        area: "Jobs",
+        items: ["The Open jobs and Closed jobs tables on Job Pipeline no longer show a light strip between the card's title bar and the table header, matching the other tables in cards."],
+      },
+    ],
+  },
+  {
     version: "1.41.0",
     date: "2026-12-18",
     summary: "Jobs shows open and closed jobs apart, with closed jobs folded away.",

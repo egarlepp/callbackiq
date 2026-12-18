@@ -4,7 +4,7 @@ import { splitJobs } from "@/lib/jobs/open-closed";
 import { aiLastRun } from "@/lib/app/server";
 import Link from "next/link";
 import { SortableTable } from "@/components/sortable-table";
-import { ButtonLink, CellLink, Chip, MetricCard } from "@/components/ui";
+import { ButtonLink, CellLink, Chip, MetricCard, tableBleedClass } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { CompanyBadge } from "@/components/company-badge";
 import { JobRegionCell } from "@/components/job-region-cell";
@@ -70,7 +70,7 @@ export function JobPipeline({
       ) : (
         <div className="space-y-5">
           <FoldCard storageKey="jobs:open" title={<>Open jobs <span className="ml-1 rounded-full bg-current/15 px-2 text-xs">{open.length}</span></>} icon={<FolderOpen />} padded={false}>
-            <JobTable id="open" caption="Open jobs" jobs={open} fits={fits} today={today} hasKey={hasKey} empty="No open jobs. Add a job, or open a closed one and change its stage." />
+            <JobTable id="open" bleed caption="Open jobs" jobs={open} fits={fits} today={today} hasKey={hasKey} empty="No open jobs. Add a job, or open a closed one and change its stage." />
           </FoldCard>
           <FoldCard
             storageKey="jobs:closed"
@@ -80,7 +80,7 @@ export function JobPipeline({
             icon={<Archive />}
             padded={false}
           >
-            <JobTable id="closed" caption="Closed jobs" jobs={closed} fits={fits} today={today} hasKey={hasKey} empty="No closed jobs." />
+            <JobTable id="closed" bleed caption="Closed jobs" jobs={closed} fits={fits} today={today} hasKey={hasKey} empty="No closed jobs." />
           </FoldCard>
         </div>
       )}
@@ -92,6 +92,7 @@ export function JobPipeline({
 function JobTable({
   id,
   caption,
+  bleed = false,
   jobs,
   fits,
   today,
@@ -105,12 +106,15 @@ function JobTable({
   today: string;
   hasKey: boolean;
   empty?: string;
+  /** Inside a card: the table runs edge to edge under the card's title bar, with no border of its own. */
+  bleed?: boolean;
 }) {
   return (
     <SortableTable
       id={id}
       caption={caption}
       empty={empty}
+      wrapClassName={bleed ? tableBleedClass : undefined}
       columns={[
         { key: "company", label: "Company" },
         { key: "job", label: "Job" },
