@@ -25,7 +25,7 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Story map" eyebrow="Insights">
+      <PageHeader title="Story map">
         A job&apos;s competencies against the stories in your best-answer library. Best answers that cite the same achievement
         or metric count as one story told to different questions. Worked out on this computer; nothing is sent to Claude.
       </PageHeader>

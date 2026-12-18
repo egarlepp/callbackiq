@@ -29,7 +29,7 @@ export default async function BackupSettingsPage({ searchParams }: { searchParam
 
   return (
     <>
-      <PageHeader title="Backup and export" eyebrow="Settings">
+      <PageHeader title="Backup and export">
         Back up everything to move it to another computer or keep a safe copy, and export your questions and answers to use
         outside the app.
       </PageHeader>

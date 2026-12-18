@@ -103,7 +103,7 @@ export default async function CalendarInvitesPage({ searchParams }: { searchPara
   if (!inbox.feeds.length) {
     return (
       <>
-        <PageHeader title="Calendar invites" eyebrow="Jobs">
+        <PageHeader title="Calendar invites">
           Pick interviews straight from your Google or Outlook calendar instead of typing them in.
         </PageHeader>
         <Card>
@@ -208,7 +208,6 @@ export default async function CalendarInvitesPage({ searchParams }: { searchPara
       </datalist>
       <PageHeader
         title="Calendar invites"
-        eyebrow="Jobs"
         actions={
           <>
             <nav aria-label="View" className="inline-flex items-center gap-0.5 rounded-lg border border-line-2 bg-surface p-0.5">

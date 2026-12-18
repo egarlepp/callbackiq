@@ -672,7 +672,6 @@ export default async function QuestionsToAskPage({
     <>
       <PageHeader
         title="Questions to ask"
-        eyebrow="Interviews"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <AskViewSwitch

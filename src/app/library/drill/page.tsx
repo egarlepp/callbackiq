@@ -42,7 +42,7 @@ export default async function DrillPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Flashcard drill" eyebrow="Library">
+      <PageHeader title="Flashcard drill">
         Read the question, say your best answer out loud, then reveal it and rate how close you were. Answers you miss come back soon;
         ones you know are spaced further apart.
         {role ? ` Only answers to questions targeted for ${role.title}${role.company ? ` at ${role.company}` : ""}.` : ""}

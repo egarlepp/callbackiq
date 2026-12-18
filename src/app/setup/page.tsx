@@ -9,7 +9,7 @@ export default async function SetupPage() {
   if (status === "locked") redirect("/unlock");
   return (
     <div className="mx-auto max-w-xl rounded-xl border border-line bg-surface p-6 sm:p-8">
-      <PageHeader title="Set up your vault" eyebrow="Welcome to CallbackIQ">
+      <PageHeader title="Set up your vault">
         Everything you import is encrypted on this computer with a key derived from your passphrase. There is no
         account and no password reset: keep the passphrase and the recovery key safe.
       </PageHeader>

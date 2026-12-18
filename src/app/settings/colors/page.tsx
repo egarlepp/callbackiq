@@ -15,7 +15,7 @@ export default async function ColorsSettingsPage() {
   const cardBars = parseCardBars(jar.get(CARD_BARS_COOKIE)?.value);
   return (
     <>
-      <PageHeader title="Colors" eyebrow="Settings">
+      <PageHeader title="Colors">
         One theme color paints the header, the Home banner, the title bar of every card and the accent on icons and links,
         in light and dark mode. A pick shows at once and is kept in this browser.
       </PageHeader>

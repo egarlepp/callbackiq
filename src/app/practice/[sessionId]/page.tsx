@@ -46,7 +46,7 @@ export default async function SessionPage({
   if (session.endedAt) {
     return (
       <>
-        <PageHeader title="Session ended" eyebrow="Practice">
+        <PageHeader title="Session ended">
           {METHODOLOGY_LABELS[session.methodology]}
         </PageHeader>
         {summary}
@@ -61,7 +61,7 @@ export default async function SessionPage({
   if (current.kind === "exhausted") {
     return (
       <>
-        <PageHeader title="You've been through every question in this set" eyebrow="Practice">
+        <PageHeader title="You've been through every question in this set">
           Start a new session to go round again; questions you scored low on will come up first.
         </PageHeader>
         {summary}

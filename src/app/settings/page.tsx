@@ -243,7 +243,7 @@ export default async function SettingsPage({
 
   return (
     <>
-      <PageHeader title="AI models and usage" eyebrow="Settings">
+      <PageHeader title="AI models and usage">
         Which AI runs each task, and what it has used and cost. Claude runs with your own Anthropic API key; other services you add,
         including models on this computer, can take over any task.
       </PageHeader>

@@ -49,7 +49,6 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const header = (
     <PageHeader
       title="Jobs"
-      eyebrow="Jobs"
       actions={
         <>
           <ButtonLink title="Add a job description to one of your jobs" href="/jobs?tab=fit&add=1" variant="secondary" icon={<FilePlus2 />}>

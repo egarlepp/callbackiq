@@ -10,5 +10,5 @@ const FULL_BLEED = new Set(["/"]);
 export function MainContainer({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   if (FULL_BLEED.has(pathname)) return <main>{children}</main>;
-  return <main className={`py-10 ${PAGE_GUTTER}`}>{children}</main>;
+  return <main className={`pt-6 pb-10 ${PAGE_GUTTER}`}>{children}</main>;
 }

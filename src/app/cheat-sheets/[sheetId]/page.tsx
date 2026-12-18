@@ -49,7 +49,7 @@ export default async function AttachedSheetPage({
       <PageHeader
         crumbs={
           sheet.roleId && sheet.jobTitle
-            ? jobCrumbs({ id: sheet.roleId, title: sheet.jobTitle, company: sheet.company, companyId: sheet.companyPageId })
+            ? jobCrumbs({ id: sheet.roleId, title: sheet.jobTitle, company: sheet.company, companyId: sheet.companyPageId }).slice(1)
             : [{ label: "Cheat sheets", href: "/cheat-sheets" }, ...(sheet.company ? [{ label: sheet.company, href: sheet.companyPageId ? companyHref(sheet.companyPageId) : undefined }] : [])]
         }
         title={sheet.title}

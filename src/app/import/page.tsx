@@ -24,7 +24,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
   const defaultMode = MODES.find((m) => m === mode) ?? "transcript";
   return (
     <>
-      <PageHeader title="Imports" eyebrow="Transcripts, notes and recordings">
+      <PageHeader title="Imports">
         Bring in what came out of a call. Pick the job and the interview it is from, so it shows on that interview&apos;s page;
         the import then lists the steps that turn it into questions, timings and lessons.
       </PageHeader>

@@ -10,7 +10,7 @@ export default async function UnlockPage() {
   const minutes = Math.round(appConfig().idleLockMs / 60_000);
   return (
     <div className="mx-auto max-w-xl rounded-xl border border-line bg-surface p-6 sm:p-8">
-      <PageHeader title="Unlock" eyebrow="Welcome back">The vault locks itself after {minutes} minutes without activity.</PageHeader>
+      <PageHeader title="Unlock">The vault locks itself after {minutes} minutes without activity.</PageHeader>
       <UnlockForm />
     </div>
   );

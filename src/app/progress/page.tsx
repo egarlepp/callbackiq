@@ -60,7 +60,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Progress" eyebrow="Delivery trends">
+      <PageHeader title="Progress">
         Weekly averages of your scored practice answers: score, pace, filler words, long pauses and length. Typed answers count towards
         the score only, and fillers are counted only when a local transcriber produced the transcript.
       </PageHeader>

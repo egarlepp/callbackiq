@@ -193,3 +193,32 @@ export function activeHref(pathname: string, links: readonly NavLink[] = headerL
   }
   return best;
 }
+
+/** One step of the menu trail: the menu a page sits in, then the page itself. */
+export interface NavCrumb {
+  label: string;
+  href?: string;
+  /** A menu name on the bar, not a page: shown, not linked. */
+  menu?: boolean;
+}
+
+/**
+ * Where the current page sits in the header's menus: Interviews › Imports, Questions › My best
+ * answers. A page whose menu has the same name as the page (Jobs › Jobs) shows once. Pages under
+ * the photo menu (Profile, Settings, Guide) show just their own name; Home and pages outside the
+ * menus (unlock, setup) have no trail.
+ */
+export function navTrail(pathname: string): NavCrumb[] {
+  const href = activeHref(pathname);
+  if (!href || href === "/") return [];
+  for (const entry of NAV) {
+    if (!isGroup(entry)) continue;
+    const link = groupLinks(entry).find((l) => l.href === href);
+    if (!link) continue;
+    return link.label === entry.label
+      ? [{ label: link.label, href: link.href }]
+      : [{ label: entry.label, menu: true }, { label: link.label, href: link.href }];
+  }
+  const own = headerLinks().find((l) => l.href === href);
+  return own ? [{ label: own.label, href: own.href }] : [];
+}
