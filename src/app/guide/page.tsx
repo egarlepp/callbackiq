@@ -1,230 +1,404 @@
-import { ArrowRight, BookOpen, Check, Circle, CircleAlert, CircleDashed, RefreshCw } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Check,
+  CircleAlert,
+  CircleDashed,
+  Lightbulb,
+  ListOrdered,
+  Play,
+  Route,
+  Shield,
+  Sparkles,
+  Terminal,
+  TriangleAlert,
+  Wallet,
+} from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { Chip, PageHeader } from "@/components/ui";
-import { appConfig, appRuntime, claudeStatus } from "@/lib/app/server";
-import { METHODOLOGIES } from "@/lib/db/schema";
-import { FULL_GUIDE_URL, guideProgress, type GuideSnapshot, type GuideStepView, type StepState } from "@/lib/guide/steps";
-import { listQuestions } from "@/lib/services/bank";
-import { latestCalibration } from "@/lib/services/grading";
-import { listLibrary } from "@/lib/services/library";
-import { listMocks } from "@/lib/services/mock";
-import { lastScoredAnswer } from "@/lib/services/overview";
-import { listFacts } from "@/lib/services/profile";
-import { listResearchCompanies } from "@/lib/services/research";
-import { getSpeechModelFor } from "@/lib/services/settings";
-import { listSources } from "@/lib/services/sources";
-import { listTargetRoles } from "@/lib/services/targeting";
-import { localIsoDate } from "@/lib/jobs/calendar";
-import { calendarEvents, listJobs, upcomingInterviews } from "@/lib/services/jobs";
-import { transcriberStatus } from "@/lib/speech/adapter";
+import { FoldNote, PHASE_META, ProgressCard, STATE_META, statusText, stepIcon } from "@/components/guide/guide-ui";
+import { guideSnapshot } from "@/lib/guide/snapshot";
+import {
+  FULL_GUIDE_URL,
+  GUIDE_PHASES,
+  guideCounts,
+  guideProgress,
+  isRequired,
+  nextSteps,
+  phaseOf,
+  type GuideStepView,
+  type StepState,
+} from "@/lib/guide/steps";
 
 export const dynamic = "force-dynamic";
 
-const LOCKED: GuideSnapshot = {
-  unlocked: false,
-  claudeKey: false,
-  speechModel: null,
-  calendars: 0,
-  jobs: 0,
-  upcomingInterviews: 0,
-  pastInterviews: 0,
-  debriefedInterviews: 0,
-  sources: 0,
-  sourcesWaiting: 0,
-  questions: 0,
-  facts: 0,
-  verifiedFacts: 0,
-  analyzedRoles: 0,
-  briefs: 0,
-  scoredAnswers: false,
-  libraryAnswers: 0,
-  verifiedLibraryAnswers: 0,
-  finishedMocks: 0,
-  calibrationPassed: false,
-};
+const FILTERS = [
+  { key: "left", label: "To do", match: (s: GuideStepView) => s.state !== "done" },
+  { key: "warn", label: "Attention", match: (s: GuideStepView) => s.state === "warn" },
+  { key: "done", label: "Done", match: (s: GuideStepView) => s.state === "done" },
+  { key: "all", label: "All", match: () => true },
+] as const;
 
-/** Reads the counts the guide needs. The guide is readable while locked, so this never redirects. */
-async function snapshot(): Promise<GuideSnapshot> {
-  const runtime = appRuntime();
-  if ((await runtime.status()) !== "unlocked") return LOCKED;
-  const ctx = runtime.require();
-  const { db } = ctx.database;
-  const config = appConfig();
-  const [claude, speech] = await Promise.all([claudeStatus(), transcriberStatus(config.speech, getSpeechModelFor(db, "practice"))]);
-  const sources = listSources(db);
-  const facts = listFacts(db);
-  const library = listLibrary(db);
-  const today = localIsoDate(new Date());
-  const past = calendarEvents(db, "0000-01-01", today).filter((r) => r.date < today || r.debrief !== null);
-  return {
-    unlocked: true,
-    claudeKey: claude.ready,
-    speechModel: speech.ready ? speech.name : null,
-    calendars: (await ctx.calendars.list()).length,
-    jobs: listJobs(db, today).length,
-    upcomingInterviews: upcomingInterviews(db, today, 500).length,
-    pastInterviews: past.length,
-    debriefedInterviews: past.filter((r) => r.debrief !== null).length,
-    sources: sources.length,
-    sourcesWaiting: sources.filter((s) => s.status === "parsed").length,
-    questions: listQuestions(db).length,
-    facts: facts.length,
-    verifiedFacts: facts.filter((f) => f.verified).length,
-    analyzedRoles: listTargetRoles(db).filter((r) => r.analyzedAt !== null).length,
-    briefs: listResearchCompanies(db).filter((c) => c.lastBriefAt !== null).length,
-    scoredAnswers: lastScoredAnswer(db) !== null,
-    libraryAnswers: library.length,
-    verifiedLibraryAnswers: library.filter((e) => e.status === "verified" && !e.stale).length,
-    finishedMocks: listMocks(db, 500).filter((m) => m.endedAt !== null && m.overall !== null).length,
-    calibrationPassed: METHODOLOGIES.some((m) => latestCalibration(db, m)?.passed === true),
-  };
+type FilterKey = (typeof FILTERS)[number]["key"];
+
+function nodeClass(state: StepState, phaseBg: string): string {
+  switch (state) {
+    case "done":
+      return `${phaseBg} border-transparent text-white shadow-sm`;
+    case "warn":
+      return "bg-product-soft border-product text-product";
+    case "anytime":
+      return "bg-process-soft border-process text-process";
+    case "optional":
+      return "bg-surface border-dashed border-line-2 text-muted";
+    default:
+      return "bg-surface border-line-2 text-muted";
+  }
 }
 
-const STATE_ICON: Record<StepState, { icon: ReactNode; label: string }> = {
-  done: { icon: <Check className="size-5 text-people" aria-hidden />, label: "Done" },
-  warn: { icon: <CircleAlert className="size-5 text-product" aria-hidden />, label: "Needs attention" },
-  todo: { icon: <Circle className="size-5 text-muted" aria-hidden />, label: "Not yet" },
-  optional: { icon: <CircleDashed className="size-5 text-muted" aria-hidden />, label: "Optional" },
-  anytime: { icon: <RefreshCw className="size-5 text-process" aria-hidden />, label: "Any time" },
-};
+function NodeBadge({ state }: { state: StepState }) {
+  const icon =
+    state === "done" ? (
+      <Check className="size-3 text-people" strokeWidth={3} />
+    ) : state === "warn" ? (
+      <CircleAlert className="size-3 text-product" strokeWidth={3} />
+    ) : state === "optional" ? (
+      <CircleDashed className="size-3 text-muted" />
+    ) : null;
+  return icon ? (
+    <span className="absolute -right-1.5 -bottom-1.5 flex size-5 items-center justify-center rounded-full border border-line bg-surface" aria-hidden>
+      {icon}
+    </span>
+  ) : null;
+}
 
-function StepCard({ step, number }: { step: GuideStepView; number: number }) {
-  const { icon, label } = STATE_ICON[step.state];
+function PathCard({ steps, picked, nextId, href }: { steps: GuideStepView[]; picked: GuideStepView; nextId: string | undefined; href: (id: string) => string }) {
   return (
-    <li className="rounded-xl border border-line bg-surface p-5">
-      <div className="flex flex-wrap items-start gap-4">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-navy-2 text-sm font-extrabold text-white">
-          {number}
+    <section className="card mb-5 overflow-hidden rounded-xl border border-line bg-surface" aria-labelledby="guide-path">
+      <div className="card-bar flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-line px-5 py-3">
+        <h2 id="guide-path" className="flex items-center gap-2 text-base font-bold text-ink">
+          <Route className="size-5 text-accent-text" aria-hidden />
+          Your path
+        </h2>
+        <span className="text-sm text-muted">Click a step to open it</span>
+        <span className="ml-auto flex flex-wrap items-center gap-4 text-xs text-muted">
+          <span className="flex items-center gap-1">
+            <Check className="size-3.5 text-people" aria-hidden />
+            Done
+          </span>
+          <span className="flex items-center gap-1">
+            <CircleAlert className="size-3.5 text-product" aria-hidden />
+            Needs attention
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="size-3 rounded-full border-2 border-line-2" aria-hidden />
+            Not started
+          </span>
+          <span className="flex items-center gap-1">
+            <CircleDashed className="size-3.5" aria-hidden />
+            Optional
+          </span>
         </span>
-        <div className="min-w-0 flex-[1_1_320px]">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h3 className="text-[17px] font-bold text-ink">{step.title}</h3>
-            <span className="inline-flex items-center gap-1 text-[13px] font-semibold" title={label}>
-              {icon}
-              <span className="sr-only">{label}</span>
-            </span>
-            {step.status ? <Chip tone={step.state === "done" ? "people" : step.state === "warn" ? "product" : undefined}>{step.status}</Chip> : null}
-          </div>
-          <p className="mt-1.5 text-sm">{step.what}</p>
-          {step.tips.length ? (
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] text-muted">
-              {step.tips.map((tip) => (
-                <li key={tip}>{tip}</li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-        <Link
-          href={step.href}
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border border-line-2 px-4 text-sm font-semibold text-ink hover:bg-surface-2"
-        >
-          {step.action}
-          <ArrowRight className="size-4" aria-hidden />
-        </Link>
       </div>
-    </li>
+      <div className="relative flex overflow-x-auto">
+        {GUIDE_PHASES.map((phase, pi) => {
+          const p = PHASE_META[phase];
+          const inPhase = steps.filter((s) => phaseOf(s) === phase);
+          const required = inPhase.filter(isRequired);
+          const PhaseIcon = p.icon;
+          return (
+            <div key={phase} id={`phase-${phase}`} className={`min-w-[260px] basis-0 ${pi ? "border-l border-dashed border-line-2" : ""}`} style={{ flexGrow: inPhase.length }}>
+              <div className={`h-1 ${p.bg}`} aria-hidden />
+              <div className="flex items-center gap-2 px-4 pt-3">
+                <span className={`flex size-7 items-center justify-center rounded-lg ${p.soft} ${p.ink}`}>
+                  <PhaseIcon className="size-4" aria-hidden />
+                </span>
+                <span className={`text-[12px] font-extrabold tracking-widest uppercase ${p.ink}`}>{p.name}</span>
+                <span className="ml-auto text-xs font-bold text-muted">
+                  {required.filter((s) => s.state === "done").length} of {required.length}
+                </span>
+              </div>
+              <ol className="relative flex justify-around px-2 pt-5 pb-4">
+                <span className="absolute top-[42px] right-10 left-10 h-0.5 bg-line" aria-hidden />
+                {inPhase.map((s) => {
+                  const Icon = stepIcon(s.id);
+                  const on = s.id === picked.id;
+                  const n = steps.indexOf(s) + 1;
+                  return (
+                    <li key={s.id} className="relative flex w-20 flex-col items-center">
+                      {s.id === nextId ? (
+                        <span className="absolute -top-4 rounded-full bg-accent px-1.5 text-[10px] font-extrabold tracking-wide text-on-accent uppercase">Next</span>
+                      ) : null}
+                      <Link
+                        href={href(s.id)}
+                        scroll={false}
+                        title={`${n}. ${s.title}: ${statusText(s)}`}
+                        aria-current={on ? "step" : undefined}
+                        className={`relative flex size-11 items-center justify-center rounded-2xl border-2 transition-transform hover:-translate-y-0.5 ${nodeClass(s.state, p.bg)} ${on ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : ""}`}
+                      >
+                        <Icon className="size-5" aria-hidden />
+                        <span className="sr-only">
+                          {n}. {s.title}: {statusText(s)}
+                        </span>
+                        <NodeBadge state={s.state} />
+                      </Link>
+                      <span className={`mt-2 text-center text-[12px] leading-tight ${on ? "font-extrabold text-ink" : "font-semibold"}`} aria-hidden>
+                        <span className="text-muted">{n}.</span> {s.short}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
-/** The guide's working steps, grouped the way Home and each job's page group the work. */
-const GUIDE_PS = [
-  { key: "prepare", name: "Prepare", ink: "text-people", border: "border-people", about: "Get the job, your interviews, your facts and your research in place." },
-  { key: "practice", name: "Practice", ink: "text-process", border: "border-process", about: "Say the answers out loud until they hold up." },
-  { key: "prove", name: "Prove", ink: "text-product", border: "border-product", about: "Debrief each round and check your progress against the scorer." },
-] as const;
+function StepDetail({ steps, picked, href }: { steps: GuideStepView[]; picked: GuideStepView; href: (id: string) => string }) {
+  const phase = PHASE_META[phaseOf(picked)];
+  const Icon = stepIcon(picked.id);
+  const meta = STATE_META[picked.state];
+  const index = steps.indexOf(picked);
+  const prev = steps[index - 1];
+  const next = steps[index + 1];
+  return (
+    <section className="card overflow-hidden rounded-xl border border-line bg-surface" aria-labelledby="guide-step">
+      <div className="card-bar flex flex-wrap items-center gap-3 border-b border-line px-5 py-3.5">
+        <Icon className="size-5 text-accent-text" aria-hidden />
+        <h2 id="guide-step" className="text-lg font-bold text-ink">
+          {index + 1}. {picked.title}
+        </h2>
+        <span className="flex items-center gap-1.5 text-sm text-muted">
+          {meta.small} {meta.label}
+        </span>
+        <span className={`ml-auto text-xs font-extrabold tracking-widest uppercase ${phase.ink}`}>{phase.name}</span>
+      </div>
+      <div className="grid gap-5 p-5 md:grid-cols-[minmax(0,1fr)_260px]">
+        <div className="min-w-0">
+          {picked.status ? (
+            <div className="mb-3">
+              <Chip tone={picked.state === "done" ? "people" : picked.state === "warn" ? "product" : undefined}>Now: {picked.status}</Chip>
+            </div>
+          ) : null}
+          <p className="text-[15px]">{picked.what}</p>
+          {picked.tips.length ? (
+            <>
+              <h3 className="mt-4 mb-1.5 flex items-center gap-1.5 text-sm font-bold text-ink">
+                <Lightbulb className="size-4 text-accent-text" aria-hidden />
+                Tips
+              </h3>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
+                {picked.tips.map((tip) => (
+                  <li key={tip}>{tip}</li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </div>
+        <aside className="flex flex-col gap-3">
+          <div className={`rounded-lg p-3 text-sm ${phase.soft}`}>
+            <div className="mb-1 flex items-center gap-1.5 font-bold text-ink">
+              <Sparkles className="size-4 text-accent-text" aria-hidden />
+              What it unlocks
+            </div>
+            {picked.unlocks}
+          </div>
+          {picked.needs ? (
+            <div className="rounded-lg border border-line p-3 text-sm">
+              <div className="mb-1 flex items-center gap-1.5 font-bold text-ink">
+                <TriangleAlert className="size-4 text-product" aria-hidden />
+                Needs first
+              </div>
+              {picked.needs}
+            </div>
+          ) : null}
+          <Link
+            href={picked.href}
+            title={picked.action}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-accent px-4 text-sm font-bold text-on-accent"
+          >
+            <Play className="size-4" aria-hidden />
+            {picked.action}
+          </Link>
+        </aside>
+      </div>
+      <div className="flex items-center justify-between gap-4 border-t border-line px-5 py-3 text-sm">
+        {prev ? (
+          <Link href={href(prev.id)} scroll={false} title={`Back to ${prev.title}`} className="flex items-center gap-1.5 font-semibold text-accent-text">
+            <ArrowLeft className="size-4" aria-hidden />
+            {prev.title}
+          </Link>
+        ) : (
+          <span />
+        )}
+        {next ? (
+          <Link href={href(next.id)} scroll={false} title={`On to ${next.title}`} className="flex items-center gap-1.5 text-right font-semibold text-accent-text">
+            {next.title}
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        ) : null}
+      </div>
+    </section>
+  );
+}
 
-export default async function GuidePage() {
-  const steps = guideProgress(await snapshot());
-  const setup = steps.filter((s) => s.section === "setup");
-  const use = steps.filter((s) => s.section === "use");
-  const required = steps.filter((s) => s.state !== "optional" && s.state !== "anytime");
-  const done = required.filter((s) => s.state === "done").length;
+function Reference() {
+  const code = "rounded bg-surface-2 px-1 font-mono text-[12px]";
+  return (
+    <section className="mt-6 grid items-start gap-4 md:grid-cols-3" aria-label="Running, costs and privacy">
+      <FoldNote icon={<Terminal />} title="Start and update">
+        <p>
+          From the app folder, start with <code className={code}>npm run dev</code>. To update, stop it with Ctrl+C, then run{" "}
+          <code className={code}>git pull</code>, <code className={code}>npm ci</code> and <code className={code}>npm run dev</code>.
+        </p>
+        <p>
+          Database updates apply when you next unlock. Download a backup first under Settings, Backup and export: the file stays encrypted, so any drive
+          will do.
+        </p>
+      </FoldNote>
+      <FoldNote icon={<Wallet />} title="What it costs">
+        <p>
+          The app is free. Claude API usage is billed to your Console account: mainly scoring practice answers, plus extraction, job analysis, mock
+          debriefs, company briefs and cheat sheets.
+        </p>
+        <p>The Usage tab of Settings, AI models and usage shows the estimated cost of every run. Sonnet 5.5 is the cheaper choice for everyday practice.</p>
+      </FoldNote>
+      <FoldNote icon={<Shield />} title="What leaves this computer">
+        <p>Only text, and only when you press the button for it. Settings lists every kind of request and what it sends.</p>
+        <p>Audio stays here when a speech model is set up. Company briefs send the company name and role title only.</p>
+      </FoldNote>
+    </section>
+  );
+}
+
+export default async function GuidePage({ searchParams }: { searchParams: Promise<{ step?: string; show?: string }> }) {
+  const sp = await searchParams;
+  const steps = guideProgress(await guideSnapshot());
+  const c = guideCounts(steps);
+  const queue = nextSteps(steps);
+  const show: FilterKey = FILTERS.find((f) => f.key === sp.show)?.key ?? "left";
+  const picked = steps.find((s) => s.id === sp.step) ?? queue[0] ?? steps[0];
+  if (!picked) throw new Error("The guide has no steps.");
+  const href = (id: string, filter: FilterKey = show) => `/guide?show=${filter}&step=${id}`;
+  const shown = steps.filter(FILTERS.find((f) => f.key === show)?.match ?? (() => true));
+  const after = queue.filter((s) => s.id !== picked.id).slice(0, 3);
 
   return (
     <>
       <PageHeader title="Setup and usage guide">
-        The order that gets the most out of CallbackIQ, ticked off from your own data. {done} of {required.length} steps
-        done.
+        The order that gets the most out of CallbackIQ, ticked off from your own data. {c.done} of {c.required} required steps done, {c.warn} need
+        attention, {c.todo} not started.
       </PageHeader>
 
-      <div className="flex flex-col gap-8">
-        <section aria-labelledby="guide-setup">
-          <h2 id="guide-setup" className="mb-3 text-lg font-bold">
-            Set up once
-          </h2>
-          <ol className="flex flex-col gap-3">
-            {setup.map((step, i) => (
-              <StepCard key={step.id} step={step} number={i + 1} />
-            ))}
-          </ol>
-        </section>
+      <PathCard steps={steps} picked={picked} nextId={queue[0]?.id} href={href} />
 
-        <section aria-labelledby="guide-use">
-          <h2 id="guide-use" className="mb-3 text-lg font-bold">
-            Then work the loop: Prepare<span className="text-accent">.</span> Practice<span className="text-accent">.</span> Prove<span className="text-accent">.</span>
-          </h2>
-          <div className="flex flex-col gap-6">
-            {GUIDE_PS.map((p) => {
-              const steps = use.filter((s) => (s.p ?? "prepare") === p.key);
-              return steps.length ? (
-                <div key={p.key} className={`border-l-4 pl-4 ${p.border}`}>
-                  <h3 className={`mb-1 text-sm font-extrabold tracking-widest uppercase ${p.ink}`}>{p.name}</h3>
-                  <p className="mb-3 text-sm text-muted">{p.about}</p>
-                  <ol className="flex flex-col gap-3">
-                    {steps.map((step) => (
-                      <StepCard key={step.id} step={step} number={setup.length + use.indexOf(step) + 1} />
-                    ))}
-                  </ol>
-                </div>
-              ) : null;
-            })}
-          </div>
-        </section>
+      <div className="grid items-start gap-5 lg:grid-cols-[400px_minmax(0,1fr)]">
+        <div className="flex flex-col gap-5">
+          <ProgressCard steps={steps} />
+          <section className="card overflow-hidden rounded-xl border border-line bg-surface" aria-label="Steps">
+            <div className="flex gap-1 border-b border-line p-2 text-sm font-semibold" role="tablist">
+              {FILTERS.map((f) => (
+                <Link
+                  key={f.key}
+                  href={href(picked.id, f.key)}
+                  scroll={false}
+                  role="tab"
+                  aria-selected={show === f.key}
+                  title={`Show ${f.key === "all" ? "every step" : f.key === "left" ? "the steps still to do" : f.key === "warn" ? "the steps that need attention" : "the finished steps"}`}
+                  className={`flex-1 rounded-md px-2 py-1.5 text-center whitespace-nowrap ${show === f.key ? "bg-accent text-on-accent" : "text-muted hover:bg-surface-2"}`}
+                >
+                  {f.label} <span className="opacity-75">{steps.filter(f.match).length}</span>
+                </Link>
+              ))}
+            </div>
+            {shown.length ? (
+              <ol>
+                {shown.map((s) => {
+                  const Icon = stepIcon(s.id);
+                  const p = PHASE_META[phaseOf(s)];
+                  const on = s.id === picked.id;
+                  return (
+                    <li key={s.id} className="border-t border-line first:border-t-0">
+                      <Link
+                        href={href(s.id)}
+                        scroll={false}
+                        title={`Open ${s.title}`}
+                        aria-current={on ? "step" : undefined}
+                        className={`flex items-center gap-3 border-l-4 px-4 py-2.5 ${on ? `${p.border} bg-surface-2` : "border-transparent hover:bg-surface-2"}`}
+                      >
+                        {STATE_META[s.state].small}
+                        <Icon className={`size-4 shrink-0 ${p.ink}`} aria-hidden />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold text-ink">{s.title}</span>
+                          <span className={`block truncate text-xs ${STATE_META[s.state].ink}`}>{statusText(s)}</span>
+                        </span>
+                        <span className="text-xs font-bold text-muted">{steps.indexOf(s) + 1}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="px-4 py-5 text-sm text-muted">Nothing here right now.</p>
+            )}
+          </section>
+        </div>
 
-        <section className="grid gap-4 md:grid-cols-3" aria-label="Running, costs and privacy">
-          <div className="rounded-xl border border-navy-line bg-navy-2 p-5 text-on-brand">
-            <h2 className="text-base font-bold text-white">Start and update</h2>
-            <p className="mt-2 text-sm">From the app folder, start with:</p>
-            <pre className="mt-1.5 overflow-x-auto rounded-md bg-navy p-2.5 font-mono text-[13px] text-white">npm run dev</pre>
-            <p className="mt-2 text-sm">To update, stop it with Ctrl+C, then:</p>
-            <pre className="mt-1.5 overflow-x-auto rounded-md bg-navy p-2.5 font-mono text-[13px] text-white">
-              {"git pull\nnpm ci\nnpm run dev"}
-            </pre>
-            <p className="mt-2 text-sm">
-              Database updates apply when you next unlock. Download a backup first under Settings, Backup and export: the file
-              stays encrypted, so any drive will do.
-            </p>
-          </div>
-          <div className="rounded-xl border border-line bg-surface p-5">
-            <h2 className="text-base font-bold text-ink">What it costs</h2>
-            <p className="mt-2 text-sm">
-              The app is free. Claude API usage is billed to your Console account: mainly scoring practice answers, plus
-              extraction, job analysis, mock debriefs, company briefs and cheat sheets. The Usage tab of Settings, AI models and usage shows the
-              estimated cost of every run. Sonnet 5.5 is the cheaper choice for everyday practice.
-            </p>
-          </div>
-          <div className="rounded-xl border border-line bg-surface p-5">
-            <h2 className="text-base font-bold text-ink">What leaves this computer</h2>
-            <p className="mt-2 text-sm">
-              Only text, and only when you press the button for it: see{" "}
-              <Link href="/settings" className="font-bold text-accent-text underline">
-                Settings
-              </Link>
-              . Audio stays here when a speech model is set up. Company briefs send the company name and role title only.
-            </p>
-          </div>
-        </section>
-
-        <p className="flex items-center gap-2 text-sm">
-          <BookOpen className="size-4 text-accent-text" aria-hidden />
-          Install steps, Windows prerequisites and troubleshooting are in the{" "}
-          <a href={FULL_GUIDE_URL} target="_blank" rel="noreferrer" className="font-bold text-accent-text underline">
-            full guide
-          </a>{" "}
-          (docs/GUIDE.md in the app folder).
-        </p>
+        <div className="flex min-w-0 flex-col gap-5">
+          <StepDetail steps={steps} picked={picked} href={href} />
+          {after.length ? (
+            <section className="card overflow-hidden rounded-xl border border-line bg-surface" aria-labelledby="guide-after">
+              <div className="card-bar flex flex-wrap items-center gap-2 border-b border-line px-5 py-3">
+                <ListOrdered className="size-5 text-accent-text" aria-hidden />
+                <h2 id="guide-after" className="text-base font-bold text-ink">
+                  After this
+                </h2>
+                <span className="text-sm text-muted">Started steps first, then new ones</span>
+              </div>
+              <ol className="grid gap-3 p-4 md:grid-cols-3">
+                {after.map((s) => {
+                  const Icon = stepIcon(s.id);
+                  const p = PHASE_META[phaseOf(s)];
+                  return (
+                    <li key={s.id}>
+                      <Link
+                        href={href(s.id)}
+                        scroll={false}
+                        title={`Open ${s.title}`}
+                        className={`flex h-full flex-col gap-1.5 rounded-lg border border-t-4 border-line ${p.border} p-3 hover:bg-surface-2`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <Icon className={`size-4 shrink-0 ${p.ink}`} aria-hidden />
+                          <span className="text-sm font-bold text-ink">
+                            {steps.indexOf(s) + 1}. {s.title}
+                          </span>
+                        </span>
+                        <span className={`text-xs font-semibold ${STATE_META[s.state].ink}`}>{statusText(s)}</span>
+                        <span className="text-xs text-muted">{s.unlocks}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          ) : null}
+        </div>
       </div>
+
+      <Reference />
+
+      <p className="mt-6 flex items-center gap-2 text-sm">
+        <BookOpen className="size-4 text-accent-text" aria-hidden />
+        Install steps, Windows prerequisites and troubleshooting are in the{" "}
+        <a href={FULL_GUIDE_URL} target="_blank" rel="noreferrer" className="font-bold text-accent-text underline">
+          full guide
+        </a>{" "}
+        (docs/GUIDE.md in the app folder).
+      </p>
     </>
   );
 }
