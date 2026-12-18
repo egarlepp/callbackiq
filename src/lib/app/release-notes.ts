@@ -27,6 +27,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.40.0",
+    date: "2026-12-18",
+    summary: "CallbackIQ is now licensed under MIT with the Commons Clause.",
+    groups: [
+      {
+        area: "License",
+        items: [
+          "You can still use, change and share CallbackIQ, including at work. Selling it, or a changed copy of it, is no longer allowed.",
+          "Versions up to 1.39.0 stay under plain MIT.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.39.0",
     date: "2026-12-18",
     summary: "The job page's Overview is laid out in three columns, and the calendar's legend filters its list.",

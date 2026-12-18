@@ -63,4 +63,5 @@ npm run db:generate   # after editing src/lib/db/schema.ts
 - `main` is protected: changes land through a pull request with CI passing.
 - Fill in the pull request template, including the blast radius (schema, migrations, dependencies,
   existing data).
-- By contributing you agree that your work is licensed under the [MIT License](LICENSE).
+- By contributing you agree that your work is licensed under the project's [license](LICENSE)
+  (MIT with the Commons Clause).
