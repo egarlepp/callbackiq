@@ -27,6 +27,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.41.2",
+    date: "2026-12-18",
+    summary: "The This company tab's numbers are compact linked cards with icons, and your job notes read as tidy Markdown.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "On a job's About this card, the This company tab's four numbers (jobs, interviews, people, questions asked) are two-line cards with an icon and a faint large icon behind them; the detail sits at the right of the number, and each card opens what it counts.",
+          "Your summary and What's in it for me on the Job Fit tab now sit in titled boxes like the job description, laid out as Markdown: label lines like \"Bonus: 10%\" become bold bullets, short title lines become headings and short lines become lists. What you typed is not changed.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.41.1",
     date: "2026-12-18",
     summary: "Open jobs and Closed jobs tables sit flush under their card's title bar, and the add-a-round button sits at the end of the rounds.",
