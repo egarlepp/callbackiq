@@ -50,6 +50,10 @@ export function listLessons(db: DbExecutor): Lesson[] {
   return db.select().from(lessons).orderBy(asc(lessons.createdAt)).all();
 }
 
+export function getLesson(db: DbExecutor, id: string): Lesson | null {
+  return db.select().from(lessons).where(eq(lessons.id, id)).get() ?? null;
+}
+
 export function addLesson(db: AppDatabase, input: z.input<typeof lessonSchema>): string {
   const valid = lessonSchema.parse(input);
   if (db.select({ id: lessons.id }).from(lessons).all().length >= MAX_LESSONS) throw new Error(`You can keep up to ${MAX_LESSONS} lessons.`);

@@ -27,6 +27,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.44.0",
+    date: "2026-12-18",
+    summary: "A job's Lessons tab now shows how your lessons went in that job's own rounds, and what to focus on next.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "The Lessons tab opens with four cards: lessons followed in this job, the trend from the first checked round to the latest, the lesson missed most, and debrief points waiting to become lessons.",
+          "Focus for the next round picks up to three lessons you missed in this job's calls, with what happened, why it matters for that kind of round, a Drill button and Add to prep.",
+          "Lessons by round (folded at first) shows each lesson kept, partly kept or missed in each round, with the quote on hover. Check rounds checks every done round in one go and skips any round already checked, unless its transcript or your lessons changed.",
+          "Do-better points from your debriefs wait in their own list: add one as a lesson, mark it the same as one you have, or keep it for this job only.",
+          "A practice session started from a lesson shows that lesson at the top while you answer.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.43.0",
     date: "2026-12-18",
     summary: "What Claude sees: weigh each section, digests for the long ones, and a bar showing where the room goes.",

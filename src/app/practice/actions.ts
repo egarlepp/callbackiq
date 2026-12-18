@@ -45,6 +45,7 @@ export async function startPracticeAction(form: FormData): Promise<void> {
     theme: str(form, "theme") || undefined,
     askedIn: str(form, "round") || undefined,
     questionIds: questionIdsFrom(form),
+    lessonId: str(form, "lesson") || undefined,
   });
   let id: string;
   try {

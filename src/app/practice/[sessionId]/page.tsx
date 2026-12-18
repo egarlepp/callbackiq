@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { UpgradeNote } from "@/components/upgrade-note";
-import { Mic, SkipForward, Square } from "lucide-react";
+import { Lightbulb, Mic, SkipForward, Square } from "lucide-react";
 import { notFound } from "next/navigation";
 import { endSessionAction, rerecordAction, scoreAction, skipAction } from "../actions";
 import { Recorder } from "../recorder";
@@ -10,6 +10,7 @@ import { Banner, ButtonLink, CATEGORY_LABELS, CATEGORY_TONES, Chip, METHODOLOGY_
 import { scoreRunKey } from "@/lib/app/run-labels";
 import { appConfig, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { runningRun } from "@/lib/services/ai-runs";
+import { getLesson } from "@/lib/services/lessons";
 import { ensureCurrentAttempt, getAttemptView, getSession, sessionAttempts } from "@/lib/services/practice";
 import { getSpeechModelFor, getPracticeTimer } from "@/lib/services/settings";
 import { transcriberStatus } from "@/lib/speech/adapter";
@@ -78,6 +79,7 @@ export default async function SessionPage({
   const scoring = runningRun(db, scoreRunKey(attempt.id));
   const best = view.history.filter((h) => h.methodology === session.methodology).map((h) => h.overallScore ?? 0);
 
+  const focusLesson = session.filters.lessonId ? getLesson(db, session.filters.lessonId) : null;
   return (
     <>
       <PageHeader
@@ -101,6 +103,13 @@ export default async function SessionPage({
           </Link>
           .
         </Banner>
+      ) : null}
+      {focusLesson ? (
+        <p className="mb-4 rounded-lg border border-process/40 bg-process-soft px-4 py-3 text-sm text-ink">
+          <Lightbulb className="mr-1.5 inline size-4 align-[-3px] text-process" aria-hidden />
+          <span className="font-bold">Keep this lesson in mind:</span> {focusLesson.title}
+          {focusLesson.keptWhen ? <span className="block text-xs text-muted">Kept when: {focusLesson.keptWhen}</span> : null}
+        </p>
       ) : null}
       {view.context ? (
         <p className="mb-4 text-sm text-muted">

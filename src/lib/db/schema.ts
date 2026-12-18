@@ -1670,6 +1670,8 @@ export const lessons = sqliteTable("lessons", {
   title: text("title").notNull(),
   text: text("text").notNull().default(""),
   sourceDocId: text("source_doc_id").references(() => sourceDocuments.id, { onDelete: "set null" }),
+  /** The interview whose debrief the lesson came from, when it was added from a job's Lessons tab. */
+  sourceRoundId: text("source_round_id").references(() => interviewRounds.id, { onDelete: "set null" }),
   /** How a call is checked for this lesson. Null: no check written yet. */
   checkKind: text("check_kind", { enum: LESSON_CHECK_KINDS }),
   /** What counts as keeping the lesson, in the user's words. */
@@ -1683,6 +1685,31 @@ export const lessons = sqliteTable("lessons", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+/** What was decided about a "do better" point from a debrief on the job page's Lessons tab. */
+export const DEBRIEF_POINT_DECISIONS = ["added", "same", "job_only"] as const;
+export type DebriefPointDecision = (typeof DEBRIEF_POINT_DECISIONS)[number];
+
+/**
+ * A "do better" point from an interview's debrief that was turned into a
+ * lesson, matched to an existing one, or kept for that job only. Points with
+ * no row here are still waiting in the Lessons tab's inbox. `pointKey` is the
+ * point's normalized text, so an edited debrief brings a changed point back.
+ */
+export const debriefLessonPoints = sqliteTable(
+  "debrief_lesson_points",
+  {
+    id: id(),
+    roundId: text("round_id")
+      .notNull()
+      .references(() => interviewRounds.id, { onDelete: "cascade" }),
+    pointKey: text("point_key").notNull(),
+    decision: text("decision", { enum: DEBRIEF_POINT_DECISIONS }).notNull(),
+    lessonId: text("lesson_id").references(() => lessons.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("debrief_lesson_points_round_key_uq").on(t.roundId, t.pointKey)],
+);
 
 // ── Claude usage ────────────────────────────────────────────────────────────
 
