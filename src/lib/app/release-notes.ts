@@ -27,6 +27,28 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.45.0",
+    date: "2026-12-18",
+    summary: "A redesigned setup and usage guide that shows where you are and what to do next, and a new Setup and progress card on Home.",
+    groups: [
+      {
+        area: "Guide",
+        items: [
+          "Your path runs across the top of the guide: every step with its own icon, grouped by Set up, Prepare, Practice and Prove, with the next one marked.",
+          "Your progress shows how many steps are done, how many need attention and how far each part has come.",
+          "Pick a step to see what to do, tips, what finishing it unlocks and what it needs first. Filter the list to To do, Attention, Done or All, and see the next three steps under it.",
+          "Start and update, What it costs and What leaves this computer show their first lines and open for the rest.",
+        ],
+      },
+      {
+        area: "Home",
+        items: [
+          "The Setup card is now Setup and progress: the same progress chart plus the step to do next and the two after it. It goes away once every Set up and Prepare step is done.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.44.1",
     date: "2026-12-18",
     summary: "The project page, the setup and usage guide and the security notes describe today's app, with fresh screenshots.",

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { GUIDE_STEPS, guideProgress, type GuideSnapshot } from "@/lib/guide/steps";
+import { GUIDE_STEPS, guideCounts, guideProgress, homeSetupCardShown, nextSteps, phaseProgress, type GuideSnapshot } from "@/lib/guide/steps";
 
 const EMPTY: GuideSnapshot = {
   unlocked: true,
@@ -102,5 +102,60 @@ describe("in-app guide", () => {
     const guide = readFileSync(path.join(process.cwd(), "docs/GUIDE.md"), "utf8");
     expect(guide).toContain("## Part 1. Install");
     expect(guide).not.toMatch(/C:\\_Projects|C:\\Users\\/i);
+  });
+});
+
+describe("guide progress helpers", () => {
+  const steps = guideProgress({ ...EMPTY, claudeKey: true, sources: 2, sourcesWaiting: 1, questions: 4, facts: 10, verifiedFacts: 4 });
+
+  it("gives every step a short label and what it unlocks", () => {
+    for (const step of GUIDE_STEPS) {
+      expect(step.short.length, step.id).toBeGreaterThan(0);
+      expect(step.short.length, step.id).toBeLessThanOrEqual(14);
+      expect(step.unlocks.length, step.id).toBeGreaterThan(0);
+    }
+  });
+
+  it("puts steps that need attention first, then the ones not started, in guide order", () => {
+    const order = nextSteps(steps).map((s) => s.id);
+    expect(order.slice(0, 3)).toEqual(["speech", "import", "profile"]);
+    expect(order[3]).toBe("job");
+    expect(order).not.toContain("calendar");
+    expect(order).not.toContain("insights");
+    expect(order).not.toContain("vault");
+  });
+
+  it("counts only required steps toward done", () => {
+    const counts = guideCounts(steps);
+    expect(counts.required).toBe(GUIDE_STEPS.length - 3);
+    expect(counts.done).toBe(2);
+    expect(counts.warn).toBe(3);
+    expect(counts.optional).toBe(2);
+  });
+
+  it("reports each phase in order", () => {
+    const phases = phaseProgress(steps);
+    expect(phases.map((p) => p.phase)).toEqual(["setup", "prepare", "practice", "prove"]);
+    expect(phases[0]).toMatchObject({ done: 2, total: 3 });
+    expect(phases.reduce((n, p) => n + p.steps.length, 0)).toBe(GUIDE_STEPS.length);
+  });
+
+  it("hides Home's card once Set up and Prepare are done, whatever is left in Practice and Prove", () => {
+    expect(homeSetupCardShown(steps)).toBe(true);
+    const prepared = guideProgress({
+      ...EMPTY,
+      claudeKey: true,
+      speechModel: "Parakeet",
+      jobs: 1,
+      sources: 1,
+      questions: 3,
+      facts: 2,
+      verifiedFacts: 2,
+      analyzedRoles: 1,
+      briefs: 1,
+    });
+    expect(nextSteps(prepared).length).toBeGreaterThan(0);
+    expect(homeSetupCardShown(prepared)).toBe(false);
+    expect(homeSetupCardShown(guideProgress({ ...EMPTY, unlocked: false }))).toBe(true);
   });
 });
