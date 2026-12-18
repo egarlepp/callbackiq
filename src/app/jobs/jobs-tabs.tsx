@@ -1,5 +1,6 @@
 import { BriefcaseBusiness, Target } from "lucide-react";
 import Link from "next/link";
+import { JobsTogetherToggle } from "./jobs-together-toggle";
 
 export type JobsTab = "pipeline" | "fit";
 
@@ -9,9 +10,22 @@ const TABS: { id: JobsTab; href: string; label: string; title: string; icon: typ
 ];
 
 /** The two views of Jobs. Each is its own address, so links and the back button keep working. */
-export function JobsTabs({ active, jobs, analyzed }: { active: JobsTab; jobs: number; analyzed: number }) {
+export function JobsTabs({
+  active,
+  jobs,
+  analyzed,
+  together,
+  toggleHref,
+}: {
+  active: JobsTab;
+  jobs: number;
+  analyzed: number;
+  together: boolean;
+  /** This page with the other way of showing jobs. */
+  toggleHref: string;
+}) {
   return (
-    <nav aria-label="Jobs" className="mb-6 flex gap-1 border-b border-line">
+    <nav aria-label="Jobs" className="mb-6 flex items-end gap-1 border-b border-line">
       {TABS.map(({ id, href, label, title, icon: Icon }) => {
         const on = id === active;
         return (
@@ -30,6 +44,7 @@ export function JobsTabs({ active, jobs, analyzed }: { active: JobsTab; jobs: nu
           </Link>
         );
       })}
+      <JobsTogetherToggle together={together} href={toggleHref} />
     </nav>
   );
 }

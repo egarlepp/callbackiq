@@ -5,6 +5,7 @@ import { ButtonLink, PageHeader } from "@/components/ui";
 import { claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { METHODOLOGIES } from "@/lib/db/schema";
 import { addDays, localIsoDate } from "@/lib/jobs/calendar";
+import { JOBS_TOGETHER_COOKIE, JOBS_TOGETHER_PARAM, parseJobsTogether, splitJobs } from "@/lib/jobs/open-closed";
 import { DEFAULT_FIT_VIEW, FIT_VIEW_COOKIE, parseFitView, type FitView } from "@/lib/jobs/fit";
 import { FIT_QUESTION_KEYS, fitQuestionPage, fitQuestionParams, parseFitQuestionState, type FitQuestionKey } from "@/lib/jobs/fit-questions";
 import { jobFitSummaries, jobsPageMetrics } from "@/lib/services/job-fit";
@@ -42,9 +43,16 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const today = localIsoDate(new Date());
   const jobs = listJobs(db, today);
   const fits = jobFitSummaries(db);
-  const metrics = jobsPageMetrics(db, fits, today, addDays(today, 6));
+  const jar = await cookies();
+  const together = parseJobsTogether(typeof sp.jobs === "string" ? sp.jobs : undefined, jar.get(JOBS_TOGETHER_COOKIE)?.value);
+  const { open } = splitJobs(jobs);
+  const metrics = jobsPageMetrics(db, fits, today, addDays(today, 6), together ? undefined : new Set(open.map((j) => j.id)));
   const hasKey = (await claudeStatus()).ready;
   const tab = sp.tab === "fit" ? "fit" : "pipeline";
+  const toggleParams = new URLSearchParams();
+  for (const [k, v] of Object.entries(sp)) if (typeof v === "string" && k !== "jobs") toggleParams.set(k, v);
+  toggleParams.set("jobs", together ? JOBS_TOGETHER_PARAM.apart : JOBS_TOGETHER_PARAM.together);
+  const toggleHref = `/jobs?${toggleParams}`;
 
   const header = (
     <PageHeader
@@ -71,17 +79,16 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     return (
       <>
         {header}
-        <JobsTabs active="pipeline" jobs={jobs.length} analyzed={metrics.analyzed} />
-        <JobPipeline jobs={jobs} fits={fits} metrics={metrics} today={today} hasKey={hasKey} />
+        <JobsTabs active="pipeline" jobs={metrics.jobs} analyzed={metrics.analyzed} together={together} toggleHref={toggleHref} />
+        <JobPipeline jobs={jobs} fits={fits} metrics={metrics} today={today} hasKey={hasKey} together={together} />
       </>
     );
   }
 
-  const jar = await cookies();
   const view = parseFitView(sp.view) ?? parseFitView(jar.get(FIT_VIEW_COOKIE)?.value) ?? DEFAULT_FIT_VIEW;
   const adding = sp.add === "1";
   const selected =
-    jobs.find((j) => j.id === sp.job) ?? jobs.find((j) => fits.get(j.id)?.readiness) ?? jobs.find((j) => fits.get(j.id)?.state !== "none") ?? jobs[0] ?? null;
+    jobs.find((j) => j.id === sp.job) ?? (together ? jobs : open).find((j) => fits.get(j.id)?.readiness) ?? jobs.find((j) => fits.get(j.id)?.state !== "none") ?? jobs[0] ?? null;
   const t = selected && !adding ? getRoleTargeting(db, selected.id) : null;
   const details = getLibraryEntryDetails(db, (t?.questions ?? []).flatMap((q) => METHODOLOGIES.flatMap((m) => (q.library[m] ? [q.library[m].id] : []))));
   const verifiedFacts = sp.bestEdit && details.has(sp.bestEdit) ? listVerifiedFacts(db) : [];
@@ -108,10 +115,11 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   return (
     <>
       {header}
-      <JobsTabs active="fit" jobs={jobs.length} analyzed={metrics.analyzed} />
+      <JobsTabs active="fit" jobs={metrics.jobs} analyzed={metrics.analyzed} together={together} toggleHref={toggleHref} />
       <FitTab
         jobs={jobs}
         fits={fits}
+        together={together}
         selected={selected}
         t={t}
         view={view}

@@ -1,6 +1,7 @@
 import { FoldCard } from "@/components/fold-card";
-import { BriefcaseBusiness, ExternalLink, FilePlus2, FileText, Layers, Mic, Sparkles } from "lucide-react";
+import { Archive, BriefcaseBusiness, ChevronDown, ExternalLink, FilePlus2, FileText, Layers, Mic, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { isClosedJob, splitJobs } from "@/lib/jobs/open-closed";
 import type { BestAnswerParams } from "@/components/best-answer-panel";
 import { CompanyBadge } from "@/components/company-badge";
 import { PostingActions } from "@/components/posting-actions";
@@ -33,6 +34,8 @@ const norm = (s: string) => s.trim().toLowerCase();
 
 export interface FitTabProps {
   jobs: readonly JobSummary[];
+  /** All jobs in one list; otherwise open jobs first and closed ones folded under them. */
+  together: boolean;
   fits: ReadonlyMap<string, JobFitSummary>;
   selected: JobSummary | null;
   t: RoleTargeting | null;
@@ -79,43 +82,68 @@ export function FitTab(p: FitTabProps) {
       </div>
     );
   }
+  const { open, closed } = splitJobs(jobs);
+  const closedSelected = !p.adding && !!selected && isClosedJob(selected);
+  const jobList = (list: readonly JobSummary[]) => (
+    <ul className="space-y-0.5">
+      {list.map((j) => {
+        const fit = fits.get(j.id);
+        const on = !p.adding && selected?.id === j.id;
+        return (
+          <li key={j.id}>
+            <Link
+              href={jobFitHref(j.id)}
+              aria-current={on ? "page" : undefined}
+              className={`block rounded-lg px-2.5 py-2 ${on ? "bg-accent/15" : "hover:bg-surface-2"}`}
+            >
+              <span className="flex items-center gap-2.5">
+                <CompanyBadge look={j.look} />
+                <span className="min-w-0">
+                  <span className={`block truncate text-sm font-bold ${on ? "text-accent-text" : "text-ink"}`}>{j.title}</span>
+                  <span className="block truncate text-xs text-muted">{j.company ?? "No company"}</span>
+                </span>
+              </span>
+              <span className="mt-1.5 block pl-9">
+                {fit?.readiness ? (
+                  <FitMeter percent={fit.readiness.percent} label={`${j.title} readiness`} />
+                ) : fit?.state === "added" ? (
+                  <Chip tone="product">Not analyzed</Chip>
+                ) : (
+                  <span className="text-xs text-muted">No job description</span>
+                )}
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
       <div className="space-y-5 lg:sticky lg:top-32">
         <FoldCard storageKey="job-fit:jobs" title="Jobs" icon={<BriefcaseBusiness />} padded={false}>
           <nav aria-label="Jobs" className="p-2">
-            <ul className="space-y-0.5">
-              {jobs.map((j) => {
-                const fit = fits.get(j.id);
-                const on = !p.adding && selected?.id === j.id;
-                return (
-                  <li key={j.id}>
-                    <Link
-                      href={jobFitHref(j.id)}
-                      aria-current={on ? "page" : undefined}
-                      className={`block rounded-lg px-2.5 py-2 ${on ? "bg-accent/15" : "hover:bg-surface-2"}`}
+            {p.together ? (
+              jobList(jobs)
+            ) : (
+              <>
+                {jobList(open)}
+                {closed.length ? (
+                  <details open={closedSelected} className="group mt-1 border-t border-line pt-1">
+                    <summary
+                      title="Show or hide the closed jobs"
+                      className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-bold tracking-wide text-muted uppercase hover:bg-surface-2"
                     >
-                      <span className="flex items-center gap-2.5">
-                        <CompanyBadge look={j.look} />
-                        <span className="min-w-0">
-                          <span className={`block truncate text-sm font-bold ${on ? "text-accent-text" : "text-ink"}`}>{j.title}</span>
-                          <span className="block truncate text-xs text-muted">{j.company ?? "No company"}</span>
-                        </span>
-                      </span>
-                      <span className="mt-1.5 block pl-9">
-                        {fit?.readiness ? (
-                          <FitMeter percent={fit.readiness.percent} label={`${j.title} readiness`} />
-                        ) : fit?.state === "added" ? (
-                          <Chip tone="product">Not analyzed</Chip>
-                        ) : (
-                          <span className="text-xs text-muted">No job description</span>
-                        )}
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+                      <Archive className="size-3.5" aria-hidden />
+                      Closed
+                      <span className="rounded-full bg-surface-2 px-2 normal-case">{closed.length}</span>
+                      <ChevronDown className="ml-auto size-4 transition group-open:rotate-180" aria-hidden />
+                    </summary>
+                    {jobList(closed)}
+                  </details>
+                ) : null}
+              </>
+            )}
           </nav>
         </FoldCard>
         {selected && t?.questions.length && !p.adding ? <PracticeCard roleId={selected.id} count={t.questions.length} /> : null}

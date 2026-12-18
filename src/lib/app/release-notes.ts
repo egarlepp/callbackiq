@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.41.0",
+    date: "2026-12-18",
+    summary: "Jobs shows open and closed jobs apart, with closed jobs folded away.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Job Pipeline shows two cards, Open jobs and Closed jobs. Open starts unfolded, Closed starts folded with its companies listed beside the title, and each remembers how you left it.",
+          "One icon button at the right of the Job Pipeline and Job Fit tabs shows every job together in one list, or open and closed apart again. Hover it to see which way it is showing; your choice is remembered.",
+          "With jobs apart, the number cards and the tab counts count open jobs only, and Job Fit lists closed jobs in a folded Closed section under the open ones.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.39.0",
     date: "2026-12-18",
     summary: "The job page's Overview is laid out in three columns, and the calendar's legend filters its list.",
