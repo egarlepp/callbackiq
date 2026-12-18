@@ -29,11 +29,11 @@ export const RELEASES: readonly Release[] = [
   {
     version: "1.41.1",
     date: "2026-12-18",
-    summary: "Open jobs and Closed jobs tables sit flush under their card's title bar.",
+    summary: "Open jobs and Closed jobs tables sit flush under their card's title bar, and the add-a-round button sits at the end of the rounds.",
     groups: [
       {
         area: "Jobs",
-        items: ["The Open jobs and Closed jobs tables on Job Pipeline no longer show a light strip between the card's title bar and the table header, matching the other tables in cards."],
+        items: ["The Open jobs and Closed jobs tables on Job Pipeline no longer show a light strip between the card's title bar and the table header, matching the other tables in cards.", "Under Prep by round, the + button to add a round sits at the end of the row of rounds instead of on its own line, and the rounds share the rest of the width."],
       },
     ],
   },

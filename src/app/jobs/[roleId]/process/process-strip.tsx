@@ -61,12 +61,15 @@ export function ProcessStrip({
   panels,
   initialId,
   stretch = false,
+  trailing,
 }: {
   steps: readonly StripStep[];
   panels: readonly ReactNode[];
   initialId: string | null;
   /** Rounds share the full width, and the picked round and its panel take its 3P color. */
   stretch?: boolean;
+  /** Sits at the end of the row of rounds, such as the add-a-round button. */
+  trailing?: ReactNode;
 }) {
   const [selected, setSelected] = useState<string | null>(initialId ?? steps[0]?.id ?? null);
 
@@ -136,6 +139,11 @@ export function ProcessStrip({
               </li>
             );
           })}
+          {trailing ? (
+            <li role="presentation" className="flex shrink-0 items-center pl-1">
+              {trailing}
+            </li>
+          ) : null}
         </ol>
       </div>
       {steps.map((s, i) => (

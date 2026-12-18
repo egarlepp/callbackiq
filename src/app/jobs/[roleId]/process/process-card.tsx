@@ -745,6 +745,7 @@ export function ProcessCard(p: ProcessCardProps) {
           steps={strip}
           initialId={initial}
           stretch={p.bare}
+          trailing={p.bare ? <AddRoundsButton initialOpen={empty} /> : undefined}
           panels={steps.map((s, i) => (
             <StepPanel key={s.id} p={p} step={s} index={i} count={steps.length} linkable={s.state === "to-schedule" ? linkable : []} />
           ))}
@@ -850,9 +851,11 @@ export function ProcessCard(p: ProcessCardProps) {
   if (p.bare) {
     return (
       <div id="rounds" className="scroll-mt-32">
-        <div className="mb-3 flex justify-end">
-          <AddRoundsButton initialOpen={empty} />
-        </div>
+        {empty ? (
+          <div className="mb-3 flex justify-end">
+            <AddRoundsButton initialOpen={empty} />
+          </div>
+        ) : null}
         {body}
       </div>
     );
