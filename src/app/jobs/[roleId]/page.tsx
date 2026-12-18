@@ -1,6 +1,9 @@
-import { JobLoopCard } from "@/components/home-loop";
+import type { LoopKey } from "@/lib/services/home-loop";
+import { currentRoundId, roundPhase } from "@/lib/jobs/round-phase";
+import { JobTabs } from "./job-tabs";
+import { LoopCards, RoundChips, type LoopMetric } from "./loop-strip";
+import { RoundExtras } from "./round-extras";
 import { jobLoop, loopBase } from "@/lib/services/job-loops";
-import { roundCountDetail } from "@/lib/jobs/round-count";
 import { PostingActions } from "@/components/posting-actions";
 import { PostingView } from "@/components/posting-view";
 import { parsePosting } from "@/lib/jobs/posting";
@@ -9,7 +12,6 @@ import { CallLengthField } from "@/components/call-length-field";
 import { JobRegionCell } from "@/components/job-region-cell";
 import { JobRegionFields } from "@/components/job-region-fields";
 import { RegionChips } from "@/components/region-chips";
-import { regionLabels } from "@/lib/questions/regions";
 import {
   Route,
   UserRound,
@@ -39,15 +41,13 @@ import {
   ExternalLink,
   Globe,
   Link2,
-  CalendarClock,
   CalendarDays,
   ClipboardList,
   Paperclip,
   FolderOpen,
-  Gauge,
   Info,
+  LayoutGrid,
   Lightbulb,
-  ListChecks,
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -65,7 +65,7 @@ import {
   setJobFileLinksAction,
 } from "../actions";
 import { SubmitButton } from "@/components/submit-button";
-import { Banner, Button, Card, CellLink, Chip, CollapsibleCard, Field, inputClass, MetricCard, PageHeader, selectClass } from "@/components/ui";
+import { Banner, Button, Card, CellLink, Chip, Field, inputClass, PageHeader, selectClass } from "@/components/ui";
 import { interviewHref, jobCrumbs, jobFitHref, personHref } from "@/lib/links";
 import { InterviewerRows, type KnownPerson } from "@/components/interviewer-rows";
 import { PeoplePicker } from "@/components/people-picker";
@@ -93,8 +93,6 @@ import { acknowledgeChangeAction, unlinkEventAction } from "../calendar/actions"
 import { BriefPanel } from "./brief-panel";
 import { DebriefPanel } from "./debrief-panel";
 import { noteRecipients } from "@/lib/services/thank-you-notes";
-import { PrepCountdown } from "./prep-countdown";
-import { prepTimeline } from "@/lib/jobs/prep-rounds";
 import { RoundPanel } from "./round-panel";
 import { JobCalendar } from "./job-calendar";
 import { roundRecaps } from "@/lib/services/round-prep";
@@ -145,28 +143,19 @@ function ExternalLinkLine({ href, icon, label }: { href: string; icon: ReactNode
   );
 }
 
-function DetailsCard({ job, about, tab }: { job: JobProject; about: CompanyAbout | null; tab: "job" | "company" }) {
-  const empty = !job.workArrangement && !job.regions.length && !job.companyUrl && !job.roleUrl && !job.about && !job.whatsInItForMe;
-  const summary = [
-    job.workArrangement ? ARRANGEMENT_LABELS[job.workArrangement] : null,
-    regionLabels(job.regions).join(", ") || null,
-    job.companyUrl ? hostOf(job.companyUrl) : null,
-    job.about ? job.about.slice(0, 80) : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+function DetailsCard({ job, about, tab, fit }: { job: JobProject; about: CompanyAbout | null; tab: "job" | "company"; fit: string | null }) {
+  const empty = !job.workArrangement && !job.regions.length && !job.companyUrl && !job.roleUrl && !job.about && !job.whatsInItForMe && !job.jobDescription?.text;
+  const posting = job.jobDescription?.text ?? null;
   return (
-    <CollapsibleCard id="details" title="About this" icon={<Info />} summary={summary || "No details yet"} className="scroll-mt-4" open={tab === "company"}>
+    <Card id="details" title="About this" icon={<Info />} className="scroll-mt-32">
       <AboutTabs
         initial={tab}
         companyName={job.company}
         company={<CompanyPanel job={job} about={about} />}
         job={
       <>
-      {empty ? (
-        <p className="text-sm text-muted">No details yet. Add the links, where the work is done, and why you want it.</p>
-      ) : (
-        <div className="space-y-4 text-sm">
+      <div className="space-y-5 text-sm">
+        {job.workArrangement || job.regions.length || job.companyUrl || job.roleUrl ? (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             {job.workArrangement ? <Chip>{ARRANGEMENT_LABELS[job.workArrangement]}</Chip> : null}
             {job.regions.length ? (
@@ -178,22 +167,57 @@ function DetailsCard({ job, about, tab }: { job: JobProject; about: CompanyAbout
             {job.companyUrl ? <ExternalLinkLine href={job.companyUrl} icon={<Globe />} label="Company" /> : null}
             {job.roleUrl ? <ExternalLinkLine href={job.roleUrl} icon={<Link2 />} label="Role" /> : null}
           </div>
-          {job.about ? (
-            <div>
-              <div className="font-bold text-ink">About the job</div>
-              <p className="mt-1 whitespace-pre-wrap">{job.about}</p>
+        ) : null}
+        <section aria-label="Job description" className="overflow-hidden rounded-lg border border-line">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface-2 px-4 py-2.5">
+            <FileText className="size-4 text-accent-text" aria-hidden />
+            <span className="font-bold text-ink">Job description</span>
+            {fit ? <span className="text-xs text-muted">{fit}</span> : null}
+            <Link href={jobFitHref(job.id)} title="Open this job on Job Fit: readiness, competencies and questions" className="ml-auto inline-flex items-center gap-1.5 text-sm font-bold text-accent-text hover:underline">
+              <Target className="size-4" aria-hidden />
+              Open in Job Fit
+            </Link>
+          </div>
+          <div className="px-4 py-3">
+            {posting ? (
+              <>
+                <div className="mb-3">
+                  <PostingActions
+                    roleId={job.id}
+                    originalName={job.jobDescription?.fileName ?? null}
+                    originalHref={job.jobDescription?.fileId ? `/api/jobs/${job.id}/files/${job.jobDescription.fileId}` : null}
+                    needsOrganizing={postingNeedsOrganizing(posting)}
+                    returnTo="job"
+                  />
+                </div>
+                <PostingView blocks={parsePosting(posting)} />
+              </>
+            ) : (
+              <p className="text-muted">
+                No job description yet. Add it under{" "}
+                <Link href={`/jobs/${job.id}?tab=artifacts#files`} className="font-semibold text-accent-text underline">
+                  Artifacts
+                </Link>{" "}
+                and it shows here laid out the way Job Fit shows it.
+              </p>
+            )}
+          </div>
+        </section>
+        {job.about ? (
+          <div>
+            <div className="font-bold text-ink">Your summary</div>
+            <PostingView blocks={parsePosting(job.about)} className="mt-1" />
+          </div>
+        ) : null}
+        {job.whatsInItForMe ? (
+          <div>
+            <div className="font-bold text-ink">
+              What&apos;s in it for me <span className="font-semibold text-muted">· private</span>
             </div>
-          ) : null}
-          {job.whatsInItForMe ? (
-            <div>
-              <div className="font-bold text-ink">
-                What&apos;s in it for me <span className="font-semibold text-muted">· private</span>
-              </div>
-              <p className="mt-1 whitespace-pre-wrap">{job.whatsInItForMe}</p>
-            </div>
-          ) : null}
-        </div>
-      )}
+            <p className="mt-1 whitespace-pre-wrap">{job.whatsInItForMe}</p>
+          </div>
+        ) : null}
+      </div>
       <details className="mt-4 border-t border-line pt-4" open={empty}>
         <summary className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-bold text-accent-text">
           <Pencil className="size-3.5" aria-hidden />
@@ -220,7 +244,7 @@ function DetailsCard({ job, about, tab }: { job: JobProject; about: CompanyAbout
           </div>
           <JobRegionFields regions={job.regions} />
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="About the job" hint="your summary; Claude can see it">
+            <Field label="Your summary of the job" hint="Claude can see it">
               <textarea name="about" rows={5} maxLength={4000} defaultValue={job.about ?? ""} className={inputClass} />
             </Field>
             <Field label="What's in it for me" hint="private; never sent to Claude">
@@ -249,7 +273,7 @@ function DetailsCard({ job, about, tab }: { job: JobProject; about: CompanyAbout
       </>
         }
       />
-    </CollapsibleCard>
+    </Card>
   );
 }
 
@@ -419,8 +443,10 @@ export default async function JobPage({
     docs?: string;
     /** Preselects the attach form's "Tie it to", such as "step:<id>". */
     tie?: string;
-    /** The round the prep card shows: an interview id, or a hiring step id for a round not booked yet. */
+    /** The round Prep by round opens: an interview id, or a hiring step id for a round not booked yet. */
     prep?: string;
+    /** The tab to open: overview, prep, interviews, artifacts, lessons or about. */
+    tab?: string;
   } & BestAnswerParams>;
 }) {
   const { roleId } = await params;
@@ -481,10 +507,6 @@ export default async function JobPage({
   const process = listProcess(ctx.database.db, job.id, today);
   const stepPeople = jobPeople(ctx.database.db, job.id);
   const pc = processCounts(process);
-  const prepRounds = prepTimeline(process, job.rounds, today, sp.prep);
-  const shownPrep = prepRounds.rounds[prepRounds.index];
-  const shownInterview = shownPrep?.interview ?? null;
-  const shownSteps = !shownInterview ? [] : shownInterview.id === nextRound?.id ? nextSteps : roundPrep(ctx.database.db, shownInterview.id, today, now);
   const prepByRound = new Map(
     process.flatMap((s) => {
       if (s.state !== "scheduled" || !s.interview) return [];
@@ -496,6 +518,65 @@ export default async function JobPage({
   const stepArtifacts = artifactsByStep(process, sheetRows, job.sources, job.files, download);
   const fileSteps = process.map((st) => ({ id: st.id, label: `Round ${st.number}: ${st.name}` }));
   const fileStepLabel = (id: string, name: string) => fileSteps.find((st) => st.id === id)?.label ?? name;
+
+  // The round the chips mark as "now" never follows what is open below; it is where the job is.
+  const currentStepId = currentRoundId(process);
+  const currentStep = process.find((s) => s.id === currentStepId) ?? null;
+  const openStepId = sp.step ?? (sp.prep ? process.find((s) => s.interview?.id === sp.prep || s.id === sp.prep)?.id : undefined) ?? currentStepId ?? undefined;
+  const initialTab = pickTab(sp);
+  const phases = new Map(process.map((s) => [s.id, roundPhase(s.state, s.interview?.date ?? null, today)] as const));
+  const focusRound = loop?.focus.round ?? null;
+  const roundExtras = new Map(
+    process.map((s) => {
+      const round = s.interview ? (job.rounds.find((r) => r.id === s.interview?.id) ?? null) : null;
+      const isPast = s.state === "done" || Boolean(round && round.date < today);
+      const prep = round && !isPast ? (round.id === nextRound?.id ? nextSteps : roundPrep(ctx.database.db, round.id, today, now)) : null;
+      const drilled =
+        !isPast &&
+        loop !== null &&
+        loop.focus.questions.length > 0 &&
+        ((focusRound?.state === "booked" && focusRound.roundId === round?.id) || (focusRound?.state === "unbooked" && focusRound.stepId === s.id));
+      return [
+        s.id,
+        <RoundExtras
+          key={s.id}
+          roleId={job.id}
+          companyId={job.companyId}
+          round={round}
+          past={isPast}
+          prep={prep}
+          drill={drilled && loop ? { questions: loop.focus.questions, next: loop.loop.columns[1]?.next ?? null } : null}
+          asked={round ? (recaps.get(round.id)?.questions ?? []) : []}
+        />,
+      ] as const;
+    }),
+  );
+  const nextLabel = nextRound ? countdown(today, nextRound.date) : "Not booked";
+  const loopMetrics: Record<LoopKey, LoopMetric[]> = {
+    prepare: [
+      { label: "Next interview", value: nextLabel, title: nextRound ? `${nextRound.name}, ${formatDate(nextRound.date, true)}` : "No interview booked yet", href: currentStepId ? `#step-${currentStepId}` : undefined },
+      { label: "Prep done", value: nextSteps.length ? `${prepDone} of ${nextSteps.length}` : "–", title: "Prep steps done for the next interview" },
+    ],
+    practice: [
+      {
+        label: "Questions asked",
+        value: String(job.questionCount + job.companyOnlyQuestionCount),
+        title: `${job.questionCount} asked for this job, ${job.companyOnlyQuestionCount} more at ${job.company ?? "the company"}`,
+        href: `/questions?role=${job.id}`,
+      },
+      { label: "Practice score", value: job.practice.avgScore === null ? "–" : job.practice.avgScore.toFixed(1), title: `${job.practice.scored} scored answers for this job` },
+    ],
+    prove: [
+      { label: "Rounds", value: `${pc.done} of ${pc.total}`, title: "Rounds done out of the rounds in the hiring process" },
+      { label: "Debriefed", value: past.length ? `${debriefed} of ${past.length}` : "–", title: "Interviews so far with a debrief written" },
+    ],
+  };
+  const artifactCount = (job.cv ? 1 : 0) + (job.jobDescription ? 1 : 0) + job.files.length + job.sources.length + sheetRows.filter((r) => r.sheet).length;
+  const fitSummary = job.jobDescription?.analyzedAt
+    ? `${job.jobDescription.competencies} competencies from the job description`
+    : job.jobDescription
+      ? "Not analyzed yet: analyze it on Job Fit to see what this role tests"
+      : null;
 
   return (
     <>
@@ -542,128 +623,113 @@ export default async function JobPage({
       ) : null}
       {sp.prepAdded ? <Banner tone="ok">{sp.prepAdded} prep {sp.prepAdded === "1" ? "question" : "questions"} added to your bank for this job.</Banner> : null}
 
-      {loop ? <JobLoopCard loop={loop.loop} /> : null}
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <MetricCard
-          icon={<CalendarClock />}
-          label="Next interview"
-          value={nextRound ? countdown(today, nextRound.date) : "None"}
-          detail={nextRound ? `${nextRound.name}, ${formatDate(nextRound.date)}${nextRound.time ? ` at ${formatTime(nextRound.time)}` : ""}` : "Add one under Interviews"}
-        />
-        <MetricCard
-          icon={<CalendarDays />}
-          label="Rounds"
-          value={pc.total ? `${pc.done} of ${pc.total} done` : job.roundCount.total}
-          detail={
-            pc.total
-              ? `${pc.scheduled} booked · ${pc.toSchedule} to book${pc.skipped ? ` · ${pc.skipped} skipped` : ""}${past.length ? ` · ${debriefed} debriefed` : ""}`
-              : `${past.length} done, ${upcoming.filter((r) => r.date > today).length} coming up${past.length ? ` · ${debriefed} debriefed` : ""}${job.roundCount.fromTranscripts ? ` · ${roundCountDetail(job.roundCount)}` : ""}`
-          }
-        />
-        <MetricCard
-          icon={<ListChecks />}
-          label="Prep done"
-          value={nextRound ? `${prepDone} of ${nextSteps.length}` : "–"}
-          detail={nextRound ? `For ${nextRound.name}` : "Starts once an interview is booked"}
-        />
-        <MetricCard
-          icon={<MessagesSquare />}
-          label="Questions asked"
-          value={job.questionCount + job.companyOnlyQuestionCount}
-          href={`/questions?role=${encodeURIComponent(job.id)}`}
-          detail={
-            job.companyOnlyQuestionCount
-              ? `${job.questionCount} for this job · ${job.companyOnlyQuestionCount} tagged to ${job.company ?? "the company"} only`
-              : `Tagged to this job on Questions, or from ${job.sources.length} ${job.sources.length === 1 ? "transcript or note" : "transcripts and notes"}`
-          }
-        />
-        <MetricCard
-          icon={<Gauge />}
-          label="Practice score"
-          value={job.practice.avgScore ?? "–"}
-          detail={job.practice.scored ? `Average of ${job.practice.scored} scored ${job.practice.scored === 1 ? "answer" : "answers"} for this job` : "No scored answers for this job yet"}
-        />
-      </div>
+      <RoundChips steps={process} currentId={currentStepId} />
+      <LoopCards loop={loop?.loop ?? null} metrics={loopMetrics} />
 
-      <ProcessCard
-        roleId={job.id}
-        steps={process}
-        proposal={getProposal(ctx.database.db, job.id)}
-        today={today}
-        hasKey={hasKey}
-        roles={roles}
-        sheets={sheets}
-        prep={prepByRound}
-        questionCounts={questionsByKind(ctx.database.db)}
-        artifacts={stepArtifacts}
-        open={sp.step}
-        company={job.companyId && job.company ? { id: job.companyId, name: job.company } : null}
-        people={stepPeople.people}
-        calendar={process.some((s) => s.state === "to-schedule") ? await jobCalendar(ctx, job.id) : undefined}
-        openBooking={sp.pick === "1"}
-      />
-
-      <div className="grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)_330px]">
-        <div className="flex min-w-0 flex-col gap-6">
+      <JobTabs
+        initial={initialTab}
+        tabs={[
+          {
+            key: "overview",
+            label: "Overview",
+            icon: <LayoutGrid />,
+            title: "Status, what Claude sees about this job, linked pages and the calendar",
+            content: (
+              <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_360px]">
+                <div className="flex min-w-0 flex-col gap-6">
           <StatusCard action={updateStatusAction.bind(null, job.id)} stage={job.stage} outcome={job.outcome} pay={job.pay} />
-
-          {shownPrep ? (
-            <PrepCountdown roleId={job.id} companyId={job.companyId} rounds={prepRounds.rounds} index={prepRounds.index} steps={shownSteps} today={today} />
-          ) : (
-            <Card title="Prep for this job" icon={<ListChecks />}>
-              <p className="text-sm text-muted">Add the job's rounds or its next interview, and a checklist of what to do before each one appears here, with dates counted back from it.</p>
-            </Card>
-          )}
-
-          {lessons.length ? (
-            <CollapsibleCard
-              id="lessons"
-              title="Lessons learned"
-              icon={<Lightbulb />}
-              summary={`${lessons.length} lesson${lessons.length === 1 ? "" : "s"} from past interviews. Open one to read it`}
-            >
-              <ul className="space-y-2 text-sm">
-                {lessons.map((l) => (
-                  <li key={l.id}>
-                    <ExpandableItem title={l.title} titleClassName="font-bold text-ink">
-                      {l.text ? <p className="text-muted">{l.text}</p> : null}
-                      {lessonTrend.get(l.id) ? (
-                        <p className="text-xs text-muted">
-                          Kept {lessonTrend.get(l.id)?.percent}% across {lessonTrend.get(l.id)?.calls} checked {lessonTrend.get(l.id)?.calls === 1 ? "call" : "calls"}.
-                        </p>
-                      ) : isScored(l) ? null : (
-                        <p className="text-xs text-muted">Not scored in calls.</p>
-                      )}
-                    </ExpandableItem>
-                  </li>
-                ))}
-              </ul>
-              {lessonCalls.length ? (
-                <div className="mt-4 border-t border-line pt-3">
-                  <p className="text-xs font-bold tracking-wider text-muted uppercase">Followed in this job&apos;s calls</p>
-                  <ul className="mt-1.5 space-y-1 text-sm">
-                    {lessonCalls.map((c) => (
-                      <li key={c.roundId} className="flex items-baseline justify-between gap-3">
-                        <Link href={`/jobs/${job.id}/interview/${c.roundId}?tab=after#lessons`} title={`Open the lessons breakdown for ${c.round}`} className="font-semibold text-ink hover:underline">
-                          {c.round}
-                        </Link>
-                        <FollowedPercent percent={c.followed.percent} className="font-bold" />
-                      </li>
-                    ))}
-                  </ul>
+                  {brief ? <BriefPanel roleId={job.id} brief={brief} notes={job.briefNotes} /> : null}
                 </div>
-              ) : null}
-              <p className="mt-3 text-xs">
-                <Link href="/lessons" className="font-semibold text-accent-text underline">Edit lessons and checks</Link>
-              </p>
-            </CollapsibleCard>
-          ) : null}
-
-          {brief ? <BriefPanel roleId={job.id} brief={brief} notes={job.briefNotes} /> : null}
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-6">
-          <DetailsCard job={job} about={about} tab={sp.about === "company" ? "company" : "job"} />
+                <div className="flex min-w-0 flex-col gap-6">
+          <Card title="Linked to this job" icon={<Layers />}>
+            <nav className="-mx-2 flex flex-col" aria-label="Linked to this job">
+              <PrepLink
+                href={jobFitHref(job.id)}
+                icon={<Target />}
+                title="Job Fit"
+                detail={
+                  job.jobDescription?.analyzedAt
+                    ? `${job.jobDescription.competencies} competencies; practice what this role tests`
+                    : job.jobDescription
+                      ? "Analyze the job description with Claude"
+                      : "Add the job description first"
+                }
+              />
+              <PrepLink
+                href={`/questions?role=${job.id}`}
+                icon={<MessagesSquare />}
+                title="Questions asked for this role"
+                detail={job.questionCount ? `${job.questionCount} in your bank` : "None yet: import a transcript or your notes"}
+              />
+              <PrepLink
+                href={job.sources.length ? "#imports" : `/import?job=${job.id}`}
+                icon={<Upload />}
+                title="Transcripts and notes"
+                detail={job.sources.length ? `${job.sources.length} imported for this role; see them under Artifacts` : "Import one after each interview"}
+              />
+              <PrepLink
+                href={job.companyId ? `/companies/${job.companyId}#research` : "/companies"}
+                icon={<Newspaper />}
+                title="Company and research"
+                detail={job.research.lastAt ? `${job.research.briefs} ${job.research.briefs === 1 ? "brief" : "briefs"}, last ${dateFmt.format(job.research.lastAt)}` : "No brief yet"}
+              />
+              <PrepLink
+                href={job.practice.lastMockId ? `/mock/${job.practice.lastMockId}` : `/mock?role=${job.id}`}
+                icon={<Users />}
+                title="Mock interviews"
+                detail={job.practice.mocks ? `${job.practice.mocks} for this role` : "Run one for this role"}
+              />
+              <PrepLink
+                href="/library"
+                icon={<BookOpen />}
+                title="Practice and best answers"
+                detail={job.practice.sessions ? `${job.practice.sessions} targeted practice ${job.practice.sessions === 1 ? "session" : "sessions"}` : "Start targeted practice from Targeting"}
+              />
+            </nav>
+          </Card>
+                </div>
+                <div className="flex min-w-0 flex-col gap-6">
+          <JobCalendar roleId={job.id} month={calMonth} today={today} entries={timeline} />
+                </div>
+              </div>
+            ),
+          },
+          {
+            key: "prep",
+            label: "Prep by round",
+            icon: <Route />,
+            badge: currentStep ? `R${currentStep.number}` : null,
+            title: "One round at a time: its prep, questions, people and files, or its debrief once it is done",
+            content: (
+              <ProcessCard
+                bare
+                roleId={job.id}
+                steps={process}
+                proposal={getProposal(ctx.database.db, job.id)}
+                today={today}
+                hasKey={hasKey}
+                roles={roles}
+                sheets={sheets}
+                prep={prepByRound}
+                questionCounts={questionsByKind(ctx.database.db)}
+                artifacts={stepArtifacts}
+                open={openStepId}
+                company={job.companyId && job.company ? { id: job.companyId, name: job.company } : null}
+                people={stepPeople.people}
+                calendar={process.some((s) => s.state === "to-schedule") ? await jobCalendar(ctx, job.id) : undefined}
+                openBooking={sp.pick === "1"}
+                phases={phases}
+                extras={roundExtras}
+              />
+            ),
+          },
+          {
+            key: "interviews",
+            label: "Interviews",
+            icon: <CalendarDays />,
+            badge: job.rounds.length ? String(job.rounds.length) : null,
+            title: "Every interview for this job, with its transcript, debrief and thank-you notes",
+            content: (
           <Card
             title="Interviews"
             icon={<CalendarDays />}
@@ -843,8 +909,15 @@ export default async function JobPage({
               </form>
             </details>
           </Card>
-
-
+            ),
+          },
+          {
+            key: "artifacts",
+            label: "Artifacts",
+            icon: <FolderOpen />,
+            badge: artifactCount ? String(artifactCount) : null,
+            title: "Your CV, the job description, other files, transcripts and cheat sheets",
+            content: (
           <FoldCard
             id="files"
             storageKey="job-artifacts"
@@ -1072,61 +1145,87 @@ export default async function JobPage({
               initialTie={sp.tie}
             />
           </FoldCard>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-6">
-          <Card title="Linked to this job" icon={<Layers />}>
-            <nav className="-mx-2 flex flex-col" aria-label="Linked to this job">
-              <PrepLink
-                href={jobFitHref(job.id)}
-                icon={<Target />}
-                title="Job Fit"
-                detail={
-                  job.jobDescription?.analyzedAt
-                    ? `${job.jobDescription.competencies} competencies; practice what this role tests`
-                    : job.jobDescription
-                      ? "Analyze the job description with Claude"
-                      : "Add the job description first"
-                }
-              />
-              <PrepLink
-                href={`/questions?role=${job.id}`}
-                icon={<MessagesSquare />}
-                title="Questions asked for this role"
-                detail={job.questionCount ? `${job.questionCount} in your bank` : "None yet: import a transcript or your notes"}
-              />
-              <PrepLink
-                href={job.sources.length ? "#imports" : `/import?job=${job.id}`}
-                icon={<Upload />}
-                title="Transcripts and notes"
-                detail={job.sources.length ? `${job.sources.length} imported for this role; see them under Artifacts` : "Import one after each interview"}
-              />
-              <PrepLink
-                href={job.companyId ? `/companies/${job.companyId}#research` : "/companies"}
-                icon={<Newspaper />}
-                title="Company and research"
-                detail={job.research.lastAt ? `${job.research.briefs} ${job.research.briefs === 1 ? "brief" : "briefs"}, last ${dateFmt.format(job.research.lastAt)}` : "No brief yet"}
-              />
-              <PrepLink
-                href={job.practice.lastMockId ? `/mock/${job.practice.lastMockId}` : `/mock?role=${job.id}`}
-                icon={<Users />}
-                title="Mock interviews"
-                detail={job.practice.mocks ? `${job.practice.mocks} for this role` : "Run one for this role"}
-              />
-              <PrepLink
-                href="/library"
-                icon={<BookOpen />}
-                title="Practice and best answers"
-                detail={job.practice.sessions ? `${job.practice.sessions} targeted practice ${job.practice.sessions === 1 ? "session" : "sessions"}` : "Start targeted practice from Targeting"}
-              />
-            </nav>
-          </Card>
-
-          <JobCalendar roleId={job.id} month={calMonth} today={today} entries={timeline} />
-        </div>
-      </div>
+            ),
+          },
+          {
+            key: "lessons",
+            label: "Lessons",
+            icon: <Lightbulb />,
+            badge: lessons.length ? String(lessons.length) : null,
+            title: "Lessons learned from past interviews, and how well this job's calls kept them",
+            content: (
+              <Card id="lessons" title="Lessons learned" icon={<Lightbulb />} className="scroll-mt-32">
+                {lessons.length ? (
+                  <>
+              <ul className="space-y-2 text-sm">
+                {lessons.map((l) => (
+                  <li key={l.id}>
+                    <ExpandableItem title={l.title} titleClassName="font-bold text-ink">
+                      {l.text ? <p className="text-muted">{l.text}</p> : null}
+                      {lessonTrend.get(l.id) ? (
+                        <p className="text-xs text-muted">
+                          Kept {lessonTrend.get(l.id)?.percent}% across {lessonTrend.get(l.id)?.calls} checked {lessonTrend.get(l.id)?.calls === 1 ? "call" : "calls"}.
+                        </p>
+                      ) : isScored(l) ? null : (
+                        <p className="text-xs text-muted">Not scored in calls.</p>
+                      )}
+                    </ExpandableItem>
+                  </li>
+                ))}
+              </ul>
+              {lessonCalls.length ? (
+                <div className="mt-4 border-t border-line pt-3">
+                  <p className="text-xs font-bold tracking-wider text-muted uppercase">Followed in this job&apos;s calls</p>
+                  <ul className="mt-1.5 space-y-1 text-sm">
+                    {lessonCalls.map((c) => (
+                      <li key={c.roundId} className="flex items-baseline justify-between gap-3">
+                        <Link href={`/jobs/${job.id}/interview/${c.roundId}?tab=after#lessons`} title={`Open the lessons breakdown for ${c.round}`} className="font-semibold text-ink hover:underline">
+                          {c.round}
+                        </Link>
+                        <FollowedPercent percent={c.followed.percent} className="font-bold" />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              <p className="mt-3 text-xs">
+                <Link href="/lessons" className="font-semibold text-accent-text underline">Edit lessons and checks</Link>
+              </p>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted">
+                    No lessons yet.{" "}
+                    <Link href="/lessons" className="font-semibold text-accent-text underline">
+                      Add the lessons you want to keep
+                    </Link>
+                  </p>
+                )}
+              </Card>
+            ),
+          },
+          {
+            key: "about",
+            label: "About",
+            icon: <Info />,
+            title: "The job description as on Job Fit, your notes on the job, and its company",
+            content: <DetailsCard job={job} about={about} tab={sp.about === "company" ? "company" : "job"} fit={fitSummary} />,
+          },
+        ]}
+      />
     </>
   );
+}
+
+const TABS = ["overview", "prep", "interviews", "artifacts", "lessons", "about"] as const;
+
+/** The tab a link lands on: ?tab= when given, else the tab that holds what the link opens. */
+function pickTab(sp: { tab?: string; prep?: string; step?: string; pick?: string; about?: string; open?: string; isort?: string; attach?: string; docs?: string; organized?: string }): string {
+  if (sp.tab && (TABS as readonly string[]).includes(sp.tab)) return sp.tab;
+  if (sp.prep || sp.step || sp.pick) return "prep";
+  if (sp.about) return "about";
+  if (sp.open || sp.isort) return "interviews";
+  if (sp.attach || sp.docs || sp.organized) return "artifacts";
+  return "overview";
 }
 
 /** "3 cheat sheets", counting sheets that exist, not interviews still without one. */

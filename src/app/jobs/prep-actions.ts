@@ -58,7 +58,7 @@ export async function togglePrepAction(roleId: string, roundId: string, stepId: 
   } catch (err) {
     redirect(withError(roleId, friendlyError(err)));
   }
-  redirect(`${jobPath(roleId)}?prep=${encodeURIComponent(roundId)}#prep`);
+  redirect(`${jobPath(roleId)}?tab=prep&prep=${encodeURIComponent(roundId)}#prep-${encodeURIComponent(roundId)}`);
 }
 
 export async function addPrepStepAction(roleId: string, roundId: string, form: FormData): Promise<void> {
@@ -69,14 +69,14 @@ export async function addPrepStepAction(roleId: string, roundId: string, form: F
   } catch (err) {
     redirect(withError(roleId, friendlyError(err)));
   }
-  redirect(`${jobPath(roleId)}?prep=${encodeURIComponent(roundId)}#prep`);
+  redirect(`${jobPath(roleId)}?tab=prep&prep=${encodeURIComponent(roundId)}#prep-${encodeURIComponent(roundId)}`);
 }
 
 export async function deletePrepStepAction(roleId: string, roundId: string, stepId: string): Promise<void> {
   const ctx = await requireUnlocked();
   deletePrepStep(ctx.database.db, roundId, stepId);
   logRoundActivity(ctx.database.db, roundId, "Removed a prep step");
-  redirect(`${jobPath(roleId)}?prep=${encodeURIComponent(roundId)}#prep`);
+  redirect(`${jobPath(roleId)}?tab=prep&prep=${encodeURIComponent(roundId)}#prep-${encodeURIComponent(roundId)}`);
 }
 
 export async function saveDebriefAction(roleId: string, roundId: string, form: FormData): Promise<void> {

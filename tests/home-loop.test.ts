@@ -188,4 +188,21 @@ describe("Home loop", () => {
     expect(cross.focus).toBe("prove");
     expect(cross.practice.round?.company).toBe("Contoso Kites");
   });
+
+  it("Home's Prove reads the jobs' own Prove when nothing is due, as the job page does", async () => {
+    const { db } = ctx.database;
+    const job = await createJob(ctx, { company: "Contoso Kites", role: "Solutions Engineer" });
+    addRound(db, job, iv("Panel", "2026-12-16"));
+    const jobs = listJobs(db, TODAY);
+    const base = loopBase(db, null, NOW);
+    const loops = jobLoops(db, jobs, base, TODAY, NOW);
+    const general = generalLoop(db, base, TODAY, NOW);
+    const cross = crossLoop({ jobs, loops, due: [], general: general.loop, bankNext: general.bankNext, today: TODAY });
+    const own = loops[0]?.loop.columns[2];
+    expect(cross.prove.done).toBe(own?.done);
+    expect(cross.prove.total).toBe(own?.total);
+    expect(cross.prove.items.map((i) => i.title)).not.toContain("Score your first answer");
+    const prep = loops[0]?.loop.columns[0];
+    expect(cross.prepare.count).toBe(`${prep?.done} of ${prep?.total} done`);
+  });
 });
