@@ -19,15 +19,26 @@ export interface LoopMetric {
   href?: string;
 }
 
-const CHIP: Record<StepView["state"], string> = {
-  done: "bg-people-soft text-people",
-  scheduled: "bg-process-soft text-process",
+/** Done rounds are gray with a green check, so green, blue and amber only ever mean Prepare, Practice and Prove. */
+const DONE_CHIP = "bg-surface-2 text-ink";
+const PHASE_CHIP: Record<LoopKey, string> = {
+  prepare: "bg-people-soft text-people",
+  practice: "bg-process-soft text-process",
+  prove: "bg-product-soft text-product",
+};
+const OPEN_CHIP: Record<"to-schedule" | "skipped", string> = {
   "to-schedule": "border border-dashed border-line-2 text-muted",
   skipped: "border border-line-2 text-muted line-through",
 };
 
+function chipClass(s: StepView, phase: LoopKey | null | undefined): string {
+  if (s.state === "done") return DONE_CHIP;
+  if (s.state === "scheduled") return PHASE_CHIP[phase ?? "prepare"];
+  return OPEN_CHIP[s.state];
+}
+
 /** Every round as a chip with its kind's icon; the current one is outlined. Each opens its round under Prep by round. */
-export function RoundChips({ steps, currentId }: { steps: readonly StepView[]; currentId: string | null }) {
+export function RoundChips({ steps, currentId, phases }: { steps: readonly StepView[]; currentId: string | null; phases: ReadonlyMap<string, LoopKey | null> }) {
   if (!steps.length) return null;
   const done = steps.filter((s) => s.state === "done").length;
   const total = steps.filter((s) => s.state !== "skipped").length;
@@ -42,11 +53,11 @@ export function RoundChips({ steps, currentId }: { steps: readonly StepView[]; c
               href={`#step-${s.id}`}
               title={`Open round ${s.number}, ${s.name}, under Prep by round`}
               aria-current={current ? "step" : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-bold hover:brightness-95 [&_svg]:size-3.5 ${CHIP[s.state]} ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-bold hover:brightness-95 [&_svg]:size-3.5 ${chipClass(s, phases.get(s.id))} ${
                 current ? "ring-2 ring-accent ring-offset-1 ring-offset-bg" : ""
               }`}
             >
-              {s.state === "done" ? <Check aria-hidden /> : null}
+              {s.state === "done" ? <Check className="text-people" strokeWidth={3} aria-hidden /> : null}
               <RoundKindIcon icon={s.kind?.icon} />
               {s.number} {s.name}
               {current ? <span className="font-semibold">· now</span> : null}

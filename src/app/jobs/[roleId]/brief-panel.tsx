@@ -9,14 +9,14 @@ import { MAX_BRIEF_CHARS, MAX_NOTES_CHARS, SECTION_CAPS, type JobBrief } from "@
  * each line marked by where it came from, with sections the user can turn off
  * and their own notes.
  */
-export function BriefPanel({ roleId, brief, notes }: { roleId: string; brief: JobBrief; notes: string | null }) {
+export function BriefPanel({ roleId, brief, notes, open = false }: { roleId: string; brief: JobBrief; notes: string | null; open?: boolean }) {
   const size = brief.text?.length ?? 0;
   const pct = Math.min(100, Math.round((size / MAX_BRIEF_CHARS) * 100));
   const cut = brief.cutChars > 0;
   const n = (v: number) => v.toLocaleString("en-US");
   const meterTitle = `${n(size)} of ${n(MAX_BRIEF_CHARS)} characters sent to Claude${cut ? `; ${n(brief.cutChars)} characters left out to fit` : ""}`;
   return (
-    <details id="brief" className="card group scroll-mt-4 overflow-hidden rounded-xl border border-line bg-surface">
+    <details id="brief" open={open} className="card group scroll-mt-4 overflow-hidden rounded-xl border border-line bg-surface">
       <summary className="card-bar flex cursor-pointer list-none items-center gap-2 px-5 py-4 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
         <div className="min-w-0 flex-1">
           <h2 className="flex items-center gap-2 text-lg font-bold text-ink">

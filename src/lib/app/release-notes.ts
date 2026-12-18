@@ -27,6 +27,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.39.0",
+    date: "2026-12-18",
+    summary: "The job page's Overview is laid out in three columns, and the calendar's legend filters its list.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "The pages linked to a job (Job Fit, questions, transcripts, research, mock interviews, best answers) are icon buttons at the right of the job's pills. Hover one to see what is there.",
+          "Overview has three columns: Status and Linked to this job on the left, What Claude sees in the middle, the job calendar on the right. What Claude sees ends level with the other two columns; Show more opens all of it.",
+          "Round chips under the title are gray with a green check once done, so green, blue and amber only ever mean Prepare, Practice and Prove.",
+          "The job calendar's legend is a filter: pick Interview, Meeting, Stage change, Outcome or Activity to see the last three of that kind this month, and Full audit opens with the same filter.",
+          "This company on the About card shows the details research found (summary, founded, employees, ownership, CEO) and the research brief in sections you open one at a time.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.38.0",
     date: "2026-12-18",
     summary: "The job page is laid out in tabs, with Prepare, Practice and Prove on top and a page per round.",
