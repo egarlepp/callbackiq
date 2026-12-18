@@ -175,7 +175,7 @@ after the model that is running.
 recording, times for a pasted transcript, a comparison or the test), the run is logged: when, what
 it was for, which model ran, how much audio it heard, how long it took (loading the model included)
 and whether it finished. The **Speech runs** card at the bottom of the page totals them by model
-with a speed figure, filters by month and use, and lists every run, ten to a page. Only those facts
+with a speed figure, filters by month and use, and lists every run, 10 to a page to start (25, 50 or 100 under the list). Only those facts
 are kept, never the audio or the words.
 
 No model at all still works: the transcript then comes from the browser's live captions, which
@@ -607,8 +607,8 @@ and questions are tagged with them. With no interview picked, the names only hel
 
 ### Step 4. Tidy the question bank
 
-**Questions.** Every question in your bank in one table, a page at a time (25, 50 or 100 rows;
-pick under the table). Each row shows your best score and whether the question is new, due for
+**Questions.** Every question in your bank in one table, a page at a time (10 rows to start, or 25, 50 or
+100; pick under the table). Each row shows your best score and whether the question is new, due for
 review or practiced; **Practice** next to a question starts a session on just that one. A
 question's type decides which rubric scores it, so set it carefully during review in Step 2.
 
@@ -728,6 +728,8 @@ already there. Then **Analyze with Claude**.
 - **Readiness** per competency is a third for having questions that test it, a third for the share
   of those you have practiced, and a third for a verified best answer to one of them. The job's
   readiness weights them Core 3, Important 2, Nice to have 1 (2 for ones you added).
+- Every card on Job Fit folds: click its title to close it, again to open it. The app remembers
+  closed cards in this browser. Competency names show with each word capitalized.
 - Switch between three views with the icons at the top right (hover one to see its name; the app
   remembers your pick): **Readiness** (the numbers, competencies with no questions yet, then a card
   per competency), **Side by side** (the posting with the phrase Claude used as evidence for each
@@ -740,7 +742,7 @@ already there. Then **Analyze with Claude**.
   heading to change its weight. Analyzing again replaces your edits.
 - **Questions for this job** works like the Question bank: search, filters (competency, relevance,
   practiced, best answer), quick lists (never practiced, no best answer, predicted), **Group** by
-  competency, the eye to open every best answer on the page, and pages of 25, 50 or 100. The Matrix
+  competency, the eye to open every best answer on the page, and pages of 10, 25, 50 or 100. The Matrix
   shows the same page. Tick up to ten questions and **Practice ticked** to practice just those.
 - **Practice for this job**, in the left column, draws only questions rated for that job, and
   scores with its competencies in mind.

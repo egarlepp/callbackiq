@@ -5,9 +5,9 @@
  * unit tested.
  */
 
-export const PAGE_SIZES = [25, 50, 100] as const;
+export const PAGE_SIZES = [10, 25, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
-export const DEFAULT_PAGE_SIZE: PageSize = 25;
+export const DEFAULT_PAGE_SIZE: PageSize = 10;
 
 /** What the list can be grouped by, in the order the Group by menu offers them. */
 export const GROUP_BY = {

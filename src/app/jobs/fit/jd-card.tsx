@@ -1,8 +1,8 @@
+import { FoldCard } from "@/components/fold-card";
 import { FileText } from "lucide-react";
 import type { ReactNode } from "react";
 import { PillTabs, type PillTab } from "@/components/pill-tabs";
 import { PostingView } from "@/components/posting-view";
-import { Card } from "@/components/ui";
 import { competenciesToMarkdown } from "@/lib/jobs/competency-markdown";
 import { parsePosting } from "@/lib/jobs/posting";
 import type { JobOption } from "@/lib/services/jobs";
@@ -74,8 +74,8 @@ export function JobDescriptionCard({
   });
   const start = initial && tabs.some((x) => x.id === initial) ? initial : tabs[0]?.id;
   return (
-    <Card id="job-description" className="scroll-mt-32" title="Job description & competencies" icon={<FileText />}>
+    <FoldCard storageKey="job-fit:job-description" id="job-description" className="scroll-mt-32" title="Job description & competencies" icon={<FileText />}>
       <PillTabs key={start} tabs={tabs} initial={start} label="Job description and competencies" />
-    </Card>
+    </FoldCard>
   );
 }

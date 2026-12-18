@@ -1,6 +1,8 @@
+import { FoldCard } from "@/components/fold-card";
+import { titleCase } from "@/lib/text/title-case";
 import { ChevronRight, Gauge, ListChecks, MessagesSquare, Mic, Star, Target, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import { Card, MetricCard } from "@/components/ui";
+import { MetricCard } from "@/components/ui";
 import { competencyPercent, FIT_WEIGHT_LABELS, type JobReadiness } from "@/lib/jobs/fit";
 import type { RoleTargeting } from "@/lib/services/targeting";
 import { FitMeter } from "./fit-meter";
@@ -18,7 +20,8 @@ export function ReadinessView({ t, readiness, compHref }: { t: RoleTargeting; re
   const verified = t.questions.filter((q) => Object.values(q.library).some((e) => e?.status === "verified" && !e.stale)).length;
   return (
     <div className="space-y-5">
-      <Card
+      <FoldCard
+        storageKey="job-fit:readiness"
         title="Readiness"
         icon={<Gauge />}
         actions={t.role.analyzedAt ? <span className="text-xs text-muted">Analyzed {dateFmt.format(t.role.analyzedAt)}</span> : null}
@@ -52,7 +55,7 @@ export function ReadinessView({ t, readiness, compHref }: { t: RoleTargeting; re
               <TriangleAlert className="size-4 text-danger" aria-hidden />
               <span className="font-bold text-danger">{plural(readiness.gaps.length, "competency has", "competencies have")} no questions yet</span>
               <span className="text-muted">
-                {readiness.gaps.join(", ")}. Analyze again to have Claude predict questions, or add your own in the{" "}
+                {readiness.gaps.map(titleCase).join(", ")}. Analyze again to have Claude predict questions, or add your own in the{" "}
                 <Link href="/questions" className="font-semibold text-accent-text underline">
                   Question bank
                 </Link>{" "}
@@ -63,9 +66,10 @@ export function ReadinessView({ t, readiness, compHref }: { t: RoleTargeting; re
 
           {t.analysis?.summary ? <p className="text-sm leading-relaxed">{t.analysis.summary}</p> : null}
         </div>
-      </Card>
+      </FoldCard>
 
-      <Card
+      <FoldCard
+        storageKey="job-fit:competencies"
         title="Competencies"
         icon={<Target />}
         actions={<span className="text-xs text-muted">{plural(t.coverage.length, "competency", "competencies")}, weighted</span>}
@@ -77,7 +81,7 @@ export function ReadinessView({ t, readiness, compHref }: { t: RoleTargeting; re
             return (
               <li key={c.name} className="flex flex-col rounded-xl border border-line bg-surface p-4">
                 <div className="flex items-start justify-between gap-3">
-                  <span className="font-bold text-ink">{c.name}</span>
+                  <span className="font-bold text-ink">{titleCase(c.name)}</span>
                   <span
                     className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${c.weight === 3 ? "bg-accent/15 text-accent-text" : "border border-line-2 text-muted"}`}
                   >
@@ -85,7 +89,7 @@ export function ReadinessView({ t, readiness, compHref }: { t: RoleTargeting; re
                   </span>
                 </div>
                 {c.evidence ? <p className="mt-1 text-xs text-muted italic">“{c.evidence}”</p> : null}
-                <FitMeter percent={pct} label={`${c.name} readiness`} bare className="mt-3" />
+                <FitMeter percent={pct} label={`${titleCase(c.name)} readiness`} bare className="mt-3" />
                 <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                   <span>
                     <b className="text-ink">{c.questions}</b> {c.questions === 1 ? "question" : "questions"}
@@ -104,7 +108,7 @@ export function ReadinessView({ t, readiness, compHref }: { t: RoleTargeting; re
                   {c.questions ? (
                     <Link
                       href={compHref(c.name)}
-                      title={`Show the questions that test ${c.name}`}
+                      title={`Show the questions that test ${titleCase(c.name)}`}
                       className="inline-flex items-center gap-1 font-bold text-accent-text hover:underline"
                     >
                       See these {c.questions} <ChevronRight className="size-4" aria-hidden />
@@ -117,7 +121,7 @@ export function ReadinessView({ t, readiness, compHref }: { t: RoleTargeting; re
             );
           })}
         </ul>
-      </Card>
+      </FoldCard>
     </div>
   );
 }

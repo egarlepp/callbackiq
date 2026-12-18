@@ -1,6 +1,8 @@
+import { FoldCard } from "@/components/fold-card";
+import { titleCase } from "@/lib/text/title-case";
 import { Grid3x3 } from "lucide-react";
 import { LibraryStatusChip } from "@/components/cited-answer";
-import { Card, tableClass, tableWrapClass, tdClass, thClass } from "@/components/ui";
+import { tableClass, tableWrapClass, tdClass, thClass } from "@/components/ui";
 import { FIT_WEIGHT_LABELS } from "@/lib/jobs/fit";
 import type { RoleTargeting, TargetQuestion } from "@/lib/services/targeting";
 
@@ -17,7 +19,8 @@ function cellClass(q: TargetQuestion): string {
 /** Job Fit, view 3: questions down, competencies across. An empty column is a gap. Shows the same page as the questions card. */
 export function MatrixView({ t, rows }: { t: RoleTargeting; rows: readonly TargetQuestion[] }) {
   return (
-    <Card
+    <FoldCard
+      storageKey="job-fit:matrix"
       title="Matrix"
       icon={<Grid3x3 />}
       actions={<span className="text-xs text-muted">Darker cell: practiced with a higher score. Grey: not practiced yet.</span>}
@@ -31,7 +34,7 @@ export function MatrixView({ t, rows }: { t: RoleTargeting; rows: readonly Targe
               <th className={`${thClass} min-w-72`}>Question</th>
               {t.coverage.map((c) => (
                 <th key={c.name} className={`${thClass} w-28 align-bottom text-xs whitespace-normal`}>
-                  {c.name}
+                  {titleCase(c.name)}
                   <span className="block font-semibold opacity-70">{c.weight ? FIT_WEIGHT_LABELS[c.weight] : "Yours"}</span>
                 </th>
               ))}
@@ -49,7 +52,7 @@ export function MatrixView({ t, rows }: { t: RoleTargeting; rows: readonly Targe
                       {q.competencies.some((x) => norm(x) === norm(c.name)) ? (
                         <span
                           className={`inline-flex h-6 w-8 items-center justify-center rounded-md text-xs font-extrabold ${cellClass(q)}`}
-                          title={`${c.name}: ${q.seenCount ? `practiced ${q.seenCount}×, score ${Math.round(q.rollingScore ?? 0)}` : "not practiced yet"}`}
+                          title={`${titleCase(c.name)}: ${q.seenCount ? `practiced ${q.seenCount}×, score ${Math.round(q.rollingScore ?? 0)}` : "not practiced yet"}`}
                         >
                           ●
                         </span>
@@ -89,6 +92,6 @@ export function MatrixView({ t, rows }: { t: RoleTargeting; rows: readonly Targe
           </tbody>
         </table>
       </div>
-    </Card>
+    </FoldCard>
   );
 }

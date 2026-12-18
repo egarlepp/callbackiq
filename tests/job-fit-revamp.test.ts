@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_PAGE_SIZE, PAGE_SIZES, parsePageSize } from "@/lib/questions/bank-view";
+import { titleCase } from "@/lib/text/title-case";
 import { competenciesToMarkdown, parseCompetencyMarkdown } from "@/lib/jobs/competency-markdown";
 import {
   filterFitQuestions,
@@ -95,5 +97,23 @@ describe("Job Fit question list", () => {
       [null, ["d"]],
     ]);
     expect(fitQuestionPage(qs, { ...s, grouped: false, page: 9 }, order)).toMatchObject({ page: 1, pages: 1, total: 4, from: 1, to: 4 });
+  });
+});
+
+describe("paged tables and competency names", () => {
+  it("start at 10 rows a page and offer 25, 50 and 100", () => {
+    expect(PAGE_SIZES).toEqual([10, 25, 50, 100]);
+    expect(DEFAULT_PAGE_SIZE).toBe(10);
+    expect(parsePageSize(undefined)).toBe(10);
+    expect(parsePageSize("25")).toBe(25);
+    expect(parseFitQuestionState({}).size).toBe(10);
+    expect(fitQuestionParams({ ...parseFitQuestionState({}), size: 25 }).size).toBe("25");
+  });
+
+  it("capitalizes the first letter of every word and leaves the rest alone", () => {
+    expect(titleCase("stakeholder management")).toBe("Stakeholder Management");
+    expect(titleCase("team building & hiring")).toBe("Team Building & Hiring");
+    expect(titleCase("go-to-market (GTM) for SaaS")).toBe("Go-To-Market (GTM) For SaaS");
+    expect(titleCase("POC strategy")).toBe("POC Strategy");
   });
 });

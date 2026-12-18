@@ -109,7 +109,7 @@ type Params = {
   answered?: string;
   asked?: string;
   recent?: string;
-  /** 1-based page and rows per page (25, 50, 100). */
+  /** 1-based page and rows per page (10, 25, 50, 100). */
   page?: string;
   size?: string;
   /** What the list is grouped by (GROUP_BY), or none. */

@@ -1,6 +1,7 @@
 "use client";
 
 import { Pencil, Save, X } from "lucide-react";
+import { titleCase } from "@/lib/text/title-case";
 import { useState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { buttonClass, inputClass } from "@/components/ui";
@@ -24,7 +25,7 @@ function CompetencyList({ list }: { list: readonly MarkdownCompetency[] }) {
             <ul className="list-disc space-y-1.5 pl-5 text-sm">
               {items.map((c) => (
                 <li key={c.name}>
-                  <span className="font-bold text-ink">{c.name}</span>
+                  <span className="font-bold text-ink">{titleCase(c.name)}</span>
                   {c.evidence ? <span className="mt-0.5 block border-l-[3px] border-line-2 pl-2.5 text-muted italic">{c.evidence}</span> : null}
                 </li>
               ))}

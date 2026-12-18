@@ -1,5 +1,6 @@
 import { AudioLines, Check, Download, GitCompareArrows, ListChecks, Mic, Trash2 } from "lucide-react";
 import { downloadVoiceModelsAction, pickSpeechModelAction, pickSpeechUsesAction, removeVoiceModelsAction } from "./actions";
+import { parsePageSize } from "@/lib/questions/bank-view";
 import { VOICE_MODELS, VOICE_MODELS_MB, voiceModelStatus } from "@/lib/speech/voices";
 import { SpeechCompare, type CompareChoice } from "./speech-compare";
 import { SpeechTest } from "./speech-test";
@@ -79,10 +80,11 @@ export default async function SpeechSettingsPage({
     runsMonth?: string;
     runsKind?: string;
     runsPage?: string;
+    runsSize?: string;
   }>;
 }) {
   const params = await searchParams;
-  const { error, saved, usesSaved, voicesRemoved, runsPage } = params;
+  const { error, saved, usesSaved, voicesRemoved, runsPage, runsSize } = params;
   const thisMonth = monthKey(new Date());
   const runFilter = parseSpeechRunFilter(params);
   const ctx = await requireUnlocked();
@@ -373,7 +375,7 @@ export default async function SpeechSettingsPage({
             <SpeechTest />
           </div>
         </div>
-        <SpeechRunsCard db={ctx.database.db} filter={runFilter} page={Number(runsPage) || 1} thisMonth={thisMonth} />
+        <SpeechRunsCard db={ctx.database.db} filter={runFilter} page={Number(runsPage) || 1} size={parsePageSize(runsSize)} thisMonth={thisMonth} />
         <Card id="compare" title="Compare models" icon={<GitCompareArrows />}>
           <p className="mb-4 text-sm text-text">
             Not sure which model hears you best? Run the same clip of one of

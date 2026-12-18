@@ -1,7 +1,9 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, BellRing, ChevronLeft, ChevronRight, Download, Filter, Gauge, Layers, ListChecks, Receipt, Save, Sigma } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, BellRing, Download, Filter, Gauge, Layers, ListChecks, Receipt, Save, Sigma } from "lucide-react";
 import Link from "next/link";
 import { saveUsageLimitAction } from "./usage/actions";
 import { FoldCard } from "@/components/fold-card";
+import { TablePager } from "@/components/table-pager";
+import { DEFAULT_PAGE_SIZE, parsePageSize } from "@/lib/questions/bank-view";
 import { SortableTable, type TableColumn, type TableRow } from "@/components/sortable-table";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, Button, buttonClass, Field, inputClass, MetricCard, selectClass, tableBleedClass, tableClass, tdClass, thClass } from "@/components/ui";
@@ -14,7 +16,6 @@ import {
   monthLabel,
   parseUsageFilter,
   parseUsageSort,
-  USAGE_PAGE_SIZE,
   usageByFeature,
   usageMonths,
   usageTotals,
@@ -35,6 +36,8 @@ export interface UsageSearch {
   uSort?: string;
   uDir?: string;
   page?: string;
+  /** Rows per page: 10 (default), 25, 50 or 100. */
+  size?: string;
   saved?: string;
   error?: string;
 }
@@ -76,7 +79,7 @@ const RUN_COLUMNS: { key: UsageSortKey; label: string; numeric?: boolean }[] = [
 ];
 const TEXT_SORTS = new Set<UsageSortKey>(["feature", "job", "model", "status"]);
 
-function hrefFor(filter: UsageFilter, sort: UsageSort, page: number, monthDefault: string): string {
+function hrefFor(filter: UsageFilter, sort: UsageSort, page: number, monthDefault: string, size: number = DEFAULT_PAGE_SIZE): string {
   const p = new URLSearchParams({ tab: "usage" });
   if (filter.month !== monthDefault) p.set("month", filter.month ?? "all");
   if (filter.feature) p.set("feature", filter.feature);
@@ -84,6 +87,7 @@ function hrefFor(filter: UsageFilter, sort: UsageSort, page: number, monthDefaul
     p.set("uSort", sort.key);
     p.set("uDir", sort.dir);
   }
+  if (size !== DEFAULT_PAGE_SIZE) p.set("size", String(size));
   if (page > 1) p.set("page", String(page));
   const qs = p.toString();
   return `${BASE}?${qs}#runs`;
@@ -140,7 +144,9 @@ export function UsageTab({ sp, db }: { sp: UsageSearch; db: AppDatabase }) {
   const allTotals = usageTotals(db, { month: null, feature: null });
   const selected = usageTotals(db, filter);
   const byFeature = usageByFeature(db, filter);
-  const page = listUsage(db, filter, sort, Number(sp.page ?? "1"));
+  const size = parsePageSize(sp.size);
+  const page = listUsage(db, filter, sort, Number(sp.page ?? "1"), size);
+  const at = (p: number, sz: number = size) => hrefFor(filter, sort, p, thisMonth, sz);
   const limit = getMonthlyUsageLimit(db);
   const scope = [filter.month ? monthLabel(filter.month) : "All time", filter.feature ? featureLabel(filter.feature) : null].filter(Boolean).join(", ");
   const avg = selected.runs ? selected.costUsd / Math.max(1, selected.runs - selected.unpriced) : 0;
@@ -165,7 +171,7 @@ export function UsageTab({ sp, db }: { sp: UsageSearch; db: AppDatabase }) {
       key: f.feature,
       cells: {
         feature: (
-          <Link href={hrefFor({ ...filter, feature: f.feature }, sort, 1, thisMonth)} className="font-semibold text-accent-text hover:underline">
+          <Link href={hrefFor({ ...filter, feature: f.feature }, sort, 1, thisMonth, size)} className="font-semibold text-accent-text hover:underline">
             {f.label}
           </Link>
         ),
@@ -217,6 +223,7 @@ export function UsageTab({ sp, db }: { sp: UsageSearch; db: AppDatabase }) {
           <div className="flex flex-wrap items-end gap-3">
             <form method="get" action={BASE} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="tab" value="usage" />
+              {size !== DEFAULT_PAGE_SIZE ? <input type="hidden" name="size" value={size} /> : null}
               <Field label="Month">
                 <select name="month" defaultValue={filter.month ?? "all"} className={selectClass}>
                   {months.map((m) => (
@@ -335,13 +342,13 @@ export function UsageTab({ sp, db }: { sp: UsageSearch; db: AppDatabase }) {
           padded={false}
           actions={
             <span className={pill}>
-              {page.total ? `${n((page.page - 1) * USAGE_PAGE_SIZE + 1)}-${n(Math.min(page.page * USAGE_PAGE_SIZE, page.total))} of ${n(page.total)}` : "None yet"}
+              {page.total ? `${n((page.page - 1) * page.size + 1)}-${n(Math.min(page.page * page.size, page.total))} of ${n(page.total)}` : "None yet"}
             </span>
           }
         >
           <div className={tableBleedClass}>
             <table className={tableClass}>
-              <caption className="sr-only">Claude runs, {USAGE_PAGE_SIZE} a page</caption>
+              <caption className="sr-only">Claude runs, {page.size} a page</caption>
               <thead>
                 <tr>
                   {RUN_COLUMNS.map((c) => {
@@ -353,7 +360,7 @@ export function UsageTab({ sp, db }: { sp: UsageSearch; db: AppDatabase }) {
                         className={`${thClass} px-3 ${c.numeric ? "text-right" : ""}`}
                         aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
                       >
-                        <Link href={hrefFor(filter, nextSort(sort, c.key), 1, thisMonth)} scroll={false} className="inline-flex items-center gap-1 hover:underline" title="Sort by this column">
+                        <Link href={hrefFor(filter, nextSort(sort, c.key), 1, thisMonth, size)} scroll={false} className="inline-flex items-center gap-1 hover:underline" title="Sort by this column">
                           {c.label}
                           {active ? (
                             sort.dir === "asc" ? <ArrowUp className="size-3" aria-hidden /> : <ArrowDown className="size-3" aria-hidden />
@@ -389,29 +396,19 @@ export function UsageTab({ sp, db }: { sp: UsageSearch; db: AppDatabase }) {
               </tbody>
             </table>
           </div>
-          {page.pageCount > 1 ? (
-            <nav aria-label="Pages of runs" className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-sm">
-              {page.page > 1 ? (
-                <Link title="Show the previous page of runs" href={hrefFor(filter, sort, page.page - 1, thisMonth)} scroll={false} className={buttonClass("secondary")}>
-                  <ChevronLeft aria-hidden />
-                  Previous
-                </Link>
-              ) : (
-                <span />
-              )}
-              <span className="text-muted">
-                Page {page.page} of {page.pageCount}
-              </span>
-              {page.page < page.pageCount ? (
-                <Link title="Show the next page of runs" href={hrefFor(filter, sort, page.page + 1, thisMonth)} scroll={false} className={buttonClass("secondary")}>
-                  Next
-                  <ChevronRight aria-hidden />
-                </Link>
-              ) : (
-                <span />
-              )}
-            </nav>
-          ) : null}
+          <div className="border-t border-line px-5 py-3">
+            <TablePager
+              page={page.page}
+              pages={page.pageCount}
+              total={page.total}
+              from={(page.page - 1) * page.size + 1}
+              to={Math.min(page.page * page.size, page.total)}
+              size={page.size}
+              hrefFor={(p) => at(p)}
+              sizeHref={(sz) => at(1, sz)}
+              noun="runs"
+            />
+          </div>
         </FoldCard>
 
     </>

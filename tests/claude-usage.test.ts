@@ -243,6 +243,8 @@ describe("usage log", () => {
     expect(last.rows.at(-1)?.costUsd).toBe(0);
     expect(listUsage(db, all, { key: "input", dir: "asc" }, 1).rows[0]?.inputTokens).toBe(978);
     expect(listUsage(db, all, { key: "feature", dir: "asc" }, 1).rows).toHaveLength(10);
+    expect(listUsage(db, all, { key: "cost", dir: "desc" }, 1, 25)).toMatchObject({ pageCount: 1, size: 25 });
+    expect(listUsage(db, all, { key: "cost", dir: "desc" }, 1, 25).rows).toHaveLength(23);
   });
 
   it("lists months back to the first run and reads filters safely", () => {

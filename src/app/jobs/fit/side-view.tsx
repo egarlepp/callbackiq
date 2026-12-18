@@ -2,6 +2,8 @@
 
 import { FileText, Target } from "lucide-react";
 import Link from "next/link";
+import { FoldCard } from "@/components/fold-card";
+import { titleCase } from "@/lib/text/title-case";
 import { type ReactNode, useState } from "react";
 import { PostingView } from "@/components/posting-view";
 import type { PostingBlock } from "@/lib/jobs/posting";
@@ -48,14 +50,7 @@ export function SideBySideView({
   const toggle = (i: number) => setPicked((p) => (p === i ? null : i));
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
-      <section className="card overflow-hidden rounded-xl border border-line bg-surface">
-        <div className="card-bar flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
-            <FileText className="size-5 text-accent-text" aria-hidden />
-            The posting
-          </h2>
-          {downloads}
-        </div>
+      <FoldCard storageKey="job-fit:side-posting" title="The posting" icon={<FileText />} actions={downloads} padded={false}>
         <PostingView
           className="px-5 py-4"
           blocks={posting}
@@ -74,7 +69,7 @@ export function SideBySideView({
                     toggle(c);
                   }
                 }}
-                title={`Evidence for ${competencies[c]?.name ?? "a competency"}: show its questions`}
+                title={`Evidence for ${competencies[c] ? titleCase(competencies[c].name) : "a competency"}: show its questions`}
                 className={`cursor-pointer rounded-sm border-b-2 px-0.5 text-ink box-decoration-clone ${picked === c ? "border-accent bg-accent/20" : "border-product bg-product-soft hover:bg-accent/15"}`}
               >
                 {node}
@@ -82,18 +77,19 @@ export function SideBySideView({
             );
           }}
         />
-      </section>
+      </FoldCard>
 
-      <section className="card overflow-hidden rounded-xl border border-line bg-surface">
-        <div className="card-bar flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
-            <Target className="size-5 text-accent-text" aria-hidden />
-            What it asks for
-          </h2>
+      <FoldCard
+        storageKey="job-fit:side-asks"
+        title="What it asks for"
+        icon={<Target />}
+        padded={false}
+        actions={
           <Link href={editHref} className="text-sm font-bold text-accent-text hover:underline">
             Edit competencies
           </Link>
-        </div>
+        }
+      >
         <ul className="divide-y divide-line">
           {competencies.map((c, i) => {
             const on = picked === i;
@@ -103,12 +99,12 @@ export function SideBySideView({
                   type="button"
                   onClick={() => toggle(i)}
                   aria-expanded={on}
-                  title={on ? `Hide the questions for ${c.name}` : `Show the questions for ${c.name} and its evidence in the posting`}
+                  title={on ? `Hide the questions for ${titleCase(c.name)}` : `Show the questions for ${titleCase(c.name)} and its evidence in the posting`}
                   className="flex w-full items-start gap-3 px-5 py-3 text-left hover:bg-surface-2"
                 >
                   <span className={`mt-1.5 size-2.5 shrink-0 rounded-full ${c.questions ? DOT[c.tone] : "bg-danger"}`} aria-hidden />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-bold text-ink">{c.name}</span>
+                    <span className="block font-bold text-ink">{titleCase(c.name)}</span>
                     <span className="block text-xs text-muted">
                       {c.questions ? (
                         `${c.questions} ${c.questions === 1 ? "question" : "questions"} · ${c.practiced} practiced · score ${c.score ?? "–"} · ${c.best} best ${c.best === 1 ? "answer" : "answers"}`
@@ -138,7 +134,7 @@ export function SideBySideView({
             );
           })}
         </ul>
-      </section>
+      </FoldCard>
     </div>
   );
 }
