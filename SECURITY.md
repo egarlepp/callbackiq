@@ -163,8 +163,8 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
 
 Every Claude call names one of the features in `src/lib/ai/features.ts`, and
 the same names appear on the Usage tab of Settings, AI models and usage. When a call is for a job, that
-job's short brief (What Claude sees, on the job page, which you can read, edit
-and switch off by section) goes with it. Answer scoring never gets the brief.
+job's short brief (What Claude sees, on the job page, which you can read, weigh
+Off/Low/Normal/High by section and set to a digest or the full text) goes with it. Answer scoring never gets the brief.
 Pay, cover letters, the CV picked for a job, calendar data and the card at the
 top of your Profile (photo, name, headline, location, regions, About me and
 the GitHub and portfolio links themselves) are never sent. (A CV's text goes to Claude only through Extract facts on Profile.)
@@ -180,6 +180,7 @@ the GitHub and portfolio links themselves) are never sent. (A CV's text goes to 
 | Suggested answer, Draft best answers | The question, your answer, your verified facts (never unverified ones) | Comes with scoring; drafting on an interview is optional |
 | Question bank AI answers | Each picked question, your newest answer to it (interview transcript or practice), your verified facts (never unverified ones) and the job brief of the job it was last asked for | Yes, only when you press Write on the AI answers panel |
 | Job targeting | The job description and your bank's question wording, not your answers | Yes |
+| Digests for What Claude sees | One long source of one job (a debrief, the questions asked in that job's interviews, or its company research brief without the sources list), plus the job title, company and round name. Never pay, the cover letter, What's in it for me or other jobs; the digest is saved on the job and you can edit it | Yes; written in the background when you save a debrief or the What Claude sees settings with a section set to Digest, or press Write digests. Set a section to Full to send the tidied full text with no AI |
 | Company research | Company name, role title, and any extra topics you ticked and the phrase you typed under Dig deeper; web searches. Nothing else is sent; the brief comes back with the About card details it found (HQ, website, space, what they do, founded, size, ownership, CEO), which fill only empty details | Yes |
 | Company details (Fill details on the About card) | Company name only; web searches. The details found (what they do, HQ, website, space, founded, size, ownership, CEO) fill only empty ones; any that differ are listed for you to tick | Yes, only when you press Fill details |
 | Company research, added topics (Add to this brief) | Company name, the brief's role title, and the topics you ticked and the phrase you typed; web searches. Nothing else is sent; the new sections come back and are added to the brief | Yes, only when you press Add to this brief |

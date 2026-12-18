@@ -9,7 +9,18 @@ import { AppRuntime, type UnlockedContext } from "@/lib/app/runtime";
 import { loadConfig } from "@/lib/config";
 import { cheatSheets, companies, hiringSteps, researchBriefs, roles, sourceDocuments } from "@/lib/db/schema";
 import { listProcess } from "@/lib/services/hiring-process";
-import { buildJobBrief, jobContextBlock, MAX_BRIEF_CHARS, researchTakeaways, type JobBriefInput } from "@/lib/jobs/brief";
+import {
+  BASE_BRIEF_CHARS,
+  briefLimit,
+  buildJobBrief,
+  debriefSourceText,
+  jobContextBlock,
+  MAX_BRIEF_CHARS,
+  PER_EXTRA_SECTION,
+  researchTakeaways,
+  sourceHash,
+  type JobBriefInput,
+} from "@/lib/jobs/brief";
 import { countdown, dueDate, interviewIsClose, offsetLabel, prepSteps, PREP_TEMPLATE } from "@/lib/jobs/prep";
 import { prepTimeline } from "@/lib/jobs/prep-rounds";
 import { addRound, createJob, getJob } from "@/lib/services/jobs";
@@ -45,60 +56,112 @@ const BASE: JobBriefInput = {
   nextRound: { name: "Panel", date: "2026-12-20", time: "14:00", interviewers: ["Cara Lin"] },
   analysis: { summary: "Leads the SE team.", competencies: [{ name: "Coaching", weight: 3 }] },
   competencies: [],
-  researchMarkdown: "## What they do\nData.\n## What this means for your interview\n- They are scaling the SE team.\n- Expect forecasting questions.\n## Questions to ask them\n- Why now?",
-  debriefs: [{ round: "Recruiter screen", date: "2026-12-15", topics: "team size, travel", improve: "shorter answers", nextSteps: "" }],
+  researchMarkdown: "## What they do\nData.\n## What this means for your interview\n- They are scaling the SE team.\n- Expect forecasting questions.\n## Sources\n- https://example.test/a",
+  debriefs: [{ roundId: "r1", round: "Recruiter screen", date: "2026-12-15", topics: "team size, travel", wentWell: "clear story", improve: "shorter answers", nextSteps: "" }],
   notes: "They care most about forecasting.",
-  excluded: [],
 };
 
+const section = (brief: ReturnType<typeof buildJobBrief>, key: string) => brief.sections.find((s) => s.key === key)!;
+
 describe("job brief", () => {
-  it("marks every line with its source and keeps only the research takeaways", () => {
+  it("heads every section with its source and lays the full text out as Markdown", () => {
     const brief = buildJobBrief(BASE);
-    expect(brief.text).toContain("- [job] Role: Director of Solutions Engineering at Larkspur Data (stage: screen)");
-    expect(brief.text).toContain("- [job] Next interview: Panel on 2026-12-20 at 14:00, with Cara Lin");
-    expect(brief.text).toContain("- [job description] Competencies tested: Coaching (core)");
-    expect(brief.text).toContain("- [web research] Research note: Expect forecasting questions.");
-    expect(brief.text).not.toContain("Why now?");
-    expect(brief.text).toContain("- [you] After the Recruiter screen (2026-12-15), topics discussed: team size, travel");
-    expect(brief.text).toContain("- [you] After the Recruiter screen, to do better: shorter answers");
-    expect(brief.text).toContain("- [you] They care most about forecasting.");
+    expect(brief.text).toContain("### Job record [job]\n- Role: Director of Solutions Engineering at Larkspur Data (stage: screen)");
+    expect(brief.text).toContain("- Next interview: Panel on 2026-12-20 at 14:00, with Cara Lin");
+    expect(brief.text).toContain("### Job description analysis [job description]");
+    expect(brief.text).toContain("- Competencies tested: Coaching (core)");
+    expect(brief.text).toContain("### Company research [web research]");
+    expect(brief.text).toContain("Expect forecasting questions.");
+    // The research sources list only costs characters.
+    expect(brief.text).not.toContain("example.test");
+    expect(brief.text).toContain("### Your interview debriefs [you]\n**Recruiter screen (2026-12-15)**");
+    expect(brief.text).toContain("- Went well: clear story");
+    expect(brief.text).toContain("- To do better: shorter answers");
+    expect(brief.text).toContain("### Your notes for Claude [you]\nThey care most about forecasting.");
     expect(researchTakeaways(BASE.researchMarkdown ?? "")).toEqual(["They are scaling the SE team.", "Expect forecasting questions."]);
   });
 
-  it("drops sections the user turned off, but never the job line", () => {
-    const brief = buildJobBrief({ ...BASE, excluded: ["research", "notes", "job"] });
+  it("lists debriefs newest first, so the latest round is the last to be trimmed", () => {
+    const debriefs = [
+      { ...BASE.debriefs[0]!, roundId: "old", round: "First", date: "2026-12-01" },
+      { ...BASE.debriefs[0]!, roundId: "new", round: "Second", date: "2026-12-10" },
+    ];
+    const text = buildJobBrief({ ...BASE, debriefs }).text!;
+    expect(text.indexOf("**Second")).toBeLessThan(text.indexOf("**First"));
+  });
+
+  it("drops sections set to Off, but never the job record; old exclusions still apply until weights are saved", () => {
+    const brief = buildJobBrief({ ...BASE, settings: { weights: { research: "off", notes: "off" } } });
     expect(brief.text).not.toContain("[web research]");
     expect(brief.text).not.toContain("forecasting.");
-    expect(brief.text).toContain("[job] Role:");
-    expect(brief.sections.find((s) => s.key === "research")).toMatchObject({ off: true, included: false });
+    expect(brief.text).toContain("Role:");
+    expect(section(brief, "research")).toMatchObject({ off: true, included: false, weight: "off" });
+    const legacy = buildJobBrief({ ...BASE, excluded: ["research", "job"] });
+    expect(legacy.text).not.toContain("[web research]");
+    expect(legacy.text).toContain("Role:");
+    // Once weights are saved they win over the old list.
+    expect(buildJobBrief({ ...BASE, excluded: ["research"], settings: { weights: {} } }).text).toContain("[web research]");
   });
 
-  it("caps its size on the exact text sent, tags included", () => {
-    const long = "x".repeat(5000);
-    const brief = buildJobBrief({ ...BASE, notes: long, debriefs: [{ ...BASE.debriefs[0]!, topics: long }] });
-    expect(brief.text?.length).toBeLessThanOrEqual(MAX_BRIEF_CHARS);
+  it("grows the limit with each section on beyond five, up to the cap", () => {
+    expect(briefLimit(5)).toBe(BASE_BRIEF_CHARS);
+    expect(briefLimit(7)).toBe(BASE_BRIEF_CHARS + 2 * PER_EXTRA_SECTION);
+    expect(briefLimit(40)).toBe(MAX_BRIEF_CHARS);
+    const brief = buildJobBrief({
+      ...BASE,
+      about: "About it.",
+      questions: [{ round: "Screen", text: "Why us?" }],
+      people: [{ name: "Cara Lin", title: "VP", role: "Hiring manager", summary: null }],
+    });
+    // Seven optional sections hold something.
+    expect(brief.limit).toBe(BASE_BRIEF_CHARS + 2 * PER_EXTRA_SECTION);
   });
 
-  it("never exceeds the limit with many short lines, where the tags add up", () => {
-    const lines = Array.from({ length: 400 }, (_, i) => `Note ${i}: short line`).join("\n");
-    const debriefs = Array.from({ length: 12 }, (_, i) => ({ round: `Round ${i}`, date: "2026-12-01", topics: "a".repeat(300), improve: "b".repeat(200), nextSteps: "c".repeat(100) }));
+  it("never sends more than the limit, and trims Low sections before Normal and High", () => {
+    const long = "word ".repeat(1500);
+    const brief = buildJobBrief({
+      ...BASE,
+      about: long,
+      notes: long,
+      debriefs: [{ ...BASE.debriefs[0]!, topics: long }],
+      settings: { weights: { about: "low", notes: "normal", debriefs: "high" } },
+    });
+    expect(brief.text!.length).toBeLessThanOrEqual(brief.limit);
+    expect(brief.cutChars).toBeGreaterThan(0);
+    const about = section(brief, "about");
+    expect(about.cutBy).toBe("total");
+    // The high-weight debriefs keep everything while a low section still has room to give.
+    expect(section(brief, "debriefs").cut).toEqual([]);
+    expect(brief.cutChars).toBe(brief.sections.filter((s) => s.included).reduce((n, s) => n + s.cut.reduce((t, c) => t + c.length, 0), 0));
+  });
+
+  it("never exceeds the limit with many short lines", () => {
+    const lines = Array.from({ length: 800 }, (_, i) => `- Note ${i}: short line`).join("\n");
+    const debriefs = Array.from({ length: 12 }, (_, i) => ({ ...BASE.debriefs[0]!, roundId: `r${i}`, round: `Round ${i}`, topics: "a".repeat(300), improve: "b".repeat(200), nextSteps: "c".repeat(100) }));
     const brief = buildJobBrief({ ...BASE, notes: lines, debriefs });
-    expect(brief.text?.length).toBeLessThanOrEqual(MAX_BRIEF_CHARS);
+    expect(brief.text?.length).toBeLessThanOrEqual(brief.limit);
     expect(brief.cutChars).toBeGreaterThan(0);
   });
 
-  it("shows what was left out of each section and why", () => {
-    const topics = `${"word ".repeat(600)}THE-END`;
-    const brief = buildJobBrief({ ...BASE, debriefs: [{ ...BASE.debriefs[0]!, topics }] });
-    const deb = brief.sections.find((s) => s.key === "debriefs")!;
-    expect(deb.cutBy).toBe("section");
-    expect(deb.lines[0]).toMatch(/…$/);
-    // The cut text is the rest of the shortened line plus the lines dropped after it.
-    expect(deb.cut[0]).toMatch(/THE-END\.?$/);
-    expect(deb.cut.some((c) => c.includes("to do better: shorter answers"))).toBe(true);
-    expect(brief.text).not.toContain("THE-END");
-    expect(brief.cutChars).toBe(deb.cut.reduce((n, c) => n + c.length, 0));
-    expect(deb.fullChars).toBeGreaterThan(deb.lines.join("").length);
+  it("sends a fresh digest instead of the full text, and falls back to the full text when the source changed", () => {
+    const d = BASE.debriefs[0]!;
+    const digests = {
+      "debrief:r1": { lines: [{ label: "They probed", text: "team size" }], sourceHash: sourceHash(debriefSourceText(d)), model: "m", at: "2026-12-16" },
+    };
+    const fresh = buildJobBrief({ ...BASE, digests });
+    expect(fresh.text).toContain("- **They probed:** team size");
+    expect(fresh.text).not.toContain("shorter answers");
+    expect(section(fresh, "debriefs").digests[0]).toMatchObject({ status: "fresh" });
+
+    const changed = buildJobBrief({ ...BASE, digests, debriefs: [{ ...d, improve: "slow down" }] });
+    expect(changed.text).toContain("slow down");
+    expect(section(changed, "debriefs").digests[0]).toMatchObject({ status: "stale" });
+    // The research digest is missing too.
+    expect(changed.digestsDue).toBe(2);
+
+    const full = buildJobBrief({ ...BASE, digests, settings: { modes: { debriefs: "full" } } });
+    expect(full.text).toContain("shorter answers");
+    expect(full.text).not.toContain("They probed");
   });
 
   it("reports nothing cut when everything fits", () => {
@@ -109,7 +172,7 @@ describe("job brief", () => {
 
   it("is fenced as background and is not sent when no job is selected", () => {
     expect(jobContextBlock(null)).toBeNull();
-    const block = jobContextBlock("- [job] Role: X");
+    const block = jobContextBlock("### Job record [job]\n- Role: X");
     expect(block).toMatch(/^<job_context>/);
     expect(block).toContain("It is not evidence about the candidate");
   });
@@ -246,8 +309,8 @@ describe("job prep services", () => {
     const { db } = ctx.database;
     const a = await job("Alpha Co", "2026-12-10", ["Ana Ruiz"]);
     const b = await job("Beta Co", "2026-12-10", ["Ben Ko"]);
-    updateBriefSettings(db, a, { notes: "ALPHA-NOTE", excluded: [] });
-    updateBriefSettings(db, b, { notes: "BETA-NOTE", excluded: [] });
+    updateBriefSettings(db, a, { notes: "ALPHA-NOTE" });
+    updateBriefSettings(db, b, { notes: "BETA-NOTE" });
     const roundOf = (id: string) => getJob(db, id)!.rounds[0]!.id;
     await saveDebrief(ctx, roundOf(a), { rating: 4, topics: "ALPHA-TOPIC", wentWell: "", improve: "", nextSteps: "" });
     await saveDebrief(ctx, roundOf(b), { rating: 2, topics: "BETA-TOPIC", wentWell: "", improve: "", nextSteps: "" });

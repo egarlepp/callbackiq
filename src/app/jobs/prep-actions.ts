@@ -1,7 +1,7 @@
 "use server";
 
 import { startBackgroundRun } from "@/lib/app/background-runs";
-import { roundLabel } from "@/lib/app/run-labels";
+import { jobLabel, roundLabel } from "@/lib/app/run-labels";
 import { redirect } from "@/lib/app/fresh-redirect";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import {
@@ -14,6 +14,8 @@ import {
 } from "@/lib/services/job-prep";
 import { logJobActivity, logRoundActivity } from "@/lib/services/job-activity";
 import { writeDebriefSynopsis } from "@/lib/services/round-prep";
+import { dueDigests, saveDigestEdit, writeBriefDigests } from "@/lib/services/brief-digests";
+import { BRIEF_MODES, BRIEF_WEIGHTS, DIGEST_SECTIONS, OPTIONAL_BRIEF_SECTIONS } from "@/lib/jobs/brief";
 
 /*
  * Server actions for a job's prep countdown, debriefs, thank-you drafts and
@@ -100,20 +102,67 @@ export async function saveDebriefAction(roleId: string, roundId: string, form: F
   } catch (err) {
     redirect(errorPath(roleId, friendlyError(err), form));
   }
+  // The debrief's digest for What Claude sees is rewritten in the background.
+  await startDigestRun(ctx, roleId);
   redirect(sourceId ? `/sources/${sourceId}` : afterPath(roleId, roundId, "saved=1", form));
 }
 
 export async function saveBriefAction(roleId: string, form: FormData): Promise<void> {
   const ctx = await requireUnlocked();
-  const sections = ["jd", "research", "debriefs", "notes"];
+  const pick = <T extends string>(key: string, allowed: readonly T[]): T | undefined => {
+    const v = form.get(key);
+    return typeof v === "string" && (allowed as readonly string[]).includes(v) ? (v as T) : undefined;
+  };
   try {
     updateBriefSettings(ctx.database.db, roleId, {
       notes: str(form, "notes"),
-      excluded: sections.filter((k) => form.get(`include-${k}`) !== "on"),
+      weights: Object.fromEntries(OPTIONAL_BRIEF_SECTIONS.flatMap((k) => (pick(`weight-${k}`, BRIEF_WEIGHTS) ? [[k, pick(`weight-${k}`, BRIEF_WEIGHTS)]] : []))),
+      modes: Object.fromEntries(DIGEST_SECTIONS.flatMap((k) => (pick(`mode-${k}`, BRIEF_MODES) ? [[k, pick(`mode-${k}`, BRIEF_MODES)]] : []))),
     });
     logJobActivity(ctx.database.db, roleId, "Edited what Claude sees");
   } catch (err) {
     redirect(withError(roleId, friendlyError(err)));
+  }
+  // Sections just switched to digest get theirs written in the background.
+  await startDigestRun(ctx, roleId);
+  redirect(`${jobPath(roleId)}?saved=1#brief`);
+}
+
+/** Starts writing the job's missing or out-of-date digests in the background, when there are any and Claude is set up. */
+async function startDigestRun(ctx: Awaited<ReturnType<typeof requireUnlocked>>, roleId: string): Promise<"started" | "nothing due" | "no claude"> {
+  const db = ctx.database.db;
+  let due: number;
+  try {
+    due = dueDigests(db, roleId).length;
+  } catch {
+    return "nothing due";
+  }
+  if (!due) return "nothing due";
+  const client = await claudeClient({ roleId });
+  if (!client) return "no claude";
+  startBackgroundRun(ctx, { feature: "brief-digest", key: `brief-digest:${roleId}`, label: `Digests for What Claude sees: ${jobLabel(db, roleId)}`, href: `${jobPath(roleId)}#brief` }, async () => {
+    const n = await writeBriefDigests(db, client, roleId);
+    if (n) logJobActivity(db, roleId, `Wrote ${n} ${n === 1 ? "digest" : "digests"} for What Claude sees`);
+    return { message: n ? `${n} ${n === 1 ? "digest" : "digests"} written.` : "Nothing new to digest.", href: `${jobPath(roleId)}#brief` };
+  });
+  return "started";
+}
+
+/** Writes the missing and out-of-date digests now (the Write digests button). */
+export async function writeDigestsAction(roleId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  if ((await startDigestRun(ctx, roleId)) === "no claude") redirect(withError(roleId, "Add a Claude API key in Settings to write digests.", "#brief"));
+  redirect(`${jobPath(roleId)}#brief`);
+}
+
+/** Saves the user's own wording of one digest. */
+export async function editDigestAction(roleId: string, key: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    saveDigestEdit(ctx.database.db, roleId, key, str(form, "digest"));
+    logJobActivity(ctx.database.db, roleId, "Edited a digest in What Claude sees");
+  } catch (err) {
+    redirect(withError(roleId, friendlyError(err), "#brief"));
   }
   redirect(`${jobPath(roleId)}?saved=1#brief`);
 }

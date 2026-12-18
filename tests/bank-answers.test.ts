@@ -60,6 +60,9 @@ describe("Question bank answers", () => {
     cleanup();
   });
 
+  // The job brief lists every question asked in the job's interviews, so match on the question block itself.
+  const askedIn = (input: string) => input.split("</question>")[0] ?? "";
+
   async function bankFromTranscript() {
     const { db } = ctx.database;
     const roleId = await createJob(ctx, {
@@ -113,10 +116,10 @@ describe("Question bank answers", () => {
     const system = fake.bodies[0]!.system[0]!.text;
     expect(system).toContain("Cut dispute resolution time");
     expect(system).not.toContain("UNVERIFIED-CV-LINE");
-    const dealInput = fake.bodies.map((b) => b.messages[0]!.content).find((c) => c.includes("deal you turned around"))!;
+    const dealInput = fake.bodies.map((b) => b.messages[0]!.content).find((c) => askedIn(c).includes("deal you turned around"))!;
     expect(dealInput).toContain("At Halcyon Freight I cut dispute resolution time");
     expect(dealInput).toContain("<job_context>");
-    const whyInput = fake.bodies.map((b) => b.messages[0]!.content).find((c) => c.includes("Why do you want"))!;
+    const whyInput = fake.bodies.map((b) => b.messages[0]!.content).find((c) => askedIn(c).includes("Why do you want"))!;
     expect(whyInput).toContain("No answer yet");
 
     const row = db.select().from(aiAnswers).where(eq(aiAnswers.questionId, deal)).get()!;
@@ -135,7 +138,7 @@ describe("Question bank answers", () => {
     expect(await writeAiAnswers(db, skip.client, [deal, why], { skipExisting: true })).toMatchObject({ written: 1, skipped: 1 });
     expect(skip.parse).toHaveBeenCalledTimes(1);
 
-    const again = fakeClient((b) => (b.messages[0]!.content.includes("deal") ? { sentences: [{ text: "Here's how.", factRefs: [], gap: null, framing: true, part: null }] } : new Error("boom")));
+    const again = fakeClient((b) => (askedIn(b.messages[0]!.content).includes("deal") ? { sentences: [{ text: "Here's how.", factRefs: [], gap: null, framing: true, part: null }] } : new Error("boom")));
     expect(await writeAiAnswers(db, again.client, [deal, why])).toMatchObject({ written: 1, failed: 1 });
     expect(db.select().from(aiAnswers).where(eq(aiAnswers.questionId, deal)).get()!.answer.map((s) => s.text)).toEqual(["Here's how."]);
     // Demo answers sit beside classic ones.

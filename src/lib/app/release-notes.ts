@@ -27,6 +27,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.43.0",
+    date: "2026-12-18",
+    summary: "What Claude sees: weigh each section, digests for the long ones, and a bar showing where the room goes.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Each section of What Claude sees has a weight: Off, Low, Normal or High. When the brief is over its limit, Low sections are trimmed first, then Normal; High is trimmed last. Debriefs start on High.",
+          "Debriefs, the questions interviewers asked and company research can be sent as a short digest Claude writes when you save them, or in full. Full text is tidied as Markdown with nothing reworded. Digests can be edited, and show when they are out of date.",
+          "Two new sections: Interviews: what they asked, and Who you meet next (the next round's people and what you know about them).",
+          "Debriefs are listed newest first, What went well is now sent, and the limit grows by 1,000 characters for each section on beyond five, up to 16,000.",
+          "A bar at the top shows how much of the limit each section takes.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.41.3",
     date: "2026-12-18",
     summary: "Done rounds have a border, Full audit shows each type with the job calendar's icon, and the Job Fit tab's sections fold.",

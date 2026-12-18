@@ -11,14 +11,17 @@ import {
   interviewers,
   practiceSessions,
   prepItems,
+  questionSources,
+  questions,
   researchBriefs,
   roles,
   roundInterviewers,
+  sourceDocuments,
   type RoundDebrief,
 } from "../db/schema";
 import { daysBetween, localIsoDate } from "../jobs/calendar";
 import { ARRANGEMENT_LABELS } from "../jobs/labels";
-import { buildJobBrief, MAX_NOTES_CHARS, OPTIONAL_BRIEF_SECTIONS, type JobBrief } from "../jobs/brief";
+import { BRIEF_MODES, BRIEF_WEIGHTS, buildJobBrief, MAX_NOTES_CHARS, OPTIONAL_BRIEF_SECTIONS, type JobBrief, type JobBriefInput, type JobBriefSection } from "../jobs/brief";
 import { interviewIsClose, PREP_TEMPLATE, prepSteps, type AutoCheck, type PrepStepView } from "../jobs/prep";
 import { JobError } from "./jobs";
 import { importSource } from "./sources";
@@ -36,6 +39,12 @@ import { importSource } from "./sources";
  * id (or its own company id), so another job's data cannot reach the brief.
  */
 export function getJobBrief(db: AppDatabase, roleId: string, today: string = localIsoDate(new Date())): JobBrief | null {
+  const input = jobBriefInput(db, roleId, today);
+  return input ? buildJobBrief(input) : null;
+}
+
+/** Everything the brief is built from, for one job. */
+export function jobBriefInput(db: AppDatabase, roleId: string, today: string = localIsoDate(new Date())): JobBriefInput | null {
   const row = db
     .select({ role: roles, company: companies.name })
     .from(roles)
@@ -47,14 +56,13 @@ export function getJobBrief(db: AppDatabase, roleId: string, today: string = loc
   const rounds = db.select().from(interviewRounds).where(eq(interviewRounds.roleId, roleId)).all();
   rounds.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? ""));
   const next = rounds.find((r) => r.date >= today) ?? null;
-  const nextInterviewers = next
+  const nextPeople = next
     ? db
-        .select({ name: interviewers.name })
+        .select({ name: interviewers.name, title: interviewers.title, role: interviewers.interviewRole, profile: interviewers.profile, style: interviewers.styleNotes })
         .from(roundInterviewers)
         .innerJoin(interviewers, eq(roundInterviewers.interviewerId, interviewers.id))
         .where(eq(roundInterviewers.roundId, next.id))
         .all()
-        .map((r) => r.name)
     : [];
   const research = role.companyId
     ? db
@@ -65,13 +73,13 @@ export function getJobBrief(db: AppDatabase, roleId: string, today: string = loc
         .get()
     : undefined;
 
-  return buildJobBrief({
+  return {
     title: role.title,
     company: row.company,
     stage: role.stage,
     workArrangement: role.workArrangement ? ARRANGEMENT_LABELS[role.workArrangement] : null,
     about: role.about,
-    nextRound: next ? { name: next.name, date: next.date, time: next.time, interviewers: nextInterviewers } : null,
+    nextRound: next ? { name: next.name, date: next.date, time: next.time, interviewers: nextPeople.map((p) => p.name) } : null,
     process: processBriefLines(listProcess(db, roleId, today)),
     analysis: role.jdAnalysis
       ? { summary: role.jdAnalysis.summary, competencies: role.jdAnalysis.competencies.map((c) => ({ name: c.name, weight: c.weight })) }
@@ -81,15 +89,52 @@ export function getJobBrief(db: AppDatabase, roleId: string, today: string = loc
     debriefs: rounds
       .filter((r) => r.debrief)
       .map((r) => ({
+        roundId: r.id,
         round: r.name,
         date: r.date,
         topics: r.debrief?.topics ?? "",
+        wentWell: r.debrief?.wentWell ?? "",
         improve: r.debrief?.improve ?? "",
         nextSteps: r.debrief?.nextSteps ?? "",
       })),
+    questions: askedQuestions(db, roleId, rounds),
+    people: nextPeople.map((p) => ({ name: p.name, title: p.title, role: p.role, summary: p.profile?.summary?.trim() || p.style?.trim() || null })),
     notes: role.briefNotes,
+    settings: role.briefSettings,
     excluded: role.briefExcluded,
-  });
+    digests: role.briefDigests,
+  };
+}
+
+/** Most questions the brief lists from a job's interviews. */
+const MAX_BRIEF_QUESTIONS = 60;
+
+/**
+ * The questions asked in this job's interviews (from transcripts, or tagged
+ * to one of its interviews by hand), newest round first. Predicted questions
+ * (tagged to the job with no interview) are left out.
+ */
+function askedQuestions(db: AppDatabase, roleId: string, rounds: readonly { id: string; name: string; date: string }[]): { round: string | null; text: string }[] {
+  const rows = db
+    .select({ text: questions.text, roundId: questionSources.roundId, docRound: sourceDocuments.roundId, at: questionSources.createdAt })
+    .from(questionSources)
+    .innerJoin(questions, eq(questionSources.questionId, questions.id))
+    .leftJoin(sourceDocuments, eq(questionSources.sourceDocId, sourceDocuments.id))
+    .where(and(eq(questionSources.roleId, roleId), or(isNotNull(questionSources.roundId), isNotNull(questionSources.sourceDocId))))
+    .all();
+  const byId = new Map(rounds.map((r) => [r.id, r]));
+  const seen = new Set<string>();
+  return rows
+    .map((r) => ({ text: r.text, round: byId.get(r.roundId ?? r.docRound ?? "") ?? null, at: r.at?.getTime() ?? 0 }))
+    .sort((a, b) => (b.round?.date ?? "").localeCompare(a.round?.date ?? "") || b.at - a.at)
+    .filter((r) => {
+      const key = r.text.trim().toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, MAX_BRIEF_QUESTIONS)
+    .map((r) => ({ round: r.round?.name ?? null, text: r.text }));
 }
 
 /** The brief text for a Claude call, or null when no job is selected. */
@@ -98,19 +143,29 @@ export function jobBriefText(db: AppDatabase, roleId: string | null | undefined)
   return getJobBrief(db, roleId)?.text ?? null;
 }
 
+const sectionKey = z.enum(OPTIONAL_BRIEF_SECTIONS as [JobBriefSection, ...JobBriefSection[]]);
+
 export const briefSettingsSchema = z.object({
   notes: z
     .string()
     .max(MAX_NOTES_CHARS, `Keep your notes under ${MAX_NOTES_CHARS} characters`)
     .transform((v) => v.trim() || null),
-  excluded: z.array(z.enum(OPTIONAL_BRIEF_SECTIONS as [string, ...string[]])).max(OPTIONAL_BRIEF_SECTIONS.length),
+  weights: z.partialRecord(sectionKey, z.enum(BRIEF_WEIGHTS)).default({}),
+  modes: z.partialRecord(sectionKey, z.enum(BRIEF_MODES)).default({}),
 });
 
 export function updateBriefSettings(db: AppDatabase, roleId: string, input: z.input<typeof briefSettingsSchema>): void {
-  const { notes, excluded } = briefSettingsSchema.parse(input);
+  const { notes, weights, modes } = briefSettingsSchema.parse(input);
   const res = db
     .update(roles)
-    .set({ briefNotes: notes, briefExcluded: [...new Set(excluded)] })
+    .set({
+      briefNotes: notes,
+      briefSettings: { weights, modes },
+      // Kept in step for anything still reading the old on/off list.
+      briefExcluded: Object.entries(weights)
+        .filter(([, w]) => w === "off")
+        .map(([k]) => k),
+    })
     .where(eq(roles.id, roleId))
     .run();
   if (res.changes === 0) throw new JobError("JOB_NOT_FOUND");
