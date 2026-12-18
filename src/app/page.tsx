@@ -1,29 +1,15 @@
-import {
-  CalendarPlus,
-  CalendarSearch,
-  Check,
-  CircleAlert,
-  Circle,
-  ClipboardCheck,
-  type LucideIcon,
-  Mic,
-  Upload,
-} from "lucide-react";
+import { CalendarPlus, CalendarSearch, Mic, Upload } from "lucide-react";
 import { cookies } from "next/headers";
-import Link from "next/link";
-import type { ReactNode } from "react";
 import { IconLink } from "@/components/icon-link";
-import { appConfig, claudeStatus, requireUnlocked, rubrics } from "@/lib/app/server";
-import { CALIBRATION_GATE, latestCalibration } from "@/lib/services/grading";
+import { requireUnlocked, rubrics } from "@/lib/app/server";
+import { HomeSetupCard } from "@/components/guide/home-setup-card";
+import { guideSnapshot } from "@/lib/guide/snapshot";
+import { guideProgress, homeSetupCardShown } from "@/lib/guide/steps";
 import { HomeCrossLoop } from "@/components/home-cross-loop";
 import { dueAcrossJobs } from "@/lib/services/home-due";
 import { crossLoop, generalLoop, jobLoops, loopBase } from "@/lib/services/job-loops";
 import { lastAnswerCard } from "@/lib/services/last-answer";
 import { hasEnded, roundEnds } from "@/lib/services/finished-interviews";
-import { listFacts } from "@/lib/services/profile";
-import { getSpeechModelFor } from "@/lib/services/settings";
-import { listSources } from "@/lib/services/sources";
-import { transcriberStatus } from "@/lib/speech/adapter";
 import { WatermarkMark } from "@/components/brand-mark";
 import { CircuitWire, HERO_TRACES } from "@/components/circuit-wire";
 import { InterviewCalendar } from "@/components/interview-calendar";
@@ -50,42 +36,10 @@ import { CHECK_NAMES, readinessSummary } from "@/lib/services/readiness";
 
 export const dynamic = "force-dynamic";
 
-type SetupState = "done" | "todo" | "warn";
-
-function SetupItem({ state, children }: { state: SetupState; children: ReactNode }) {
-  const icon =
-    state === "done" ? (
-      <Check className="size-4 text-people" aria-label="Done" />
-    ) : state === "warn" ? (
-      <CircleAlert className="size-4 text-product" aria-label="Needs attention" />
-    ) : (
-      <Circle className="size-4 text-muted" aria-label="Not yet" />
-    );
-  return (
-    <li className="flex items-start gap-2.5">
-      <span className="mt-0.5">{icon}</span>
-      <span>{children}</span>
-    </li>
-  );
-}
-
-/** A Home card heading with its icon on the left, as on the job page cards. */
-function CardHeading({ icon: Icon, children, className }: { icon: LucideIcon; children: ReactNode; className: string }) {
-  return (
-    <h2 className={`flex items-center gap-2 font-bold ${className}`}>
-      <Icon className="size-5 shrink-0 text-accent-text" aria-hidden />
-      {children}
-    </h2>
-  );
-}
-
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ month?: string; calError?: string; week?: string }> }) {
   const sp = await searchParams;
   const ctx = await requireUnlocked();
-  const config = appConfig();
-  const claude = await claudeStatus();
   const { db } = ctx.database;
-  const speech = await transcriberStatus(config.speech, getSpeechModelFor(db, "practice"));
   const now = new Date();
   const todayIso = localIsoDate(now);
   const month = parseMonth(sp.month, todayIso);
@@ -132,11 +86,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   };
   const metricsOpen = (await cookies()).get(METRICS_OPEN_COOKIE)?.value === "1";
 
-  const sources = listSources(db);
-  const waiting = sources.filter((s) => s.status === "parsed").length;
-  const calibration = latestCalibration(db);
-  const facts = listFacts(db);
-  const verifiedFacts = facts.filter((f) => f.verified).length;
   const lastCard = lastAnswerCard(db, rubrics());
   const base = loopBase(db, lastCard, now);
   const loops = jobLoops(db, jobs, base, todayIso, now);
@@ -152,63 +101,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const loopsByJob = new Map(loops.map((l) => [l.focus.job?.roleId ?? "", l.loop]));
   const today = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
-  // Only the setup steps still to do; the card disappears once there are none. The Guide keeps the full list.
-  const setup: { key: string; state: SetupState; content: ReactNode }[] = [
-    { key: "vault", state: "done", content: `Vault created, auto-lock ${Math.round(config.idleLockMs / 60_000)} min` },
-    {
-      key: "claude",
-      state: claude.ready ? "done" : "warn",
-      content: (
-        <>
-          No AI model connected (a Claude key or another service).{" "}
-          <Link href="/settings" className="font-bold text-accent-text underline">
-            Add it
-          </Link>
-        </>
-      ),
-    },
-    {
-      key: "sources",
-      state: sources.length ? (waiting ? "warn" : "done") : "todo",
-      content: sources.length ? (
-        <Link href="/sources" className="underline">
-          {waiting} {waiting === 1 ? "source" : "sources"} waiting for question review
-        </Link>
-      ) : (
-        <Link href="/import" className="underline">
-          Import a transcript or notes
-        </Link>
-      ),
-    },
-    {
-      key: "facts",
-      state: facts.length && verifiedFacts === facts.length ? "done" : facts.length ? "warn" : "todo",
-      content: (
-        <Link href="/profile" className="underline">
-          {facts.length ? `CV facts: ${verifiedFacts} of ${facts.length} verified` : "Upload your CV and verify its facts"}
-        </Link>
-      ),
-    },
-    {
-      key: "speech",
-      state: speech.ready ? "done" : "todo",
-      content: (
-        <Link href="/settings/speech" className="underline">
-          Pick a speech model (now using browser captions)
-        </Link>
-      ),
-    },
-    ...(calibration && !calibration.passed
-      ? [
-          {
-            key: "calibration",
-            state: "warn" as const,
-            content: `Agreement check: ${Math.round(calibration.answerAgreement * 100)}% within one point (gate ${Math.round(CALIBRATION_GATE * 100)}%)`,
-          },
-        ]
-      : []),
-  ];
-  const setupLeft = setup.filter((item) => item.state !== "done");
+  const guideSteps = guideProgress(await guideSnapshot());
 
   return (
     <>
@@ -287,28 +180,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <HomeJobs jobs={jobs} today={todayIso} progress={roundProgressByJob} loops={loopsByJob} />
         <HomeCrossLoop loop={loop} last={lastCard} />
         <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        {setupLeft.length ? (
-          <section className="card self-start overflow-hidden rounded-xl border border-line bg-surface p-5">
-            <div className="card-bar -mx-5 -mt-5 mb-4 border-b border-line px-5 py-3.5">
-              <CardHeading icon={ClipboardCheck} className="text-[17px]">
-                Setup
-              </CardHeading>
-            </div>
-            <p className="mb-3 text-[13px] text-muted">
-              {setupLeft.length} {setupLeft.length === 1 ? "step" : "steps"} left. Finished steps drop off; the card goes once setup is done.
-            </p>
-            <ul className="flex flex-col gap-2.5 text-sm">
-              {setupLeft.map((item) => (
-                <SetupItem key={item.key} state={item.state}>
-                  {item.content}
-                </SetupItem>
-              ))}
-            </ul>
-            <Link href="/guide" className="mt-4 inline-block text-sm font-bold text-accent-text underline">
-              Open the setup and usage guide
-            </Link>
-          </section>
-        ) : null}
+        {homeSetupCardShown(guideSteps) ? <HomeSetupCard steps={guideSteps} /> : null}
         </div>
       </div>
     </>

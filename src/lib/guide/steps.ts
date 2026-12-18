@@ -42,6 +42,12 @@ export interface GuideStep {
   /** Use steps only: the part of the loop (Prepare, Practice, Prove) the guide groups it under. */
   p?: "prepare" | "practice" | "prove";
   title: string;
+  /** A one- or two-word label for the path across the top of the guide. */
+  short: string;
+  /** What finishing the step turns on, in one line. */
+  unlocks: string;
+  /** What the step needs first, when that is not obvious from the order. */
+  needs?: string;
   href: string;
   action: string;
   what: string;
@@ -59,6 +65,8 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     id: "vault",
     section: "setup",
     title: "Create the vault",
+    short: "Vault",
+    unlocks: "Everything: the app stays locked until the vault exists.",
     href: "/setup",
     action: "Set up the vault",
     what: "Choose a passphrase of at least 12 characters and store the recovery key it shows once, somewhere off this computer.",
@@ -71,6 +79,8 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     id: "claude",
     section: "setup",
     title: "Add your Claude API key",
+    short: "AI model",
+    unlocks: "Scoring, question extraction, job analysis, briefs and cheat sheets.",
     href: "/settings",
     action: "Open AI models",
     what: "Paste a key from the Claude Console and pick a model. The key is checked, then stored encrypted in the vault.",
@@ -84,6 +94,8 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     id: "speech",
     section: "setup",
     title: "Choose a speech model",
+    short: "Speech",
+    unlocks: "Answers transcribed on this computer, so no audio goes to Google.",
     href: "/settings/speech",
     action: "Open speech settings",
     what: "Leave it on Automatic: it reuses models Handy downloaded and prefers Parakeet. Answers are then transcribed on this computer.",
@@ -96,6 +108,8 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     id: "calendar",
     section: "setup",
     title: "Connect your calendar (optional)",
+    short: "Calendar",
+    unlocks: "Interview invites on Home, and rounds booked from an invite.",
     href: "/settings/calendars",
     action: "Open calendar settings",
     what: "Paste the private link (ICS) of the Google or Outlook calendar your interview invites land in. CallbackIQ lists the events that look like interviews, and you choose the job each one belongs to.",
@@ -110,6 +124,8 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     section: "use",
     p: "prepare",
     title: "Add the job, then its interviews",
+    short: "Job",
+    unlocks: "The job page, its prep checklist and the What Claude sees brief.",
     href: "/jobs/new",
     action: "Add a job",
     what: "Add each job first: company, role title, links to the company and the posting, onsite, remote or hybrid, pay, what the job is about and what is in it for you, plus the job description and the cover letter you sent. Then add its interviews on the job's page (or the Add an interview button at the top of Home). Everything you import or create for that job collects on its page.",
@@ -126,6 +142,8 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     section: "use",
     p: "prepare",
     title: "Import your interviews",
+    short: "Import",
+    unlocks: "Your question bank, tagged by company, round and interviewer.",
     href: "/import",
     action: "Import a transcript",
     what: "Upload or paste transcripts and notes (or a whole recording), extract the questions, then review them before they join your bank.",
@@ -139,6 +157,8 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     section: "use",
     p: "prepare",
     title: "Verify your profile facts",
+    short: "Facts",
+    unlocks: "Suggested answers that cite only facts you verified.",
     href: "/profile",
     action: "Open your profile",
     what: "Upload your CV and extract its facts, import from LinkedIn (data export ZIP or profile PDF), then verify them. Suggested answers may only cite verified facts.",
@@ -153,6 +173,9 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     section: "use",
     p: "prepare",
     title: "Target a job",
+    short: "Target",
+    unlocks: "Predicted questions and a readiness score for the job.",
+    needs: "A job description",
     href: "/jobs?tab=fit",
     action: "Add a job description",
     what: "Analyze a job description to get the competencies it tests, how relevant each question is, and up to ten predicted questions.",
@@ -167,6 +190,9 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     section: "use",
     p: "prepare",
     title: "Research the company",
+    short: "Research",
+    unlocks: "A company brief and one-page cheat sheets for each interview.",
+    needs: "An AI model",
     href: "/companies",
     action: "Write a brief",
     what: "Claude writes a brief with up to 5 web searches, lists every source and fills the empty About details. Only the company name, role title and any topics or phrase you pick are sent.",
@@ -184,6 +210,9 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     section: "use",
     p: "practice",
     title: "Practice out loud",
+    short: "Practice",
+    unlocks: "Scores, delivery figures and a suggested answer.",
+    needs: "An AI model",
     href: "/practice",
     action: "Start practicing",
     what: "Answer aloud under Classic (STAR) or Demo of you. You get a 0 to 100 score, delivery figures, Good, Bad and Ugly feedback, and a suggested answer.",
@@ -194,6 +223,9 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     section: "use",
     p: "practice",
     title: "Save and drill your best answers",
+    short: "Best answers",
+    unlocks: "The flashcard drill and verified best answers.",
+    needs: "A scored answer",
     href: "/library",
     action: "Open the library",
     what: "Save a scored answer as your best, tie each claim to a verified fact, mark it verified, then rehearse with the flashcard drill.",
@@ -204,6 +236,9 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     section: "use",
     p: "practice",
     title: "Run a mock interview",
+    short: "Mock",
+    unlocks: "One score and a debrief across a realistic interview.",
+    needs: "3 questions for the role",
     href: "/mock",
     action: "Start a mock interview",
     what: "Five to eight questions in a realistic order, up to three follow-ups, then one score and a debrief.",
@@ -214,6 +249,9 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     section: "use",
     p: "prove",
     title: "Debrief after each interview",
+    short: "Debrief",
+    unlocks: "Thank-you drafts, and next-round prep built on what happened.",
+    needs: "An interview that has happened",
     href: "/jobs",
     action: "Open your jobs",
     what: "On the job's page, write what they asked, what went well and what to do better. Claude can then draft a thank-you note per interviewer for you to edit and send yourself.",
@@ -228,6 +266,9 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     section: "use",
     p: "prove",
     title: "Check coverage and progress",
+    short: "Coverage",
+    unlocks: "The weakest story to fix before the real interview.",
+    needs: "Verified best answers",
     href: "/stories",
     action: "Open the story map",
     what: "The story map shows which competencies your verified answers cover; Progress shows weekly score and delivery trends.",
@@ -238,6 +279,9 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     section: "use",
     p: "prove",
     title: "Calibrate the scorer (optional)",
+    short: "Calibrate",
+    unlocks: "Removes the Uncalibrated label from your scores.",
+    needs: "10 answers you graded",
     href: "/grading",
     action: "Open grading",
     what: "Grade at least 10 of your answers, then run the agreement check. Until one passes, scores are labeled Uncalibrated.",
@@ -310,6 +354,75 @@ export function guideProgress(input: GuideSnapshot): GuideStepView[] {
     }
   };
   return GUIDE_STEPS.map((step) => ({ ...step, ...judge(step.id) }));
+}
+
+/** The four parts of the guide, in order: the one-off setup, then the loop. */
+export type GuidePhase = "setup" | "prepare" | "practice" | "prove";
+
+export const GUIDE_PHASES: readonly GuidePhase[] = ["setup", "prepare", "practice", "prove"];
+
+export function phaseOf(step: GuideStep): GuidePhase {
+  return step.section === "setup" ? "setup" : (step.p ?? "prepare");
+}
+
+/** Optional and any-time steps have no end, so they never count toward done or left. */
+export function isRequired(step: GuideStepView): boolean {
+  return step.state !== "optional" && step.state !== "anytime";
+}
+
+export interface GuideCounts {
+  required: number;
+  done: number;
+  warn: number;
+  todo: number;
+  optional: number;
+}
+
+export function guideCounts(steps: readonly GuideStepView[]): GuideCounts {
+  const required = steps.filter(isRequired);
+  return {
+    required: required.length,
+    done: required.filter((s) => s.state === "done").length,
+    warn: steps.filter((s) => s.state === "warn").length,
+    todo: steps.filter((s) => s.state === "todo").length,
+    optional: steps.filter((s) => s.state === "optional").length,
+  };
+}
+
+export interface PhaseProgress {
+  phase: GuidePhase;
+  steps: GuideStepView[];
+  done: number;
+  total: number;
+}
+
+export function phaseProgress(steps: readonly GuideStepView[]): PhaseProgress[] {
+  return GUIDE_PHASES.map((phase) => {
+    const inPhase = steps.filter((s) => phaseOf(s) === phase);
+    const required = inPhase.filter(isRequired);
+    return { phase, steps: inPhase, done: required.filter((s) => s.state === "done").length, total: required.length };
+  });
+}
+
+/**
+ * What to do next, in order: steps already started that need attention, then steps not started, each in guide
+ * order. Optional and any-time steps are left out.
+ */
+export function nextSteps(steps: readonly GuideStepView[]): GuideStepView[] {
+  const rank = (s: GuideStepView) => (s.state === "warn" ? 0 : 1);
+  return steps
+    .map((step, index) => ({ step, index }))
+    .filter(({ step }) => step.state === "warn" || step.state === "todo")
+    .sort((a, b) => rank(a.step) - rank(b.step) || a.index - b.index)
+    .map(({ step }) => step);
+}
+
+/**
+ * Home shows its Setup and progress card until every required step of Set up and Prepare is done. Practice and
+ * Prove keep going for as long as you interview, so they never keep the card up on their own.
+ */
+export function homeSetupCardShown(steps: readonly GuideStepView[]): boolean {
+  return steps.some((s) => (phaseOf(s) === "setup" || phaseOf(s) === "prepare") && isRequired(s) && s.state !== "done");
 }
 
 export const FULL_GUIDE_URL = "https://github.com/egarlepp/callbackiq/blob/main/docs/GUIDE.md";
