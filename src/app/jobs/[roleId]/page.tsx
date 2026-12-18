@@ -8,6 +8,7 @@ import { jobLoop, loopBase } from "@/lib/services/job-loops";
 import { PostingActions } from "@/components/posting-actions";
 import { PostingView } from "@/components/posting-view";
 import { parsePosting } from "@/lib/jobs/posting";
+import { organizeNotes } from "@/lib/jobs/notes-markdown";
 import { postingNeedsOrganizing } from "@/lib/services/targeting";
 import { CallLengthField } from "@/components/call-length-field";
 import { JobRegionCell } from "@/components/job-region-cell";
@@ -28,6 +29,7 @@ import {
   Layers,
   MessagesSquare,
   Newspaper,
+  Gift,
   NotebookPen,
   Pencil,
   Save,
@@ -144,6 +146,22 @@ function ExternalLinkLine({ href, icon, label }: { href: string; icon: ReactNode
   );
 }
 
+/** A titled, bordered box for the notes you wrote about the job, laid out like the job description above it. */
+function NotesSection({ label, icon, aside, children }: { label: string; icon: ReactNode; aside?: string; children: ReactNode }) {
+  return (
+    <section aria-label={label} className="overflow-hidden rounded-lg border border-line">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface-2 px-4 py-2.5">
+        <span className="text-accent-text [&_svg]:size-4" aria-hidden>
+          {icon}
+        </span>
+        <span className="font-bold text-ink">{label}</span>
+        {aside ? <span className="text-xs text-muted">{aside}</span> : null}
+      </div>
+      <div className="px-4 py-3">{children}</div>
+    </section>
+  );
+}
+
 function DetailsCard({ job, about, tab, fit }: { job: JobProject; about: CompanyAbout | null; tab: "job" | "company"; fit: string | null }) {
   const empty = !job.workArrangement && !job.regions.length && !job.companyUrl && !job.roleUrl && !job.about && !job.whatsInItForMe && !job.jobDescription?.text;
   const posting = job.jobDescription?.text ?? null;
@@ -205,18 +223,14 @@ function DetailsCard({ job, about, tab, fit }: { job: JobProject; about: Company
           </div>
         </section>
         {job.about ? (
-          <div>
-            <div className="font-bold text-ink">Your summary</div>
-            <PostingView blocks={parsePosting(job.about)} className="mt-1" />
-          </div>
+          <NotesSection label="Your summary" icon={<NotebookPen />} aside="Claude can see it">
+            <PostingView blocks={parsePosting(organizeNotes(job.about))} />
+          </NotesSection>
         ) : null}
         {job.whatsInItForMe ? (
-          <div>
-            <div className="font-bold text-ink">
-              What&apos;s in it for me <span className="font-semibold text-muted">· private</span>
-            </div>
-            <p className="mt-1 whitespace-pre-wrap">{job.whatsInItForMe}</p>
-          </div>
+          <NotesSection label="What's in it for me" icon={<Gift />} aside="private">
+            <PostingView blocks={parsePosting(organizeNotes(job.whatsInItForMe))} />
+          </NotesSection>
         ) : null}
       </div>
       <details className="mt-4 border-t border-line pt-4" open={empty}>

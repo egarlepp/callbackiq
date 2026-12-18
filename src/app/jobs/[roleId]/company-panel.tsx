@@ -1,4 +1,4 @@
-import { Briefcase, Building2, ExternalLink, Globe, MapPin, MessagesSquare, Newspaper, NotebookPen, Sparkles, UserPlus, Users } from "lucide-react";
+import { Briefcase, Building2, CalendarDays, ExternalLink, Globe, MapPin, MessageCircleQuestion, MessagesSquare, Newspaper, NotebookPen, Sparkles, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { CompanyBadge } from "@/components/company-badge";
 import { SubmitButton } from "@/components/submit-button";
@@ -93,20 +93,52 @@ export function CompanyPanel({ job, about }: { job: JobProject; about: CompanyAb
         </Link>
       </div>
 
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { k: "Jobs here", v: `${kpi.openJobs} open`, d: kpi.totalJobs > kpi.openJobs ? `${kpi.totalJobs} in all` : kpi.furthestStage ? `furthest: ${STAGE_LABELS[kpi.furthestStage]}` : null },
-          { k: "Interviews", v: `${kpi.interviewsDone} done`, d: `${kpi.interviewsAhead} ahead` },
-          { k: "People", v: `${kpi.people} on file`, d: `${met} met so far` },
-          { k: "Questions asked here", v: String(kpi.questionsAsked), d: "across all jobs" },
+          {
+            k: "Jobs here",
+            icon: Briefcase,
+            href: `${href}#jobs`,
+            title: `Every job at ${c.name}, on its company page`,
+            v: `${kpi.openJobs} open`,
+            d: kpi.totalJobs > kpi.openJobs ? `${kpi.totalJobs} in all` : kpi.furthestStage ? `furthest: ${STAGE_LABELS[kpi.furthestStage]}` : null,
+          },
+          {
+            k: "Interviews",
+            icon: CalendarDays,
+            href: `/jobs/${about.roleId}?tab=interviews`,
+            title: "This job's interviews",
+            v: `${kpi.interviewsDone} done`,
+            d: `${kpi.interviewsAhead} ahead`,
+          },
+          { k: "People", icon: Users, href: `${href}#people`, title: `The people on file at ${c.name}`, v: `${kpi.people} on file`, d: `${met} met so far` },
+          {
+            k: "Questions asked here",
+            icon: MessageCircleQuestion,
+            href: `/questions?company=${c.id}`,
+            title: `The Question bank, showing questions asked at ${c.name}`,
+            v: String(kpi.questionsAsked),
+            d: "across all jobs",
+          },
         ].map((m) => (
-          <div key={m.k} className="bg-surface px-3.5 py-2.5">
-            <dt className="text-xs font-semibold text-muted">{m.k}</dt>
-            <dd className="text-base font-bold text-ink">{m.v}</dd>
-            {m.d ? <dd className="text-xs text-muted">{m.d}</dd> : null}
-          </div>
+          <Link
+            key={m.k}
+            href={m.href}
+            title={m.title}
+            className="relative block overflow-hidden rounded-lg border border-line bg-surface px-3.5 py-2.5 transition-colors hover:border-accent hover:bg-surface-2"
+          >
+            <m.icon className="pointer-events-none absolute -right-2 -bottom-3 size-16 text-accent-text opacity-[0.08]" aria-hidden />
+            <span className="relative flex items-center gap-1.5 text-xs font-semibold text-muted">
+              <m.icon className="size-4 text-accent-text" aria-hidden />
+              {m.k}
+            </span>
+            <span className="relative mt-0.5 flex items-baseline justify-between gap-2">
+              <span className="text-base font-bold text-ink">{m.v}</span>
+              {m.d ? <span className="truncate text-xs text-muted">{m.d}</span> : null}
+            </span>
+          </Link>
         ))}
-      </dl>
+      </div>
 
       {c.summary || c.founded || c.employees || c.ownership || c.ceo ? (
         <div className="rounded-lg border border-line px-4 py-3">
