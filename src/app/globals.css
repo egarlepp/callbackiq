@@ -197,6 +197,16 @@
   color: var(--danger);
 }
 
+/* The header's menus sit on navy in both modes: the loop colors take their on-dark values there. */
+.on-navy {
+  --people: #7fd6a8;
+  --people-soft: rgb(127 214 168 / 0.16);
+  --process: #8db8e8;
+  --process-soft: rgb(141 184 232 / 0.16);
+  --product: #e8b062;
+  --product-soft: rgb(232 176 98 / 0.16);
+}
+
 /*
  * Card title bars (Eric, 2026-12-17). Settings, Colors picks the style:
  *   dark   - the title row is a bar in the theme color (default)

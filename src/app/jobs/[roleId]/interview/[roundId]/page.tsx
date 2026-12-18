@@ -97,10 +97,11 @@ interface AskExtras {
   couldHaveAsked: (CouldHaveAsked & { inLibrary: boolean })[];
 }
 type LikelyView = "during" | "compare" | undefined;
-const TABS: { id: Tab; label: string; icon: React.ReactNode }[] = [
-  { id: "before", label: "Before the call", icon: <ListChecks className="size-4" aria-hidden /> },
-  { id: "live", label: "Live", icon: <Mic className="size-4" aria-hidden /> },
-  { id: "after", label: "After the call", icon: <NotebookPen className="size-4" aria-hidden /> },
+/** Each tab's part of the loop, as the job page's stage focuses it: before the round Prepare, the day of it Practice, after it Prove. */
+const TABS: { id: Tab; label: string; icon: React.ReactNode; p: { name: string; chip: string; border: string } }[] = [
+  { id: "before", label: "Before the call", icon: <ListChecks className="size-4" aria-hidden />, p: { name: "Prepare", chip: "bg-people-soft text-people", border: "border-people" } },
+  { id: "live", label: "Live", icon: <Mic className="size-4" aria-hidden />, p: { name: "Practice", chip: "bg-process-soft text-process", border: "border-process" } },
+  { id: "after", label: "After the call", icon: <NotebookPen className="size-4" aria-hidden />, p: { name: "Prove", chip: "bg-product-soft text-product", border: "border-product" } },
 ];
 const OFFSET_CHOICES = [14, 10, 7, 5, 4, 3, 2, 1, 0, -1, -2];
 
@@ -1050,11 +1051,12 @@ export default async function InterviewPageView({
             href={`${base}?tab=${t.id}`}
             aria-current={t.id === tab ? "page" : undefined}
             className={`-mb-px inline-flex min-h-11 items-center gap-2 border-b-[3px] px-4 text-sm ${
-              t.id === tab ? "border-accent font-extrabold text-ink" : "border-transparent font-semibold text-muted hover:text-ink"
+              t.id === tab ? `${t.p.border} font-extrabold text-ink` : "border-transparent font-semibold text-muted hover:text-ink"
             }`}
           >
             {t.icon}
             {t.label}
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold tracking-wider uppercase ${t.p.chip}`}>{t.p.name}</span>
             {t.id === "live" && (use.used || over) ? (
               <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${use.used ? "bg-people-soft text-people" : "bg-chip text-muted"}`}>{use.used ? "Used" : "Not used"}</span>
             ) : null}

@@ -39,6 +39,8 @@ export type StepState = "done" | "todo" | "warn" | "optional" | "anytime";
 export interface GuideStep {
   id: string;
   section: "setup" | "use";
+  /** Use steps only: the part of the loop (Prepare, Practice, Prove) the guide groups it under. */
+  p?: "prepare" | "practice" | "prove";
   title: string;
   href: string;
   action: string;
@@ -106,10 +108,11 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     id: "job",
     section: "use",
+    p: "prepare",
     title: "Add the job, then its interviews",
     href: "/jobs/new",
     action: "Add a job",
-    what: "Add each job first: company, role title, links to the company and the posting, onsite, remote or hybrid, pay, what the job is about and what is in it for you, plus the job description and the cover letter you sent. Then add its interviews on the job's page (or Add an interview under the Home calendar). Everything you import or create for that job collects on its page.",
+    what: "Add each job first: company, role title, links to the company and the posting, onsite, remote or hybrid, pay, what the job is about and what is in it for you, plus the job description and the cover letter you sent. Then add its interviews on the job's page (or the Add an interview button at the top of Home). Everything you import or create for that job collects on its page.",
     tips: [
       "Wherever you add something (a transcript, notes, a recording, a job description, research), pick the job it is for, or use Add job beside the picker without losing what you entered.",
       "The job's page shows a prep checklist under Status for the next interview; some steps tick themselves as you do them.",
@@ -121,6 +124,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     id: "import",
     section: "use",
+    p: "prepare",
     title: "Import your interviews",
     href: "/import",
     action: "Import a transcript",
@@ -133,6 +137,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     id: "profile",
     section: "use",
+    p: "prepare",
     title: "Verify your profile facts",
     href: "/profile",
     action: "Open your profile",
@@ -146,6 +151,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     id: "targeting",
     section: "use",
+    p: "prepare",
     title: "Target a job",
     href: "/jobs?tab=fit",
     action: "Add a job description",
@@ -159,6 +165,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     id: "research",
     section: "use",
+    p: "prepare",
     title: "Research the company",
     href: "/companies",
     action: "Write a brief",
@@ -175,6 +182,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     id: "practice",
     section: "use",
+    p: "practice",
     title: "Practice out loud",
     href: "/practice",
     action: "Start practicing",
@@ -184,6 +192,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     id: "library",
     section: "use",
+    p: "practice",
     title: "Save and drill your best answers",
     href: "/library",
     action: "Open the library",
@@ -193,6 +202,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     id: "mock",
     section: "use",
+    p: "practice",
     title: "Run a mock interview",
     href: "/mock",
     action: "Start a mock interview",
@@ -202,6 +212,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     id: "debrief",
     section: "use",
+    p: "prove",
     title: "Debrief after each interview",
     href: "/jobs",
     action: "Open your jobs",
@@ -215,6 +226,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     id: "insights",
     section: "use",
+    p: "prove",
     title: "Check coverage and progress",
     href: "/stories",
     action: "Open the story map",
@@ -224,6 +236,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     id: "calibrate",
     section: "use",
+    p: "prove",
     title: "Calibrate the scorer (optional)",
     href: "/grading",
     action: "Open grading",

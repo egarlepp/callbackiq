@@ -127,6 +127,13 @@ function StepCard({ step, number }: { step: GuideStepView; number: number }) {
   );
 }
 
+/** The guide's working steps, grouped the way Home and each job's page group the work. */
+const GUIDE_PS = [
+  { key: "prepare", name: "Prepare", ink: "text-people", border: "border-people", about: "Get the job, your interviews, your facts and your research in place." },
+  { key: "practice", name: "Practice", ink: "text-process", border: "border-process", about: "Say the answers out loud until they hold up." },
+  { key: "prove", name: "Prove", ink: "text-product", border: "border-product", about: "Debrief each round and check your progress against the scorer." },
+] as const;
+
 export default async function GuidePage() {
   const steps = guideProgress(await snapshot());
   const setup = steps.filter((s) => s.section === "setup");
@@ -155,13 +162,24 @@ export default async function GuidePage() {
 
         <section aria-labelledby="guide-use">
           <h2 id="guide-use" className="mb-3 text-lg font-bold">
-            Then work in this order
+            Then work the loop: Prepare<span className="text-accent">.</span> Practice<span className="text-accent">.</span> Prove<span className="text-accent">.</span>
           </h2>
-          <ol className="flex flex-col gap-3">
-            {use.map((step, i) => (
-              <StepCard key={step.id} step={step} number={setup.length + i + 1} />
-            ))}
-          </ol>
+          <div className="flex flex-col gap-6">
+            {GUIDE_PS.map((p) => {
+              const steps = use.filter((s) => (s.p ?? "prepare") === p.key);
+              return steps.length ? (
+                <div key={p.key} className={`border-l-4 pl-4 ${p.border}`}>
+                  <h3 className={`mb-1 text-sm font-extrabold tracking-widest uppercase ${p.ink}`}>{p.name}</h3>
+                  <p className="mb-3 text-sm text-muted">{p.about}</p>
+                  <ol className="flex flex-col gap-3">
+                    {steps.map((step) => (
+                      <StepCard key={step.id} step={step} number={setup.length + use.indexOf(step) + 1} />
+                    ))}
+                  </ol>
+                </div>
+              ) : null;
+            })}
+          </div>
         </section>
 
         <section className="grid gap-4 md:grid-cols-3" aria-label="Running, costs and privacy">

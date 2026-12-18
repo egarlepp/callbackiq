@@ -7,7 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { themeCookie } from "@/lib/theme";
-import { activeHref, groupLinks, isGroup, NAV, USER_MENU, type NavGroup, type NavLink } from "./nav";
+import { activeHref, groupLinks, isGroup, NAV, USER_MENU, NAV_P_LABELS, type NavGroup, type NavLink, type NavP } from "./nav";
 import { PAGE_GUTTER } from "./page-gutter";
 import { VersionBadge } from "./version-badge";
 import { rememberLookAction } from "@/app/look-actions";
@@ -50,7 +50,7 @@ function MenuLink({ item, current, close }: { item: NavLink; current: string | n
         className={`flex items-start gap-3 rounded-md px-2.5 py-2 hover:bg-navy-line ${item.href === current ? "bg-navy-line" : ""}`}
       >
         {Icon ? (
-          <span className="grid size-8 shrink-0 place-items-center rounded-md bg-navy-line text-teal" aria-hidden>
+          <span className={`grid size-8 shrink-0 place-items-center rounded-md ${item.p ? P_ICON[item.p] : "bg-navy-line text-teal"}`} aria-hidden title={item.p ? NAV_P_LABELS[item.p] : undefined}>
             <Icon className="size-[18px]" />
           </span>
         ) : null}
@@ -87,7 +87,7 @@ function NavMenu({ group, current, openLabel, setOpenLabel }: {
         <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       {open ? (
-        <div id={id} className="absolute left-0 z-30 mt-1 w-80 rounded-lg border border-navy-trace bg-navy-2 p-1.5 shadow-xl">
+        <div id={id} className="on-navy absolute left-0 z-30 mt-1 w-80 rounded-lg border border-navy-trace bg-navy-2 p-1.5 shadow-xl">
           {group.sections.map((section, i) => (
             <div key={section.title ?? i}>
               {section.title ? (
@@ -100,9 +100,35 @@ function NavMenu({ group, current, openLabel, setOpenLabel }: {
               </ul>
             </div>
           ))}
+          <PLegend ps={[...new Set(groupLinks(group).flatMap((i) => (i.p ? [i.p] : [])))]} />
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Menu icons are tinted by the part of the loop the page serves. */
+const P_ICON: Record<NavP, string> = {
+  prepare: "bg-people-soft text-people",
+  practice: "bg-process-soft text-process",
+  prove: "bg-product-soft text-product",
+};
+const P_DOT: Record<NavP, string> = { prepare: "bg-people", practice: "bg-process", prove: "bg-product" };
+
+/** The key under a menu: which colors mean Prepare, Practice and Prove, for the ones the menu uses. */
+function PLegend({ ps }: { ps: NavP[] }) {
+  if (!ps.length) return null;
+  return (
+    <p className="mt-1 flex gap-3 border-t border-navy-line px-2.5 pt-2 pb-1 text-[11px] font-bold text-on-brand-muted">
+      {(["prepare", "practice", "prove"] as const)
+        .filter((p) => ps.includes(p))
+        .map((p) => (
+          <span key={p} className="flex items-center gap-1.5">
+            <span className={`size-2 rounded-full ${P_DOT[p]}`} aria-hidden />
+            {NAV_P_LABELS[p]}
+          </span>
+        ))}
+    </p>
   );
 }
 

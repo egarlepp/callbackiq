@@ -7,6 +7,8 @@ import { DEFAULT_METHODOLOGY, type Methodology } from "@/lib/db/schema";
 import { getRubric, type Rubric } from "@/lib/rubrics";
 import { deliveryTrends, type WeekTrend } from "@/lib/services/analytics";
 import { listMocks } from "@/lib/services/mock";
+import { LOOP_WEEKS, progressLoop } from "@/lib/services/progress-loop";
+import { ProgressLoop } from "@/components/progress-loop";
 
 const dayFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 const weekFmt = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
@@ -62,6 +64,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
         Weekly averages of your scored practice answers: score, pace, filler words, long pauses and length. Typed answers count towards
         the score only, and fillers are counted only when a local transcriber produced the transcript.
       </PageHeader>
+      <ProgressLoop rows={progressLoop(ctx.database.db, trends, new Date())} weeks={LOOP_WEEKS} />
       <div className="flex flex-wrap items-center gap-6">
         <MethodologyToggle current={methodology} hrefFor={(m) => qs({ method: m })} />
         <nav aria-label="Time range" className="mb-6 flex gap-3 text-sm">
