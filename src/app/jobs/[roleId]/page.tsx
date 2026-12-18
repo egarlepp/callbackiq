@@ -1,6 +1,7 @@
 import type { LoopKey } from "@/lib/services/home-loop";
 import { currentRoundId, roundPhase } from "@/lib/jobs/round-phase";
 import { JobTabs } from "./job-tabs";
+import { ClampBox } from "./clamp-box";
 import { LoopCards, RoundChips, type LoopMetric } from "./loop-strip";
 import { RoundExtras } from "./round-extras";
 import { jobLoop, loopBase } from "@/lib/services/job-loops";
@@ -578,6 +579,49 @@ export default async function JobPage({
       ? "Not analyzed yet: analyze it on Job Fit to see what this role tests"
       : null;
 
+  const linked: { href: string; icon: ReactNode; title: string; detail: string }[] = [
+    {
+      href: jobFitHref(job.id),
+      icon: <Target />,
+      title: "Job Fit",
+      detail: job.jobDescription?.analyzedAt
+        ? `${job.jobDescription.competencies} competencies; practice what this role tests`
+        : job.jobDescription
+          ? "Analyze the job description with Claude"
+          : "Add the job description first",
+    },
+    {
+      href: `/questions?role=${job.id}`,
+      icon: <MessagesSquare />,
+      title: "Questions asked for this role",
+      detail: job.questionCount ? `${job.questionCount} in your bank` : "None yet: import a transcript or your notes",
+    },
+    {
+      href: job.sources.length ? "#imports" : `/import?job=${job.id}`,
+      icon: <Upload />,
+      title: "Transcripts and notes",
+      detail: job.sources.length ? `${job.sources.length} imported for this role; see them under Artifacts` : "Import one after each interview",
+    },
+    {
+      href: job.companyId ? `/companies/${job.companyId}#research` : "/companies",
+      icon: <Newspaper />,
+      title: "Company and research",
+      detail: job.research.lastAt ? `${job.research.briefs} ${job.research.briefs === 1 ? "brief" : "briefs"}, last ${dateFmt.format(job.research.lastAt)}` : "No brief yet",
+    },
+    {
+      href: job.practice.lastMockId ? `/mock/${job.practice.lastMockId}` : `/mock?role=${job.id}`,
+      icon: <Users />,
+      title: "Mock interviews",
+      detail: job.practice.mocks ? `${job.practice.mocks} for this role` : "Run one for this role",
+    },
+    {
+      href: "/library",
+      icon: <BookOpen />,
+      title: "Practice and best answers",
+      detail: job.practice.sessions ? `${job.practice.sessions} targeted practice ${job.practice.sessions === 1 ? "session" : "sessions"}` : "Start targeted practice from Targeting",
+    },
+  ];
+
   return (
     <>
       <datalist id="round-names">
@@ -590,13 +634,26 @@ export default async function JobPage({
         crumbs={jobCrumbs(job, { includeJob: false })}
         icon={<CompanyBadge look={job.look} size="md" label={`${job.company ?? job.title}: ${job.look.space}`} />}
         meta={
-          <span className="inline-flex flex-wrap items-center gap-2">
+          <span className="flex w-full flex-wrap items-center gap-2">
             <StatusPill look={stageLook(job.stage)} />
             {job.outcome ? <StatusPill look={outcomeLook(job.outcome)} /> : null}
             {job.workArrangement ? <StatusPill look={arrangementLook(job.workArrangement)} /> : null}
             <JobRegionCell roleId={job.id} job={job.title} regions={job.regions} empty={<span className="text-sm text-muted">No region</span>} />
             {job.companyUrl ? <ExternalLinkLine href={job.companyUrl} icon={<Globe />} label="Company" /> : null}
             {job.roleUrl ? <ExternalLinkLine href={job.roleUrl} icon={<Link2 />} label="Role" /> : null}
+            <span className="ml-auto inline-flex flex-wrap items-center gap-1.5">
+              {linked.map((l) => (
+                <Link
+                  key={l.title}
+                  href={l.href}
+                  title={`${l.title}: ${l.detail}`}
+                  aria-label={`${l.title}: ${l.detail}`}
+                  className="grid size-8 place-items-center rounded-md border border-line bg-surface text-accent-text hover:border-accent hover:bg-surface-2 [&_svg]:size-4"
+                >
+                  {l.icon}
+                </Link>
+              ))}
+            </span>
           </span>
         }
       />
@@ -623,7 +680,7 @@ export default async function JobPage({
       ) : null}
       {sp.prepAdded ? <Banner tone="ok">{sp.prepAdded} prep {sp.prepAdded === "1" ? "question" : "questions"} added to your bank for this job.</Banner> : null}
 
-      <RoundChips steps={process} currentId={currentStepId} />
+      <RoundChips steps={process} currentId={currentStepId} phases={phases} />
       <LoopCards loop={loop?.loop ?? null} metrics={loopMetrics} />
 
       <JobTabs
@@ -635,61 +692,20 @@ export default async function JobPage({
             icon: <LayoutGrid />,
             title: "Status, what Claude sees about this job, linked pages and the calendar",
             content: (
-              <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_360px]">
+              <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]">
                 <div className="flex min-w-0 flex-col gap-6">
-          <StatusCard action={updateStatusAction.bind(null, job.id)} stage={job.stage} outcome={job.outcome} pay={job.pay} />
-                  {brief ? <BriefPanel roleId={job.id} brief={brief} notes={job.briefNotes} /> : null}
+                  <StatusCard action={updateStatusAction.bind(null, job.id)} stage={job.stage} outcome={job.outcome} pay={job.pay} />
+                  <Card title="Linked to this job" icon={<Layers />}>
+                    <nav className="-mx-2 flex flex-col" aria-label="Linked to this job">
+                      {linked.map((l) => (
+                        <PrepLink key={l.title} href={l.href} icon={l.icon} title={l.title} detail={l.detail} />
+                      ))}
+                    </nav>
+                  </Card>
                 </div>
+                <ClampBox label="What Claude sees">{brief ? <BriefPanel roleId={job.id} brief={brief} notes={job.briefNotes} open /> : null}</ClampBox>
                 <div className="flex min-w-0 flex-col gap-6">
-          <Card title="Linked to this job" icon={<Layers />}>
-            <nav className="-mx-2 flex flex-col" aria-label="Linked to this job">
-              <PrepLink
-                href={jobFitHref(job.id)}
-                icon={<Target />}
-                title="Job Fit"
-                detail={
-                  job.jobDescription?.analyzedAt
-                    ? `${job.jobDescription.competencies} competencies; practice what this role tests`
-                    : job.jobDescription
-                      ? "Analyze the job description with Claude"
-                      : "Add the job description first"
-                }
-              />
-              <PrepLink
-                href={`/questions?role=${job.id}`}
-                icon={<MessagesSquare />}
-                title="Questions asked for this role"
-                detail={job.questionCount ? `${job.questionCount} in your bank` : "None yet: import a transcript or your notes"}
-              />
-              <PrepLink
-                href={job.sources.length ? "#imports" : `/import?job=${job.id}`}
-                icon={<Upload />}
-                title="Transcripts and notes"
-                detail={job.sources.length ? `${job.sources.length} imported for this role; see them under Artifacts` : "Import one after each interview"}
-              />
-              <PrepLink
-                href={job.companyId ? `/companies/${job.companyId}#research` : "/companies"}
-                icon={<Newspaper />}
-                title="Company and research"
-                detail={job.research.lastAt ? `${job.research.briefs} ${job.research.briefs === 1 ? "brief" : "briefs"}, last ${dateFmt.format(job.research.lastAt)}` : "No brief yet"}
-              />
-              <PrepLink
-                href={job.practice.lastMockId ? `/mock/${job.practice.lastMockId}` : `/mock?role=${job.id}`}
-                icon={<Users />}
-                title="Mock interviews"
-                detail={job.practice.mocks ? `${job.practice.mocks} for this role` : "Run one for this role"}
-              />
-              <PrepLink
-                href="/library"
-                icon={<BookOpen />}
-                title="Practice and best answers"
-                detail={job.practice.sessions ? `${job.practice.sessions} targeted practice ${job.practice.sessions === 1 ? "session" : "sessions"}` : "Start targeted practice from Targeting"}
-              />
-            </nav>
-          </Card>
-                </div>
-                <div className="flex min-w-0 flex-col gap-6">
-          <JobCalendar roleId={job.id} month={calMonth} today={today} entries={timeline} />
+                  <JobCalendar roleId={job.id} month={calMonth} today={today} entries={timeline} />
                 </div>
               </div>
             ),

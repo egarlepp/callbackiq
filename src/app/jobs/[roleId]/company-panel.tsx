@@ -1,10 +1,10 @@
-import { Briefcase, Building2, ChevronDown, ExternalLink, Globe, MapPin, MessagesSquare, Newspaper, NotebookPen, Sparkles, UserPlus, Users } from "lucide-react";
+import { Briefcase, Building2, ExternalLink, Globe, MapPin, MessagesSquare, Newspaper, NotebookPen, Sparkles, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { CompanyBadge } from "@/components/company-badge";
-import { PlainMarkdown } from "@/components/plain-markdown";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, Chip } from "@/components/ui";
-import { briefPeople, splitBriefLead } from "@/lib/companies/brief-people";
+import { briefPeople } from "@/lib/companies/brief-people";
+import { BriefSections } from "@/components/brief-sections";
 import { similarPeople } from "@/lib/companies/match";
 import { addBriefPersonAction } from "../actions";
 import type { AppDatabase } from "@/lib/db/client";
@@ -64,7 +64,6 @@ export function CompanyPanel({ job, about }: { job: JobProject; about: CompanyAb
   const otherJobs = c.jobs.filter((j) => j.roleId !== about.roleId);
   const ageDays = brief ? Math.floor((Date.now() - brief.fetchedAt.getTime()) / DAY_MS) : null;
   const met = people.filter((p) => p.rounds.length > 0).length;
-  const { lead, rest } = brief ? splitBriefLead(brief.markdown) : { lead: "", rest: "" };
   // People the brief names who are not on file yet (a same or similar name counts as on file).
   const suggested = brief ? briefPeople(brief.markdown).filter((p) => similarPeople(p.name, people).length === 0) : [];
 
@@ -88,7 +87,7 @@ export function CompanyPanel({ job, about }: { job: JobProject; about: CompanyAb
             <ExternalLink className="size-3.5" aria-hidden />
           </a>
         ) : null}
-        <Link href={href} title={`Open the ${c.name} company page`} className="ml-auto inline-flex items-center gap-1.5 font-bold text-accent-text hover:underline">
+        <Link href={href} title={`Open the ${c.name} company page: research, people, every job there`} className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 font-bold text-white hover:brightness-110 dark:text-navy">
           <Building2 className="size-4" aria-hidden />
           Open company page
         </Link>
@@ -108,6 +107,27 @@ export function CompanyPanel({ job, about }: { job: JobProject; about: CompanyAb
           </div>
         ))}
       </dl>
+
+      {c.summary || c.founded || c.employees || c.ownership || c.ceo ? (
+        <div className="rounded-lg border border-line px-4 py-3">
+          {c.summary ? <p className="text-ink">{c.summary}</p> : null}
+          <dl className={`flex flex-wrap gap-x-6 gap-y-1.5 ${c.summary ? "mt-2" : ""}`}>
+            {[
+              ["Founded", c.founded],
+              ["Employees", c.employees],
+              ["Ownership", c.ownership],
+              ["CEO", c.ceo],
+            ]
+              .filter(([, v]) => v)
+              .map(([k, v]) => (
+                <div key={k} className="flex items-baseline gap-1.5">
+                  <dt className="text-xs font-bold tracking-wider text-muted uppercase">{k}</dt>
+                  <dd className="font-semibold text-ink">{v}</dd>
+                </div>
+              ))}
+          </dl>
+        </div>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 space-y-5">
@@ -138,22 +158,7 @@ export function CompanyPanel({ job, about }: { job: JobProject; about: CompanyAb
               <>
                 {ageDays !== null && ageDays > 30 ? <Banner tone="warn">This brief is {ageDays} days old. Write a fresh one before the interview.</Banner> : null}
                 <div className="rounded-lg border border-line bg-surface-2 px-4 py-3">
-                  <PlainMarkdown markdown={lead} />
-                  {rest ? (
-                    <details className="group/more mt-3">
-                      <summary
-                        title="Show the rest of the research brief"
-                        className="inline-flex cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-accent-text hover:underline [&::-webkit-details-marker]:hidden"
-                      >
-                        <ChevronDown className="size-4 transition-transform group-open/more:rotate-180" aria-hidden />
-                        <span className="group-open/more:hidden">Read more</span>
-                        <span className="hidden group-open/more:inline">Show less</span>
-                      </summary>
-                      <div className="mt-1">
-                        <PlainMarkdown markdown={rest} />
-                      </div>
-                    </details>
-                  ) : null}
+                  <BriefSections markdown={brief.markdown} prefix="job-company-brief" />
                 </div>
                 <p className="mt-2 text-xs">
                   <Link href={`${href}#research`} className="font-semibold text-accent-text underline">
