@@ -233,4 +233,7 @@ speech model downloads, calendar export, and offer comparison. Suggestions are w
 
 ## License
 
-[MIT](LICENSE)
+[MIT with the Commons Clause](LICENSE). You may use, change and share CallbackIQ, including
+inside a company. You may not sell it, or a changed copy of it, or charge for hosting or support
+whose value comes mostly from the app. Versions up to 1.39.0 were released under plain MIT and
+stay under it.
