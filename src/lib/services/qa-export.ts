@@ -190,6 +190,7 @@ export const BACKUP_ONLY_TABLES: Record<string, string> = {
   job_events: "job timeline, not questions or answers",
   hiring_steps: "a job's hiring process",
   prep_items: "prep checklists",
+  debrief_lesson_points: "what was decided about debrief points on a job's Lessons tab",
   round_interviewers: "who was on each interview",
   calendar_links: "calendar bookings",
   job_files: "job documents",

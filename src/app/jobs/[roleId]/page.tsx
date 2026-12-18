@@ -74,7 +74,7 @@ import { interviewHref, jobCrumbs, jobFitHref, personHref } from "@/lib/links";
 import { InterviewerRows, type KnownPerson } from "@/components/interviewer-rows";
 import { PeoplePicker } from "@/components/people-picker";
 import { companyPeople } from "@/lib/services/companies";
-import { claudeStatus, requireUnlocked } from "@/lib/app/server";
+import { aiLastRun, claudeStatus, requireUnlocked } from "@/lib/app/server";
 import type { UnlockedContext } from "@/lib/app/runtime";
 import { JOB_FILE_KINDS, WORK_ARRANGEMENTS } from "@/lib/db/schema";
 import { formatDate, formatTime, gridRange, isValidIsoDate, localIsoDate, parseMonth, monthYearShort, relativeDay, weekdayShort } from "@/lib/jobs/calendar";
@@ -106,13 +106,12 @@ import { sheetIndex, stepLabel, type SheetIndexRow } from "@/lib/services/cheat-
 import { profileLabel } from "@/lib/cheatsheet/role-profile";
 import { getJobProfile } from "@/lib/services/role-profiles";
 import { FoldCard } from "@/components/fold-card";
+import { jobLessons } from "@/lib/services/job-lessons";
+import { LessonsTab } from "./lessons-tab";
 import type { StepArtifact } from "./process/process-card";
 import { MODE_SHORT } from "@/lib/cheatsheet/model";
 import { AttachSheetForm } from "@/components/attach-sheet-form";
-import { isScored, listLessons } from "@/lib/services/lessons";
-import { callLessonScores, lessonTrends } from "@/lib/services/lesson-score";
-import { FollowedPercent } from "@/components/lessons-followed";
-import { ExpandableItem } from "@/components/expandable-item";
+import { listLessons } from "@/lib/services/lessons";
 import { getProposal, jobPeople, listProcess, processCounts, questionsByKind } from "@/lib/services/hiring-process";
 import type { CalendarPickData } from "./process/calendar-pick";
 import { ProcessCard } from "./process/process-card";
@@ -462,8 +461,6 @@ export default async function JobPage({
   const cvs = listCvOptions(ctx.database.db);
   const brief = getJobBrief(ctx.database.db, job.id, today);
   const lessons = listLessons(ctx.database.db);
-  const lessonCalls = callLessonScores(ctx.database.db, job.id);
-  const lessonTrend = lessonTrends(callLessonScores(ctx.database.db));
   const about = job.companyId ? companyAbout(ctx.database.db, job.companyId, job.id, today) : null;
   const nextRound = upcoming[0];
   const now = new Date();
@@ -505,6 +502,7 @@ export default async function JobPage({
   );
   const prepDone = nextSteps.filter((x) => x.done).length;
   const process = listProcess(ctx.database.db, job.id, today);
+  const lessonView = jobLessons(ctx.database.db, process);
   const stepPeople = jobPeople(ctx.database.db, job.id);
   const pc = processCounts(process);
   const prepByRound = new Map(
@@ -1167,55 +1165,15 @@ export default async function JobPage({
             label: "Lessons",
             icon: <Lightbulb />,
             badge: lessons.length ? String(lessons.length) : null,
-            title: "Lessons learned from past interviews, and how well this job's calls kept them",
+            title: "How your lessons went in this job's rounds, what to focus on next, and debrief points not yet lessons",
             content: (
-              <Card id="lessons" title="Lessons learned" icon={<Lightbulb />} className="scroll-mt-32">
-                {lessons.length ? (
-                  <>
-              <ul className="space-y-2 text-sm">
-                {lessons.map((l) => (
-                  <li key={l.id}>
-                    <ExpandableItem title={l.title} titleClassName="font-bold text-ink">
-                      {l.text ? <p className="text-muted">{l.text}</p> : null}
-                      {lessonTrend.get(l.id) ? (
-                        <p className="text-xs text-muted">
-                          Kept {lessonTrend.get(l.id)?.percent}% across {lessonTrend.get(l.id)?.calls} checked {lessonTrend.get(l.id)?.calls === 1 ? "call" : "calls"}.
-                        </p>
-                      ) : isScored(l) ? null : (
-                        <p className="text-xs text-muted">Not scored in calls.</p>
-                      )}
-                    </ExpandableItem>
-                  </li>
-                ))}
-              </ul>
-              {lessonCalls.length ? (
-                <div className="mt-4 border-t border-line pt-3">
-                  <p className="text-xs font-bold tracking-wider text-muted uppercase">Followed in this job&apos;s calls</p>
-                  <ul className="mt-1.5 space-y-1 text-sm">
-                    {lessonCalls.map((c) => (
-                      <li key={c.roundId} className="flex items-baseline justify-between gap-3">
-                        <Link href={`/jobs/${job.id}/interview/${c.roundId}?tab=after#lessons`} title={`Open the lessons breakdown for ${c.round}`} className="font-semibold text-ink hover:underline">
-                          {c.round}
-                        </Link>
-                        <FollowedPercent percent={c.followed.percent} className="font-bold" />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              <p className="mt-3 text-xs">
-                <Link href="/lessons" className="font-semibold text-accent-text underline">Edit lessons and checks</Link>
-              </p>
-                  </>
-                ) : (
-                  <p className="text-sm text-muted">
-                    No lessons yet.{" "}
-                    <Link href="/lessons" className="font-semibold text-accent-text underline">
-                      Add the lessons you want to keep
-                    </Link>
-                  </p>
-                )}
-              </Card>
+              <LessonsTab
+                roleId={job.id}
+                view={lessonView}
+                hasKey={hasKey}
+                lastRun={aiLastRun(`lesson-score-job:${job.id}`)}
+                drillQuestionIds={loop?.focus.questions.map((q) => q.id) ?? []}
+              />
             ),
           },
           {

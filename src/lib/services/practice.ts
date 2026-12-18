@@ -92,6 +92,8 @@ export const sessionFiltersSchema = z.object({
   askedIn: z.string().trim().min(1).max(200).optional(),
   /** Practice these questions only, e.g. Home's 3-question drill. */
   questionIds: z.array(z.string().uuid()).min(1).max(10).optional(),
+  /** A lesson learned to keep in mind while answering, e.g. from a job's Lessons tab. Shown only; it never changes the score. */
+  lessonId: z.string().uuid().optional(),
 });
 export type SessionFilters = z.infer<typeof sessionFiltersSchema>;
 
