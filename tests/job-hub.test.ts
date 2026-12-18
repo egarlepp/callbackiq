@@ -143,7 +143,7 @@ describe("the job as the hub", () => {
     expect(brief.text).not.toMatch(/BETA|Beta Co|WIIFM/);
     expect(brief.sections.find((s) => s.key === "about")).toMatchObject({ source: "you", included: true });
 
-    updateBriefSettings(db, a, { notes: "", excluded: ["about"] });
+    updateBriefSettings(db, a, { notes: "", weights: { about: "off" } });
     const off = getJobBrief(db, a, "2026-12-11")!;
     expect(off.text).not.toContain("ALPHA-ABOUT");
     expect(off.sections.find((s) => s.key === "about")).toMatchObject({ off: true, included: false });

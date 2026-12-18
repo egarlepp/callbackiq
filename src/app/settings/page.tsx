@@ -137,6 +137,11 @@ const SENT = [
     "When you click Analyze",
   ],
   [
+    "Digests for What Claude sees",
+    "One long source of one job (a debrief, the questions asked in its interviews, or its company research brief), with the job title, company and round; never pay, the cover letter or What's in it for me",
+    "In the background when you save a debrief or What Claude sees with a section set to Digest, or click Write digests",
+  ],
+  [
     "Company research",
     "The company name, the role title, and any Dig deeper topics and phrase you picked, for web searches. Fill details sends the company name only",
     "When you ask for a brief, press Add to this brief, or press Fill details on the About card",

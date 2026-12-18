@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { SheetProfile } from "../cheatsheet/role-profile";
+import type { BriefDigests, BriefSettings } from "../jobs/brief";
 import { blob, index, integer, real, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import { PERSON_DETAIL_KINDS, type PersonDetailKind } from "../people/detail-kinds";
 
@@ -417,6 +418,10 @@ export const roles = sqliteTable(
     briefNotes: text("brief_notes"),
     /** Job brief sections the user turned off (keys of JOB_BRIEF_SECTIONS). */
     briefExcluded: text("brief_excluded", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    /** Each brief section's weight (off, low, normal, high) and mode (digest or full); null means the defaults. */
+    briefSettings: text("brief_settings", { mode: "json" }).$type<BriefSettings>(),
+    /** Digests Claude wrote of this job's long brief sources (debriefs, questions asked, research), keyed by source. */
+    briefDigests: text("brief_digests", { mode: "json" }).$type<BriefDigests>(),
     /** Onsite, remote or hybrid; null when not known yet. */
     workArrangement: text("work_arrangement", { enum: WORK_ARRANGEMENTS }),
     /**
