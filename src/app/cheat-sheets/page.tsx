@@ -43,7 +43,7 @@ export default async function CheatSheetsPage({ searchParams }: { searchParams: 
   const closedCount = closedGroups.reduce((n, g) => n + g.rows.length, 0);
   return (
     <>
-      <PageHeader title="Cheat sheets" eyebrow="Interviews">
+      <PageHeader title="Cheat sheets">
         One page per interview to read just before the call. Each sheet is stored with its interview and shows on its job; this page
         lists them all. To make one, pick the interview and choose how to build it, or attach one you already have.
       </PageHeader>

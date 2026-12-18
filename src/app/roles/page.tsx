@@ -70,7 +70,7 @@ export default async function RolesPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Roles" eyebrow="Jobs">
+      <PageHeader title="Roles">
         The kinds of job you go for. Each role holds the question categories its interviews test, how many of those questions you have a verified answer for, and the cheat sheet
         structure every job of that role follows.
       </PageHeader>

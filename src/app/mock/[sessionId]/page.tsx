@@ -53,7 +53,7 @@ export default async function MockSessionPage({
   if (turn.kind === "finished") {
     return (
       <>
-        <PageHeader title="That's the end of the interview" eyebrow={`Mock interview · ${forLabel}`}>
+        <PageHeader title="That's the end of the interview" eyebrow={`${forLabel}`}>
           Every answer is scored against its rubric, then the debrief reads the whole conversation. This takes a few minutes.
         </PageHeader>
         {error ? <Banner tone="error">{friendlyError(error)}</Banner> : null}
@@ -82,7 +82,7 @@ export default async function MockSessionPage({
     <>
       <PageHeader
         title={question.text}
-        eyebrow={`Mock interview · ${forLabel} · question ${Math.min(position, mock.plannedQuestions)} of ${mock.plannedQuestions}`}
+        eyebrow={`${forLabel} · question ${Math.min(position, mock.plannedQuestions)} of ${mock.plannedQuestions}`}
       >
         <span className="flex flex-wrap items-center gap-2">
           {isFollowUp ? <Chip tone="product">Follow-up</Chip> : <Chip tone={CATEGORY_TONES[question.category]}>{CATEGORY_LABELS[question.category]}</Chip>}
@@ -150,7 +150,7 @@ function Debrief({ mock, error, hasKey, forLabel }: { mock: MockView; error: str
 
   return (
     <>
-      <PageHeader title="Debrief" eyebrow={`Mock interview · ${forLabel} · ${METHODOLOGY_LABELS[mock.methodology]}`}>
+      <PageHeader title="Debrief" eyebrow={`${forLabel} · ${METHODOLOGY_LABELS[mock.methodology]}`}>
         {d?.model ? `Written by ${d.model}.` : null}
       </PageHeader>
       {error ? <Banner tone="error">{friendlyError(error)}</Banner> : null}

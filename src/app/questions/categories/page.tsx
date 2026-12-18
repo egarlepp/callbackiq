@@ -59,7 +59,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title="Categories" eyebrow="Questions">
+      <PageHeader title="Categories">
         What part of the job each question tests, such as Hiring, Coaching or Demo capability. A question can be in several. Separate from its
         type (behavioral, situational…), which says how it is asked and scored. Claude picks from this list when it pulls questions out of a
         transcript, and only suggests a new one, which you add from the review screen.

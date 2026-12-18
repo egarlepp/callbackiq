@@ -21,7 +21,7 @@ export default async function AddInterviewPage({ searchParams }: { searchParams:
   const date = sp.date && isValidIsoDate(sp.date) ? sp.date : localIsoDate(new Date());
   return (
     <>
-      <PageHeader title="Add an interview" eyebrow="Jobs">
+      <PageHeader title="Add an interview">
         Pick the job it is for, or add the job first. The interview shows on your calendar on Home and on the job&apos;s page.{" "}
         <Link href="/jobs" className="font-semibold text-accent-text underline">
           All jobs

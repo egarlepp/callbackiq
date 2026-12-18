@@ -34,7 +34,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="My best answers" eyebrow="Practice">
+      <PageHeader title="My best answers">
         One best answer per question for each methodology. Every claim cites a fact you verified on your{" "}
         <Link href="/profile" className="font-semibold text-accent-text underline">profile</Link>, or is marked as a gap. An answer can be marked verified only when it
         has no gaps, and it is flagged for a re-check when a fact it cites changes.

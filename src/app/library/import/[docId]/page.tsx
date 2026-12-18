@@ -41,7 +41,7 @@ export default async function AnswerImportReviewPage({ params, searchParams }: {
 
   return (
     <>
-      <PageHeader title={doc.title} eyebrow="Seed the library">
+      <PageHeader title={doc.title} crumbs={[{ label: "Seed from a document", href: "/library/import" }]}>
         <Link href="/library/import" className="font-semibold text-accent-text underline">All documents</Link>
       </PageHeader>
       {error ? <Banner tone="error">{error}</Banner> : null}

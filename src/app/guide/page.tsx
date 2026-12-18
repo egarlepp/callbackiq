@@ -143,7 +143,7 @@ export default async function GuidePage() {
 
   return (
     <>
-      <PageHeader title="Setup and usage guide" eyebrow="Guide">
+      <PageHeader title="Setup and usage guide">
         The order that gets the most out of CallbackIQ, ticked off from your own data. {done} of {required.length} steps
         done.
       </PageHeader>

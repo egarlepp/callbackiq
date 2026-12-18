@@ -32,7 +32,7 @@ export default async function ThankYouNotesPage({
   const interviews = new Set(rows.map((r) => r.roundId)).size;
   return (
     <>
-      <PageHeader title="Thank-you notes" eyebrow="Interviews">
+      <PageHeader title="Thank-you notes">
         Every thank-you note, kept with its interview. Sort by any column, open
         a note to edit it, copy it into your own mail, then mark it sent. The
         app never sends anything.

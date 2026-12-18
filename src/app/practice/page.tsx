@@ -36,7 +36,7 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Practice out loud" eyebrow="Practice">
+      <PageHeader title="Practice out loud">
         The app reads a question, you answer aloud, and you get a transcript, a rubric score and a suggested answer that
         only uses facts you have verified.
       </PageHeader>

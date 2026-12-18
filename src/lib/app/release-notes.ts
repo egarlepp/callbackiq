@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.37.0",
+    date: "2026-12-18",
+    summary: "Every page's menu now shows in the breadcrumb bar, and page titles sit closer to the top.",
+    groups: [
+      {
+        area: "Navigation",
+        items: [
+          "The small label above each page title is gone. The bar under the header now starts with the menu the page is in, such as Interviews › Imports or Questions › My best answers, so it always matches the menu.",
+          "Pages further down keep their own steps after it, such as Jobs › Fernbrook Logistics or Interviews › Imports › Imported.",
+          "Where you are in a practice or mock interview (question 3 of 8) now shows at the end of that bar.",
+          "Less space between the header and each page's title.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.36.1",
     date: "2026-12-18",
     summary: "Questions to ask's Table look now comes in pages too.",
