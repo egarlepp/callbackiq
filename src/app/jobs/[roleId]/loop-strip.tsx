@@ -20,7 +20,7 @@ export interface LoopMetric {
 }
 
 /** Done rounds are gray with a green check, so green, blue and amber only ever mean Prepare, Practice and Prove. */
-const DONE_CHIP = "bg-surface-2 text-ink";
+const DONE_CHIP = "border border-line-2 bg-surface-2 text-ink";
 const PHASE_CHIP: Record<LoopKey, string> = {
   prepare: "bg-people-soft text-people",
   practice: "bg-process-soft text-process",
