@@ -286,3 +286,19 @@
   background-color: #edd27e;
   color: #0b1828;
 }
+
+/* A panel that slides in from the right (SideDrawer). */
+dialog.side-drawer[open] {
+  animation: side-drawer-in 0.18s ease-out;
+}
+@keyframes side-drawer-in {
+  from {
+    transform: translateX(2rem);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.side-drawer[open] {
+    animation: none;
+  }
+}

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { SheetProfile } from "../cheatsheet/role-profile";
 import type { BriefDigests, BriefSettings } from "../jobs/brief";
+import type { PlaybookList, RoundPlaybook } from "../jobs/round-playbooks";
 import { blob, index, integer, real, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 import { PERSON_DETAIL_KINDS, type PersonDetailKind } from "../people/detail-kinds";
 
@@ -581,6 +582,60 @@ export type HiringStepSource = (typeof HIRING_STEP_SOURCES)[number];
  * booked or not. A booked step links to its interview; whether it is done or
  * coming up follows that interview's date. Shown as the job page's Rounds.
  */
+/** Where a line of a round's requirements came from: the words in a document or note that back it. */
+export interface RoundCite {
+  text: string;
+  quote: string;
+  /** The document's title, or "Your notes". */
+  from: string;
+}
+
+/** One line the AI proposes to add to a round's requirements. */
+export interface RoundAdaptLine {
+  list: PlaybookList;
+  text: string;
+  /** The words it rests on; empty when it is only a suggestion. */
+  quote: string;
+  from: string;
+  /** True when the quote was found in what the AI read. */
+  found: boolean;
+}
+
+/** The AI's read of a round's documents and notes, waiting for the user's OK. */
+export interface RoundAdaptProposal {
+  add: RoundAdaptLine[];
+  /** Typical lines that don't fit this round, with why. */
+  drop: { list: PlaybookList; text: string; reason: string }[];
+  /** A new "how it works" for this round, or empty to keep the current one. */
+  how: string;
+  /** A new way to rehearse, or empty to keep the current one. */
+  rehearse: string;
+  /** What the documents leave open, worth asking the company. */
+  unclear: string[];
+  /** Questions or pushback to expect in this round. */
+  questions: string[];
+  /** Titles of what was read. */
+  read: string[];
+  model: string;
+}
+
+/** What one round holds on top of its kind's requirements. */
+export interface RoundRequirements {
+  /** This round's own requirements; null while it follows its kind. */
+  playbook: RoundPlaybook | null;
+  cites: RoundCite[];
+  /** What the user was told about this round, in their words. */
+  notes: string | null;
+  /** Prep lines ticked as done. */
+  done: string[];
+  unclear: string[];
+  questions: string[];
+  proposal: RoundAdaptProposal | null;
+  /** When the requirements were last adapted from documents, and from which. */
+  adaptedAt: string | null;
+  adaptedFrom: string[];
+}
+
 export const hiringSteps = sqliteTable(
   "hiring_steps",
   {
@@ -608,10 +663,20 @@ export const hiringSteps = sqliteTable(
     /** For a step from Claude: the words it was based on, and where they came from. */
     sourceQuote: text("source_quote"),
     sourceLabel: text("source_label"),
+    /** This round's own requirements, notes and ticked prep; null while it only follows its kind. */
+    requirements: text("requirements", { mode: "json" }).$type<RoundRequirements>(),
     createdAt: createdAt(),
   },
   (t) => [index("hiring_steps_role_idx").on(t.roleId, t.position), uniqueIndex("hiring_steps_round_uq").on(t.interviewRoundId)],
 );
+
+/** The user's edit of what a kind of round needs, used on every job. A kind with no row shows the built-in requirements. */
+export const roundPlaybooks = sqliteTable("round_playbooks", {
+  /** A round catalog key. */
+  kind: text("kind").primaryKey(),
+  playbook: text("playbook", { mode: "json" }).$type<RoundPlaybook>().notNull(),
+  updatedAt: updatedAt(),
+});
 
 /** One round in Claude's read of a hiring process. */
 export interface ProposedStep {

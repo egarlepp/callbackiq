@@ -14,6 +14,7 @@ import {
   type HiringStepSource,
   type ProcessProposal,
   type ProposedStep,
+  type RoundRequirements,
 } from "../db/schema";
 import { proposeProcess, type CurrentStep, type ProcessDocument } from "../ai/hiring-process";
 import type { ClaudeClient } from "../ai/client";
@@ -61,6 +62,8 @@ export interface StepView {
   sourceQuote: string | null;
   sourceLabel: string | null;
   interview: { id: string; date: string; time: string | null; debriefed: boolean; people: Interviewee[] } | null;
+  /** This round's own requirements, notes and ticked prep, as stored; read it with roundState(). */
+  requirements: RoundRequirements | null;
 }
 
 export interface ProcessCounts {
@@ -276,6 +279,7 @@ export function listProcess(db: AppDatabase, roleId: string, today: string): Ste
       sourceQuote: s.sourceQuote,
       sourceLabel: s.sourceLabel,
       interview: booked,
+      requirements: s.requirements ?? null,
     };
   });
 }

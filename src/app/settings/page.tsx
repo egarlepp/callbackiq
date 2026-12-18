@@ -92,6 +92,11 @@ const SENT = [
     "When you click Split into sections with Claude or Compare the call with your plan",
   ],
   [
+    "Round requirements from documents",
+    "The job's title and company, the round's name, kind, people, format and length, the requirements it shows now, your notes on the round and the text of the documents attached to that round",
+    "When you click Adapt from documents on a round under Prep by round",
+  ],
+  [
     "What interviewers shared",
     "The transcript or notes in numbered parts with each part's start time and speaker name, the round's and company's names, and the names of the panel and the company's people",
     "When you click Find personal details with Claude on a transcript",

@@ -189,6 +189,7 @@ export const BACKUP_ONLY_TABLES: Record<string, string> = {
   encrypted_files: "file records; the files themselves are encrypted",
   job_events: "job timeline, not questions or answers",
   hiring_steps: "a job's hiring process",
+  round_playbooks: "your edits to what each kind of round needs",
   prep_items: "prep checklists",
   debrief_lesson_points: "what was decided about debrief points on a job's Lessons tab",
   round_interviewers: "who was on each interview",
