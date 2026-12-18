@@ -26,10 +26,10 @@ export function FitViewSwitch({ current, hrefs }: { current: FitView; hrefs: Rec
             href={hrefs[v.view]}
             title={v.title}
             aria-current={on ? "page" : undefined}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-xs font-bold transition-colors [&_svg]:size-4 ${on ? "bg-thead text-white" : "text-muted hover:bg-surface-2 hover:text-ink"}`}
+            className={`inline-flex size-9 items-center justify-center rounded-md transition-colors [&_svg]:size-[18px] ${on ? "bg-thead text-white" : "text-muted hover:bg-surface-2 hover:text-ink"}`}
           >
             <v.icon aria-hidden />
-            {v.label}
+            <span className="sr-only">{v.label}</span>
           </Link>
         );
       })}

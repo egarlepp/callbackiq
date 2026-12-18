@@ -28,7 +28,7 @@ import {
 } from "@/lib/services/library";
 import { ensureCurrentAttempt, pickWeight, startSession } from "@/lib/services/practice";
 import { addFact, deleteFact, updateFact } from "@/lib/services/profile";
-import { analyzeRole, getRoleTargeting, importJobDescription, listTargetRoles, updateRoleCompetencies } from "@/lib/services/targeting";
+import { analyzeRole, getRoleTargeting, importJobDescription, listTargetRoles, updateRoleCompetencies, updateRoleCompetencyMarkdown } from "@/lib/services/targeting";
 import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
 
 const usage = { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0 };
@@ -271,6 +271,13 @@ describe("targeting and the library", () => {
       ["Coaching", 1],
       ["Forecasting", 0],
     ]);
+    // The Markdown edit sets weights and evidence too; "Yours" carries none.
+    updateRoleCompetencyMarkdown(db, roleId, "## Core\n- **Coaching**\n  > coach engineers on discovery\n\n## Yours\n- **Forecasting**");
+    expect(getRoleTargeting(db, roleId)!.coverage.map((c) => [c.name, c.weight, c.evidence])).toEqual([
+      ["Coaching", 3, "coach engineers on discovery"],
+      ["Forecasting", null, null],
+    ]);
+    expect(() => updateRoleCompetencyMarkdown(db, roleId, "## Musts\n- **Coaching**")).toThrow(/isn't a heading/);
     const again = fakeClient({ analysis: { ...analysis, relevantQuestions: [], predictedQuestions: [] } });
     await analyzeRole(ctx, again.client, roleId);
     // The question predicted last time is now part of the bank the model sees.
