@@ -27,6 +27,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.46.0",
+    date: "2026-12-18",
+    summary: "Each round now shows what its kind of round needs from you, and you can adapt a round from the documents attached to it.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Under Prep by round, a round that is still ahead shows What this round needs: how that kind of round works, what they judge, what to bring, how to rehearse, and a prep list you can tick. A case study, a deal review and a recruiter screen no longer look the same.",
+          "Adapt from documents: attach the brief or the invitation to a round, or write what you were told, then press the button. The AI reads only that round's documents and notes and suggests lines to add or take off, each with the words it rests on. You tick the ones to keep; a line with no source is marked Suggestion and starts unticked.",
+          "Edit for this round changes one round by hand, and Back to the typical round undoes it. Lines that came from a document or that you changed are marked.",
+        ],
+      },
+      {
+        area: "Roles",
+        items: [
+          "A new Rounds tab lists all 41 kinds of round in six groups (conversation, screen, panel or group, live exercise, prepared work, closing). Edit what a kind needs once and every round of that kind, on every job, follows it.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.44.1",
     date: "2026-12-18",
     summary: "The project page, the setup and usage guide and the security notes describe today's app, with fresh screenshots.",

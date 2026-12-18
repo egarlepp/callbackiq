@@ -435,6 +435,13 @@
       "when": 1797625260624,
       "tag": "0061_job_lessons",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "6",
+      "when": 1797629954694,
+      "tag": "0062_round_requirements",
+      "breakpoints": true
     }
   ]
 }
