@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.44.1",
+    date: "2026-12-18",
+    summary: "The project page, the setup and usage guide and the security notes describe today's app, with fresh screenshots.",
+    groups: [
+      {
+        area: "Docs",
+        items: [
+          "The README and the guide cover the job page's tabs, Prepare, Practice and Prove, open and closed jobs, What Claude sees weights and digests, the Lessons tab and the menu in the breadcrumb bar.",
+          "Settings' list of what is sent to Claude now names Check rounds on a job's Lessons tab.",
+          "New screenshots of the app, taken with made-up sample data.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.44.0",
     date: "2026-12-18",
     summary: "A job's Lessons tab now shows how your lessons went in that job's own rounds, and what to focus on next.",

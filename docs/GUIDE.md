@@ -336,6 +336,10 @@ import a transcript, thank-you notes, lessons learned), **Questions**, **Practic
 menu with **Profile**, **Settings** and **Guide**. The **Setup** card on Home and the **Guide**
 page show what is still missing.
 
+The navy bar under the header starts with the menu the page is in (for example **Interviews ›
+Imports** or **Questions › My best answers**), then the page's own steps (**Jobs › Fernbrook
+Logistics**). In a practice or mock interview it ends with where you are (question 3 of 8).
+
 Everything starts from the job: add it first, and the rest of the work for that job collects on
 its page.
 
@@ -399,29 +403,50 @@ job also sets its company.
   and links to what you have done for it: questions asked for that role, transcripts, Job Fit,
   company research and mock interviews.
 - **Stage** (Applied, Screen, Onsite, Offer, Closed) and **outcome** (Accepted, Declined, Not
-  selected, Withdrew) keep **Jobs, Jobs** as a history of every job you interviewed for.
+  selected, Withdrew) keep **Jobs, Jobs** as a history of every job you interviewed for. **Job
+  Pipeline** shows two cards, **Open jobs** and **Closed jobs**: Closed starts folded with its
+  companies listed beside the title, and each card remembers how you left it. The icon button at the
+  right of the tabs shows every job in one list instead (hover it to see which way it is showing).
+  With jobs apart, the number cards and tab counts count open jobs only.
 - Pay, the job description, the cover letter and the CV are encrypted on this PC. Pay, the cover
   letter, the CV picked for the job and What's in it for me are never sent with the job. About the job is included in the job's
   **What Claude sees** brief, and you can turn it off there. Any other file (an offer letter, a recruiter email) can be added on the
   job's page too.
-- **The job's page.** Metric cards across the top show the next interview, how many interviews,
-  prep done, questions asked and your practice score for this job. Interviews are a table, one row
-  per round; give each interviewer a role (Recruiter, Hiring manager, Cross-functional leader, Peer,
-  Direct report, or type your own, which is then offered on every job). The prep checklist sits
-  under **Status** in the left column; **About this**, **Interviews** and **Artifacts** (documents and cheat sheets) are in
-  the middle; links, **What Claude sees** and the **Job calendar** are on the right. About this,
-  Documents and What Claude sees start collapsed; click a title to open it. About this has two
-  tabs: **This job** (arrangement, region, links, about the job, what's in it for you) and
-  **This company** (HQ, website, your company notes, the research brief's first section with
-  **Read more**, the people on file, the other jobs there). People the research brief names who
-  are not on file yet are listed with **Add to People**. **Home** lists
-  every open job with its next and last interview.
-- **Rounds: the hiring process.** A strip across the top of the job's page shows every step it
-  takes to get the job, from the first call to the offer, booked or not: **Done**, **Scheduled**,
-  **To schedule** or **Skipped**. Click a round to open its card: who it is with, when, what that
-  kind of round usually tests, how many bank questions are tagged for it, its prep, and links to
-  its interview page, cheat sheet and debrief. To sketch the process before you know dates or
-  people, type each round's name in the box at the top of Rounds and press Enter, one after
+- **The job's page.** Under the title, the job's rounds run as a thin line of chips, each with its
+  kind's icon; the chip of the round you are on now is marked, finished rounds are gray with a green
+  check, and clicking a chip opens that round. Under them, **Prepare**, **Practice** and **Prove** are
+  three cards carrying the job's numbers (next interview, prep done, questions asked, practice
+  score, rounds done, debriefs written). Icon buttons at the right of the job's pills open what is
+  linked to it: Job Fit, its questions, transcripts, research, mock interviews and best answers.
+  The rest of the page is in tabs, and the tab you are on stays in the address:
+  - **Overview**: **Status** (stage, outcome, pay) and **Linked to this job** on the left, **What
+    Claude sees** in the middle (**Show more** opens all of it), and the **Job calendar** on the
+    right.
+  - **Prep by round**: one round at a time across the full width, framed green while you prepare,
+    blue on the day and amber once it is done. An upcoming round shows its prep steps, people,
+    files and the questions to drill; a finished one its debrief, what they asked and the
+    thank-you notes.
+  - **Interviews**: a table, one row per interview, newest first, with its transcript, debrief and
+    thank-you notes. Give each interviewer a role (Recruiter, Hiring manager, Cross-functional
+    leader, Peer, Direct report, or type your own, which is then offered on every job).
+  - **Artifacts**: the job's documents and cheat sheets.
+  - **Lessons**: how your lessons learned went in this job's own rounds (see
+    [Lessons on a job](#step-8-save-your-best-answers-and-drill-them)).
+  - **About**: three tabs. **Job Fit** shows the job description laid out in Markdown, with **Your
+    summary** and **What's in it for me** in folding boxes; **This job** has the arrangement, region
+    and links; **This company** has the details research found (HQ, website, summary, founded,
+    employees, ownership, CEO), four linked number cards (jobs, interviews, people, questions
+    asked), the research brief in sections you open one at a time, the people on file and the
+    other jobs there. People the research brief names who are not on file yet are listed with
+    **Add to People**.
+
+  **Home** lists every open job with its next and last interview.
+- **Rounds: the hiring process.** The round chips show every step it takes to get the job, from
+  the first call to the offer, booked or not: **Done**, **Scheduled**, **To schedule** or
+  **Skipped**. Under **Prep by round** each round shows who it is with, when, what that kind of
+  round usually tests, how many bank questions are tagged for it, its prep, and links to its
+  interview page, cheat sheet and debrief. To sketch the process before you know dates or people,
+  use the **+** at the end of the row of rounds: type each round's name and press Enter, one after
   another; suggestions come from a catalog of 41 kinds in five groups (Screens, Interviews, Panels
   and groups, Show your work, Closing; **SE favorites** shows demos, discovery role plays,
   presentations and 30/60/90 plans), and a name not in the catalog is kept as typed. **Add several
@@ -440,7 +465,9 @@ job also sets its company.
 - **The job's audit trail.** The **Job calendar** shows interviews, meetings you add, each stage or
   outcome change, and what you did on the job: prep steps ticked, transcripts attached, best answers
   drafted, interviews added, edited or moved by a calendar invite. **Full audit** lists all of it
-  with filters, and **Export CSV** downloads it. Only meetings can be removed. The trail names what
+  with filters, and **Export CSV** downloads it. The calendar's legend is a filter: pick Interview,
+  Meeting, Stage change, Outcome or Activity to see the last three of that kind this month, and
+  **Full audit** opens with the same filter, each type with the legend's icon. Only meetings can be removed. The trail names what
   happened, never the content: no notes, answers, pay or cover letter text. Activity from before
   v0.21.0 is not in it.
 - **Transcripts on each interview.** Open **Attach a transcript** under an interview to add its
@@ -459,19 +486,28 @@ job also sets its company.
   interview three days out, the cheat sheet and questions to ask two days out, logistics, then the
   debrief and thank-you notes. Steps the app can see (an analysis, a brief, practice or a mock for
   the role in the 30 days before, a cheat sheet for the interview or its round, a debrief) tick
-  themselves; tick the rest by hand, and add your own. The card names the round it is for; use its
-  arrows to look back at earlier rounds' prep or ahead to later ones (a round not booked yet has no
-  checklist until it has a date). Open steps come first and completed ones fold away at the bottom.
+  themselves; tick the rest by hand, and add your own. Each round's checklist sits with that round
+  under **Prep by round** (a round not booked yet has no checklist until it has a date). Open steps come first and completed ones fold away at the bottom.
   A step whose date has passed shows as **Do now**; it only turns **Overdue** once the interview is
   less than 24 hours away, since invites often arrive a day or two ahead. Debrief and thank-you
   notes are overdue once their own date passes.
-- **What Claude sees.** Each job has a short brief, at most 8,000 characters (about 2,000 tokens), that is sent
-  with that job's Claude calls and no other job's: the role and next interview, the job
-  description's competencies, the "what this means for your interview" points from the company
-  brief, your debriefs, and your own notes for Claude. Every line is marked with where it came from
-  (job, job description, web research, you). Read it on the job's page, turn sections off, and
-  write your notes there. It shapes relevance and emphasis only: suggested answers still cite your
-  verified facts and nothing else, so nothing in the brief becomes a claim about you.
+- **What Claude sees.** Each job has a brief that is sent with that job's Claude calls and no other
+  job's: the role and next interview, the job description's competencies, the company research,
+  your debriefs (newest first, including what went well), **Interviews: what they asked**, **Who
+  you meet next** (the next round's people and what you know about them), About the job and your
+  own notes for Claude. Every line is marked with where it came from (job, job description, web
+  research, you). The limit is 8,000 characters (about 2,000 tokens) with up to five sections on,
+  and grows by 1,000 for each section on beyond five, up to 16,000. A bar at the top shows how much
+  of the limit each section takes.
+  - Each section has a **weight**: Off, Low, Normal or High. When the brief is over its limit, Low
+    sections are trimmed first, then Normal; High is trimmed last. Debriefs start on High.
+  - Debriefs, the questions interviewers asked and company research can be sent as a **digest**
+    (a short version Claude writes when you save them, or when you press **Write digests**) or in
+    **Full** (the text tidied as Markdown with nothing reworded, no AI). Digests can be edited, and
+    show when their source has changed since.
+
+  It shapes relevance and emphasis only: suggested answers still cite your verified facts and
+  nothing else, so nothing in the brief becomes a claim about you.
 - If the same role at the same company already exists, from an earlier import or job description,
   the interview is added to it rather than starting a second job.
 
@@ -1018,6 +1054,16 @@ library as a draft (one per question per methodology).
   **Lessons followed** card is the average of the lessons that came up, each counting the same. It is
   separate from practice scores, it is not calibrated against your own grading, and a quote appears
   only when the transcript really says it. The Lessons learned page lists every checked call.
+- **Lessons on a job.** A job's **Lessons** tab opens with four cards: lessons followed in this job,
+  the trend from the first checked round to the latest, the lesson missed most, and debrief points
+  waiting to become lessons. **Focus for the next round** picks up to three lessons you missed in
+  this job's calls, with what happened, why it matters for that kind of round, a **Drill** button
+  and **Add to prep**. **Lessons by round** (folded at first) shows each lesson kept, partly kept or
+  missed in each round, with the quote on hover. **Check N rounds** checks every done round with a
+  labeled transcript in one go, and skips a round already checked unless its transcript or your
+  lessons changed. Do-better points from your debriefs wait in their own list: add one as a
+  lesson, mark it the same as one you have, or keep it for this job only. A practice session
+  started from a lesson shows that lesson at the top while you answer.
 - **Settings, Practice timer** sets when the recording clock turns amber and red (60 and 90 seconds
   by default). **Random question** on the Question bank practices one question from the current list.
 
