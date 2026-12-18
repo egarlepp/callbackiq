@@ -1,6 +1,7 @@
 import { BookCheck, Gauge, Repeat2, Star } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CornerIcon } from "@/components/ui";
 import type { MomentumSummary } from "@/lib/services/momentum";
 
 /*
@@ -55,7 +56,8 @@ function Split({ parts }: { parts: { n: number; color: string; title: string }[]
 
 function Tile({ icon, name, value, delta, href, chart, detail }: { icon: ReactNode; name: string; value: string; delta?: string | null; href: string; chart: ReactNode; detail: ReactNode }) {
   return (
-    <Link href={href} className="flex flex-col bg-navy/75 px-4.5 py-4 hover:bg-navy-2">
+    <Link href={href} className="relative flex flex-col bg-navy/75 px-4.5 py-4 hover:bg-navy-2 [&>*:not([aria-hidden])]:relative">
+      <CornerIcon icon={icon} onBrand />
       <span className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-on-brand-muted uppercase [&_svg]:size-3.5 [&_svg]:text-teal">
         {icon}
         {name}

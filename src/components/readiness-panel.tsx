@@ -1,7 +1,8 @@
-import { ArrowRight, Check, CircleDashed, FileUser, MessagesSquare, NotebookTabs, Repeat2, UsersRound } from "lucide-react";
+import { ArrowRight, Check, CircleDashed, FileUser, MessagesSquare, NotebookTabs, Repeat2, Target, UsersRound } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CompanyBadge } from "@/components/company-badge";
+import { CornerIcon } from "@/components/ui";
 import { formatTime, relativeDay, weekdayShort } from "@/lib/jobs/calendar";
 import { interviewHref } from "@/lib/links";
 import { CHECK_NAMES, type ReadinessCheckKey, type ReadinessSummary } from "@/lib/services/readiness";
@@ -83,9 +84,12 @@ export function ReadinessPanel({ readiness, today }: { readiness: ReadinessSumma
           </div>
         );
       })}
-      <div className="flex flex-col justify-between gap-3 rounded-xl border border-navy-line bg-navy/60 p-4">
+      <div className="relative flex flex-col justify-between gap-3 rounded-xl border border-navy-line bg-navy/60 p-4 [&>*:not([aria-hidden])]:relative">
+        <CornerIcon icon={<Target />} onBrand />
         <div>
-          <div className="text-[11px] font-bold tracking-[0.14em] text-on-brand-muted uppercase">Next {interviews.length === 1 ? "interview" : `${interviews.length} interviews`}</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-on-brand-muted uppercase">
+            <Target className="size-3.5 text-teal" aria-hidden />
+            Next {interviews.length === 1 ? "interview" : `${interviews.length} interviews`}</div>
           <div className="mt-1 text-3xl font-extrabold text-white">{readiness.average}%</div>
           <div className="text-xs">ready on average</div>
         </div>

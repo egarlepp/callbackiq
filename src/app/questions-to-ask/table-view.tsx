@@ -1,9 +1,9 @@
-import { MessageSquareQuote, Pencil, Save, Trash2, X } from "lucide-react";
+import { MessageCircleQuestion, MessageSquareQuote, Pencil, Save, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { RowPanelToggle } from "@/components/row-panels";
 import { SortableTable } from "@/components/sortable-table";
 import { SubmitButton } from "@/components/submit-button";
-import { buttonClass, CellLink, Chip } from "@/components/ui";
+import { buttonClass, CellLink, Chip, CornerIcon } from "@/components/ui";
 import { formatDate } from "@/lib/jobs/calendar";
 import { companyHref } from "@/lib/links";
 import type { AskQuestionView } from "@/lib/services/ask-library";
@@ -61,11 +61,19 @@ export function ThemeCards({ all, theme, hrefFor }: { all: readonly AskQuestionV
         href={hrefFor(key ? name : undefined)}
         title={key ? `Show only the ${name} questions` : "Show every theme"}
         aria-current={on ? "true" : undefined}
-        className={`flex flex-col gap-1 rounded-xl border-2 px-4 py-3.5 text-sm ${tone ? tone.card : "bg-surface"} ${on ? (tone ? tone.ring : "border-accent") : tone ? "border-transparent" : "border-line"}`}
+        className={`relative flex flex-col rounded-lg border-2 px-3.5 py-2.5 text-sm ${tone ? tone.card : "bg-surface"} ${on ? (tone ? tone.ring : "border-accent") : tone ? "border-transparent" : "border-line"}`}
       >
-        <span className={`line-clamp-2 text-xs font-extrabold tracking-widest uppercase ${tone ? tone.label : "text-accent-text"}`}>{name}</span>
-        <span className="text-3xl font-extrabold text-ink">{list.length}</span>
-        <span className="text-[13px]">{sub}</span>
+        <CornerIcon icon={<MessageCircleQuestion />} color={tone ? tone.label : undefined} />
+        <span className={`relative flex items-center gap-1.5 text-xs font-bold ${tone ? tone.label : "text-accent-text"}`}>
+          <MessageCircleQuestion className="size-4 shrink-0" aria-hidden />
+          <span className="line-clamp-2">{name}</span>
+        </span>
+        <span className="relative mt-0.5 flex items-baseline justify-between gap-2">
+          <span className="text-lg font-bold text-ink">{list.length}</span>
+          <span className="truncate text-xs text-muted" title={sub}>
+            {sub}
+          </span>
+        </span>
       </Link>
     );
   };
