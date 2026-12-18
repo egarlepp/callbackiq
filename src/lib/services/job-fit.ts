@@ -53,16 +53,27 @@ export interface JobsPageMetrics {
   gaps: number;
 }
 
-/** The number strip over the Job Pipeline table. "This week" is today and the next six days, as on Home. */
-export function jobsPageMetrics(db: AppDatabase, fits: ReadonlyMap<string, JobFitSummary>, today: string, weekEnd: string): JobsPageMetrics {
-  const analyzed = [...fits.values()].filter((f) => f.readiness);
+/**
+ * The number strip over the Job Pipeline table. "This week" is today and the next six days, as on Home.
+ * With `roleIds`, only those jobs count (the open ones, when open and closed jobs are shown apart).
+ */
+export function jobsPageMetrics(
+  db: AppDatabase,
+  allFits: ReadonlyMap<string, JobFitSummary>,
+  today: string,
+  weekEnd: string,
+  roleIds?: ReadonlySet<string>,
+): JobsPageMetrics {
+  const fits = roleIds ? [...allFits.values()].filter((f) => roleIds.has(f.roleId)) : [...allFits.values()];
+  const analyzed = fits.filter((f) => f.readiness);
   const interviewsThisWeek = db
-    .select({ id: interviewRounds.id })
+    .select({ id: interviewRounds.id, roleId: interviewRounds.roleId })
     .from(interviewRounds)
     .where(and(gte(interviewRounds.date, today), lte(interviewRounds.date, weekEnd)))
-    .all().length;
+    .all()
+    .filter((r) => !roleIds || roleIds.has(r.roleId)).length;
   return {
-    jobs: fits.size,
+    jobs: fits.length,
     interviewsThisWeek,
     analyzed: analyzed.length,
     averageReadiness: analyzed.length ? Math.round(analyzed.reduce((s, f) => s + (f.readiness?.percent ?? 0), 0) / analyzed.length) : null,
