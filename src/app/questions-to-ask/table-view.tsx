@@ -99,6 +99,7 @@ export function AskTable({
   return (
     <SortableTable
       id="ask"
+      serverSort
       caption="Questions to ask"
       empty={empty}
       columns={[

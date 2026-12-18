@@ -167,7 +167,24 @@ const listSortValue = (q: AskQuestionView, key: string): SortValue =>
         ? (q.stages[0] ?? null)
         : key === "asked"
           ? q.asked.length
-          : null;
+          : key === "who"
+            ? (q.audiences[0] ?? null)
+            : key === "company"
+              ? (q.company ?? null)
+              : key === "job"
+                ? (q.roleTags[0] ?? null)
+                : key === "last"
+                  ? (q.asked[0]?.date ?? null)
+                  : null;
+const TABLE_SORT_KEYS = ["question", "theme", "when", "who", "company", "job", "asked", "last"] as const;
+
+/** Sorts on the server so every page follows the sort, not just the one in view. */
+function sortAsks(rows: readonly AskQuestionView[], sp: { askSort?: string; askDir?: string }, keys: readonly string[]): readonly AskQuestionView[] {
+  const params = new URLSearchParams(Object.entries({ askSort: sp.askSort ?? "", askDir: sp.askDir ?? "" }).filter(([, v]) => v));
+  const sort = parseTableSort(params, "ask", keys);
+  if (!sort) return rows;
+  return [...rows].sort((a, b) => compareSortValues(listSortValue(a, sort.key), listSortValue(b, sort.key)) * (sort.dir === "asc" ? 1 : -1));
+}
 
 export default async function QuestionsToAskPage({
   searchParams,
@@ -638,6 +655,19 @@ export default async function QuestionsToAskPage({
 
   const panelOpen = sp.add ? "add" : sp.import ? "import" : null;
 
+  const tableSize = parsePageSize(sp.size);
+  const tablePaged = view === "table" ? paginate(sortAsks(filtered, sp, TABLE_SORT_KEYS), parsePage(sp.page), tableSize) : null;
+  const tablePager = {
+    page: tablePaged?.page ?? 1,
+    pages: tablePaged?.pages ?? 1,
+    total: tablePaged?.total ?? 0,
+    from: tablePaged?.from ?? 0,
+    to: tablePaged?.to ?? 0,
+    size: tableSize,
+    hrefFor: (n: number) => hrefWith({ page: String(n) }),
+    sizeHref: (sz: number) => hrefWith({ size: sz === DEFAULT_PAGE_SIZE ? undefined : String(sz), page: undefined }),
+  };
+
   return (
     <>
       <PageHeader
@@ -900,7 +930,7 @@ export default async function QuestionsToAskPage({
         <ThemeCards
           all={all}
           theme={sp.theme}
-          hrefFor={(t) => hrefWith({ theme: t })}
+          hrefFor={(t) => hrefWith({ theme: t, page: undefined })}
         />
       ) : null}
 
@@ -936,7 +966,7 @@ export default async function QuestionsToAskPage({
                   company: sp.company,
                   asked: sp.asked,
                 }
-              : { theme: sp.theme }
+              : { theme: sp.theme, size: sp.size, askSort: sp.askSort, askDir: sp.askDir }
         }
         clearHref={clearHref}
         on={filtersOn}
@@ -954,9 +984,14 @@ export default async function QuestionsToAskPage({
         />
       ) : null}
 
+      {tablePaged ? (
+        <div className="mb-3">
+          <BankPager compact {...tablePager} />
+        </div>
+      ) : null}
       {view === "table" ? (
         <AskTable
-          rows={filtered}
+          rows={tablePaged ? tablePaged.items : filtered}
           empty={emptyTable}
           choices={choices}
           back={here}
@@ -964,6 +999,11 @@ export default async function QuestionsToAskPage({
           editHref={(id) => `${hrefWith({}, { edit: id })}#edit`}
           closeEditHref={here}
         />
+      ) : null}
+      {tablePaged ? (
+        <div className="mt-3">
+          <BankPager {...tablePager} />
+        </div>
       ) : null}
       {stageBody}
       {listsBody}

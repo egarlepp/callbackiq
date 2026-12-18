@@ -934,7 +934,8 @@ tag or delete many at once.
 The switch at the top right picks how the page looks, and the page remembers your choice:
 
 - **Table**: every question with its theme, tags, how often you asked it and when you last did.
-  Cards across the top filter by theme. **Edit tags and notes** and **What they said** open
+  Cards across the top filter by theme. It shows 10 rows a page to start (25, 50 or 100 under the
+  table). **Edit tags and notes** and **What they said** open
   under the row. Tick questions to tag them, delete them, or **Add to an interview**.
 - **By stage**: colored stage cards across the top. Every job's interviews sit under the stage
   they belong to, matched by the round kind on the job's hiring process or by the interview's
