@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { LOOK, Ring, StepButton } from "@/components/home-loop";
 import { RoundKindIcon } from "@/components/round-kind-icon";
+import { CornerIcon } from "@/components/ui";
 import type { HomeLoop, LoopKey } from "@/lib/services/home-loop";
 import type { StepView } from "@/lib/services/hiring-process";
 
@@ -81,8 +82,9 @@ function LoopCard({ k, loop, metrics }: { k: LoopKey; loop: HomeLoop | null; met
   return (
     <section
       aria-label={look.name}
-      className={`flex flex-col gap-3 rounded-xl p-4 dark:border dark:border-t-4 dark:border-line ${look.soft} ${focus ? `ring-2 ${look.ring}` : ""}`}
+      className={`relative flex flex-col gap-3 rounded-xl p-4 dark:border dark:border-t-4 dark:border-line [&>*:not([aria-hidden])]:relative ${look.soft} ${focus ? `ring-2 ${look.ring}` : ""}`}
     >
+      <CornerIcon icon={<look.icon />} color={look.ink} big />
       <div className="flex items-start gap-3">
         <Ring done={col?.done ?? 0} total={col?.total ?? 0} stroke={look.stroke} label={`${look.name}: ${count}`} />
         <div className="min-w-0 flex-1">

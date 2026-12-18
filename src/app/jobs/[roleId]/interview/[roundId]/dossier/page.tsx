@@ -3,7 +3,7 @@ import { ArrowLeft, BookOpen, Building2, CalendarDays, Clock, Layers, MessageSqu
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PrintButton } from "@/components/sheet-print-button";
-import { Breadcrumbs, tableWrapClass } from "@/components/ui";
+import { Breadcrumbs, MetricCard, tableWrapClass } from "@/components/ui";
 import { requireUnlocked } from "@/lib/app/server";
 import { backToInterviewLabel, interviewHref, jobCrumbs } from "@/lib/links";
 import type { SheetItem } from "@/lib/db/schema";
@@ -291,13 +291,12 @@ export default async function InterviewDossierPage({ params }: { params: Promise
       </article>
 
       <aside className="dossier-noprint space-y-3 text-sm lg:sticky lg:top-[calc(var(--pinned-top,0px)+1rem)]">
-        <div className="rounded-xl border border-line bg-surface p-4">
-          <div className="text-xs font-bold tracking-widest text-accent-text uppercase">{p.isPast ? "Took place" : "Starts"}</div>
-          <div className="text-2xl font-extrabold text-ink">{countdown(p.today, p.round.date)}</div>
-          <div className="text-muted">
-            Prep {p.prep.filter((x) => x.done).length} of {p.prep.length} done
-          </div>
-        </div>
+        <MetricCard
+          label={p.isPast ? "Took place" : "Starts"}
+          icon={<Clock />}
+          value={countdown(p.today, p.round.date)}
+          detail={`Prep ${p.prep.filter((x) => x.done).length} of ${p.prep.length} done`}
+        />
         {p.sheet?.sources.length ? (
           <div className="rounded-xl border border-line bg-surface p-4">
             <div className="text-xs font-bold tracking-widest text-accent-text uppercase">Sources</div>

@@ -1,6 +1,6 @@
 import { startPracticeAction } from "@/app/practice/actions";
-import { Crosshair, Mic } from "lucide-react";
-import { ButtonLink, Chip, PageHeader, SectionLabel, selectClass, tableClass, tableWrapClass, tdClass, thClass } from "@/components/ui";
+import { BookOpen, CircleDashed, Crosshair, Mic, TriangleAlert } from "lucide-react";
+import { ButtonLink, Chip, MetricCard, PageHeader, SectionLabel, selectClass, tableClass, tableWrapClass, tdClass, thClass } from "@/components/ui";
 import { requireUnlocked } from "@/lib/app/server";
 import { storyMap, type Story } from "@/lib/services/stories";
 import { listTargetRoles } from "@/lib/services/targeting";
@@ -51,10 +51,20 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
 
       {map ? (
         <>
-          <section className="mb-8 grid gap-4 md:grid-cols-3">
-            <Summary label="Stories for this role" value={map.stories.length} hint={map.unmatched ? `${map.unmatched} more in your library test none of its competencies` : undefined} />
-            <Summary label="Competencies with no story" value={map.gaps.length} tone={map.gaps.length ? "danger" : undefined} />
-            <Summary label="Stories carrying two or more competencies alone" value={map.singlePoints.length} tone={map.singlePoints.length ? "warn" : undefined} />
+          <section className="mb-8 grid gap-3 md:grid-cols-3">
+            <MetricCard
+              label="Stories for this role"
+              icon={<BookOpen />}
+              value={map.stories.length}
+              detail={map.unmatched ? `${map.unmatched} more in your library test none of its competencies` : undefined}
+            />
+            <MetricCard label="Competencies with no story" icon={<CircleDashed />} value={map.gaps.length} tone={map.gaps.length ? "danger" : undefined} />
+            <MetricCard
+              label="Stories carrying two or more competencies alone"
+              icon={<TriangleAlert />}
+              value={map.singlePoints.length}
+              tone={map.singlePoints.length ? "warn" : undefined}
+            />
           </section>
 
           {map.stories.length ? (
@@ -165,15 +175,5 @@ export default async function StoriesPage({ searchParams }: { searchParams: Prom
         </>
       ) : null}
     </>
-  );
-}
-
-function Summary({ label, value, hint, tone }: { label: string; value: number; hint?: string; tone?: "danger" | "warn" }) {
-  return (
-    <div className="rounded-xl border border-line bg-surface p-5">
-      <div className="text-xs font-bold uppercase tracking-wide text-muted">{label}</div>
-      <div className={`mt-1 text-3xl font-extrabold ${tone === "danger" ? "text-danger" : tone === "warn" ? "text-product" : "text-ink"}`}>{value}</div>
-      {hint ? <div className="mt-1 text-xs text-muted">{hint}</div> : null}
-    </div>
   );
 }

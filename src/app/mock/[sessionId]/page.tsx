@@ -1,7 +1,8 @@
 import { SortableTable } from "@/components/sortable-table";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, CornerDownRight, Flag, Presentation, RefreshCw, SkipForward } from "lucide-react";
+import { ArrowRight, Award, CornerDownRight, Flag, Gauge, MessageSquareWarning, Pause, Presentation, RefreshCw, SkipForward, Timer } from "lucide-react";
+import type { ReactNode } from "react";
 import { finishMockAction, rerecordMockAction, skipMockAction, submitMockAnswerAction } from "../actions";
 import { Recorder } from "@/app/practice/recorder";
 import { SubmitButton } from "@/components/submit-button";
@@ -12,7 +13,9 @@ import {
   CATEGORY_LABELS,
   CATEGORY_TONES,
   Chip,
+  CornerIcon,
   METHODOLOGY_HINTS,
+  MetricCard,
   METHODOLOGY_LABELS,
   PageHeader,
   SectionLabel,
@@ -168,7 +171,8 @@ function Debrief({ mock, error, hasKey, forLabel }: { mock: MockView; error: str
 
       {d ? (
         <section className="mb-8 grid gap-6 lg:grid-cols-[220px_1fr]">
-          <div className="rounded-xl border border-line bg-surface p-6 text-center">
+          <div className="relative overflow-hidden rounded-xl border border-line bg-surface p-6 text-center [&>*:not([aria-hidden])]:relative">
+            <CornerIcon icon={<Award />} big />
             <SectionLabel>Overall</SectionLabel>
             <div className="text-5xl font-extrabold text-ink">{d.overall ?? "–"}</div>
             <div className="text-sm text-muted">out of 100, mean of answers</div>
@@ -232,12 +236,12 @@ function Debrief({ mock, error, hasKey, forLabel }: { mock: MockView; error: str
           <p className="text-sm text-muted">No spoken answers with timings, so there are no delivery figures.</p>
         ) : (
           <>
-            <dl className="grid gap-3 sm:grid-cols-4">
-              <Stat label="Speaking time" value={delivery.totalSeconds !== null ? `${Math.floor(delivery.totalSeconds / 60)}:${String(delivery.totalSeconds % 60).padStart(2, "0")}` : "–"} />
-              <Stat label="Words per minute" value={delivery.wordsPerMinute ?? "–"} />
-              <Stat label="Fillers per minute" value={delivery.fillersPerMinute ?? "not counted"} />
-              <Stat label="Long pauses per answer" value={pausesMeasured ? delivery.longPausesPerAnswer ?? "–" : "not measured"} />
-            </dl>
+            <div className="grid gap-3 sm:grid-cols-4">
+              <Stat label="Speaking time" icon={<Timer />} value={delivery.totalSeconds !== null ? `${Math.floor(delivery.totalSeconds / 60)}:${String(delivery.totalSeconds % 60).padStart(2, "0")}` : "–"} />
+              <Stat label="Words per minute" icon={<Gauge />} value={delivery.wordsPerMinute ?? "–"} />
+              <Stat label="Fillers per minute" icon={<MessageSquareWarning />} value={delivery.fillersPerMinute ?? "not counted"} />
+              <Stat label="Long pauses per answer" icon={<Pause />} value={pausesMeasured ? delivery.longPausesPerAnswer ?? "–" : "not measured"} />
+            </div>
             <p className="mt-2 text-xs text-muted">
               From {delivery.spokenAnswers} spoken {delivery.spokenAnswers === 1 ? "answer" : "answers"}
               {delivery.transcribers.length ? `, transcribed by ${delivery.transcribers.join(", ")}` : ""}. Parakeet times every
@@ -257,13 +261,8 @@ function Debrief({ mock, error, hasKey, forLabel }: { mock: MockView; error: str
   );
 }
 
-function Stat({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="rounded-lg border border-line bg-surface p-4">
-      <dt className="text-xs font-bold uppercase tracking-wide text-muted">{label}</dt>
-      <dd className="mt-1 text-2xl font-extrabold text-ink">{value}</dd>
-    </div>
-  );
+function Stat({ label, value, icon }: { label: string; value: string | number; icon: ReactNode }) {
+  return <MetricCard label={label} value={value} icon={icon} />;
 }
 
 function Transcript({ turns, links = false }: { turns: readonly ConversationTurn[]; links?: boolean }) {

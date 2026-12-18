@@ -1,4 +1,4 @@
-import { Check, Repeat } from "lucide-react";
+import { Check, ClipboardList, Mic, Repeat, Trophy, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { startPracticeAction } from "@/app/practice/actions";
 import type {
@@ -27,6 +27,8 @@ export const LOOK: Record<
   LoopKey,
   {
     name: string;
+    /** Drawn large and faint in the card's corner. */
+    icon: LucideIcon;
     soft: string;
     ink: string;
     ring: string;
@@ -36,6 +38,7 @@ export const LOOK: Record<
 > = {
   prepare: {
     name: "Prepare",
+    icon: ClipboardList,
     soft: "bg-people-soft dark:border-t-people",
     ink: "text-people",
     ring: "ring-people",
@@ -44,6 +47,7 @@ export const LOOK: Record<
   },
   practice: {
     name: "Practice",
+    icon: Mic,
     soft: "bg-process-soft dark:border-t-process",
     ink: "text-process",
     ring: "ring-process",
@@ -52,6 +56,7 @@ export const LOOK: Record<
   },
   prove: {
     name: "Prove",
+    icon: Trophy,
     soft: "bg-product-soft dark:border-t-product",
     ink: "text-product",
     ring: "ring-product",

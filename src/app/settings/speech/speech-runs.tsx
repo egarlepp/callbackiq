@@ -1,4 +1,4 @@
-import { Filter, History } from "lucide-react";
+import { AudioLines, Filter, Gauge, History, Play, Timer } from "lucide-react";
 import { TablePager } from "@/components/table-pager";
 import { SortableTable, type TableColumn, type TableRow } from "@/components/sortable-table";
 import { Button, Card, Field, MetricCard, selectClass, tableClass, tableWrapClass, tdClass, thClass } from "@/components/ui";
@@ -143,10 +143,10 @@ export function SpeechRunsCard({
       </form>
 
       <div className="mb-5 grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3">
-        <MetricCard label="Runs" value={n(totals.runs)} detail={totals.failed ? `${n(totals.failed)} failed` : "None failed"} />
-        <MetricCard label="Audio heard" value={formatDuration(totals.audioSeconds)} detail="By runs that finished" />
-        <MetricCard label="Time working" value={formatDuration(totals.durationMs / 1000)} detail="All runs" />
-        <MetricCard label="Speed" value={speedText(totals.speed)} detail="Audio per second of work" />
+        <MetricCard label="Runs" icon={<Play />} value={n(totals.runs)} detail={totals.failed ? `${n(totals.failed)} failed` : "None failed"} />
+        <MetricCard label="Audio heard" icon={<AudioLines />} value={formatDuration(totals.audioSeconds)} detail="By runs that finished" />
+        <MetricCard label="Time working" icon={<Timer />} value={formatDuration(totals.durationMs / 1000)} detail="All runs" />
+        <MetricCard label="Speed" icon={<Gauge />} value={speedText(totals.speed)} detail="Audio per second of work" />
       </div>
 
       <h3 className="mb-2 text-sm font-bold text-ink">By model</h3>

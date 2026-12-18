@@ -44,6 +44,32 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    version: "1.42.0",
+    date: "2026-12-18",
+    summary: "Every number card shows a large, faint copy of its icon in the corner, and the cards are more compact.",
+    groups: [
+      {
+        area: "Everywhere",
+        items: [
+          "Every number card in the app now has its icon drawn large and faint in its lower right corner, like the company tiles on a job's About tab: Job Pipeline, Job Fit, the interview page, company pages, thank-you notes, Profile, AI usage, speech runs, Story map, mock interview results and the dossier.",
+          "The cards are more compact: a smaller label, the number, and a short note on the same row as the number. A longer note still sits under it.",
+          "Speech runs, Story map and mock interview cards now have an icon too.",
+        ],
+      },
+      {
+        area: "Home",
+        items: [
+          "The banner's Momentum tiles, pipeline stages and the readiness tile carry the faint corner icon in white. Each pipeline stage now shows its stage icon, the same as the Stage dropdown.",
+          "The Prepare, Practice and Prove cards show their icon in the corner. A card with nothing to show yet stays short instead of stretching to the height of the others.",
+        ],
+      },
+      {
+        area: "Questions to ask",
+        items: ["The theme cards above the table are compact and show the faint question icon in the corner, in each theme's color."],
+      },
+    ],
+  },
+  {
     version: "1.41.3",
     date: "2026-12-18",
     summary: "Done rounds have a border, Full audit shows each type with the job calendar's icon, and the Job Fit tab's sections fold.",
