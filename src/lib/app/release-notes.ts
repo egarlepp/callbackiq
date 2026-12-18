@@ -27,6 +27,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.41.3",
+    date: "2026-12-18",
+    summary: "Done rounds have a border, and Full audit shows each type with the job calendar's icon.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Finished rounds in the round chips under a job's title now have a border a little darker than their gray fill, so they stand out from the page.",
+          "Full audit's Type column shows the same icon and color as the job calendar's legend (interview, meeting, stage change, outcome, activity) instead of a dot.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.41.2",
     date: "2026-12-18",
     summary: "The This company tab's numbers are compact linked cards with icons, and your job notes read as tidy Markdown.",

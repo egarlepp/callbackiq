@@ -19,7 +19,7 @@ const KIND_STYLE: Record<TimelineKind, { icon: LucideIcon; text: string; label: 
   activity: { icon: Activity, text: "text-muted", label: "Activity" },
 };
 
-function KindIcon({ kind, className }: { kind: TimelineKind; className: string }) {
+export function KindIcon({ kind, className }: { kind: TimelineKind; className: string }) {
   const { icon: Icon, text } = KIND_STYLE[kind];
   return <Icon className={`${className} shrink-0 ${text}`} strokeWidth={2.5} aria-hidden />;
 }

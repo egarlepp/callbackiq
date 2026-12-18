@@ -6,18 +6,11 @@ import { requireUnlocked } from "@/lib/app/server";
 import { backToJobLabel, jobCrumbs } from "@/lib/links";
 import { formatDate, formatTime } from "@/lib/jobs/calendar";
 import { AUDIT_FILTER_LABELS, AUDIT_FILTERS, AUDIT_KIND_LABELS, jobAudit, parseAuditFilter } from "@/lib/services/job-activity";
-import { getJob, type TimelineKind } from "@/lib/services/jobs";
+import { getJob } from "@/lib/services/jobs";
+import { KindIcon } from "../job-calendar";
 import { ButtonLink, buttonClass, PageHeader } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
-
-const DOT: Record<TimelineKind, string> = {
-  interview: "bg-accent",
-  meeting: "bg-process",
-  stage: "bg-product",
-  outcome: "bg-people",
-  activity: "bg-muted",
-};
 
 /** The whole audit trail for one job, newest first, with filters and a CSV export. */
 export default async function JobAuditPage({
@@ -95,7 +88,7 @@ export default async function JobAuditPage({
               ),
               type: (
                 <span className="inline-flex items-center gap-2">
-                  <span className={`size-2 rounded-full ${DOT[e.kind]}`} aria-hidden />
+                  <KindIcon kind={e.kind} className="size-4" />
                   {AUDIT_KIND_LABELS[e.kind]}
                 </span>
               ),
