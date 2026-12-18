@@ -27,6 +27,26 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.36.0",
+    date: "2026-12-18",
+    summary: "Job Fit cards fold, every paged table starts at 10 rows, and competency names are capitalized.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Every card on Job Fit folds: click its title to close or open it. The app remembers which ones you closed in this browser.",
+          "Competency names on Job Fit, and the Competency filter, show with each word capitalized. What you typed or Claude found is kept as it was.",
+        ],
+      },
+      {
+        area: "Tables",
+        items: [
+          "Every table with pages starts at 10 rows a page, with 25, 50 and 100 to pick under it: the Question bank, Questions to ask, Questions for this job, Claude runs and Speech runs.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.35.0",
     date: "2026-12-17",
     summary: "Job Fit is redesigned: titled cards, practice on the left, competencies you can edit as Markdown, and a questions list like the Question bank.",

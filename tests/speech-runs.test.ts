@@ -157,6 +157,7 @@ describe("speech run log", () => {
     expect(first.rows[0]!.durationMs).toBe(0);
     expect(first.rows[0]!.kindLabel).toBe("Spoken practice answers");
     expect(listSpeechRuns(db, thisMonth, 99).rows).toHaveLength(2);
+    expect(listSpeechRuns(db, thisMonth, 1, 25)).toMatchObject({ pages: 1, size: 25 });
 
     expect(listSpeechRuns(db, parseSpeechRunFilter({ runsMonth: "all" }, now), 1).total).toBe(SPEECH_RUNS_PAGE_SIZE + 3);
     expect(speechRunMonths(db, now)).toHaveLength(13);

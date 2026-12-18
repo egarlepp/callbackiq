@@ -1,12 +1,12 @@
-import { ChevronLeft, ChevronRight, Filter, History } from "lucide-react";
-import Link from "next/link";
+import { Filter, History } from "lucide-react";
+import { TablePager } from "@/components/table-pager";
 import { SortableTable, type TableColumn, type TableRow } from "@/components/sortable-table";
-import { Button, buttonClass, Card, Field, MetricCard, selectClass, tableClass, tableWrapClass, tdClass, thClass } from "@/components/ui";
+import { Button, Card, Field, MetricCard, selectClass, tableClass, tableWrapClass, tdClass, thClass } from "@/components/ui";
 import type { AppDatabase } from "@/lib/db/client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/questions/bank-view";
 import { monthLabel } from "@/lib/services/claude-usage";
 import {
   listSpeechRuns,
-  SPEECH_RUNS_PAGE_SIZE,
   speechRunMonths,
   speechRunsByModel,
   speechRunTotals,
@@ -33,10 +33,11 @@ const speedText = (speed: number | null) => (speed === null ? "—" : `${speed >
 
 const when = (d: Date) => d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-function hrefFor(filter: SpeechRunFilter, page: number, thisMonth: string): string {
+function hrefFor(filter: SpeechRunFilter, page: number, thisMonth: string, size: number = DEFAULT_PAGE_SIZE): string {
   const q = new URLSearchParams();
   if (filter.month !== thisMonth) q.set("runsMonth", filter.month ?? "all");
   if (filter.kind) q.set("runsKind", filter.kind);
+  if (size !== DEFAULT_PAGE_SIZE) q.set("runsSize", String(size));
   if (page > 1) q.set("runsPage", String(page));
   const qs = q.toString();
   return `${BASE}${qs ? `?${qs}` : ""}#runs`;
@@ -67,16 +68,19 @@ export function SpeechRunsCard({
   db,
   filter,
   page: requestedPage,
+  size = DEFAULT_PAGE_SIZE,
   thisMonth,
 }: {
   db: AppDatabase;
   filter: SpeechRunFilter;
   page: number;
+  /** Rows per page: 10, 25, 50 or 100. */
+  size?: number;
   thisMonth: string;
 }) {
   const totals = speechRunTotals(db, filter);
   const byModel = speechRunsByModel(db, filter);
-  const page = listSpeechRuns(db, filter, requestedPage);
+  const page = listSpeechRuns(db, filter, requestedPage, size);
   const months = speechRunMonths(db);
   const scope = `${filter.month ? monthLabel(filter.month) : "all time"}${filter.kind ? `, ${SPEECH_RUN_KIND_LABELS[filter.kind]}` : ""}`;
 
@@ -112,6 +116,7 @@ export function SpeechRunsCard({
       </p>
 
       <form method="get" action={`${BASE}#runs`} className="mb-4 flex flex-wrap items-end gap-3">
+        {size !== DEFAULT_PAGE_SIZE ? <input type="hidden" name="runsSize" value={size} /> : null}
         <Field label="Month">
           <select name="runsMonth" defaultValue={filter.month ?? "all"} className={selectClass}>
             {months.map((m) => (
@@ -158,13 +163,13 @@ export function SpeechRunsCard({
         <h3 className="text-sm font-bold text-ink">Each run, newest first</h3>
         <span className="text-sm text-muted">
           {page.total
-            ? `${n((page.page - 1) * SPEECH_RUNS_PAGE_SIZE + 1)}-${n(Math.min(page.page * SPEECH_RUNS_PAGE_SIZE, page.total))} of ${n(page.total)}`
+            ? `${n((page.page - 1) * page.size + 1)}-${n(Math.min(page.page * page.size, page.total))} of ${n(page.total)}`
             : "None yet"}
         </span>
       </div>
       <div className={`${tableWrapClass} relative`}>
         <table className={tableClass}>
-          <caption className="sr-only">Speech runs, {SPEECH_RUNS_PAGE_SIZE} a page, newest first</caption>
+          <caption className="sr-only">Speech runs, {page.size} a page, newest first</caption>
           <thead>
             <tr>
               {RUN_HEADERS.map((h) => (
@@ -213,29 +218,19 @@ export function SpeechRunsCard({
           </tbody>
         </table>
       </div>
-      {page.pages > 1 ? (
-        <nav aria-label="Pages of speech runs" className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
-          {page.page > 1 ? (
-            <Link title="Show the previous page of speech runs" href={hrefFor(filter, page.page - 1, thisMonth)} scroll={false} className={buttonClass("secondary")}>
-              <ChevronLeft aria-hidden />
-              Previous
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="text-muted">
-            Page {page.page} of {page.pages}
-          </span>
-          {page.page < page.pages ? (
-            <Link title="Show the next page of speech runs" href={hrefFor(filter, page.page + 1, thisMonth)} scroll={false} className={buttonClass("secondary")}>
-              Next
-              <ChevronRight aria-hidden />
-            </Link>
-          ) : (
-            <span />
-          )}
-        </nav>
-      ) : null}
+      <div className="mt-3">
+        <TablePager
+          page={page.page}
+          pages={page.pages}
+          total={page.total}
+          from={(page.page - 1) * page.size + 1}
+          to={Math.min(page.page * page.size, page.total)}
+          size={page.size}
+          hrefFor={(p) => hrefFor(filter, p, thisMonth, page.size)}
+          sizeHref={(sz) => hrefFor(filter, 1, thisMonth, sz)}
+          noun="speech runs"
+        />
+      </div>
     </Card>
   );
 }

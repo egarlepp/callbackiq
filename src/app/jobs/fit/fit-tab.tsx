@@ -1,10 +1,11 @@
+import { FoldCard } from "@/components/fold-card";
 import { BriefcaseBusiness, ExternalLink, FilePlus2, FileText, Layers, Mic, Sparkles } from "lucide-react";
 import Link from "next/link";
 import type { BestAnswerParams } from "@/components/best-answer-panel";
 import { CompanyBadge } from "@/components/company-badge";
 import { PostingActions } from "@/components/posting-actions";
 import { SubmitButton } from "@/components/submit-button";
-import { Banner, ButtonLink, Card, Chip, METHODOLOGY_HINTS, METHODOLOGY_LABELS, SectionLabel } from "@/components/ui";
+import { Banner, ButtonLink, Chip, METHODOLOGY_HINTS, METHODOLOGY_LABELS, SectionLabel } from "@/components/ui";
 import { aiLastRun } from "@/lib/app/server";
 import { DEFAULT_METHODOLOGY, METHODOLOGIES } from "@/lib/db/schema";
 import { competencyPercent, FIT_WEIGHT_LABELS, fitTone, type FitView } from "@/lib/jobs/fit";
@@ -81,7 +82,7 @@ export function FitTab(p: FitTabProps) {
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
       <div className="space-y-5 lg:sticky lg:top-32">
-        <Card title="Jobs" icon={<BriefcaseBusiness />} padded={false}>
+        <FoldCard storageKey="job-fit:jobs" title="Jobs" icon={<BriefcaseBusiness />} padded={false}>
           <nav aria-label="Jobs" className="p-2">
             <ul className="space-y-0.5">
               {jobs.map((j) => {
@@ -116,7 +117,7 @@ export function FitTab(p: FitTabProps) {
               })}
             </ul>
           </nav>
-        </Card>
+        </FoldCard>
         {selected && t?.questions.length && !p.adding ? <PracticeCard roleId={selected.id} count={t.questions.length} /> : null}
       </div>
 
@@ -129,9 +130,9 @@ export function FitTab(p: FitTabProps) {
         {p.notices.organized === "0" ? <Banner tone="ok">The job description had nothing more to organize.</Banner> : null}
         {p.notices.deleted ? <Banner tone="ok">Best answer deleted.</Banner> : null}
         {p.adding ? (
-          <Card title="Add a job description" icon={<FilePlus2 />}>
+          <FoldCard storageKey="job-fit:add-jd" title="Add a job description" icon={<FilePlus2 />}>
             <JobDescriptionForm jobs={p.jobOptions} />
-          </Card>
+          </FoldCard>
         ) : selected ? (
           <JobPane {...p} selected={selected} t={t} />
         ) : null}
@@ -143,7 +144,7 @@ export function FitTab(p: FitTabProps) {
 /** Practice for the picked job, in the left column so it is one click away whatever the view. */
 function PracticeCard({ roleId, count }: { roleId: string; count: number }) {
   return (
-    <Card id="practice" className="scroll-mt-32" title="Practice for this job" icon={<Mic />}>
+    <FoldCard storageKey="job-fit:practice" id="practice" className="scroll-mt-32" title="Practice for this job" icon={<Mic />}>
       <form action={startTargetedPracticeAction.bind(null, roleId)} className="space-y-3">
         <fieldset className="space-y-2">
           <legend className="mb-2">
@@ -181,7 +182,7 @@ function PracticeCard({ roleId, count }: { roleId: string; count: number }) {
           </ButtonLink>
         </div>
       </form>
-    </Card>
+    </FoldCard>
   );
 }
 
@@ -245,12 +246,12 @@ function JobPane(p: FitTabProps & { selected: JobSummary }) {
       </div>
 
       {!t?.jobDescription ? (
-        <Card title="Add this job's description" icon={<FilePlus2 />}>
+        <FoldCard storageKey="job-fit:add-jd" title="Add this job's description" icon={<FilePlus2 />}>
           <p className="mb-4 text-sm text-muted">Then analyze it, and Job Fit shows the competencies it asks for and how ready you are on each.</p>
           <JobDescriptionForm jobs={p.jobOptions} fixedJob={j.id} />
-        </Card>
+        </FoldCard>
       ) : !readiness ? (
-        <Card title={`Job description added ${dateFmt.format(t.jobDescription.addedAt)}`} icon={<FileText />}>
+        <FoldCard storageKey="job-fit:jd-added" title={`Job description added ${dateFmt.format(t.jobDescription.addedAt)}`} icon={<FileText />}>
           <p className="text-sm text-muted">
             Not analyzed yet. Analyze with Claude sends the job description and your bank&apos;s question wording (not your answers) to the Claude API. It lists
             the competencies the interviews will test, rates your questions against them and predicts up to ten you don&apos;t have yet.
@@ -259,7 +260,7 @@ function JobPane(p: FitTabProps & { selected: JobSummary }) {
           {t.role.analyzedAt && !t.role.competencies.length ? (
             <p className="mt-2 text-sm text-muted">The last analysis found no competencies. Add your own on the Competencies tab below, or analyze again.</p>
           ) : null}
-        </Card>
+        </FoldCard>
       ) : side ? (
         <SideBySideView
           posting={highlightPostingBlocks(

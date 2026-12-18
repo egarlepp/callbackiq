@@ -150,23 +150,25 @@ export function listSpeechRuns(
   db: AppDatabase,
   filter: SpeechRunFilter,
   page: number,
-): { rows: SpeechRunRow[]; total: number; page: number; pages: number } {
+  size: number = SPEECH_RUNS_PAGE_SIZE,
+): { rows: SpeechRunRow[]; total: number; page: number; pages: number; size: number } {
   const where = whereFor(filter);
   const total = db.select({ n: count() }).from(speechRuns).where(where).get()?.n ?? 0;
-  const pages = Math.max(1, Math.ceil(total / SPEECH_RUNS_PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(total / size));
   const current = Math.min(Math.max(1, Math.floor(page) || 1), pages);
   const rows = db
     .select()
     .from(speechRuns)
     .where(where)
     .orderBy(desc(speechRuns.createdAt), desc(speechRuns.id))
-    .limit(SPEECH_RUNS_PAGE_SIZE)
-    .offset((current - 1) * SPEECH_RUNS_PAGE_SIZE)
+    .limit(size)
+    .offset((current - 1) * size)
     .all();
   return {
     rows: rows.map((r) => ({ ...r, kindLabel: speechRunKindLabel(r.kind) })),
     total,
     page: current,
     pages,
+    size,
   };
 }

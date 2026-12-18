@@ -1,3 +1,5 @@
+import { FoldCard } from "@/components/fold-card";
+import { titleCase } from "@/lib/text/title-case";
 import { Eye, EyeOff, Filter, Layers, MessagesSquare, Mic, Search, X } from "lucide-react";
 import Link from "next/link";
 import { BestAnswerPanel, bestPanelKey, type BestAnswerParams } from "@/components/best-answer-panel";
@@ -5,7 +7,7 @@ import { LibraryStatusChip } from "@/components/cited-answer";
 import { RowPanelToggle } from "@/components/row-panels";
 import { SortableTable } from "@/components/sortable-table";
 import { SubmitButton } from "@/components/submit-button";
-import { buttonClass, CATEGORY_LABELS, CATEGORY_TONES, Card, Chip, inputClass, METHODOLOGY_LABELS, selectClass } from "@/components/ui";
+import { buttonClass, CATEGORY_LABELS, CATEGORY_TONES, Chip, inputClass, METHODOLOGY_LABELS, selectClass } from "@/components/ui";
 import { METHODOLOGIES } from "@/lib/db/schema";
 import {
   BEST_FILTERS,
@@ -73,7 +75,8 @@ export function FitQuestionsCard({
     }),
   );
   return (
-    <Card
+    <FoldCard
+      storageKey="job-fit:questions"
       id="fit-questions"
       className="scroll-mt-32"
       title="Questions for this job"
@@ -97,7 +100,7 @@ export function FitQuestionsCard({
           <option value="">Competency: all</option>
           {order.map((n) => (
             <option key={n} value={n}>
-              {n}
+              {titleCase(n)}
             </option>
           ))}
         </select>
@@ -217,7 +220,7 @@ export function FitQuestionsCard({
           before: before ? (
             <div className="flex flex-wrap items-center gap-3 border-t-2 border-line bg-surface-2 px-4 py-2.5 text-sm">
               <span className={`font-bold ${before.none ? "text-muted" : "text-ink"}`}>
-                {before.label}
+                {before.none ? before.label : titleCase(before.label)}
                 {before.first ? null : <span className="font-normal text-muted"> (continued)</span>}
               </span>
               <span className="text-muted">
@@ -255,10 +258,10 @@ export function FitQuestionsCard({
                   <Link
                     key={c}
                     href={hrefFor({ comp: c, page: undefined }, "fit-questions")}
-                    title={`Show only the questions that test ${c}`}
+                    title={`Show only the questions that test ${titleCase(c)}`}
                     className="rounded-full border border-line-2 px-2 py-0.5 text-xs font-semibold text-ink hover:bg-surface-2"
                   >
-                    {c}
+                    {titleCase(c)}
                   </Link>
                 ))}
               </span>
@@ -300,6 +303,6 @@ export function FitQuestionsCard({
           sizeHref={(s) => hrefFor({ size: String(s), page: undefined }, "fit-questions")}
         />
       </div>
-    </Card>
+    </FoldCard>
   );
 }

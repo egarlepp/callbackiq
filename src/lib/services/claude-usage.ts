@@ -267,20 +267,22 @@ export interface UsagePage {
   rows: UsageRow[];
   page: number;
   pageCount: number;
+  /** Rows per page. */
+  size: number;
   total: number;
 }
 
-/** One page of runs (10 a page), sorted across every matching run before paging. Out-of-range pages clamp. */
-export function listUsage(db: AppDatabase, filter: UsageFilter, sort: UsageSort, page: number): UsagePage {
+/** One page of runs (10 a page unless told otherwise), sorted across every matching run before paging. Out-of-range pages clamp. */
+export function listUsage(db: AppDatabase, filter: UsageFilter, sort: UsageSort, page: number, size: number = USAGE_PAGE_SIZE): UsagePage {
   const total = db.select({ n: count() }).from(claudeUsage).where(whereFor(filter)).get()?.n ?? 0;
-  const pageCount = Math.max(1, Math.ceil(total / USAGE_PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(total / size));
   const p = Math.min(Math.max(1, Number.isFinite(page) ? Math.floor(page) : 1), pageCount);
   const rows = selectRows(db, filter, sort)
-    .limit(USAGE_PAGE_SIZE)
-    .offset((p - 1) * USAGE_PAGE_SIZE)
+    .limit(size)
+    .offset((p - 1) * size)
     .all()
     .map(toRow);
-  return { rows, page: p, pageCount, total };
+  return { rows, page: p, pageCount, total, size };
 }
 
 // ── Export ──────────────────────────────────────────────────────────────────
