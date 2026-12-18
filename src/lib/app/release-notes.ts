@@ -27,6 +27,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.36.1",
+    date: "2026-12-18",
+    summary: "Questions to ask's Table look now comes in pages too.",
+    groups: [
+      {
+        area: "Interviews",
+        items: [
+          "Questions to ask in the Table look shows 10 rows a page, with 25, 50 and 100 to pick under it, like the Lists look. Sorting by a column sorts every page.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.36.0",
     date: "2026-12-18",
     summary: "Job Fit cards fold, every paged table starts at 10 rows, and competency names are capitalized.",
