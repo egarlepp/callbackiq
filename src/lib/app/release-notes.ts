@@ -27,6 +27,29 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.37.0",
+    date: "2026-12-18",
+    summary: "The job page is laid out in tabs, with Prepare, Practice and Prove on top and a page per round.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Each job page opens with its rounds as a thin line of chips, each with its kind's icon. The chips always mark the round you are on now; click one to open it under Prep by round.",
+          "Prepare, Practice and Prove sit right under the title as three cards, each carrying its own numbers (next interview, prep done, questions asked, practice score, rounds, debriefs), so there is no separate row of metric cards.",
+          "The rest of the page is in tabs: Overview, Prep by round, Interviews, Artifacts (cheat sheets included), Lessons and About. The tab you are on stays in the address, so a refresh comes back to it.",
+          "Prep by round shows one round at a time across the full width, framed in the color of where it is: green while you prepare, blue on the day, amber once it is done. An upcoming round adds its prep steps and the questions to drill; a finished one its debrief, what they asked and the thank-you notes.",
+          "The About card's first tab is now Job Fit: it shows the job description laid out in Markdown as on Job Fit, with a link to open it there.",
+        ],
+      },
+      {
+        area: "Home",
+        items: [
+          "Home's Prepare, Practice and Prove now count a job the same way its job page does. When nothing is due, Prove shows your jobs' debriefs instead of the general scoring step.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.36.1",
     date: "2026-12-18",
     summary: "Questions to ask's Table look now comes in pages too.",

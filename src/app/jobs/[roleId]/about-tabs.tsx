@@ -1,12 +1,12 @@
 "use client";
 
-import { Briefcase, Building2 } from "lucide-react";
+import { Building2, Target } from "lucide-react";
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 type Tab = "job" | "company";
 
-const TABS: { key: Tab; label: string; icon: typeof Briefcase }[] = [
-  { key: "job", label: "This job", icon: Briefcase },
+const TABS: { key: Tab; label: string; icon: typeof Target }[] = [
+  { key: "job", label: "Job Fit", icon: Target },
   { key: "company", label: "This company", icon: Building2 },
 ];
 

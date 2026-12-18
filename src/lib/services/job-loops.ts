@@ -130,7 +130,8 @@ export interface CrossLoop {
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const across = (n: number, jobs: number, what: string) => (n ? `${n} ${what} across ${plural(jobs, "job")}` : "Nothing waiting");
+/** "0 of 1 done", worded as the job page's loop words it, with the job count when there are several. */
+const doneOf = (done: number, total: number, jobs: number) => (total ? `${done} of ${total} done${jobs > 1 ? ` across ${plural(jobs, "job")}` : ""}` : "Nothing waiting");
 
 const lookOf = (jobs: readonly JobSummary[]) => {
   const byId = new Map(jobs.map((j) => [j.id, j]));
@@ -203,9 +204,8 @@ export function crossLoop({ jobs, loops, due, general, bankNext, today }: CrossL
   });
   const prepDone = loops.reduce((n, l) => n + l.loop.columns[0].done, 0);
   const prepTotal = loops.reduce((n, l) => n + l.loop.columns[0].total, 0);
-  const prepOpen = loops.reduce((n, l) => n + l.loop.columns[0].total - l.loop.columns[0].done, 0);
   const prepare: CrossColumn = loops.length
-    ? { key: "prepare", done: prepDone, total: prepTotal, count: across(prepOpen, prepItems.length, "to do"), items: prepItems.slice(0, 1 + DUE_MORE_LIMIT), more: Math.max(0, prepItems.length - 1 - DUE_MORE_LIMIT) }
+    ? { key: "prepare", done: prepDone, total: prepTotal, count: doneOf(prepDone, prepTotal, loops.length), items: prepItems.slice(0, 1 + DUE_MORE_LIMIT), more: Math.max(0, prepItems.length - 1 - DUE_MORE_LIMIT) }
     : generalColumn(general.columns[0]);
 
   const lead = loops[0];
@@ -215,7 +215,7 @@ export function crossLoop({ jobs, loops, due, general, bankNext, today }: CrossL
   const practice: CrossPractice = {
     done: practiceCol.done,
     total: practiceCol.total,
-    count: practiceCol.total ? `${plural(practiceCol.total, "question")} for your next round` : "Nothing to practice yet",
+    count: practiceCol.total ? `${practiceCol.done} of ${practiceCol.total} done` : "Nothing to practice yet",
     round:
       leadJob && round && round.state !== "unset"
         ? {
@@ -242,11 +242,13 @@ export function crossLoop({ jobs, loops, due, general, bankNext, today }: CrossL
         key: "prove",
         done: proveDone,
         total: Math.max(proveTotal, proveDone + dueItems.length),
-        count: across(dueItems.length, new Set(due.map((d) => d.event.roleId)).size, "due"),
+        count: doneOf(proveDone, Math.max(proveTotal, proveDone + dueItems.length), loops.length),
         items: dueItems.slice(0, 1 + DUE_MORE_LIMIT),
         more: Math.max(0, dueItems.length - 1 - DUE_MORE_LIMIT),
       }
-    : generalColumn(general.columns[2]);
+    : loops.length
+      ? jobsProve(loops, look, today, jobsById)
+      : generalColumn(general.columns[2]);
 
   const focus: LoopKey = due.some((d) => d.kind === "debrief")
     ? "prove"
@@ -258,6 +260,23 @@ export function crossLoop({ jobs, loops, due, general, bankNext, today }: CrossL
           ? "prove"
           : "practice";
   return { focus, prepare, practice, prove };
+}
+
+/**
+ * Prove when nothing is due: the open jobs' own Prove columns added up, so Home
+ * reads the same numbers as each job page instead of the general scoring steps.
+ */
+function jobsProve(loops: readonly JobLoop[], look: (roleId: string) => CompanyLook | null, today: string, jobsById: Map<string, JobSummary>): CrossColumn {
+  const done = loops.reduce((n, l) => n + l.loop.columns[2].done, 0);
+  const total = loops.reduce((n, l) => n + l.loop.columns[2].total, 0);
+  const items: CrossItem[] = loops.flatMap((l) => {
+    const next = l.loop.columns[2].next;
+    const job = l.focus.job;
+    if (!next || !job) return [];
+    const { when } = prepareWhen(l, today, jobsById);
+    return [{ key: `prove-${job.roleId}`, company: job.company ?? job.title, look: look(job.roleId), title: next.title, when, late: false, href: stepHref(next, job.roleId), cta: next.cta }];
+  });
+  return { key: "prove", done, total, count: doneOf(done, total, loops.length), items: items.slice(0, 1 + DUE_MORE_LIMIT), more: Math.max(0, items.length - 1 - DUE_MORE_LIMIT) };
 }
 
 /** A column with no job to point at: the general loop's own next step, as one item. */

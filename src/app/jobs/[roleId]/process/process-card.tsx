@@ -88,6 +88,15 @@ export interface ProcessCardProps {
   calendar?: CalendarPickData;
   /** Open Book it on the opened step (after reading the calendars from it). */
   openBooking?: boolean;
+  /**
+   * Prep by round: drawn without its own card (the tab is the card), rounds
+   * stretched across the width, each round's panel in the color of its 3P.
+   */
+  bare?: boolean;
+  /** Prepare, Practice or Prove for each round, by step id. */
+  phases?: ReadonlyMap<string, "prepare" | "practice" | "prove" | null>;
+  /** More for a round's panel (its prep, questions, debrief), by step id. */
+  extras?: ReadonlyMap<string, ReactNode>;
 }
 
 /** A cheat sheet or transcript that belongs to a round, shown in its detail. */
@@ -449,6 +458,8 @@ function StepPanel({
         </div>
       </div>
 
+      {p.extras?.get(step.id) ?? null}
+
       <RoundArtifacts roleId={p.roleId} step={step} items={p.artifacts?.get(step.id) ?? []} hasSheet={iv ? p.sheets.has(iv.id) : false} />
 
       <div className="flex flex-wrap items-start gap-x-5 gap-y-2 border-t border-line pt-3">
@@ -711,6 +722,7 @@ export function ProcessCard(p: ProcessCardProps) {
     when: s.interview ? formatDate(s.interview.date) : "",
     isFinal: s.isFinal,
     artifacts: p.artifacts?.get(s.id)?.length ?? 0,
+    phase: p.phases?.get(s.id) ?? null,
   }));
   const initial =
     (p.open && steps.find((s) => s.id === p.open)?.id) ??
@@ -720,18 +732,8 @@ export function ProcessCard(p: ProcessCardProps) {
     null;
   const empty = steps.length === 0;
 
-  return (
-    <FoldCard
-      id="rounds"
-      storageKey="job-rounds-v2"
-      title="Rounds"
-      icon={<Route />}
-      summary={empty ? "Plan the steps to the offer" : `${counts.done} of ${counts.total} done · from first call to offer`}
-      className="mb-6 scroll-mt-4"
-      defaultOpen={empty || p.proposal !== null}
-      peek={!empty}
-      actions={<AddRoundsButton initialOpen={empty} />}
-    >
+  const body = (
+    <>
       {p.proposal ? (
         <div className={FOLD_OPEN_ONLY}>
           <ProposalReview p={p} />
@@ -742,6 +744,7 @@ export function ProcessCard(p: ProcessCardProps) {
         <ProcessStrip
           steps={strip}
           initialId={initial}
+          stretch={p.bare}
           panels={steps.map((s, i) => (
             <StepPanel key={s.id} p={p} step={s} index={i} count={steps.length} linkable={s.state === "to-schedule" ? linkable : []} />
           ))}
@@ -842,6 +845,31 @@ export function ProcessCard(p: ProcessCardProps) {
           Question bank
         </Link>
       </div>
+    </>
+  );
+  if (p.bare) {
+    return (
+      <div id="rounds" className="scroll-mt-32">
+        <div className="mb-3 flex justify-end">
+          <AddRoundsButton initialOpen={empty} />
+        </div>
+        {body}
+      </div>
+    );
+  }
+  return (
+    <FoldCard
+      id="rounds"
+      storageKey="job-rounds-v2"
+      title="Rounds"
+      icon={<Route />}
+      summary={empty ? "Plan the steps to the offer" : `${counts.done} of ${counts.total} done · from first call to offer`}
+      className="mb-6 scroll-mt-4"
+      defaultOpen={empty || p.proposal !== null}
+      peek={!empty}
+      actions={<AddRoundsButton initialOpen={empty} />}
+    >
+      {body}
     </FoldCard>
   );
 }

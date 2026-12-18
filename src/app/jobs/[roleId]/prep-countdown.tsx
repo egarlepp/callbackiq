@@ -1,11 +1,10 @@
-import { ArrowRight, CalendarPlus, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Circle, ListChecks, ListPlus, Trash2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, Circle, ListChecks, ListPlus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { addPrepStepAction, deletePrepStepAction, togglePrepAction } from "../prep-actions";
 import { SubmitButton } from "@/components/submit-button";
 import { inputClass, selectClass } from "@/components/ui";
-import { formatDate, formatTime } from "@/lib/jobs/calendar";
-import { countdown, offsetLabel, type PrepStepView } from "@/lib/jobs/prep";
-import type { PrepRound } from "@/lib/jobs/prep-rounds";
+import { formatDate } from "@/lib/jobs/calendar";
+import { offsetLabel, type PrepStepView } from "@/lib/jobs/prep";
 import { jobFitHref } from "@/lib/links";
 
 const OFFSET_CHOICES = [14, 10, 7, 5, 4, 3, 2, 1, 0, -1, -2];
@@ -31,26 +30,6 @@ function stepHref(step: PrepStepView, roleId: string, companyId: string | null, 
     default:
       return null;
   }
-}
-
-const prepHref = (roleId: string, key: string) => `/jobs/${encodeURIComponent(roleId)}?prep=${encodeURIComponent(key)}#prep`;
-
-function ArrowLink({ roleId, to, dir }: { roleId: string; to: PrepRound | undefined; dir: "back" | "forward" }) {
-  const Icon = dir === "back" ? ChevronLeft : ChevronRight;
-  const cls = "grid size-8 place-items-center rounded-lg border border-navy-line";
-  if (!to) {
-    return (
-      <span className={`${cls} opacity-40`} aria-hidden title={dir === "back" ? "This is the first round" : "This is the last round"}>
-        <Icon className="size-4" />
-      </span>
-    );
-  }
-  const label = `${dir === "back" ? "Previous" : "Next"} round: Round ${to.number}, ${to.name}`;
-  return (
-    <Link href={prepHref(roleId, to.key)} scroll={false} title={label} aria-label={label} className={`${cls} text-white hover:border-teal hover:text-teal`}>
-      <Icon className="size-4" aria-hidden />
-    </Link>
-  );
 }
 
 function StepRow({ s, roleId, companyId, roundId }: { s: PrepStepView; roleId: string; companyId: string | null; roundId: string }) {
@@ -105,135 +84,86 @@ function StepRow({ s, roleId, companyId, roundId }: { s: PrepStepView; roleId: s
 }
 
 /**
- * The prep checklist for one round of the job, with arrows to step back to
- * earlier rounds' prep and forward to later ones. Open steps first; completed
- * ones sit below, folded. Sized for the side column.
+ * The prep checklist for one booked round, inside its panel under Prep by
+ * round: open steps first, completed ones folded below, and a way to add your
+ * own step. Every step's due date counts back from the interview.
  */
-export function PrepCountdown({
+export function PrepChecklist({
   roleId,
   companyId,
-  rounds,
-  index,
+  interviewId,
   steps,
-  today,
 }: {
   roleId: string;
   companyId: string | null;
-  rounds: PrepRound[];
-  index: number;
-  /** The shown round's checklist; empty for a round with no interview yet. */
+  interviewId: string;
   steps: PrepStepView[];
-  today: string;
 }) {
-  const round = rounds[index] as PrepRound;
-  const interview = round.interview;
   const open = steps.filter((s) => !s.done);
   const completed = steps.filter((s) => s.done);
   const pct = steps.length ? Math.round((completed.length / steps.length) * 100) : 0;
-  const past = interview !== null && interview.date < today;
   return (
-    <section id="prep" className="scroll-mt-4 overflow-hidden rounded-xl border border-line bg-surface">
-      <div id={interview ? `prep-${interview.id}` : undefined} className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-navy px-5 py-4 text-on-brand">
-        <div className="flex w-full items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-white">
-            <ListChecks className="size-5 text-teal" aria-hidden />
-            Prep for this job
-          </h2>
-          {rounds.length > 1 ? (
-            <div className="flex items-center gap-1.5">
-              <ArrowLink roleId={roleId} to={rounds[index - 1]} dir="back" />
-              <ArrowLink roleId={roleId} to={rounds[index + 1]} dir="forward" />
-            </div>
-          ) : null}
-        </div>
-        <div className="min-w-0">
-          <div className="text-xs font-bold tracking-wide text-teal uppercase">
-            Round {round.number}
-            {rounds.length > 1 ? <span className="font-semibold text-on-brand normal-case"> · {index + 1} of {rounds.length} rounds</span> : null}
-          </div>
-          <div className="text-sm font-bold text-white">{round.name}</div>
-          <div className="text-xs">
-            {interview ? `${formatDate(interview.date)}${interview.time ? ` at ${formatTime(interview.time)}` : ""}` : round.state === "done" ? "Marked done, no interview recorded" : "Not booked yet"}
-          </div>
-        </div>
-        {interview ? (
-          <div className="text-right">
-            <div className={`text-2xl font-extrabold ${past ? "text-on-brand" : "text-teal"}`}>{countdown(today, interview.date)}</div>
-            <div className="text-xs">
-              {completed.length} of {steps.length} done
-            </div>
-          </div>
-        ) : null}
-        {interview ? (
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-navy-line" aria-hidden>
-            <div className="h-full rounded-full bg-teal" style={{ width: `${pct}%` }} />
-          </div>
-        ) : null}
+    <section id={`prep-${interviewId}`} aria-label="Prep steps" className="scroll-mt-32 overflow-hidden rounded-lg border border-line">
+      <div className="flex items-center gap-3 border-b border-line bg-surface-2 px-4 py-2">
+        <ListChecks className="size-4 text-accent-text" aria-hidden />
+        <span className="text-xs font-bold tracking-wider text-ink uppercase">Prep steps</span>
+        <span className="text-xs text-muted">
+          {completed.length} of {steps.length} done
+        </span>
+        <span className="ml-auto h-1.5 w-24 overflow-hidden rounded-full bg-line-2" aria-hidden>
+          <span className="block h-full rounded-full bg-people" style={{ width: `${pct}%` }} />
+        </span>
       </div>
-      {interview ? (
-        <>
-          {open.length ? (
-            <ol className="divide-y divide-line" aria-label="Open prep steps">
-              {open.map((s) => (
-                <StepRow key={s.id} s={s} roleId={roleId} companyId={companyId} roundId={interview.id} />
-              ))}
-            </ol>
-          ) : (
-            <p className="flex items-center gap-2 px-5 py-3 text-sm font-semibold text-people">
-              <CheckCircle2 className="size-4" aria-hidden />
-              Every step for this round is done.
-            </p>
-          )}
-          {completed.length ? (
-            <details className="group border-t border-line">
-              <summary className="flex cursor-pointer list-none items-center gap-1.5 bg-surface-2 px-5 py-2 text-sm font-bold text-muted">
-                <ChevronDown className="size-4 -rotate-90 transition-transform group-open:rotate-0" aria-hidden />
-                Completed ({completed.length})
-              </summary>
-              <ol className="divide-y divide-line border-t border-line" aria-label="Completed prep steps">
-                {completed.map((s) => (
-                  <StepRow key={s.id} s={s} roleId={roleId} companyId={companyId} roundId={interview.id} />
-                ))}
-              </ol>
-            </details>
-          ) : null}
-          <details className="border-t border-line px-5 py-3">
-            <summary className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-bold text-accent-text">
-              <ListPlus className="size-4" aria-hidden />
-              Add your own step
-            </summary>
-            <form action={addPrepStepAction.bind(null, roleId, interview.id)} className="mt-3 flex flex-wrap items-end gap-3">
-              <label className="w-full text-sm">
-                <span className="font-bold text-ink">Step</span>
-                <input name="title" required maxLength={200} className={`${inputClass} mt-1.5`} placeholder="Print the org chart" />
-              </label>
-              <label className="text-sm">
-                <span className="font-bold text-ink">Due</span>
-                <select name="offsetDays" defaultValue="2" className={`${selectClass} mt-1.5 block`}>
-                  {OFFSET_CHOICES.map((n) => (
-                    <option key={n} value={n}>
-                      {offsetLabel(n)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <SubmitButton title="Add this step to this round's prep" icon={<ListPlus />} variant="secondary" pending="Adding…">
-                Add step
-              </SubmitButton>
-            </form>
-          </details>
-        </>
-      ) : round.state === "done" ? (
-        <p className="px-5 py-4 text-sm text-muted">This round was marked done without an interview, so it has no prep checklist.</p>
+      {open.length ? (
+        <ol className="divide-y divide-line" aria-label="Open prep steps">
+          {open.map((s) => (
+            <StepRow key={s.id} s={s} roleId={roleId} companyId={companyId} roundId={interviewId} />
+          ))}
+        </ol>
       ) : (
-        <div className="px-5 py-4 text-sm text-muted">
-          <p>Prep for this round starts once it has a date. The checklist counts back from the interview.</p>
-          <Link href={`/jobs/${encodeURIComponent(roleId)}?step=${encodeURIComponent(round.key)}#step-${round.key}`} className="mt-2 inline-flex items-center gap-1.5 font-bold text-accent-text">
-            <CalendarPlus className="size-4" aria-hidden />
-            Book it under Rounds
-          </Link>
-        </div>
+        <p className="flex items-center gap-2 px-4 py-3 text-sm font-semibold text-people">
+          <CheckCircle2 className="size-4" aria-hidden />
+          Every step for this round is done.
+        </p>
       )}
+      {completed.length ? (
+        <details className="group border-t border-line">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 bg-surface-2 px-4 py-2 text-sm font-bold text-muted">
+            <ChevronDown className="size-4 -rotate-90 transition-transform group-open:rotate-0" aria-hidden />
+            Completed ({completed.length})
+          </summary>
+          <ol className="divide-y divide-line border-t border-line" aria-label="Completed prep steps">
+            {completed.map((s) => (
+              <StepRow key={s.id} s={s} roleId={roleId} companyId={companyId} roundId={interviewId} />
+            ))}
+          </ol>
+        </details>
+      ) : null}
+      <details className="border-t border-line px-4 py-3">
+        <summary className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-bold text-accent-text">
+          <ListPlus className="size-4" aria-hidden />
+          Add your own step
+        </summary>
+        <form action={addPrepStepAction.bind(null, roleId, interviewId)} className="mt-3 flex flex-wrap items-end gap-3">
+          <label className="w-full text-sm">
+            <span className="font-bold text-ink">Step</span>
+            <input name="title" required maxLength={200} className={`${inputClass} mt-1.5`} placeholder="Print the org chart" />
+          </label>
+          <label className="text-sm">
+            <span className="font-bold text-ink">Due</span>
+            <select name="offsetDays" defaultValue="2" className={`${selectClass} mt-1.5 block`}>
+              {OFFSET_CHOICES.map((n) => (
+                <option key={n} value={n}>
+                  {offsetLabel(n)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <SubmitButton title="Add this step to this round's prep" icon={<ListPlus />} variant="secondary" pending="Adding…">
+            Add step
+          </SubmitButton>
+        </form>
+      </details>
     </section>
   );
 }
