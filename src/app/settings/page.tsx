@@ -99,7 +99,7 @@ const SENT = [
   [
     "Lessons followed in a call",
     "Your own answers from the labeled transcript with their start times and lengths, the interviewer's words just before each, the round's name, and the lessons you turned scoring on for with their checks",
-    "When you click Check this call against your lessons",
+    "When you click Check this call against your lessons on an interview, or Check rounds on a job's Lessons tab",
   ],
   [
     "Lesson check drafts",
