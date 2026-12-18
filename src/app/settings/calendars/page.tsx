@@ -26,7 +26,7 @@ export default async function CalendarSettingsPage({
 
   return (
     <>
-      <PageHeader title="Calendars" eyebrow="Settings">
+      <PageHeader title="Calendars">
         Connect the calendars your interview invites land in. CallbackIQ reads them, lists the events that look like interviews, and you choose the job each one belongs to.
       </PageHeader>
       {sp.removed ? <Banner tone="ok">Calendar removed. Interviews already added from it stay on their jobs.</Banner> : null}

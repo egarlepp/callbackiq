@@ -35,7 +35,7 @@ export default async function MockPage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHeader title="Mock interview" eyebrow="Practice">
+      <PageHeader title="Mock interview">
         A full interview in one sitting: an opener, the core questions, a curveball and a closing question, read aloud one
         after another. The interviewer may follow up on a thin answer. Nothing is scored until the end, then you get every
         answer scored and a debrief on the whole conversation.

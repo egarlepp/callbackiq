@@ -12,7 +12,7 @@ export default async function RestorePage() {
   if (status === "unlocked") redirect("/settings/backup");
   return (
     <div className="mx-auto max-w-xl rounded-xl border border-line bg-surface p-6 sm:p-8">
-      <PageHeader title="Restore from a backup" eyebrow="Moving to this computer">
+      <PageHeader title="Restore from a backup">
         Choose a backup made with Download backup in Settings, then enter the passphrase or recovery key that was in use when it
         was made.
       </PageHeader>

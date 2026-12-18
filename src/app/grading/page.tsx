@@ -36,7 +36,7 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Grade your answers" eyebrow="Calibration">
+      <PageHeader title="Grade your answers">
         Score your own answers from 1 to 5. Optionally, the app then scores the same answers and checks it lands within
         one point of you on at least {pct(CALIBRATION_GATE)} of them. Each method is graded and checked separately.
       </PageHeader>

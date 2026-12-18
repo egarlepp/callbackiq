@@ -12,7 +12,7 @@ export default async function NewJobPage({ searchParams }: { searchParams: Promi
   const date = sp.date && isValidIsoDate(sp.date) ? sp.date : undefined;
   return (
     <>
-      <PageHeader title="Add a job" eyebrow="Jobs">
+      <PageHeader title="Add a job">
         The job keeps everything for this role together: interviews, job description, cover letter, transcripts, practice and
         research. Add its interviews on the job&apos;s page once it is saved, and they show on your calendar on Home.
       </PageHeader>

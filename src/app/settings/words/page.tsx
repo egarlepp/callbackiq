@@ -26,7 +26,7 @@ export default async function WordFixesPage({ searchParams }: { searchParams: Pr
   const companyList = db.select({ id: companies.id, name: companies.name }).from(companies).orderBy(asc(companies.name)).all();
   return (
     <>
-      <PageHeader title="Word fixes" eyebrow="Settings">
+      <PageHeader title="Word fixes">
         Words the speech model keeps getting wrong, such as a company or a person&apos;s name, and what they should be. When you fix a few words
         in a transcript and save, the change goes on this list; recordings you import afterwards get the right words, and Whisper models are told
         to expect them. Everything here stays on this computer.

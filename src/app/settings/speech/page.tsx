@@ -124,7 +124,7 @@ export default async function SpeechSettingsPage({
 
   return (
     <>
-      <PageHeader title="Speech model" eyebrow="Settings">
+      <PageHeader title="Speech model">
         Pick which model on this computer turns your spoken answers into text.
         Everything runs locally and is free; audio never leaves this machine.
       </PageHeader>

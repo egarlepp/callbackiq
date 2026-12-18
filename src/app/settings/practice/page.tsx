@@ -16,7 +16,7 @@ export default async function PracticeSettingsPage({ searchParams }: { searchPar
   const timer = getPracticeTimer(ctx.database.db);
   return (
     <>
-      <PageHeader title="Practice timer" eyebrow="Settings">
+      <PageHeader title="Practice timer">
         While you record an answer, the clock turns amber when it is time to land it and red when the answer has run long.
       </PageHeader>
       {sp.saved ? <Banner tone="ok">Timer saved.</Banner> : null}

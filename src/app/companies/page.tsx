@@ -22,7 +22,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHeader title="Companies" eyebrow="Jobs">
+      <PageHeader title="Companies">
         Every company you are talking to. Each one has its own page with its jobs, the people you meet there (so you can pick
         them for interviews and questions), your notes, and a research brief.
       </PageHeader>

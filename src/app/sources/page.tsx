@@ -19,7 +19,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: Prom
   const sources = listSources(ctx.database.db);
   return (
     <>
-      <PageHeader title="Imports" eyebrow="Transcripts, notes and recordings">
+      <PageHeader title="Imports">
         Everything you have imported, each encrypted on this computer. Open one to see the steps left on it.
       </PageHeader>
       <ImportsTabs active="imported" count={sources.length} />

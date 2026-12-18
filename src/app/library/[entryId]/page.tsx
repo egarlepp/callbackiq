@@ -26,7 +26,7 @@ export default async function LibraryEntryPage({ params, searchParams }: { param
 
   return (
     <>
-      <PageHeader title={question.text} eyebrow="My best answer">
+      <PageHeader title={question.text}>
         <span className="flex flex-wrap items-center gap-2">
           <Chip tone={CATEGORY_TONES[question.category]}>{CATEGORY_LABELS[question.category]}</Chip>
           <Chip>{METHODOLOGY_LABELS[entry.methodology]}</Chip>

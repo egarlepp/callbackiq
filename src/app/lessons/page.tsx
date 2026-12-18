@@ -45,7 +45,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Lessons learned" eyebrow="Interviews">
+      <PageHeader title="Lessons learned">
         Patterns from past interview loops, such as &ldquo;Lead with the outcome&rdquo;. They show on every{" "}
         <Link href="/jobs" className="font-semibold text-accent-text underline">job page</Link> while you prepare. Give a lesson a check and turn scoring on, and each
         call&apos;s transcript can be checked against it on the interview&apos;s After the call tab. Add your own, or import a playbook from the{" "}

@@ -20,8 +20,12 @@ export function PageHeader({
   meta,
 }: {
   title: string;
+  /**
+   * Where you are inside the page, shown as the last step of the breadcrumb strip (question 3 of 8,
+   * Feedback). Never the menu name: the strip works that out from the address.
+   */
   eyebrow?: string;
-  /** A clickable trail back up (company, job...). Replaces the eyebrow when given. */
+  /** Steps back up from a nested page (company, job...), after the menu trail. */
   crumbs?: Crumb[];
   /** Shown left of the title, such as a company badge. */
   icon?: ReactNode;
@@ -33,9 +37,9 @@ export function PageHeader({
   meta?: ReactNode;
 }) {
   return (
-    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0 flex-1 basis-80">
-        {crumbs?.length ? <Breadcrumbs items={crumbs} /> : eyebrow ? <SectionLabel>{eyebrow}</SectionLabel> : null}
+        {crumbs?.length || eyebrow ? <Breadcrumbs items={[...(crumbs ?? []), ...(eyebrow ? [{ label: eyebrow }] : [])]} /> : null}
         <h1 className={`text-3xl font-extrabold tracking-tight text-ink sm:text-[34px] ${icon ? "flex items-center gap-3" : ""}`}>
           {icon}
           {icon ? (

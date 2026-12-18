@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-
-/** The element breadcrumbs portal into, directly under the header bar. */
-export const CRUMB_BAR_ID = "crumb-bar";
+import { CrumbBar } from "./breadcrumbs";
 
 /** CSS variable on <html> holding the pinned block's height, for sticky bars and anchor jumps below it. */
 export const PINNED_TOP_VAR = "--pinned-top";
@@ -32,8 +30,7 @@ export function PinnedTop({ children }: { children: ReactNode }) {
     // z-40 keeps the nav menus, which drop below the bar, above page content.
     <div ref={ref} className="pinned-top sticky top-0 z-40">
       {children}
-      {/* Empty (and hidden) on pages without breadcrumbs. */}
-      <div id={CRUMB_BAR_ID} className="border-b border-navy-line bg-navy-2 empty:hidden" />
+      <CrumbBar />
     </div>
   );
 }
