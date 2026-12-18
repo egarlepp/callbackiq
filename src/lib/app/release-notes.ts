@@ -29,13 +29,14 @@ export const RELEASES: readonly Release[] = [
   {
     version: "1.41.3",
     date: "2026-12-18",
-    summary: "Done rounds have a border, and Full audit shows each type with the job calendar's icon.",
+    summary: "Done rounds have a border, Full audit shows each type with the job calendar's icon, and the Job Fit tab's sections fold.",
     groups: [
       {
         area: "Jobs",
         items: [
           "Finished rounds in the round chips under a job's title now have a border a little darker than their gray fill, so they stand out from the page.",
           "Full audit's Type column shows the same icon and color as the job calendar's legend (interview, meeting, stage change, outcome, activity) instead of a dot.",
+          "On a job's About this card, the Job Fit tab's sections (Job description, Your summary, What's in it for me) fold by their titles: the job description starts open, the others folded. Links to each section sit at the right of the Region, Company and Role row, and Region reads \"Region:\".",
         ],
       },
     ],

@@ -9,6 +9,7 @@ import { PostingActions } from "@/components/posting-actions";
 import { PostingView } from "@/components/posting-view";
 import { parsePosting } from "@/lib/jobs/posting";
 import { organizeNotes } from "@/lib/jobs/notes-markdown";
+import { JobFitSections } from "./job-fit-sections";
 import { postingNeedsOrganizing } from "@/lib/services/targeting";
 import { CallLengthField } from "@/components/call-length-field";
 import { JobRegionCell } from "@/components/job-region-cell";
@@ -146,22 +147,6 @@ function ExternalLinkLine({ href, icon, label }: { href: string; icon: ReactNode
   );
 }
 
-/** A titled, bordered box for the notes you wrote about the job, laid out like the job description above it. */
-function NotesSection({ label, icon, aside, children }: { label: string; icon: ReactNode; aside?: string; children: ReactNode }) {
-  return (
-    <section aria-label={label} className="overflow-hidden rounded-lg border border-line">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface-2 px-4 py-2.5">
-        <span className="text-accent-text [&_svg]:size-4" aria-hidden>
-          {icon}
-        </span>
-        <span className="font-bold text-ink">{label}</span>
-        {aside ? <span className="text-xs text-muted">{aside}</span> : null}
-      </div>
-      <div className="px-4 py-3">{children}</div>
-    </section>
-  );
-}
-
 function DetailsCard({ job, about, tab, fit }: { job: JobProject; about: CompanyAbout | null; tab: "job" | "company"; fit: string | null }) {
   const empty = !job.workArrangement && !job.regions.length && !job.companyUrl && !job.roleUrl && !job.about && !job.whatsInItForMe && !job.jobDescription?.text;
   const posting = job.jobDescription?.text ?? null;
@@ -173,65 +158,65 @@ function DetailsCard({ job, about, tab, fit }: { job: JobProject; about: Company
         company={<CompanyPanel job={job} about={about} />}
         job={
       <>
-      <div className="space-y-5 text-sm">
-        {job.workArrangement || job.regions.length || job.companyUrl || job.roleUrl ? (
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            {job.workArrangement ? <Chip>{ARRANGEMENT_LABELS[job.workArrangement]}</Chip> : null}
-            {job.regions.length ? (
-              <span className="inline-flex items-center gap-1.5">
-                <span className="font-bold text-ink">Region</span>
-                <RegionChips regions={job.regions} />
-              </span>
-            ) : null}
-            {job.companyUrl ? <ExternalLinkLine href={job.companyUrl} icon={<Globe />} label="Company" /> : null}
-            {job.roleUrl ? <ExternalLinkLine href={job.roleUrl} icon={<Link2 />} label="Role" /> : null}
-          </div>
-        ) : null}
-        <section aria-label="Job description" className="overflow-hidden rounded-lg border border-line">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface-2 px-4 py-2.5">
-            <FileText className="size-4 text-accent-text" aria-hidden />
-            <span className="font-bold text-ink">Job description</span>
-            {fit ? <span className="text-xs text-muted">{fit}</span> : null}
-            <Link href={jobFitHref(job.id)} title="Open this job on Job Fit: readiness, competencies and questions" className="ml-auto inline-flex items-center gap-1.5 text-sm font-bold text-accent-text hover:underline">
-              <Target className="size-4" aria-hidden />
-              Open in Job Fit
-            </Link>
-          </div>
-          <div className="px-4 py-3">
-            {posting ? (
-              <>
-                <div className="mb-3">
-                  <PostingActions
-                    roleId={job.id}
-                    originalName={job.jobDescription?.fileName ?? null}
-                    originalHref={job.jobDescription?.fileId ? `/api/jobs/${job.id}/files/${job.jobDescription.fileId}` : null}
-                    needsOrganizing={postingNeedsOrganizing(posting)}
-                    returnTo="job"
-                  />
-                </div>
-                <PostingView blocks={parsePosting(posting)} />
-              </>
-            ) : (
-              <p className="text-muted">
-                No job description yet. Add it under{" "}
-                <Link href={`/jobs/${job.id}?tab=artifacts#files`} className="font-semibold text-accent-text underline">
-                  Artifacts
-                </Link>{" "}
-                and it shows here laid out the way Job Fit shows it.
-              </p>
-            )}
-          </div>
-        </section>
-        {job.about ? (
-          <NotesSection label="Your summary" icon={<NotebookPen />} aside="Claude can see it">
-            <PostingView blocks={parsePosting(organizeNotes(job.about))} />
-          </NotesSection>
-        ) : null}
-        {job.whatsInItForMe ? (
-          <NotesSection label="What's in it for me" icon={<Gift />} aside="private">
-            <PostingView blocks={parsePosting(organizeNotes(job.whatsInItForMe))} />
-          </NotesSection>
-        ) : null}
+      <div className="text-sm">
+        <JobFitSections
+          lead={
+            <>
+              {job.workArrangement ? <Chip>{ARRANGEMENT_LABELS[job.workArrangement]}</Chip> : null}
+              {job.regions.length ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="font-bold text-ink">Region:</span>
+                  <RegionChips regions={job.regions} />
+                </span>
+              ) : null}
+              {job.companyUrl ? <ExternalLinkLine href={job.companyUrl} icon={<Globe />} label="Company" /> : null}
+              {job.roleUrl ? <ExternalLinkLine href={job.roleUrl} icon={<Link2 />} label="Role" /> : null}
+            </>
+          }
+          sections={[
+            {
+              id: "fit-jd",
+              label: "Job description",
+              icon: <FileText />,
+              aside: fit,
+              open: true,
+              actions: (
+                <Link href={jobFitHref(job.id)} title="Open this job on Job Fit: readiness, competencies and questions" className="inline-flex items-center gap-1.5 text-sm font-bold text-accent-text hover:underline">
+                  <Target className="size-4" aria-hidden />
+                  Open in Job Fit
+                </Link>
+              ),
+              content: posting ? (
+                <>
+                  <div className="mb-3">
+                    <PostingActions
+                      roleId={job.id}
+                      originalName={job.jobDescription?.fileName ?? null}
+                      originalHref={job.jobDescription?.fileId ? `/api/jobs/${job.id}/files/${job.jobDescription.fileId}` : null}
+                      needsOrganizing={postingNeedsOrganizing(posting)}
+                      returnTo="job"
+                    />
+                  </div>
+                  <PostingView blocks={parsePosting(posting)} />
+                </>
+              ) : (
+                <p className="text-muted">
+                  No job description yet. Add it under{" "}
+                  <Link href={`/jobs/${job.id}?tab=artifacts#files`} className="font-semibold text-accent-text underline">
+                    Artifacts
+                  </Link>{" "}
+                  and it shows here laid out the way Job Fit shows it.
+                </p>
+              ),
+            },
+            ...(job.about
+              ? [{ id: "fit-summary", label: "Your summary", icon: <NotebookPen />, aside: "Claude can see it", content: <PostingView blocks={parsePosting(organizeNotes(job.about))} /> }]
+              : []),
+            ...(job.whatsInItForMe
+              ? [{ id: "fit-wiifm", label: "What's in it for me", icon: <Gift />, aside: "private", content: <PostingView blocks={parsePosting(organizeNotes(job.whatsInItForMe))} /> }]
+              : []),
+          ]}
+        />
       </div>
       <details className="mt-4 border-t border-line pt-4" open={empty}>
         <summary className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-bold text-accent-text">
