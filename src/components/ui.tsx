@@ -165,24 +165,83 @@ export function CollapsibleCard({
   );
 }
 
-/** A small number tile for the top of a page. */
-export function MetricCard({ label, value, detail, icon, href }: { label: string; value: ReactNode; detail?: ReactNode; icon?: ReactNode; href?: string }) {
+/**
+ * The large faint copy of a card's icon in its lower-right corner, the default
+ * on every metric card. It clips itself to the card, so the card only needs
+ * `relative`, and its content `relative` so the icon sits under the text.
+ * `onBrand` is for cards on the navy banner, `big` for tall cards, `color` a
+ * text color class when the card has its own color (the 3Ps).
+ */
+export function CornerIcon({ icon, onBrand = false, big = false, color }: { icon: ReactNode; onBrand?: boolean; big?: boolean; color?: string }) {
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+      <span
+        className={`absolute ${big ? "-right-3 -bottom-4 [&_svg]:size-24" : "-right-2 -bottom-3 [&_svg]:size-16"} ${onBrand ? "text-white opacity-[0.07]" : `${color ?? "text-accent-text"} opacity-[0.08]`}`}
+      >
+        {icon}
+      </span>
+    </span>
+  );
+}
+
+/** A note short enough to sit on the value's row instead of under it. */
+const INLINE_DETAIL_MAX = 30;
+
+const VALUE_TONE = { danger: "text-danger", warn: "text-product" } as const;
+
+/**
+ * A small number tile: icon and label, then the value with its note beside it
+ * (or under it when the note is long or not plain text), and the icon again,
+ * large and faint, in the corner. Every metric card uses this, so the icon is
+ * required.
+ */
+export function MetricCard({
+  label,
+  value,
+  detail,
+  icon,
+  href,
+  title,
+  tone,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  detail?: ReactNode;
+  icon: ReactNode;
+  href?: string;
+  title?: string;
+  tone?: keyof typeof VALUE_TONE;
+}) {
+  const inline = typeof detail === "string" && detail.length <= INLINE_DETAIL_MAX;
   const body = (
     <>
-      <div className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-muted uppercase">
-        {icon ? <span className="text-accent-text [&_svg]:size-4" aria-hidden>{icon}</span> : null}
-        {label}
+      <CornerIcon icon={icon} />
+      <div className="relative flex items-center gap-1.5 text-xs font-semibold text-muted">
+        <span className="shrink-0 text-accent-text [&_svg]:size-4" aria-hidden>
+          {icon}
+        </span>
+        <span className="min-w-0">{label}</span>
       </div>
-      <div className="mt-1 text-2xl font-extrabold text-ink">{value}</div>
-      {detail ? <div className="mt-0.5 text-xs text-muted">{detail}</div> : null}
+      <div className="relative mt-0.5 flex items-baseline justify-between gap-2">
+        <div className={`min-w-0 text-lg font-bold ${tone ? VALUE_TONE[tone] : "text-ink"}`}>{value}</div>
+        {inline ? (
+          <span className="truncate text-xs text-muted" title={detail}>
+            {detail}
+          </span>
+        ) : null}
+      </div>
+      {detail && !inline ? <div className="relative mt-0.5 text-xs text-muted">{detail}</div> : null}
     </>
   );
+  const box = "relative block rounded-lg border border-line bg-surface px-3.5 py-2.5";
   return href ? (
-    <Link href={href} className="block rounded-xl border border-line bg-surface px-4 py-3.5 transition-colors hover:border-accent hover:bg-surface-2">
+    <Link href={href} title={title} className={`${box} transition-colors hover:border-accent hover:bg-surface-2`}>
       {body}
     </Link>
   ) : (
-    <div className="rounded-xl border border-line bg-surface px-4 py-3.5">{body}</div>
+    <div className={box} title={title}>
+      {body}
+    </div>
   );
 }
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { startPracticeAction } from "@/app/practice/actions";
 import { CompanyBadge } from "@/components/company-badge";
+import { CornerIcon } from "@/components/ui";
 import { LOOK, Ring, StepButton } from "@/components/home-loop";
 import { ScoreRing } from "@/components/score-ring";
 import type { CrossColumn, CrossItem, CrossLoop } from "@/lib/services/job-loops";
@@ -32,9 +33,23 @@ function Head({ k, count, done, total, focus }: { k: LoopKey; count: string; don
   );
 }
 
-function Shell({ k, focus, children }: { k: LoopKey; focus: boolean; children: ReactNode }) {
+/** One P's card. With nothing to show yet it stays compact: its own height, not the tallest card's. */
+function Shell({ k, focus, compact = false, children }: { k: LoopKey; focus: boolean; compact?: boolean; children: ReactNode }) {
   const look = LOOK[k];
-  return <div className={`flex flex-col gap-3 rounded-xl p-4.5 dark:border dark:border-t-4 dark:border-line ${look.soft} ${focus ? `ring-2 ${look.ring}` : ""}`}>{children}</div>;
+  const Icon = look.icon;
+  return (
+    <div
+      className={`relative flex flex-col rounded-xl dark:border dark:border-t-4 dark:border-line [&>*:not([aria-hidden])]:relative ${compact ? "gap-1.5 self-start p-4" : "gap-3 p-4.5"} ${look.soft} ${focus ? `ring-2 ${look.ring}` : ""}`}
+    >
+      <CornerIcon icon={<Icon />} color={look.ink} big={!compact} />
+      {children}
+    </div>
+  );
+}
+
+/** The one line a compact card shows under its heading. */
+function Quiet({ children }: { children: ReactNode }) {
+  return <p className="text-sm font-semibold text-ink">{children}</p>;
 }
 
 function Who({ item }: { item: CrossItem }) {
@@ -111,6 +126,7 @@ function LastAnswer({ last }: { last: LastAnswerCard }) {
 
 export function HomeCrossLoop({ loop, last }: { loop: CrossLoop; last: LastAnswerCard | null }) {
   const { prepare, practice, prove } = loop;
+  const practiceHasData = Boolean(practice.round || practice.questions.length || practice.next);
   return (
     <section id="loop" aria-labelledby="loop-title" className="mt-9 scroll-mt-4">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -123,54 +139,58 @@ export function HomeCrossLoop({ loop, last }: { loop: CrossLoop; last: LastAnswe
         <p className="text-[13px] text-muted">Soonest interview first, then what is most overdue. Each job&apos;s own loop is on its page.</p>
       </div>
       <div className="mt-5 grid gap-4 lg:grid-cols-3">
-        <Shell k="prepare" focus={loop.focus === "prepare"}>
+        <Shell k="prepare" focus={loop.focus === "prepare"} compact={!prepare.items.length}>
           <Head k="prepare" count={prepare.count} done={prepare.done} total={prepare.total} focus={loop.focus === "prepare"} />
-          <Items col={prepare} k="prepare" moreHref="/jobs" />
+          {prepare.items.length ? <Items col={prepare} k="prepare" moreHref="/jobs" /> : <Quiet>All done here for now.</Quiet>}
         </Shell>
 
-        <Shell k="practice" focus={loop.focus === "practice"}>
+        <Shell k="practice" focus={loop.focus === "practice"} compact={!practiceHasData}>
           <Head k="practice" count={practice.count} done={practice.done} total={practice.total} focus={loop.focus === "practice"} />
-          <div className="flex flex-col gap-2 rounded-lg bg-surface p-3.5">
-            <span className="text-xs font-bold tracking-[0.08em] text-muted uppercase">{practice.round ? "Next round" : "Up next"}</span>
-            {practice.round ? (
-              <Link href={practice.round.href} className="flex items-center gap-2.5 hover:underline" title={`Open the loop for ${practice.round.company}`}>
-                {practice.round.look ? <CompanyBadge look={practice.round.look} size="md" label={practice.round.company} /> : null}
-                <span className="min-w-0">
-                  <span className="block font-bold text-ink">{practice.round.title}</span>
-                  <span className="block text-[13px] text-muted">
-                    {practice.round.company} · {practice.round.when}
-                  </span>
-                </span>
-              </Link>
-            ) : null}
-            {practice.questions.length ? (
-              <ol className="mt-1 flex flex-col divide-y divide-line">
-                {practice.questions.map((q, i) => (
-                  <li key={q.id} className="flex items-center gap-2.5 py-2">
-                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-navy text-xs font-bold text-white">{i + 1}</span>
-                    <span className="min-w-0 flex-1 truncate text-sm text-ink" title={`${q.text}\n${q.why}`}>
-                      {q.text}
+          {practiceHasData ? (
+            <div className="flex flex-col gap-2 rounded-lg bg-surface p-3.5">
+              <span className="text-xs font-bold tracking-[0.08em] text-muted uppercase">{practice.round ? "Next round" : "Up next"}</span>
+              {practice.round ? (
+                <Link href={practice.round.href} className="flex items-center gap-2.5 hover:underline" title={`Open the loop for ${practice.round.company}`}>
+                  {practice.round.look ? <CompanyBadge look={practice.round.look} size="md" label={practice.round.company} /> : null}
+                  <span className="min-w-0">
+                    <span className="block font-bold text-ink">{practice.round.title}</span>
+                    <span className="block text-[13px] text-muted">
+                      {practice.round.company} · {practice.round.when}
                     </span>
-                    <form action={startPracticeAction}>
-                      <input type="hidden" name="question" value={q.id} />
-                      <button type="submit" title="Practice this question out loud" aria-label={`Practice out loud: ${q.text}`} className="grid size-8 shrink-0 place-items-center rounded-full bg-process text-white hover:brightness-110 dark:text-navy">
-                        <Mic className="size-4" aria-hidden />
-                      </button>
-                    </form>
-                  </li>
-                ))}
-              </ol>
-            ) : null}
-            {practice.next ? <StepButton step={practice.next} className={LOOK.practice.button} /> : null}
-          </div>
-          {practice.then ? (
+                  </span>
+                </Link>
+              ) : null}
+              {practice.questions.length ? (
+                <ol className="mt-1 flex flex-col divide-y divide-line">
+                  {practice.questions.map((q, i) => (
+                    <li key={q.id} className="flex items-center gap-2.5 py-2">
+                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-navy text-xs font-bold text-white">{i + 1}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm text-ink" title={`${q.text}\n${q.why}`}>
+                        {q.text}
+                      </span>
+                      <form action={startPracticeAction}>
+                        <input type="hidden" name="question" value={q.id} />
+                        <button type="submit" title="Practice this question out loud" aria-label={`Practice out loud: ${q.text}`} className="grid size-8 shrink-0 place-items-center rounded-full bg-process text-white hover:brightness-110 dark:text-navy">
+                          <Mic className="size-4" aria-hidden />
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
+              {practice.next ? <StepButton step={practice.next} className={LOOK.practice.button} /> : null}
+            </div>
+          ) : (
+            <Quiet>Nothing to practice yet.</Quiet>
+          )}
+          {practiceHasData && practice.then ? (
             <div className="rounded-lg bg-surface/60 px-3.5 py-2.5 text-[13px] text-ink">Then: {practice.then.charAt(0).toLowerCase() + practice.then.slice(1)}</div>
           ) : null}
         </Shell>
 
-        <Shell k="prove" focus={loop.focus === "prove"}>
+        <Shell k="prove" focus={loop.focus === "prove"} compact={!prove.items.length && !last}>
           <Head k="prove" count={prove.count} done={prove.done} total={prove.total} focus={loop.focus === "prove"} />
-          <Items col={prove} k="prove" moreHref="/thank-you-notes" />
+          {prove.items.length || last ? <Items col={prove} k="prove" moreHref="/thank-you-notes" /> : <Quiet>All done here for now.</Quiet>}
           {last ? <LastAnswer last={last} /> : null}
         </Shell>
       </div>

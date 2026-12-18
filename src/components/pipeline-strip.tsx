@@ -2,6 +2,8 @@ import { ArrowRight, BriefcaseBusiness, CircleCheck, Hourglass, TrendingUp } fro
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { CompanyBadge } from "@/components/company-badge";
+import { stageLook } from "@/components/status-pill";
+import { CornerIcon } from "@/components/ui";
 import type { JobStage } from "@/lib/db/schema";
 import { OUTCOME_LABELS, STAGE_LABELS } from "@/lib/jobs/labels";
 import { jobHref } from "@/lib/links";
@@ -39,6 +41,7 @@ function stageNote(s: PipelineStage): string {
 
 function StageCell({ s, last }: { s: PipelineStage; last: boolean }) {
   const shown = s.jobs.slice(0, MAX_NAMES);
+  const StageIcon = stageLook(s.stage).icon;
   return (
     <div className="relative bg-navy/80 px-4.5 py-4">
       {last ? null : (
@@ -47,8 +50,12 @@ function StageCell({ s, last }: { s: PipelineStage; last: boolean }) {
           aria-hidden
         />
       )}
-      <div className="text-[11px] font-bold tracking-[0.14em] text-on-brand-muted uppercase">{STAGE_LABELS[s.stage]}</div>
-      <div>
+      <CornerIcon icon={<StageIcon />} onBrand />
+      <div className="relative flex items-center gap-1.5 text-[11px] font-bold tracking-[0.14em] text-on-brand-muted uppercase">
+        <StageIcon className="size-3.5 text-teal" aria-hidden />
+        {STAGE_LABELS[s.stage]}
+      </div>
+      <div className="relative">
         <div className="mt-1 flex items-end gap-3">
           <span className={`text-4xl leading-none font-extrabold ${COUNT_TONE[s.stage]}`}>{s.jobs.length}</span>
           <span className="mb-0.5 flex -space-x-1">
