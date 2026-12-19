@@ -581,6 +581,19 @@ export function bankRoundQuestions(db: AppDatabase, stepId: string, only?: strin
   return added;
 }
 
+/**
+ * The question bank ids to drill for this round's questions, adding to the bank
+ * any that are not there yet. only limits it to one question.
+ */
+export function drillRoundQuestions(db: AppDatabase, stepId: string, only?: string): string[] {
+  bankRoundQuestions(db, stepId, only);
+  const r = normalizeRequirements(stepRow(db, stepId).requirements);
+  return r.questions
+    .filter((text) => only === undefined || key(only) === key(text))
+    .map((text) => r.banked[key(text)])
+    .filter((id): id is string => typeof id === "string" && id.length > 0);
+}
+
 export interface RoundDocument {
   id: string;
   title: string;

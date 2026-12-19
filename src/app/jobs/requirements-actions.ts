@@ -5,6 +5,7 @@ import { redirect } from "@/lib/app/fresh-redirect";
 import { jobLabel } from "@/lib/app/run-labels";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { roundKind } from "@/lib/jobs/round-catalog";
+import { startSession } from "@/lib/services/practice";
 import {
   adaptRound,
   addRoundLine,
@@ -12,6 +13,7 @@ import {
   bankRoundQuestions,
   bringBackLine,
   discardAdapt,
+  drillRoundQuestions,
   editRoundLine,
   isEditList,
   parseAgendaText,
@@ -318,6 +320,37 @@ export async function bankRoundQuestionsAction(
 }
 
 /** Has the AI read the round's documents and notes. It runs in the background; the proposal shows on the round when it is done. */
+/**
+ * Starts a practice drill on this round's questions to expect: all of them, or
+ * the one named in "only". Questions not yet in the question bank are added
+ * first, marked as expected.
+ */
+export async function drillRoundQuestionsAction(
+  roleId: string,
+  stepId: string,
+  form: FormData,
+): Promise<void> {
+  const ctx = await requireUnlocked();
+  const to = back(roleId, stepId, form);
+  let id: string;
+  try {
+    const ids = drillRoundQuestions(
+      ctx.database.db,
+      stepId,
+      form.has("only") ? str(form, "only") : undefined,
+    );
+    if (!ids.length)
+      throw new RoundRequirementsError("This round has no questions to drill yet.");
+    id = startSession(ctx.database.db, {
+      methodology: "classic",
+      filters: { questionIds: ids },
+    });
+  } catch (err) {
+    redirect(to("error", friendlyError(err)));
+  }
+  redirect(`/practice/${id}`);
+}
+
 export async function adaptRoundAction(
   roleId: string,
   stepId: string,

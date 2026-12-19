@@ -38,6 +38,7 @@ import {
   bankRoundQuestions,
   bringBackLine,
   discardAdapt,
+  drillRoundQuestions,
   editRoundLine,
   kindEdits,
   kindPins,
@@ -741,6 +742,21 @@ describe("a round's requirements", () => {
     expect(() => saveKindPins(db, "not-a-kind", [])).toThrow(
       RoundRequirementsError,
     );
+  });
+
+  it("drills a round's questions, adding the ones the bank lacks first", async () => {
+    const { db, caseId } = await setup();
+    expect(drillRoundQuestions(db, caseId)).toEqual([]);
+    addRoundLine(db, caseId, "questions", "Why mid-market now?");
+    addRoundLine(db, caseId, "questions", "What would change your mind?");
+    const one = drillRoundQuestions(db, caseId, "why mid-market now?");
+    expect(one).toHaveLength(1);
+    expect(state(caseId, "case-study").questions.map((q) => Boolean(q.bankId))).toEqual([true, false]);
+    const all = drillRoundQuestions(db, caseId);
+    expect(all).toHaveLength(2);
+    expect(all[0]).toBe(one[0]);
+    // A second drill adds nothing new to the bank.
+    expect(drillRoundQuestions(db, caseId)).toEqual(all);
   });
 
   it("adds a round's questions to the question bank once, marked as expected", async () => {

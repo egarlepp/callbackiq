@@ -25,6 +25,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import {
   adaptRoundAction,
+  drillRoundQuestionsAction,
   addRoundLineAction,
   applyRoundAdaptAction,
   bankRoundQuestionsAction,
@@ -39,7 +40,6 @@ import {
   saveRoundRequirementsAction,
   tickRoundLineAction,
 } from "@/app/jobs/requirements-actions";
-import { startPracticeAction } from "@/app/practice/actions";
 import { CopyButton } from "@/components/copy-button";
 import { SideDrawer } from "@/components/side-drawer";
 import { SubmitButton } from "@/components/submit-button";
@@ -563,8 +563,7 @@ function ReqList({
 }
 
 function Questions({ ctx, state }: { ctx: Ctx; state: RoundState }) {
-  const banked = state.questions.filter((q) => q.bankId);
-  const missing = state.questions.length - banked.length;
+  const missing = state.questions.filter((q) => !q.bankId).length;
   return (
     <>
       {state.questions.length ? (
@@ -578,21 +577,9 @@ function Questions({ ctx, state }: { ctx: Ctx; state: RoundState }) {
               text={q.text}
               part={q.part}
             >
-              {q.bankId ? (
-                <form action={startPracticeAction} className="shrink-0">
-                  <input type="hidden" name="questions" value={q.bankId} />
-                  <button
-                    type="submit"
-                    title={`Answer this one out loud: ${q.text}`}
-                    aria-label={`Answer out loud: ${q.text}`}
-                    className="grid size-7 place-items-center rounded-full bg-process text-white hover:brightness-110 dark:text-navy"
-                  >
-                    <Mic className="size-3.5" aria-hidden />
-                  </button>
-                </form>
-              ) : ctx.tick ? (
+              {ctx.tick ? (
                 <form
-                  action={bankRoundQuestionsAction.bind(
+                  action={drillRoundQuestionsAction.bind(
                     null,
                     ctx.roleId,
                     ctx.stepId,
@@ -603,11 +590,15 @@ function Questions({ ctx, state }: { ctx: Ctx; state: RoundState }) {
                   <input type="hidden" name="only" value={q.text} />
                   <button
                     type="submit"
-                    title={`Add to your question bank, marked as expected, so you can practice it: ${q.text}`}
-                    aria-label={`Add to your question bank: ${q.text}`}
-                    className="grid size-7 place-items-center rounded-full border border-line-2 text-ink hover:bg-surface-2"
+                    title={
+                      q.bankId
+                        ? `Answer this one out loud: ${q.text}`
+                        : `Answer this one out loud. It is added to your question bank first, marked as expected: ${q.text}`
+                    }
+                    aria-label={`Answer out loud: ${q.text}`}
+                    className="grid size-7 place-items-center rounded-full bg-process text-white hover:brightness-110 dark:text-navy"
                   >
-                    <Plus className="size-3.5" aria-hidden />
+                    <Mic className="size-3.5" aria-hidden />
                   </button>
                 </form>
               ) : null}
@@ -620,8 +611,20 @@ function Questions({ ctx, state }: { ctx: Ctx; state: RoundState }) {
           reads the round&apos;s documents, or add your own.
         </p>
       )}
-      {ctx.tick && (missing > 0 || banked.length > 0) ? (
+      {ctx.tick && state.questions.length ? (
         <div className="mt-2 flex flex-wrap items-center gap-2">
+          <form
+            action={drillRoundQuestionsAction.bind(null, ctx.roleId, ctx.stepId)}
+          >
+            <Hidden ctx={ctx} sec="questions" />
+            <SubmitButton
+              icon={<Mic />}
+              pending="Starting…"
+              title={`Practice this round's ${state.questions.length} ${state.questions.length === 1 ? "question" : "questions"} out loud.${missing > 0 ? ` ${missing} not yet in your question bank ${missing === 1 ? "is" : "are"} added first, marked as expected.` : ""}`}
+            >
+              Start the drill
+            </SubmitButton>
+          </form>
           {missing > 0 ? (
             <form
               action={bankRoundQuestionsAction.bind(
@@ -635,30 +638,11 @@ function Questions({ ctx, state }: { ctx: Ctx; state: RoundState }) {
                 variant="secondary"
                 icon={<Plus />}
                 pending="Adding…"
-                title="Add these questions to your question bank, tagged with this job and marked as expected, not asked. Then each gets a mic to practice it."
+                title="Add these questions to your question bank, tagged with this job and marked as expected, not asked, without starting a drill"
               >
                 {missing === state.questions.length
                   ? `Add all ${missing} to the question bank`
                   : `Add the other ${missing} to the question bank`}
-              </SubmitButton>
-            </form>
-          ) : null}
-          {banked.length ? (
-            <form action={startPracticeAction}>
-              {banked.map((q) => (
-                <input
-                  key={q.text}
-                  type="hidden"
-                  name="questions"
-                  value={q.bankId ?? ""}
-                />
-              ))}
-              <SubmitButton
-                icon={<Mic />}
-                pending="Starting…"
-                title={`Practice the ${banked.length} ${banked.length === 1 ? "question" : "questions"} of this round that are in your question bank, out loud`}
-              >
-                Start the drill
               </SubmitButton>
             </form>
           ) : null}
@@ -746,10 +730,13 @@ function HowItRuns({
   ctx,
   state,
   kind,
+  documents,
 }: {
   ctx: Ctx;
   state: RoundState;
   kind: RoundKind | null;
+  /** How many documents with readable text the round has. */
+  documents: number;
 }) {
   const tests = state.tests ?? kind?.tests ?? null;
   return (
@@ -774,6 +761,23 @@ function HowItRuns({
         ) : null}
       </p>
       <AgendaList agenda={state.agenda} />
+      {ctx.edit && !state.agenda.length && documents > 0 ? (
+        <form
+          action={adaptRoundAction.bind(null, ctx.roleId, ctx.stepId)}
+          className="flex flex-wrap items-center gap-3 rounded-md border border-line bg-surface-2 px-3 py-2"
+        >
+          <SubmitButton
+            icon={<Sparkles />}
+            pending="Starting…"
+            title="Have the AI read this round's documents again. It suggests the agenda with minutes, what the round tests and which typical lines the documents replace. Nothing changes until you apply it."
+          >
+            Build the agenda from the documents
+          </SubmitButton>
+          <span className="text-sm text-muted">
+            No agenda yet. A read of the documents suggests one for you to review.
+          </span>
+        </form>
+      ) : null}
       {ctx.edit ? (
         <details className="rounded-md border border-line">
           <summary
@@ -1283,7 +1287,7 @@ export function RoundTools({
         ? `${state.agendaMinutes ? `${state.agendaMinutes} min, ` : ""}${count(state.agenda.length, "part")}`
         : "no agenda",
       fromDocument: fromDoc("asks") || Boolean(state.tests),
-      body: <HowItRuns ctx={ctx} state={state} kind={kind} />,
+      body: <HowItRuns ctx={ctx} state={state} kind={kind} documents={readable} />,
     },
     judged: {
       status: count(state.lines.judged.length, "line"),
@@ -1601,7 +1605,7 @@ export function RoundBody(r: RoundProps) {
     ).length;
   const readable = documents.filter((d) => d.chars > 0).length;
   const box: Record<RoundSection, () => ReactNode> = {
-    how: () => <HowItRuns ctx={ctx} state={state} kind={kind} />,
+    how: () => <HowItRuns ctx={ctx} state={state} kind={kind} documents={readable} />,
     judged: () => (
       <ReqList ctx={ctx} list="judged" sec="judged" state={state} empty="" add="" />
     ),

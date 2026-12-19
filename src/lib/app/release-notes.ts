@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.47.1",
+    date: "2026-12-19",
+    summary: "A round's questions to expect are its drill: each has a mic, and the separate Drill these card no longer shows beside them.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Questions to expect: every question has a mic and the box has one Start the drill. A question that is not in your question bank yet is added first, marked as expected, so there is no separate step before you can practice it.",
+          "When a round has its own questions to expect, the Drill these card with questions from other rounds no longer shows under it. Rounds without their own questions keep it.",
+          "A round with documents but no agenda offers Build the agenda from the documents under How it runs. It runs the AI's read again; you review the agenda before it is applied. Add an agenda stays for typing one yourself.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.47.0",
     date: "2026-12-19",
     summary: "A round now follows its documents: what a brief asks for replaces the typical lines, and the round shows its agenda, deliverables and questions to expect.",
