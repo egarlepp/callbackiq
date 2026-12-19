@@ -23,6 +23,7 @@ import {
   saveKindPins,
   saveRoundPins,
   saveRoundTests,
+  setAgendaRank,
   setLineDone,
   resetKindPlaybook,
   resetRoundPlaybook,
@@ -258,6 +259,24 @@ export async function saveAgendaAction(
     redirect(to("error", friendlyError(err)));
   }
   redirect(to("ok", "Agenda saved."));
+}
+
+/** Sets how much one agenda part matters (1 is the main part), or goes back to judging it by its length. */
+export async function setAgendaRankAction(
+  roleId: string,
+  stepId: string,
+  name: string,
+  form: FormData,
+): Promise<void> {
+  const ctx = await requireUnlocked();
+  const to = back(roleId, stepId, form);
+  const rank = Number.parseInt(str(form, "rank"), 10);
+  try {
+    setAgendaRank(ctx.database.db, stepId, name, Number.isFinite(rank) ? rank : null);
+  } catch (err) {
+    redirect(to("error", friendlyError(err)));
+  }
+  redirect(to("ok", "Importance saved."));
 }
 
 /** Chooses the sections shown as boxes: on this round, on every round of its kind, or back to the kind's choice. */

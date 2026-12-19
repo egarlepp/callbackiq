@@ -1,7 +1,28 @@
 "use client";
 
-import { ChevronDown, Filter, X } from "lucide-react";
+import {
+  ChevronDown,
+  CircleHelp,
+  Clock,
+  Coffee,
+  Cpu,
+  FileText,
+  Filter,
+  Flag,
+  Handshake,
+  MessageSquareWarning,
+  MessagesSquare,
+  MonitorPlay,
+  Presentation,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  agendaIcon,
+  agendaShades,
+  type AgendaIconKey,
+} from "@/lib/jobs/agenda-look";
 
 /*
  * The parts of a round's structure that react to a click without a trip to
@@ -22,8 +43,71 @@ export interface AgendaBarPart {
   name: string;
   minutes: number | null;
   note: string;
+  /** The importance you gave it: 1 is the main part. */
+  rank?: number;
   /** Lines and questions tagged with this part. */
   count: number;
+}
+
+const AGENDA_ICON: Record<AgendaIconKey, LucideIcon> = {
+  ask: CircleHelp,
+  present: Presentation,
+  objection: MessageSquareWarning,
+  questions: MessagesSquare,
+  intro: Handshake,
+  live: MonitorPlay,
+  technical: Cpu,
+  break: Coffee,
+  wrap: Flag,
+  read: FileText,
+  other: Clock,
+};
+
+/** The icon of an agenda part, picked from its name. */
+export function AgendaIcon({
+  name,
+  note,
+  className,
+}: {
+  name: string;
+  note?: string;
+  className?: string;
+}) {
+  const Icon = AGENDA_ICON[agendaIcon(name, note)];
+  return <Icon className={className} aria-hidden />;
+}
+
+/**
+ * Sets how much an agenda part matters. Saves as soon as you pick: it sits in
+ * a form whose action stores the number.
+ */
+export function RankSelect({
+  name,
+  rank,
+  count,
+}: {
+  name: string;
+  rank: number | null;
+  count: number;
+}) {
+  return (
+    <select
+      name="rank"
+      defaultValue={rank ?? ""}
+      aria-label={`Importance of ${name}`}
+      title={`How much ${name} matters in this round. 1 is the main part and gets the darkest color. "By length" lets its minutes decide.`}
+      onChange={(e) => e.currentTarget.form?.requestSubmit()}
+      className="h-7 shrink-0 rounded-md border border-line-2 bg-surface px-1.5 text-xs font-bold text-ink"
+    >
+      <option value="">By length</option>
+      {Array.from({ length: count }, (_, i) => (
+        <option key={i + 1} value={i + 1}>
+          {i + 1}
+          {i === 0 ? " · main" : ""}
+        </option>
+      ))}
+    </select>
+  );
 }
 
 /** The round's parts as one bar, sized by minutes. Clicking a part shows only its lines below and in the drawer. */
@@ -39,6 +123,7 @@ export function AgendaBar({
   const [on, setOn] = useState<number | null>(null);
   const picked = on === null ? null : (parts[on] ?? null);
   const scope = `[data-round="${safe(stepId)}"]`;
+  const shades = agendaShades(parts);
   return (
     <section aria-label="Agenda" className="rounded-lg border border-line">
       {on !== null ? (
@@ -52,7 +137,7 @@ export function AgendaBar({
           {total ? `${total} min · ` : ""}
           {picked
             ? `showing ${picked.name} and what covers the whole round`
-            : "click a part to show only its lines"}
+            : "click a part to show only its lines · darker means it matters more"}
         </span>
         {picked ? (
           <button
@@ -67,29 +152,44 @@ export function AgendaBar({
         ) : null}
       </div>
       <div className="relative flex gap-1 overflow-x-auto p-2">
-        {parts.map((a, i) => (
-          <button
-            key={a.name}
-            type="button"
-            aria-pressed={on === i}
-            title={`${a.name}${a.minutes ? `, ${a.minutes} min` : ""}${a.note ? `: ${a.note}` : ""}. ${on === i ? "Click to show every part again." : `Click to show only the ${a.count} ${a.count === 1 ? "line" : "lines"} for this part.`}`}
-            onClick={() => setOn(on === i ? null : i)}
-            style={{ flexGrow: Math.max(a.minutes ?? 10, 5), flexBasis: 0 }}
-            className={`min-w-24 rounded-md border px-2.5 py-1.5 text-left transition-colors ${
-              on === i
-                ? "border-accent bg-accent text-on-accent"
-                : on !== null
-                  ? "border-line bg-surface text-muted hover:bg-surface-2"
-                  : "border-line bg-surface text-ink hover:bg-surface-2"
-            }`}
-          >
-            <span className="block truncate text-sm font-bold">{a.name}</span>
-            <span className="block truncate text-xs opacity-80">
-              {a.minutes ? `${a.minutes} min` : "no length"}
-              {a.count ? ` · ${a.count} ${a.count === 1 ? "line" : "lines"}` : ""}
-            </span>
-          </button>
-        ))}
+        {parts.map((a, i) => {
+          const shade = shades[i] ?? 5;
+          return (
+            <button
+              key={a.name}
+              type="button"
+              aria-pressed={on === i}
+              title={`${a.name}${a.minutes ? `, ${a.minutes} min` : ""}${a.note ? `: ${a.note}` : ""}. ${a.rank ? `Importance ${a.rank}${a.rank === 1 ? ", the main part" : ""}. ` : ""}${on === i ? "Click to show every part again." : `Click to show only the ${a.count} ${a.count === 1 ? "line" : "lines"} for this part.`}`}
+              onClick={() => setOn(on === i ? null : i)}
+              style={{ flexGrow: Math.max(a.minutes ?? 10, 5), flexBasis: 0 }}
+              className={`flex min-w-28 items-center gap-2 rounded-md border px-2.5 py-1.5 text-left transition agenda-shade agenda-shade-${shade} ${
+                on === i
+                  ? "ring-2 ring-accent ring-offset-2 ring-offset-surface"
+                  : on !== null
+                    ? "opacity-55 hover:opacity-100"
+                    : ""
+              }`}
+            >
+              <span
+                className="agenda-chip grid size-7 shrink-0 place-items-center rounded-md"
+              >
+                <AgendaIcon name={a.name} note={a.note} className="size-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-bold">{a.name}</span>
+                <span className="agenda-sub block truncate text-xs">
+                  {a.minutes ? `${a.minutes} min` : "no length"}
+                  {a.count ? ` · ${a.count} ${a.count === 1 ? "line" : "lines"}` : ""}
+                </span>
+              </span>
+              {a.rank ? (
+                <span className="agenda-chip ml-auto grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-bold">
+                  {a.rank}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
       </div>
     </section>
   );

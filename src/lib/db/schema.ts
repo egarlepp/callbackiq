@@ -596,6 +596,8 @@ export interface RoundAgendaPart {
   minutes: number | null;
   /** A few words on what happens in it, or empty. */
   note: string;
+  /** How much this part matters, set by hand: 1 is the main part. Absent: judged by its length. */
+  rank?: number;
 }
 
 /** One line the AI proposes to add to a round's requirements. */

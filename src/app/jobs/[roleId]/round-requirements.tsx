@@ -35,6 +35,7 @@ import {
   removeRoundLineAction,
   resetRoundRequirementsAction,
   saveAgendaAction,
+  setAgendaRankAction,
   saveRoundNotesAction,
   saveRoundPinsAction,
   saveRoundRequirementsAction,
@@ -67,6 +68,8 @@ import {
 } from "@/lib/services/round-requirements";
 import {
   AgendaBar,
+  AgendaIcon,
+  RankSelect,
   DrawerSections,
   OpenSection,
   SectionCard,
@@ -704,25 +707,71 @@ function Unclear({
   );
 }
 
-function AgendaList({ agenda }: { agenda: readonly RoundAgendaPart[] }) {
+function AgendaList({
+  ctx,
+  agenda,
+}: {
+  ctx: Ctx;
+  agenda: readonly RoundAgendaPart[];
+}) {
   if (!agenda.length) return null;
   return (
-    <ol className="divide-y divide-line rounded-md border border-line">
-      {agenda.map((a, i) => (
-        <li key={a.name} className="flex items-baseline gap-2 px-3 py-1.5">
-          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-bold text-bg">
-            {i + 1}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="font-bold text-ink">{a.name}</span>
-            {a.note ? <span className="text-muted">: {a.note}</span> : null}
-          </span>
-          <span className="shrink-0 text-xs text-muted">
-            {a.minutes ? `${a.minutes} min` : ""}
-          </span>
-        </li>
-      ))}
-    </ol>
+    <div className="space-y-1">
+      <ol className="divide-y divide-line rounded-md border border-line">
+        {agenda.map((a, i) => (
+          <li key={a.name} className="flex items-baseline gap-2 px-3 py-1.5">
+            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-bold text-bg">
+              {i + 1}
+            </span>
+            <AgendaIcon
+              name={a.name}
+              note={a.note}
+              className="size-4 shrink-0 self-center text-accent-text"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="font-bold text-ink">{a.name}</span>
+              {a.note ? <span className="text-muted">: {a.note}</span> : null}
+            </span>
+            <span className="shrink-0 text-xs text-muted">
+              {a.minutes ? `${a.minutes} min` : ""}
+            </span>
+            {ctx.edit ? (
+              <form
+                action={setAgendaRankAction.bind(
+                  null,
+                  ctx.roleId,
+                  ctx.stepId,
+                  a.name,
+                )}
+                className="shrink-0 self-center"
+              >
+                <Hidden ctx={ctx} sec="how" />
+                <RankSelect
+                  key={a.rank ?? 0}
+                  name={a.name}
+                  rank={a.rank ?? null}
+                  count={agenda.length}
+                />
+              </form>
+            ) : a.rank ? (
+              <span
+                className={`${PILL} shrink-0 border-line-2 text-muted`}
+                title={`Importance ${a.rank}${a.rank === 1 ? ": the main part of this round" : ""}`}
+              >
+                {a.rank === 1 ? "1 · main" : a.rank}
+              </span>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+      {ctx.edit ? (
+        <p className="text-xs text-muted">
+          Importance: 1 is the main part and gets the darkest color on the
+          round&apos;s agenda. Parts left on &quot;By length&quot; are shaded
+          by their minutes, lighter than the ones you numbered.
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -760,7 +809,7 @@ function HowItRuns({
           </span>
         ) : null}
       </p>
-      <AgendaList agenda={state.agenda} />
+      <AgendaList ctx={ctx} agenda={state.agenda} />
       {ctx.edit && !state.agenda.length && documents > 0 ? (
         <form
           action={adaptRoundAction.bind(null, ctx.roleId, ctx.stepId)}
@@ -794,14 +843,14 @@ function HowItRuns({
             <Hidden ctx={ctx} sec="how" />
             <Field
               label="Agenda"
-              hint="One part per line, in order: the name, then its minutes, then a few words on what happens. Example: Presentation | 25 | you present, they listen"
+              hint="One part per line, in order: the name, then its minutes, then a few words on what happens, then its importance if you want one (1 is the main part). Example: Presentation | 25 | you present, they listen | 1"
             >
               <textarea
                 name="agenda"
                 rows={Math.max(4, state.agenda.length + 1)}
                 defaultValue={state.agenda
                   .map((a) =>
-                    [a.name, a.minutes ?? "", a.note]
+                    [a.name, a.minutes ?? "", a.note, a.rank ?? ""]
                       .join(" | ")
                       .replace(/( \| )+$/, ""),
                   )

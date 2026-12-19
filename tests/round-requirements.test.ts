@@ -45,6 +45,7 @@ import {
   parseAgendaText,
   removeRoundLine,
   saveAgenda,
+  setAgendaRank,
   saveKindPins,
   saveRoundPins,
   saveRoundTests,
@@ -654,6 +655,19 @@ describe("a round's requirements", () => {
       { name: "Questions", minutes: 15, note: "they push back" },
       { name: "Wrap-up", minutes: null, note: "" },
     ]);
+    // Importance: 1 is the main part; null goes back to judging by length.
+    setAgendaRank(db, caseId, "questions", 1);
+    expect(state(caseId, "case-study").agenda[1]).toEqual({ name: "Questions", minutes: 15, note: "they push back", rank: 1 });
+    setAgendaRank(db, caseId, "Questions", null);
+    expect(state(caseId, "case-study").agenda[1]).toEqual({ name: "Questions", minutes: 15, note: "they push back" });
+    expect(() => setAgendaRank(db, caseId, "Lunch", 1)).toThrow(RoundRequirementsError);
+    expect(parseAgendaText("Presentation | 45 | you present | 1\nWrap-up | | | 0")).toEqual([
+      { name: "Presentation", minutes: 45, note: "you present", rank: 1 },
+      { name: "Wrap-up", minutes: null, note: "", rank: 0 },
+    ]);
+    saveAgenda(db, caseId, parseAgendaText("Presentation | 45 | | 2\nQuestions | 15 | they push back | 0\nWrap-up"));
+    expect(state(caseId, "case-study").agenda.map((a) => a.rank)).toEqual([2, undefined, undefined]);
+    saveAgenda(db, caseId, parseAgendaText("Presentation, 45\nQuestions | 15 | they push back\n\nWrap-up"));
     addRoundLine(db, caseId, "bring", "  A one-page summary ", "questions");
     expect(() =>
       addRoundLine(db, caseId, "bring", "a one-page summary"),
