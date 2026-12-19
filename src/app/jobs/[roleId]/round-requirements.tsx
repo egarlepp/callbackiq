@@ -67,6 +67,7 @@ import {
 } from "@/lib/services/round-requirements";
 import {
   AgendaBar,
+  AgendaIcon,
   DrawerSections,
   OpenSection,
   SectionCard,
@@ -713,6 +714,11 @@ function AgendaList({ agenda }: { agenda: readonly RoundAgendaPart[] }) {
           <span className="grid size-5 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-bold text-bg">
             {i + 1}
           </span>
+          <AgendaIcon
+            name={a.name}
+            note={a.note}
+            className="size-4 shrink-0 self-center text-accent-text"
+          />
           <span className="min-w-0 flex-1">
             <span className="font-bold text-ink">{a.name}</span>
             {a.note ? <span className="text-muted">: {a.note}</span> : null}

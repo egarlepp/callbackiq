@@ -1,7 +1,29 @@
 "use client";
 
-import { ChevronDown, Filter, X } from "lucide-react";
+import {
+  ChevronDown,
+  CircleHelp,
+  Clock,
+  Coffee,
+  Cpu,
+  FileText,
+  Filter,
+  Flag,
+  Handshake,
+  MessageSquareWarning,
+  MessagesSquare,
+  MonitorPlay,
+  Presentation,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  agendaIcon,
+  agendaWeights,
+  type AgendaIconKey,
+  type AgendaWeight,
+} from "@/lib/jobs/agenda-look";
 
 /*
  * The parts of a round's structure that react to a click without a trip to
@@ -26,6 +48,54 @@ export interface AgendaBarPart {
   count: number;
 }
 
+const AGENDA_ICON: Record<AgendaIconKey, LucideIcon> = {
+  ask: CircleHelp,
+  present: Presentation,
+  objection: MessageSquareWarning,
+  questions: MessagesSquare,
+  intro: Handshake,
+  live: MonitorPlay,
+  technical: Cpu,
+  break: Coffee,
+  wrap: Flag,
+  read: FileText,
+  other: Clock,
+};
+
+/** The icon of an agenda part, picked from its name. */
+export function AgendaIcon({
+  name,
+  note,
+  className,
+}: {
+  name: string;
+  note?: string;
+  className?: string;
+}) {
+  const Icon = AGENDA_ICON[agendaIcon(name, note)];
+  return <Icon className={className} aria-hidden />;
+}
+
+/** Theme colors by weight: the main parts take the theme color itself, shorter ones its light tint, the shortest stay plain. */
+const WEIGHT_LOOK: Record<AgendaWeight, { card: string; icon: string; sub: string }> = {
+  main: {
+    // In dark mode the page is the dark one, so the main parts take the lighter bar color with an accent edge to stand out.
+    card: "border-navy bg-navy text-on-brand hover:bg-navy-2 dark:border-teal/60 dark:bg-[var(--bar)] dark:hover:bg-[var(--bar)] dark:hover:brightness-110",
+    icon: "bg-white/10 text-teal",
+    sub: "text-on-brand-muted",
+  },
+  mid: {
+    card: "border-line-2 bg-[var(--bar-light)] text-ink hover:brightness-95 dark:hover:brightness-110",
+    icon: "bg-surface text-accent-text",
+    sub: "text-muted",
+  },
+  light: {
+    card: "border-line bg-surface text-ink hover:bg-surface-2",
+    icon: "bg-surface-2 text-accent-text",
+    sub: "text-muted",
+  },
+};
+
 /** The round's parts as one bar, sized by minutes. Clicking a part shows only its lines below and in the drawer. */
 export function AgendaBar({
   stepId,
@@ -39,6 +109,7 @@ export function AgendaBar({
   const [on, setOn] = useState<number | null>(null);
   const picked = on === null ? null : (parts[on] ?? null);
   const scope = `[data-round="${safe(stepId)}"]`;
+  const weights = agendaWeights(parts);
   return (
     <section aria-label="Agenda" className="rounded-lg border border-line">
       {on !== null ? (
@@ -67,29 +138,39 @@ export function AgendaBar({
         ) : null}
       </div>
       <div className="relative flex gap-1 overflow-x-auto p-2">
-        {parts.map((a, i) => (
-          <button
-            key={a.name}
-            type="button"
-            aria-pressed={on === i}
-            title={`${a.name}${a.minutes ? `, ${a.minutes} min` : ""}${a.note ? `: ${a.note}` : ""}. ${on === i ? "Click to show every part again." : `Click to show only the ${a.count} ${a.count === 1 ? "line" : "lines"} for this part.`}`}
-            onClick={() => setOn(on === i ? null : i)}
-            style={{ flexGrow: Math.max(a.minutes ?? 10, 5), flexBasis: 0 }}
-            className={`min-w-24 rounded-md border px-2.5 py-1.5 text-left transition-colors ${
-              on === i
-                ? "border-accent bg-accent text-on-accent"
-                : on !== null
-                  ? "border-line bg-surface text-muted hover:bg-surface-2"
-                  : "border-line bg-surface text-ink hover:bg-surface-2"
-            }`}
-          >
-            <span className="block truncate text-sm font-bold">{a.name}</span>
-            <span className="block truncate text-xs opacity-80">
-              {a.minutes ? `${a.minutes} min` : "no length"}
-              {a.count ? ` · ${a.count} ${a.count === 1 ? "line" : "lines"}` : ""}
-            </span>
-          </button>
-        ))}
+        {parts.map((a, i) => {
+          const look = WEIGHT_LOOK[weights[i] ?? "light"];
+          return (
+            <button
+              key={a.name}
+              type="button"
+              aria-pressed={on === i}
+              title={`${a.name}${a.minutes ? `, ${a.minutes} min` : ""}${a.note ? `: ${a.note}` : ""}. ${on === i ? "Click to show every part again." : `Click to show only the ${a.count} ${a.count === 1 ? "line" : "lines"} for this part.`}`}
+              onClick={() => setOn(on === i ? null : i)}
+              style={{ flexGrow: Math.max(a.minutes ?? 10, 5), flexBasis: 0 }}
+              className={`flex min-w-28 items-center gap-2 rounded-md border px-2.5 py-1.5 text-left transition ${look.card} ${
+                on === i
+                  ? "ring-2 ring-accent ring-offset-2 ring-offset-surface"
+                  : on !== null
+                    ? "opacity-55 hover:opacity-100"
+                    : ""
+              }`}
+            >
+              <span
+                className={`grid size-7 shrink-0 place-items-center rounded-md ${look.icon}`}
+              >
+                <AgendaIcon name={a.name} note={a.note} className="size-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-bold">{a.name}</span>
+                <span className={`block truncate text-xs ${look.sub}`}>
+                  {a.minutes ? `${a.minutes} min` : "no length"}
+                  {a.count ? ` · ${a.count} ${a.count === 1 ? "line" : "lines"}` : ""}
+                </span>
+              </span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );

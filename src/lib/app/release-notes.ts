@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.47.2",
+    date: "2026-12-19",
+    summary: "A round's agenda cards have icons and follow your theme color: the longest parts of the round are the darkest.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Each agenda part under Prep by round has an icon picked from its name: a presentation, panel questions, an objection, a live scenario, your own questions and so on.",
+          "The cards take your theme color from Settings, Colors. The parts that fill most of the round are dark, mid-length parts take the light tint, and short parts stay plain, so the weight of the round shows at a glance. The part you click is outlined and the others fade.",
+          "The agenda list in the Round structure panel shows the same icons.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.47.1",
     date: "2026-12-19",
     summary: "A round's questions to expect are its drill: each has a mic, and the separate Drill these card no longer shows beside them.",
