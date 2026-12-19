@@ -27,6 +27,25 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.47.0",
+    date: "2026-12-19",
+    summary: "A round now follows its documents: what a brief asks for replaces the typical lines, and the round shows its agenda, deliverables and questions to expect.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Adapt from documents now replaces instead of only adding. Where a brief asks for something else than the typical line, the new line takes its place; the review shows Replace, Take off, Add and what is kept, each with the words it rests on. A replaced line can be brought back.",
+          "The AI's read also gives the round its agenda with minutes, what the round tests, its length and format, the questions to expect and what to ask them first. Run Adapt from documents again on a round you adapted before to get these.",
+          "Under Prep by round, an adapted round shows an agenda bar (click a part to see only its lines), three boxes (Deliverables you tick as ready, Questions to expect with a mic each once they are in your question bank, and Ask them first with Copy as an email), and small cards for the other sections. A card opens the round's structure at that section.",
+          "Round structure and Adapt from documents are now two small icons at the top right of every round. The top of the round keeps the same layout on all rounds; What this round tests and Questions to expect follow the documents when there are any.",
+          "The Round structure panel has folding sections, pills to show only some of them, and From the document only. Every line can be edited, moved to an agenda part or removed, and each section takes new lines. You choose which three sections show as boxes, for one round or for every round of that kind.",
+          "Finished rounds keep the Round structure icon, to look at: nothing in it can be changed.",
+          "Edit this round: Format takes several choices, so a case study can be Take-home and Video or Onsite.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.46.1",
     date: "2026-12-19",
     summary: "The round you are on now stands out, and finished rounds step back.",

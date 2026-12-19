@@ -18,7 +18,7 @@ import {
 } from "../db/schema";
 import { proposeProcess, type CurrentStep, type ProcessDocument } from "../ai/hiring-process";
 import type { ClaudeClient } from "../ai/client";
-import { kindForName, roundKind, isRoundKindKey, ROUND_FORMATS, type RoundKind, type RoundFormat } from "../jobs/round-catalog";
+import { kindForName, roundKind, isRoundKindKey, joinRoundFormats, parseRoundFormats, type RoundKind, type RoundFormat } from "../jobs/round-catalog";
 import { joinWho, personNamed, whoEntries, WHO_MAX, type CompanyPerson, type WhoEntry } from "../jobs/step-who";
 import { similarPeople } from "../companies/match";
 import { insertRound, jobRef, roundInputSchema, type Interviewee, type RoundInput } from "./jobs";
@@ -50,7 +50,10 @@ export interface StepView {
   who: string | null;
   /** The same "who", one entry per name, linked to the person at the company when there is one. */
   whoList: WhoEntry[];
+  /** The first of the round's formats; use formats for all of them. */
   format: RoundFormat | null;
+  /** Every format ticked for the round, such as take-home and video. */
+  formats: RoundFormat[];
   minutes: number | null;
   notes: string | null;
   isFinal: boolean;
@@ -115,9 +118,9 @@ export const stepInputSchema = z
     name: optional(80),
     who: optional(WHO_MAX),
     format: z
-      .string()
+      .union([z.string(), z.array(z.string())])
       .nullish()
-      .transform((v) => ((ROUND_FORMATS as readonly string[]).includes(v ?? "") ? (v as RoundFormat) : null)),
+      .transform((v) => joinRoundFormats(parseRoundFormats(v))),
     minutes: z.coerce
       .number()
       .int()
@@ -268,7 +271,8 @@ export function listProcess(db: AppDatabase, roleId: string, today: string): Ste
       name: s.name,
       who: s.who,
       whoList: whoEntries(s.who, atCompany),
-      format: (ROUND_FORMATS as readonly string[]).includes(s.format ?? "") ? (s.format as RoundFormat) : null,
+      format: parseRoundFormats(s.format)[0] ?? null,
+      formats: parseRoundFormats(s.format),
       minutes: s.minutes,
       notes: s.notes,
       isFinal: s.isFinal,

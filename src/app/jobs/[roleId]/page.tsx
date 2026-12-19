@@ -4,7 +4,7 @@ import { JobTabs } from "./job-tabs";
 import { ClampBox } from "./clamp-box";
 import { LoopCards, RoundChips, type LoopMetric } from "./loop-strip";
 import { RoundExtras } from "./round-extras";
-import { RoundRequirements } from "./round-requirements";
+import { RoundBody, RoundTools } from "./round-requirements";
 import { jobLoop, loopBase } from "@/lib/services/job-loops";
 import { PostingActions } from "@/components/posting-actions";
 import { PostingView } from "@/components/posting-view";
@@ -174,6 +174,7 @@ import { AttachSheetForm } from "@/components/attach-sheet-form";
 import { listLessons } from "@/lib/services/lessons";
 import {
   kindEdits,
+  kindPins,
   roundDocumentsForJob,
   roundState,
 } from "@/lib/services/round-requirements";
@@ -762,6 +763,8 @@ export default async function JobPage({
       attach?: string;
       /** Opens a round's structure drawer: the round's step id. */
       req?: string;
+      /** The section of that drawer to unfold. */
+      sec?: string;
       step?: string;
       pick?: string;
       docs?: string;
@@ -929,6 +932,57 @@ export default async function JobPage({
   const focusRound = loop?.focus.round ?? null;
   const roundKindEdits = kindEdits(ctx.database.db);
   const roundDocs = roundDocumentsForJob(ctx.database.db, job.id);
+  const roundKindPins = kindPins(ctx.database.db);
+  const roundStates = new Map(
+    process.map(
+      (s) =>
+        [
+          s.id,
+          roundState(s.kind, s.requirements, roundKindEdits, roundKindPins),
+        ] as const,
+    ),
+  );
+  const roundPast = (s: (typeof process)[number]) =>
+    s.state === "done" ||
+    Boolean(s.interview && s.interview.date < today);
+  const roundProps = (s: (typeof process)[number]) => ({
+    roleId: job.id,
+    stepId: s.id,
+    kind: s.kind,
+    state: roundStates.get(s.id) ?? roundState(s.kind, s.requirements, roundKindEdits, roundKindPins),
+    documents: roundDocs.get(s.id) ?? [],
+    hasKey,
+    hasRoundNotes: Boolean(s.notes?.trim()),
+    lastRun: aiLastRun(`round-adapt:${s.id}`),
+    past: roundPast(s),
+    number: s.number,
+    name: s.name,
+  });
+  const roundTools = new Map(
+    process
+      .filter((s) => s.state !== "skipped")
+      .map(
+        (s) =>
+          [
+            s.id,
+            <RoundTools
+              key={s.id}
+              {...roundProps(s)}
+              open={sp.req === s.id}
+              section={sp.req === s.id ? sp.sec : undefined}
+            />,
+          ] as const,
+      ),
+  );
+  const roundInfo = new Map(
+    process.map((s) => {
+      const st = roundStates.get(s.id);
+      return [
+        s.id,
+        { tests: st?.tests ?? null, questions: st?.questions.length ?? 0 },
+      ] as const;
+    }),
+  );
   const roundExtras = new Map(
     process.map((s) => {
       const round = s.interview
@@ -950,21 +1004,7 @@ export default async function JobPage({
       return [
         s.id,
         <div key={s.id} className="space-y-3">
-          {isPast ? null : (
-            <RoundRequirements
-              roleId={job.id}
-              stepId={s.id}
-              kind={s.kind}
-              state={roundState(s.kind, s.requirements, roundKindEdits)}
-              documents={roundDocs.get(s.id) ?? []}
-              hasKey={hasKey}
-              hasRoundNotes={Boolean(s.notes?.trim())}
-              lastRun={aiLastRun(`round-adapt:${s.id}`)}
-              open={sp.req === s.id}
-              number={s.number}
-              name={s.name}
-            />
-          )}
+          {s.state === "skipped" ? null : <RoundBody {...roundProps(s)} />}
           <RoundExtras
             roleId={job.id}
             companyId={job.companyId}
@@ -1327,6 +1367,8 @@ export default async function JobPage({
                 openBooking={sp.pick === "1"}
                 phases={phases}
                 extras={roundExtras}
+                tools={roundTools}
+                roundInfo={roundInfo}
               />
             ),
           },
