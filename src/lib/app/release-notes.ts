@@ -27,6 +27,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.46.1",
+    date: "2026-12-19",
+    summary: "The round you are on now stands out, and finished rounds step back.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "The round marked now in the row of rounds on a job page takes its Prepare, Practice or Prove color even before it is booked, so it matches the card you are working in.",
+          "Finished rounds are gray with muted text, both in that row and under Prep by round, so the rounds still ahead catch your eye first.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.46.0",
     date: "2026-12-18",
     summary: "Each round now shows what its kind of round needs from you, and you can adapt a round from the documents attached to it.",

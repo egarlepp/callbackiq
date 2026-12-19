@@ -35,15 +35,16 @@ const PHASE_PANEL: Record<"prepare" | "practice" | "prove", string> = {
   prove: "border-product shadow-[inset_5px_0_0_var(--product)]",
 };
 
+/** Done rounds step back with gray and muted text (not opacity, which would fail text contrast). */
 const DOT: Record<StepState, string> = {
-  done: "border-people bg-people text-white",
+  done: "border-line-2 bg-surface-2 text-people/80",
   scheduled: "border-accent bg-accent text-on-accent",
   "to-schedule": "border-dashed border-muted bg-surface text-muted",
   skipped: "border-line-2 bg-bg text-muted",
 };
 
 const CHIP: Record<StepState, string> = {
-  done: "bg-people-soft text-people",
+  done: "bg-surface text-muted",
   scheduled: "bg-process-soft text-process",
   "to-schedule": "border border-dashed border-muted text-muted",
   skipped: "border border-line-2 text-muted",
@@ -113,14 +114,16 @@ export function ProcessStrip({
                       ? stretch && s.phase
                         ? `border-2 ${PHASE_PICKED[s.phase]}`
                         : "border-accent bg-surface-2 shadow-sm"
-                      : "border-line bg-surface hover:border-accent/60 hover:bg-accent/10"
+                      : s.state === "done"
+                        ? "border-line bg-surface-2 hover:border-accent/60 hover:bg-accent/10"
+                        : "border-line bg-surface hover:border-accent/60 hover:bg-accent/10"
                   }`}
                 >
                   <span className={`grid size-9 shrink-0 place-items-center rounded-full border-2 ${DOT[s.state]}`}>
                     {s.state === "done" ? <Check className="size-4" aria-hidden /> : <RoundKindIcon icon={s.icon} className="size-4" />}
                   </span>
                   <span className="min-w-0">
-                    <span className={`block truncate text-sm leading-tight font-bold ${s.state === "skipped" ? "text-muted line-through" : "text-ink"}`} title={s.name}>
+                    <span className={`block truncate text-sm leading-tight font-bold ${s.state === "skipped" ? "text-muted line-through" : s.state === "done" && !on ? "text-muted" : "text-ink"}`} title={s.name}>
                       <span className="text-muted">{s.number} -</span> {s.name}
                     </span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
