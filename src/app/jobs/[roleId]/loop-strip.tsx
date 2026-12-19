@@ -20,8 +20,11 @@ export interface LoopMetric {
   href?: string;
 }
 
-/** Done rounds are gray with a green check, so green, blue and amber only ever mean Prepare, Practice and Prove. */
-const DONE_CHIP = "border border-line-2 bg-surface-2 text-ink";
+/**
+ * Done rounds step back: gray fill, muted text and a soft check, so green, blue and amber only ever mean
+ * Prepare, Practice and Prove. Muted colors, not opacity, so the text still meets contrast.
+ */
+const DONE_CHIP = "border border-line bg-surface-2 text-muted";
 const PHASE_CHIP: Record<LoopKey, string> = {
   prepare: "bg-people-soft text-people",
   practice: "bg-process-soft text-process",
@@ -32,8 +35,9 @@ const OPEN_CHIP: Record<"to-schedule" | "skipped", string> = {
   skipped: "border border-line-2 text-muted line-through",
 };
 
-function chipClass(s: StepView, phase: LoopKey | null | undefined): string {
+function chipClass(s: StepView, phase: LoopKey | null | undefined, current: boolean): string {
   if (s.state === "done") return DONE_CHIP;
+  if (current) return PHASE_CHIP[phase ?? "prepare"];
   if (s.state === "scheduled") return PHASE_CHIP[phase ?? "prepare"];
   return OPEN_CHIP[s.state];
 }
@@ -54,11 +58,11 @@ export function RoundChips({ steps, currentId, phases }: { steps: readonly StepV
               href={`#step-${s.id}`}
               title={`Open round ${s.number}, ${s.name}, under Prep by round`}
               aria-current={current ? "step" : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-bold hover:brightness-95 [&_svg]:size-3.5 ${chipClass(s, phases.get(s.id))} ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-bold hover:brightness-95 [&_svg]:size-3.5 ${chipClass(s, phases.get(s.id), current)} ${
                 current ? "ring-2 ring-accent ring-offset-1 ring-offset-bg" : ""
               }`}
             >
-              {s.state === "done" ? <Check className="text-people" strokeWidth={3} aria-hidden /> : null}
+              {s.state === "done" ? <Check className="text-people/70" strokeWidth={3} aria-hidden /> : null}
               <RoundKindIcon icon={s.kind?.icon} />
               {s.number} {s.name}
               {current ? <span className="font-semibold">· now</span> : null}
