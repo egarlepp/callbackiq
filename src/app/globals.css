@@ -302,3 +302,91 @@ dialog.side-drawer[open] {
     animation: none;
   }
 }
+
+/*
+ * A round's agenda parts (AgendaBar), in six shades of the theme color: 0 is the main part and the darkest. In light mode
+ * the shades run from the theme color itself down to a faint tint of it. In dark mode the page is the dark one, so the
+ * main part is the strongest tint of the accent and the least important part sits close to the page.
+ */
+.agenda-shade {
+  --agenda-mix: 0%;
+  --agenda-text: var(--ink);
+  --agenda-sub: var(--muted);
+  --agenda-chip: color-mix(in oklab, var(--brand) 10%, var(--surface));
+  --agenda-chip-text: var(--accent-text);
+  background-color: color-mix(in oklab, var(--brand) var(--agenda-mix), var(--surface));
+  border-color: color-mix(in oklab, var(--brand) calc(var(--agenda-mix) + 14%), var(--surface));
+  color: var(--agenda-text);
+}
+.agenda-shade:hover {
+  filter: brightness(1.08);
+}
+.agenda-shade .agenda-sub {
+  color: var(--agenda-sub);
+}
+.agenda-shade .agenda-chip {
+  background-color: var(--agenda-chip);
+  color: var(--agenda-chip-text);
+}
+.agenda-shade-0 {
+  --agenda-mix: 100%;
+}
+.agenda-shade-1 {
+  --agenda-mix: 84%;
+}
+.agenda-shade-2 {
+  --agenda-mix: 68%;
+}
+.agenda-shade-0,
+.agenda-shade-1,
+.agenda-shade-2 {
+  --agenda-text: #ffffff;
+  --agenda-sub: color-mix(in oklab, #ffffff 78%, transparent);
+  --agenda-chip: color-mix(in oklab, #ffffff 14%, transparent);
+  --agenda-chip-text: var(--brand-accent);
+}
+.agenda-shade-2 {
+  --agenda-chip-text: #ffffff;
+}
+.agenda-shade-3 {
+  --agenda-mix: 24%;
+}
+.agenda-shade-4 {
+  --agenda-mix: 12%;
+}
+.agenda-shade-5 {
+  --agenda-mix: 3%;
+}
+.agenda-shade-3 {
+  --agenda-chip: var(--surface);
+}
+[data-theme="dark"] .agenda-shade {
+  --agenda-text: #ffffff;
+  --agenda-sub: color-mix(in oklab, #ffffff 74%, transparent);
+  --agenda-chip: color-mix(in oklab, #ffffff 10%, transparent);
+  --agenda-chip-text: var(--accent-text);
+  background-color: color-mix(in oklab, var(--accent) var(--agenda-mix), var(--surface));
+  border-color: color-mix(in oklab, var(--accent) calc(var(--agenda-mix) + 16%), var(--surface));
+}
+[data-theme="dark"] .agenda-shade-0 {
+  --agenda-mix: 62%;
+}
+[data-theme="dark"] .agenda-shade-1 {
+  --agenda-mix: 44%;
+}
+[data-theme="dark"] .agenda-shade-2 {
+  --agenda-mix: 29%;
+}
+[data-theme="dark"] .agenda-shade-3 {
+  --agenda-mix: 18%;
+}
+[data-theme="dark"] .agenda-shade-4 {
+  --agenda-mix: 9%;
+}
+[data-theme="dark"] .agenda-shade-5 {
+  --agenda-mix: 3%;
+}
+[data-theme="dark"] .agenda-shade-0,
+[data-theme="dark"] .agenda-shade-1 {
+  --agenda-chip-text: #ffffff;
+}

@@ -1,7 +1,7 @@
 /*
  * How a round's agenda parts look: an icon picked from the part's name, and a
- * weight from its share of the round's time. The main parts of the round get
- * the darker theme color; short parts stay light.
+ * shade of the theme color from how much the part matters: the importance you
+ * gave it, or else its length. The main parts are the darkest.
  */
 
 export const AGENDA_ICONS = [
@@ -43,18 +43,28 @@ export function agendaIcon(name: string, note = ""): AgendaIconKey {
   return "other";
 }
 
-export type AgendaWeight = "main" | "mid" | "light";
+/** The number of shades the theme color is graded into: 0 is the darkest. */
+export const AGENDA_SHADES = 6;
 
 /**
- * How much each part weighs in the round, by its minutes against the longest
- * part: main from 60 percent, mid from 30, light below or with no length.
- * With no lengths at all every part is mid, so none claims to be the main one.
+ * The shade of each part, 0 (darkest, the main part) to 5 (lightest). Parts
+ * you numbered come first, one shade per number, 1 the darkest. The rest
+ * follow, lighter than every numbered part, graded by their length against
+ * the longest of them; a part with no number and no length is the lightest.
+ * With no numbers at all the longest part is the darkest.
  */
-export function agendaWeights(parts: readonly { minutes: number | null }[]): AgendaWeight[] {
-  const longest = Math.max(0, ...parts.map((p) => p.minutes ?? 0));
-  if (longest <= 0) return parts.map(() => "mid");
+export function agendaShades(parts: readonly { minutes: number | null; rank?: number }[]): number[] {
+  const last = AGENDA_SHADES - 1;
+  const ranks = [...new Set(parts.flatMap((p) => (p.rank ? [p.rank] : [])))].sort((a, b) => a - b);
+  const base = Math.min(ranks.length, last);
+  const longest = Math.max(0, ...parts.filter((p) => !p.rank).map((p) => p.minutes ?? 0));
   return parts.map((p) => {
-    const share = (p.minutes ?? 0) / longest;
-    return share >= 0.6 ? "main" : share >= 0.3 ? "mid" : "light";
+    if (p.rank) {
+      const i = ranks.indexOf(p.rank);
+      return ranks.length <= AGENDA_SHADES ? i : Math.round((i / (ranks.length - 1)) * last);
+    }
+    if (!longest) return ranks.length ? last : 3;
+    if (!p.minutes) return last;
+    return base + Math.round((1 - p.minutes / longest) * (last - base));
   });
 }

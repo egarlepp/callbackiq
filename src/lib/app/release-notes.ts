@@ -29,13 +29,15 @@ export const RELEASES: readonly Release[] = [
   {
     version: "1.47.2",
     date: "2026-12-19",
-    summary: "A round's agenda cards have icons and follow your theme color: the longest parts of the round are the darkest.",
+    summary: "A round's agenda cards have icons and six shades of your theme color. Number the parts by importance, 1 being the main one, and the main parts are the darkest.",
     groups: [
       {
         area: "Jobs",
         items: [
           "Each agenda part under Prep by round has an icon picked from its name: a presentation, panel questions, an objection, a live scenario, your own questions and so on.",
-          "The cards take your theme color from Settings, Colors. The parts that fill most of the round are dark, mid-length parts take the light tint, and short parts stay plain, so the weight of the round shows at a glance. The part you click is outlined and the others fade.",
+          "The cards come in six shades of your theme color from Settings, Colors, darkest for what matters most, so the weight of the round shows at a glance. The part you click is outlined and the others fade.",
+          "You decide what matters: in the Round structure panel, under How it runs, each agenda part has an Importance picker. 1 is the main part and the darkest, 2 the next, and so on; the number shows on the card. Parts left on By length are shaded by their minutes, lighter than the ones you numbered.",
+          "Your numbers stay when the AI reads the documents again, as long as the part keeps its name.",
           "The agenda list in the Round structure panel shows the same icons.",
         ],
       },

@@ -76,7 +76,9 @@ const cleanAgenda = (v: unknown): RoundAgendaPart[] =>
           const x = a as Record<string, unknown>;
           const name = typeof x.name === "string" ? x.name.replace(/\s+/g, " ").trim().slice(0, 60) : "";
           const minutes = typeof x.minutes === "number" && Number.isFinite(x.minutes) && x.minutes >= 1 && x.minutes <= 7200 ? Math.round(x.minutes) : null;
-          return name ? [{ name, minutes, note: typeof x.note === "string" ? x.note.replace(/\s+/g, " ").trim().slice(0, 120) : "" }] : [];
+          const rank = typeof x.rank === "number" && Number.isInteger(x.rank) && x.rank >= 1 && x.rank <= MAX_AGENDA ? x.rank : undefined;
+          const note = typeof x.note === "string" ? x.note.replace(/\s+/g, " ").trim().slice(0, 120) : "";
+          return name ? [rank ? { name, minutes, note, rank } : { name, minutes, note }] : [];
         })
         .slice(0, MAX_AGENDA)
     : [];
@@ -539,8 +541,25 @@ export function parseAgendaText(text: string): RoundAgendaPart[] {
       const bits = raw.includes("|") ? raw.split("|") : (/^(.*?)[,:]?\s+(\d+)\s*(?:min(?:utes)?\.?)?\s*$/i.exec(raw.trim())?.slice(1, 3) ?? [raw]);
       const name = (bits[0] ?? "").trim();
       const minutes = Number.parseInt((bits[1] ?? "").trim(), 10);
-      return name ? [{ name, minutes: Number.isFinite(minutes) ? minutes : null, note: (bits[2] ?? "").trim() }] : [];
+      const rank = Number.parseInt((bits[3] ?? "").trim(), 10);
+      const part = { name, minutes: Number.isFinite(minutes) ? minutes : null, note: (bits[2] ?? "").trim() };
+      return name ? [Number.isFinite(rank) ? { ...part, rank } : part] : [];
     });
+}
+
+/** Sets how much one agenda part matters: 1 is the main part; null goes back to judging it by its length. */
+export function setAgendaRank(db: DbExecutor, stepId: string, name: string, rank: number | null): void {
+  const row = stepRow(db, stepId);
+  const r = normalizeRequirements(row.requirements);
+  if (!r.agenda.some((a) => key(a.name) === key(name))) throw new RoundRequirementsError("That agenda part is no longer on this round.");
+  const agenda = cleanAgenda(
+    r.agenda.map((a) => {
+      if (key(a.name) !== key(name)) return a;
+      const rest: RoundAgendaPart = { name: a.name, minutes: a.minutes, note: a.note };
+      return rank === null ? rest : { ...rest, rank };
+    }),
+  );
+  write(db, stepId, { ...r, agenda });
 }
 
 export function saveRoundTests(db: DbExecutor, stepId: string, tests: string): void {
@@ -689,7 +708,12 @@ export function applyAdapt(db: DbExecutor, stepId: string, picks: AdaptPicks): n
   const cites: RoundCite[] = [...r.cites];
   const replaced = [...r.replaced];
   const parts = { ...r.parts };
-  const agenda = picks.agenda && proposal.agenda?.length ? cleanAgenda(proposal.agenda) : r.agenda;
+  // A new read keeps the importance you gave a part that is still there under the same name.
+  const ranks = new Map(r.agenda.flatMap((a) => (a.rank ? [[key(a.name), a.rank] as const] : [])));
+  const agenda =
+    picks.agenda && proposal.agenda?.length
+      ? cleanAgenda(proposal.agenda).map((a) => (ranks.has(key(a.name)) ? { ...a, rank: ranks.get(key(a.name)) } : a))
+      : r.agenda;
   const partName = (raw: string | undefined) => (raw ? agenda.find((a) => key(a.name) === key(raw))?.name : undefined);
   let changed = 0;
   if (agenda !== r.agenda) changed += 1;
