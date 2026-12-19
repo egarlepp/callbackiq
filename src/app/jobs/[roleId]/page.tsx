@@ -995,8 +995,10 @@ export default async function JobPage({
             ? nextSteps
             : roundPrep(ctx.database.db, round.id, today, now)
           : null;
+      // A round with its own questions to expect drills those, in its Questions to expect box.
       const drilled =
         !isPast &&
+        !roundStates.get(s.id)?.questions.length &&
         loop !== null &&
         loop.focus.questions.length > 0 &&
         ((focusRound?.state === "booked" && focusRound.roundId === round?.id) ||
