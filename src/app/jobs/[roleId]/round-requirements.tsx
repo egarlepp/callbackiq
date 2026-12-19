@@ -43,6 +43,7 @@ import {
 } from "@/app/jobs/requirements-actions";
 import { CopyButton } from "@/components/copy-button";
 import { SideDrawer } from "@/components/side-drawer";
+import { ShowMore } from "@/components/show-more";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, inputClass, selectClass } from "@/components/ui";
 import type { RoundAgendaPart } from "@/lib/db/schema";
@@ -97,7 +98,7 @@ function Box({
   return (
     <section
       aria-label={title}
-      className="overflow-hidden rounded-lg border border-line"
+      className="overflow-hidden rounded-lg border border-line bg-surface"
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface-2 px-4 py-2 [&_svg]:size-4">
         <span className="text-accent-text" aria-hidden>
@@ -110,7 +111,9 @@ function Box({
           <span className="ml-auto text-xs text-muted">{aside}</span>
         ) : null}
       </div>
-      <div className="px-4 py-3 text-sm">{children}</div>
+      <div className="px-4 py-3 text-sm">
+        <ShowMore label={title.toLowerCase()}>{children}</ShowMore>
+      </div>
     </section>
   );
 }

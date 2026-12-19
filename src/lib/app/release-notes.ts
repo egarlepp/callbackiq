@@ -27,6 +27,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.47.3",
+    date: "2026-12-19",
+    summary: "Long cards under a round's agenda stop at a set height with Show more.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Under Prep by round, How it runs, Judged on, Deliverables and the other cards below the agenda stop at about 700 pixels when their content runs long, with a fade and a Show more button. Show less shortens the card again.",
+          "Cards that fit show in full with no button, so a short round looks the same as before.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.47.2",
     date: "2026-12-19",
     summary: "A round's agenda cards have icons and six shades of your theme color. Number the parts by importance, 1 being the main one, and the main parts are the darkest.",
