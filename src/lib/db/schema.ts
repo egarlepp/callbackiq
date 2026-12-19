@@ -590,6 +590,14 @@ export interface RoundCite {
   from: string;
 }
 
+/** One part of a round's agenda, such as "Vision presentation, 25 minutes". */
+export interface RoundAgendaPart {
+  name: string;
+  minutes: number | null;
+  /** A few words on what happens in it, or empty. */
+  note: string;
+}
+
 /** One line the AI proposes to add to a round's requirements. */
 export interface RoundAdaptLine {
   list: PlaybookList;
@@ -599,6 +607,10 @@ export interface RoundAdaptLine {
   from: string;
   /** True when the quote was found in what the AI read. */
   found: boolean;
+  /** The line of the round it takes the place of, when the document asks for something else; absent or empty for a plain addition. */
+  replaces?: string;
+  /** The agenda part it belongs to, by name; absent or empty for the whole round. */
+  part?: string;
 }
 
 /** The AI's read of a round's documents and notes, waiting for the user's OK. */
@@ -617,6 +629,18 @@ export interface RoundAdaptProposal {
   /** Titles of what was read. */
   read: string[];
   model: string;
+  /** Lines of the round the documents leave standing, with why. Absent on proposals made before v1.47. */
+  keep?: { list: PlaybookList; text: string; reason: string }[];
+  /** The round's parts and minutes, when the documents set them. */
+  agenda?: RoundAgendaPart[];
+  /** What this round tests, in one or two lines, when the documents say. */
+  tests?: string;
+  /** The round's length in minutes, when the documents say. */
+  minutes?: number | null;
+  /** How the round is held (round catalog formats), when the documents say. */
+  formats?: string[];
+  /** The agenda part each question to expect belongs to, by question text in lower case. */
+  questionParts?: Record<string, string>;
 }
 
 /** What one round holds on top of its kind's requirements. */
@@ -634,6 +658,20 @@ export interface RoundRequirements {
   /** When the requirements were last adapted from documents, and from which. */
   adaptedAt: string | null;
   adaptedFrom: string[];
+  /** The round's parts and minutes. The fields below are absent on rounds saved before v1.47. */
+  agenda?: RoundAgendaPart[];
+  /** What this round tests, from its documents or the user; null while it shows its kind's line. */
+  tests?: string | null;
+  /** The agenda part a line or question belongs to: its text in lower case, then the part's name. */
+  parts?: Record<string, string>;
+  /** Deliverables ("bring" lines) ticked as ready. */
+  ready?: string[];
+  /** Lines a document replaced, kept so they can be brought back. */
+  replaced?: { list: PlaybookList; text: string; by: string }[];
+  /** The sections shown as boxes on the round; null or absent follows the kind's choice. */
+  pins?: string[] | null;
+  /** Questions to expect that were added to the question bank: text in lower case, then the question's id. */
+  banked?: Record<string, string>;
 }
 
 export const hiringSteps = sqliteTable(

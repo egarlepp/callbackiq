@@ -28,7 +28,7 @@ import { profileBrief } from "../cheatsheet/role-profile";
 import { stageOf, type SheetStage } from "../cheatsheet/stage";
 import { codeChecks, mergeProblems } from "../cheatsheet/checks";
 import { ARRANGEMENT_LABELS } from "../jobs/labels";
-import { ROUND_FORMAT_LABELS, type RoundFormat } from "../jobs/round-catalog";
+import { roundFormatsLabel } from "../jobs/round-catalog";
 import type { AppDatabase, DbExecutor } from "../db/client";
 import {
   answerLibrary,
@@ -703,7 +703,7 @@ export function sheetLogistics(db: AppDatabase, round: RoundRef): string | null 
   const step = db.select({ format: hiringSteps.format, minutes: hiringSteps.minutes }).from(hiringSteps).where(eq(hiringSteps.interviewRoundId, round.id)).get();
   const role = db.select({ arrangement: roles.workArrangement }).from(roles).where(eq(roles.id, round.roleId)).get();
   const company = round.companyId ? db.select({ hq: companies.hq }).from(companies).where(eq(companies.id, round.companyId)).get() : undefined;
-  const format = step?.format && Object.hasOwn(ROUND_FORMAT_LABELS, step.format) ? ROUND_FORMAT_LABELS[step.format as RoundFormat] : null;
+  const format = roundFormatsLabel(step?.format);
   const pay = round.companyId
     ? savedResearch(db, round.companyId)
         .flatMap((r) => r.research.items)

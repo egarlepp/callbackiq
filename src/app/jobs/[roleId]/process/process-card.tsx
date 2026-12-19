@@ -36,7 +36,7 @@ import { personHref } from "@/lib/links";
 import type { CompanyPerson } from "@/lib/jobs/step-who";
 import type { ProcessProposal } from "@/lib/db/schema";
 import { formatDate, formatTime } from "@/lib/jobs/calendar";
-import { ROUND_FORMAT_LABELS, ROUND_FORMATS, ROUND_GROUP_LABELS, ROUND_GROUPS, ROUND_KINDS, roundKind } from "@/lib/jobs/round-catalog";
+import { ROUND_FORMAT_LABELS, ROUND_FORMATS, ROUND_GROUP_LABELS, ROUND_GROUPS, ROUND_KINDS, roundFormatsLabel, roundKind } from "@/lib/jobs/round-catalog";
 import { STEP_STATE_LABELS, type StepView } from "@/lib/services/hiring-process";
 import {
   addStepAction,
@@ -97,6 +97,10 @@ export interface ProcessCardProps {
   phases?: ReadonlyMap<string, "prepare" | "practice" | "prove" | null>;
   /** More for a round's panel (its prep, questions, debrief), by step id. */
   extras?: ReadonlyMap<string, ReactNode>;
+  /** Small buttons at the top right of a round's panel (its structure, the AI's read), by step id. */
+  tools?: ReadonlyMap<string, ReactNode>;
+  /** What a round's own documents say about it, by step id: shown in place of its kind's typical line. */
+  roundInfo?: ReadonlyMap<string, { tests: string | null; questions: number }>;
 }
 
 /** A cheat sheet or transcript that belongs to a round, shown in its detail. */
@@ -149,16 +153,19 @@ function StepDetailFields({ step, p }: { step?: StepView; p: ProcessCardProps })
       >
         <WhoPicker initial={step?.who ?? null} people={p.people ?? []} company={p.company?.name ?? null} />
       </Field>
-      <Field label="Format">
-        <select name="format" defaultValue={step?.format ?? ""} className={`${selectClass} w-full`}>
-          <option value="">Not sure</option>
+      <fieldset>
+        <legend className="mb-1.5 block text-sm font-bold text-ink">
+          Format <span className="font-normal text-muted">tick all that apply</span>
+        </legend>
+        <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-sm text-ink">
           {ROUND_FORMATS.map((f) => (
-            <option key={f} value={f}>
+            <label key={f} className="flex items-center gap-1.5" title={f === "take-home" ? "Work you do before the round, such as a case study. Tick how it is presented too." : undefined}>
+              <input type="checkbox" name="format" value={f} defaultChecked={step?.formats.includes(f)} className="size-4" />
               {ROUND_FORMAT_LABELS[f]}
-            </option>
+            </label>
           ))}
-        </select>
-      </Field>
+        </div>
+      </fieldset>
       <Field label="Minutes" hint="optional">
         <input name="minutes" type="number" min={5} max={7200} step={5} defaultValue={step?.minutes ?? ""} className={inputClass} />
       </Field>
@@ -258,11 +265,15 @@ function StepPanel({
   const page = iv ? `/jobs/${p.roleId}/interview/${iv.id}` : null;
   const prep = iv ? p.prep.get(iv.id) : undefined;
   const tagged = kind ? (p.questionCounts.get(kind.key) ?? 0) : 0;
+  const info = p.roundInfo?.get(step.id);
+  const tools = p.tools?.get(step.id);
+  const formats = roundFormatsLabel(step.formats);
   return (
-    <div className="space-y-3">
+    <div className="relative space-y-3">
+      {tools ? <div className="absolute top-0 right-0 z-10">{tools}</div> : null}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className={`flex flex-wrap items-center gap-3 ${tools ? "pr-24 lg:pr-0" : ""}`}>
             <span className="grid size-10 place-items-center rounded-lg bg-surface-2 text-accent-text">
               <RoundKindIcon icon={kind?.icon} className="size-5" />
             </span>
@@ -289,8 +300,8 @@ function StepPanel({
             <Detail label="When">
               {iv ? `${formatDate(iv.date)}${iv.time ? ` at ${formatTime(iv.time)}` : ""}` : <span className="text-muted">{whenLabel(step)}</span>}
             </Detail>
-            {step.format || step.minutes ? (
-              <Detail label="Format">{[step.format ? ROUND_FORMAT_LABELS[step.format] : null, step.minutes ? `${step.minutes} min` : null].filter(Boolean).join(" · ")}</Detail>
+            {formats || step.minutes ? (
+              <Detail label="Format">{[formats, step.minutes ? `${step.minutes} min` : null].filter(Boolean).join(" · ")}</Detail>
             ) : null}
             <Detail label="Added by">
               {step.source === "claude" ? (
@@ -315,9 +326,14 @@ function StepPanel({
         <div className="text-sm">
           {kind ? (
             <>
-              <div className="text-xs font-bold tracking-wider text-accent-text uppercase">What it usually tests</div>
-              <p className="mt-1 text-ink">{kind.tests}</p>
+              <div className="text-xs font-bold tracking-wider text-accent-text uppercase">{info?.tests ? "What this round tests" : "What it usually tests"}</div>
+              <p className="mt-1 text-ink">{info?.tests ?? kind.tests}</p>
               <div className="mt-3 text-xs font-bold tracking-wider text-accent-text uppercase">Questions to expect</div>
+              {info?.questions ? (
+                <p className="mt-1 text-ink">
+                  {info.questions} {info.questions === 1 ? "question" : "questions"} from this round&apos;s documents, listed below.
+                </p>
+              ) : null}
               <p className="mt-1">
                 {tagged ? (
                   <Link href={`/questions?round=${encodeURIComponent(kind.label)}`} className="font-semibold text-accent-text underline">
@@ -340,6 +356,7 @@ function StepPanel({
           {step.state === "skipped" && step.skipReason ? <p className="mt-3 text-muted">Skipped: {step.skipReason}</p> : null}
         </div>
         <div className="text-sm">
+          {tools ? <div className="float-right hidden h-9 w-24 lg:block" aria-hidden /> : null}
           {step.state === "done" && page && iv ? (
             <div className="flex flex-col gap-2.5">
               <div className="text-xs font-bold tracking-wider text-accent-text uppercase">This round</div>

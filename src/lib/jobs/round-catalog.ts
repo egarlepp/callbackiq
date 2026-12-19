@@ -87,6 +87,32 @@ export const ROUND_FORMAT_LABELS: Record<RoundFormat, string> = {
   other: "Other",
 };
 
+const isRoundFormat = (v: string): v is RoundFormat => (ROUND_FORMATS as readonly string[]).includes(v);
+
+/**
+ * A round can have several formats: a case study is take-home work that is
+ * then presented by video or onsite. They are stored in one text column,
+ * separated by commas, in the order of ROUND_FORMATS.
+ */
+export function parseRoundFormats(stored: unknown): RoundFormat[] {
+  const raw = Array.isArray(stored) ? stored : typeof stored === "string" ? stored.split(",") : [];
+  const picked = new Set(raw.flatMap((v) => (typeof v === "string" && isRoundFormat(v.trim().toLowerCase()) ? [v.trim().toLowerCase() as RoundFormat] : [])));
+  return ROUND_FORMATS.filter((f) => picked.has(f));
+}
+
+export function joinRoundFormats(formats: readonly RoundFormat[]): string | null {
+  return parseRoundFormats([...formats]).join(",") || null;
+}
+
+/** "Take-home + Video or Onsite": the work you prepare, then the ways it can be delivered. */
+export function roundFormatsLabel(stored: unknown): string | null {
+  const formats = parseRoundFormats(stored);
+  if (!formats.length) return null;
+  const work = formats.filter((f) => f === "take-home").map((f) => ROUND_FORMAT_LABELS[f]);
+  const held = formats.filter((f) => f !== "take-home").map((f) => ROUND_FORMAT_LABELS[f]);
+  return [...work, held.join(" or ")].filter(Boolean).join(" + ");
+}
+
 export const ROUND_KINDS: readonly RoundKind[] = [
   // Screens
   { key: "recruiter-screen", label: "Recruiter screen", group: "screens", icon: "phone", format: "phone", description: "The talent team checks fit, pay range, timing and why you.", tests: "Fit, pay range, motivation and timeline.", aliases: ["recruiter", "phone screen", "talent screen", "hr screen"] },

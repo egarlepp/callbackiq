@@ -16,6 +16,7 @@ export function SubmitButton({
   title,
   formAction,
   lastRun,
+  iconOnly = false,
 }: {
   children: ReactNode;
   pending?: string;
@@ -31,6 +32,8 @@ export function SubmitButton({
   formAction?: (form: FormData) => void | Promise<void>;
   /** For a button that runs AI: when it last ran (lastRunTitle), added to the hover text. */
   lastRun?: string;
+  /** A small square button showing only the icon; the hover text names it. */
+  iconOnly?: boolean;
 }) {
   const { pending } = useFormStatus();
   const hover = lastRun ? `${title.replace(/\.?\s*$/, ".")} ${lastRun}` : title;
@@ -41,12 +44,17 @@ export function SubmitButton({
       value={value}
       title={hover}
       formAction={formAction}
-      className={buttonClass(variant)}
+      aria-label={iconOnly && typeof children === "string" ? children : undefined}
+      className={
+        iconOnly
+          ? "grid size-9 place-items-center rounded-md border border-line-2 bg-surface text-ink hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4"
+          : buttonClass(variant)
+      }
       disabled={disabled || pending}
       aria-busy={pending}
     >
       {pending ? <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : icon}
-      {pending ? (pendingLabel ?? "Working…") : children}
+      {iconOnly ? null : pending ? (pendingLabel ?? "Working…") : children}
     </button>
   );
 }

@@ -55,7 +55,7 @@ function stepFrom(db: AppDatabase, roleId: string, form: FormData) {
     kind: str(form, "kind") || null,
     name: str(form, "name") || null,
     who: form.has("whoPicker") ? resolveStepWho(db, roleId, all(form, "whoName"), all(form, "whoNew")) : str(form, "who") || null,
-    format: str(form, "format") || null,
+    format: all(form, "format"),
     minutes: str(form, "minutes") || null,
     notes: str(form, "notes") || null,
     isFinal: form.get("isFinal") === "on",

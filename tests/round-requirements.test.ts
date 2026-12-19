@@ -8,12 +8,20 @@ import {
   RoundAdaptError,
   roundAdaptInput,
   resolveRoundAdapt,
+  type RoundAdaptOutput,
   type RoundAdaptRequest,
 } from "@/lib/ai/round-adapt";
 import { AppRuntime, type UnlockedContext } from "@/lib/app/runtime";
 import { loadConfig } from "@/lib/config";
 import { hiringSteps, jobFiles } from "@/lib/db/schema";
-import { ROUND_KINDS, roundKind } from "@/lib/jobs/round-catalog";
+import {
+  joinRoundFormats,
+  parseRoundFormats,
+  ROUND_KINDS,
+  roundFormatsLabel,
+  roundKind,
+} from "@/lib/jobs/round-catalog";
+import { questions as questionsTable } from "@/lib/db/schema";
 import {
   MAX_PLAYBOOK_LINES,
   cleanPlaybook,
@@ -25,9 +33,22 @@ import { addStep, listProcess } from "@/lib/services/hiring-process";
 import { createJob } from "@/lib/services/jobs";
 import {
   adaptRound,
+  addRoundLine,
   applyAdapt,
+  bankRoundQuestions,
+  bringBackLine,
   discardAdapt,
+  editRoundLine,
   kindEdits,
+  kindPins,
+  parseAgendaText,
+  removeRoundLine,
+  saveAgenda,
+  saveKindPins,
+  saveRoundPins,
+  saveRoundTests,
+  sectionSummaries,
+  setLineDone,
   resetKindPlaybook,
   resetRoundPlaybook,
   roundDocuments,
@@ -44,6 +65,30 @@ import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
 
 const BRIEF =
   "Northwind Ledger case study. You have 45 minutes to present, then 15 minutes of questions. Recommend whether Northwind should enter the mid-market segment. Send your slides as a PDF by noon the day before. The panel is the VP of Sales and two regional directors.";
+
+type FakeOutput = Partial<Omit<RoundAdaptOutput, "questions">> & {
+  questions?: (string | { text: string; part: string })[];
+};
+/** A model answer with every field, from the few a test cares about. */
+const out = (o: FakeOutput): RoundAdaptOutput => ({
+  asks: [],
+  judged: [],
+  bring: [],
+  prep: [],
+  drop: [],
+  keep: [],
+  how: "",
+  rehearse: "",
+  unclear: [],
+  tests: "",
+  agenda: [],
+  minutes: 0,
+  formats: [],
+  ...o,
+  questions: (o.questions ?? []).map((q) =>
+    typeof q === "string" ? { text: q, part: "" } : q,
+  ),
+});
 
 describe("what each kind of round needs", () => {
   it("has requirements for all 41 kinds, in six groups", () => {
@@ -145,33 +190,33 @@ describe("the AI's read of a round's documents", () => {
   it("keeps a quote only when its words are in what was read, and drops only lines the round has", () => {
     const typicalPrep = REQ.playbook.prep[0]!;
     const proposal = resolveRoundAdapt(
-      {
+      out({
         asks: [
           {
             text: "Present for 45 minutes, then take 15 minutes of questions",
             quote:
-              "You have 45 minutes to present, then 15 minutes of questions",
+              "You have 45 minutes to present, then 15 minutes of questions", replaces: "", part: ""
           },
           {
             text: "Bring a live demo",
-            quote: "Please bring a live demo of the product",
+            quote: "Please bring a live demo of the product", replaces: "", part: ""
           },
         ],
         judged: [
           {
             text: "How you handle pushback on pricing",
-            quote: "they care most about how I handle pushback on pricing",
+            quote: "they care most about how I handle pushback on pricing", replaces: "", part: ""
           },
         ],
         bring: [
           {
             text: "Slides as a PDF, sent by noon the day before",
-            quote: "send your slides as a PDF by noon   the day before",
+            quote: "send your slides as a PDF by noon   the day before", replaces: "", part: ""
           },
         ],
         prep: [
-          { text: typicalPrep, quote: "" },
-          { text: "Size the mid-market segment", quote: "" },
+          { text: typicalPrep, quote: "", replaces: "", part: "" },
+          { text: "Size the mid-market segment", quote: "", replaces: "", part: "" },
         ],
         drop: [
           {
@@ -189,7 +234,7 @@ describe("the AI's read of a round's documents", () => {
           "who chooses the segment data",
         ],
         questions: ["Why not stay in enterprise?"],
-      },
+      }),
       REQ,
       "test-model",
     );
@@ -332,13 +377,13 @@ describe("a round's requirements", () => {
     expect(stored(caseId)).toBeNull();
   });
 
-  const fakeClient = (data: unknown, seen: { input?: string } = {}) =>
+  const fakeClient = (answer: FakeOutput, seen: { input?: string } = {}) =>
     ({
       async generateStructured(req: { input: string; feature: string }) {
         expect(req.feature).toBe("round-adapt");
         seen.input = req.input;
         return {
-          data,
+          data: out(answer),
           model: "test",
           usage: { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0 },
         };
@@ -399,21 +444,21 @@ describe("a round's requirements", () => {
             {
               text: "Present for 45 minutes, then 15 minutes of questions",
               quote:
-                "You have 45 minutes to present, then 15 minutes of questions",
+                "You have 45 minutes to present, then 15 minutes of questions", replaces: "", part: ""
             },
           ],
           judged: [],
           bring: [
             {
               text: "Slides as a PDF",
-              quote: "Send your slides as a PDF by noon the day before",
+              quote: "Send your slides as a PDF by noon the day before", replaces: "", part: ""
             },
           ],
-          prep: [{ text: "Guess at their pricing", quote: "" }],
+          prep: [{ text: "Guess at their pricing", quote: "", replaces: "", part: "" }],
           drop: [
             {
               list: "bring",
-              text: base.bring[0],
+              text: base.bring[0]!,
               reason: "They asked for slides",
             },
           ],
@@ -426,7 +471,7 @@ describe("a round's requirements", () => {
       ),
       caseId,
     );
-    expect(found).toBe(3);
+    expect(found).toBe(4);
     expect(seen.input).toContain("45 minutes to present");
     expect(seen.input).not.toContain("SECRET");
     const waiting = state(caseId, "case-study");
@@ -456,7 +501,7 @@ describe("a round's requirements", () => {
     expect(s.playbook.bring).not.toContain(base.bring[0]);
     expect(s.playbook.prep).not.toContain("Guess at their pricing");
     expect(s.unclear).toEqual(["Which segment data may you use?"]);
-    expect(s.questions).toEqual(["Why mid-market now?"]);
+    expect(s.questions.map((q) => q.text)).toEqual(["Why mid-market now?"]);
     expect(s.adaptedFrom).toEqual(["Case brief"]);
     expect(() =>
       applyAdapt(db, caseId, {
@@ -485,6 +530,264 @@ describe("a round's requirements", () => {
     discardAdapt(db, caseId);
     expect(state(caseId, "case-study").proposal).toBeNull();
     expect(state(caseId, "case-study").own).toBe(true);
+  });
+
+  it("lets the document replace a typical line, sets the agenda and tags lines with a part", async () => {
+    const { db, roleId, caseId } = await setup();
+    db.insert(jobFiles)
+      .values({
+        roleId,
+        kind: "case_study",
+        title: "Case brief",
+        text: BRIEF,
+        hiringStepId: caseId,
+      })
+      .run();
+    const base = state(caseId, "case-study").playbook;
+    const oldBring = base.bring[0]!;
+    await adaptRound(
+      db,
+      fakeClient({
+        bring: [
+          {
+            text: "Slides as a PDF, sent by noon the day before",
+            quote: "Send your slides as a PDF by noon the day before",
+            replaces: oldBring.toUpperCase(),
+            part: "presentation",
+          },
+          {
+            text: "A second line that claims the same typical line",
+            quote: "",
+            replaces: oldBring,
+            part: "No such part",
+          },
+        ],
+        keep: [
+          { list: "prep", text: base.prep[0]!, reason: "Still fits" },
+          { list: "bring", text: oldBring, reason: "Already replaced" },
+        ],
+        tests: "Whether you can make a market-entry call and defend it.",
+        agenda: [
+          { name: "Presentation", minutes: 45, note: "you present" },
+          { name: "Questions", minutes: 15, note: "" },
+          { name: "presentation", minutes: 5, note: "repeat" },
+        ],
+        minutes: 60,
+        formats: ["onsite", "take-home", "hologram"],
+        questions: [
+          { text: "Why mid-market now?", part: "Questions" },
+          { text: "What would change your mind?", part: "" },
+        ],
+        unclear: ["May you use outside data?"],
+      }),
+      caseId,
+    );
+    const p = state(caseId, "case-study").proposal!;
+    expect(p.agenda?.map((a) => [a.name, a.minutes])).toEqual([
+      ["Presentation", 45],
+      ["Questions", 15],
+    ]);
+    expect(p.add.map((a) => [a.replaces, a.part])).toEqual([
+      [oldBring, "Presentation"],
+      ["", ""],
+    ]);
+    // A line the document replaced is not also listed as kept.
+    expect(p.keep).toEqual([
+      { list: "prep", text: base.prep[0], reason: "Still fits" },
+    ]);
+    expect(p.formats).toEqual(["onsite", "take-home"]);
+
+    applyAdapt(db, caseId, {
+      add: [0],
+      drop: [],
+      how: false,
+      rehearse: false,
+      agenda: true,
+      tests: true,
+      logistics: true,
+    });
+    const s = state(caseId, "case-study");
+    // The new line sits where the typical one was.
+    expect(s.playbook.bring[0]).toBe(
+      "Slides as a PDF, sent by noon the day before",
+    );
+    expect(s.playbook.bring).not.toContain(oldBring);
+    expect(s.lines.bring[0]).toMatchObject({ origin: "document", part: 0 });
+    expect(s.replaced).toEqual([
+      { list: "bring", text: oldBring, by: s.playbook.bring[0] },
+    ]);
+    expect(s.agendaMinutes).toBe(60);
+    expect(s.tests).toContain("market-entry");
+    expect(s.adapted).toBe(true);
+    expect(s.questions).toEqual([
+      { text: "Why mid-market now?", part: 1, bankId: null },
+      { text: "What would change your mind?", part: null, bankId: null },
+    ]);
+    const step = listProcess(db, roleId, "2026-12-18").find((x) => x.id === caseId)!;
+    expect(step.minutes).toBe(60);
+    expect(step.formats).toEqual(["onsite", "take-home"]);
+    expect(roundFormatsLabel(step.formats)).toBe("Take-home + Onsite");
+
+    bringBackLine(db, caseId, "bring", oldBring);
+    const back = state(caseId, "case-study");
+    expect(back.playbook.bring).toContain(oldBring);
+    expect(back.playbook.bring).toContain(s.playbook.bring[0]);
+    expect(back.replaced).toEqual([]);
+    expect(() => bringBackLine(db, caseId, "bring", oldBring)).toThrow(
+      RoundRequirementsError,
+    );
+  });
+
+  it("adds, rewords and removes single lines, and ticks deliverables", async () => {
+    const { db, caseId } = await setup();
+    const base = state(caseId, "case-study").playbook;
+    saveAgenda(
+      db,
+      caseId,
+      parseAgendaText(
+        "Presentation, 45\nQuestions | 15 | they push back\n\nWrap-up",
+      ),
+    );
+    expect(state(caseId, "case-study").agenda).toEqual([
+      { name: "Presentation", minutes: 45, note: "" },
+      { name: "Questions", minutes: 15, note: "they push back" },
+      { name: "Wrap-up", minutes: null, note: "" },
+    ]);
+    addRoundLine(db, caseId, "bring", "  A one-page summary ", "questions");
+    expect(() =>
+      addRoundLine(db, caseId, "bring", "a one-page summary"),
+    ).toThrow(/already/);
+    expect(() => addRoundLine(db, caseId, "bring", "  ")).toThrow(
+      RoundRequirementsError,
+    );
+    setLineDone(db, caseId, "bring", "A one-page summary", true);
+    editRoundLine(
+      db,
+      caseId,
+      "bring",
+      "A one-page summary",
+      "A one-page summary, printed",
+    );
+    let s = state(caseId, "case-study");
+    expect(s.own).toBe(true);
+    // The reworded line keeps its place, its tick and its part.
+    expect(s.lines.bring.at(-1)).toMatchObject({
+      text: "A one-page summary, printed",
+      origin: "round",
+      part: 1,
+      done: true,
+    });
+    editRoundLine(
+      db,
+      caseId,
+      "bring",
+      "A one-page summary, printed",
+      "A one-page summary, printed",
+      "",
+    );
+    expect(state(caseId, "case-study").lines.bring.at(-1)?.part).toBeNull();
+    removeRoundLine(db, caseId, "bring", "a one-page summary, printed");
+    s = state(caseId, "case-study");
+    // Back to the kind's own lines, so the round follows its kind again.
+    expect(s.own).toBe(false);
+    expect(s.playbook.bring).toEqual(base.bring);
+
+    addRoundLine(db, caseId, "questions", "Why mid-market now?", "Questions");
+    addRoundLine(db, caseId, "unclear", "May you use outside data?");
+    s = state(caseId, "case-study");
+    expect(s.questions).toEqual([
+      { text: "Why mid-market now?", part: 1, bankId: null },
+    ]);
+    expect(s.unclear).toEqual(["May you use outside data?"]);
+    saveRoundTests(db, caseId, "  A market call.  ");
+    expect(state(caseId, "case-study").tests).toBe("A market call.");
+
+    const cards = sectionSummaries(state(caseId, "case-study"), []);
+    const card = (k: string) => cards.find((c) => c.section === k)!;
+    expect(card("how").status).toBe("60 min in 3 parts");
+    expect(card("questions")).toMatchObject({
+      status: "1 question",
+      empty: false,
+    });
+    expect(card("documents").empty).toBe(true);
+    expect(card("bring").facts.length).toBeLessThanOrEqual(2);
+  });
+
+  it("shows the standard three boxes until the kind or the round picks others", async () => {
+    const { db, caseId, screenId } = await setup();
+    const pins = (id: string, kind: string) => {
+      const s = roundState(
+        roundKind(kind),
+        stored(id),
+        kindEdits(db),
+        kindPins(db),
+      );
+      return [s.pins, s.pinsFrom];
+    };
+    expect(pins(caseId, "case-study")).toEqual([
+      ["bring", "questions", "unclear"],
+      "default",
+    ]);
+    saveKindPins(db, "case-study", ["prep", "judged", "nonsense", "prep"]);
+    expect(pins(caseId, "case-study")).toEqual([["prep", "judged"], "kind"]);
+    expect(pins(screenId, "recruiter-screen")[1]).toBe("default");
+    saveRoundPins(db, caseId, ["how", "judged", "bring", "prep"]);
+    expect(pins(caseId, "case-study")).toEqual([
+      ["how", "judged", "bring"],
+      "round",
+    ]);
+    saveRoundPins(db, caseId, null);
+    expect(pins(caseId, "case-study")[1]).toBe("kind");
+    expect(() => saveKindPins(db, "not-a-kind", [])).toThrow(
+      RoundRequirementsError,
+    );
+  });
+
+  it("adds a round's questions to the question bank once, marked as expected", async () => {
+    const { db, caseId } = await setup();
+    addRoundLine(db, caseId, "questions", "Why mid-market now?");
+    addRoundLine(db, caseId, "questions", "What would change your mind?");
+    expect(bankRoundQuestions(db, caseId, "why mid-market now?")).toBe(1);
+    expect(bankRoundQuestions(db, caseId)).toBe(1);
+    expect(bankRoundQuestions(db, caseId)).toBe(0);
+    const s = state(caseId, "case-study");
+    expect(s.questions.every((q) => q.bankId)).toBe(true);
+    const row = db
+      .select()
+      .from(questionsTable)
+      .where(eq(questionsTable.id, s.questions[0]!.bankId!))
+      .get()!;
+    expect(row).toMatchObject({
+      isSynthetic: true,
+      askedIn: ["Case study"],
+    });
+    // A reworded question is a new one: the bank keeps the old words.
+    editRoundLine(
+      db,
+      caseId,
+      "questions",
+      "Why mid-market now?",
+      "Why enter mid-market this year?",
+    );
+    expect(state(caseId, "case-study").questions[0]?.bankId).toBeNull();
+  });
+
+  it("stores several formats on a round and reads one stored the old way", async () => {
+    const { db, roleId } = await setup();
+    const id = addStep(db, roleId, {
+      kind: "case-study",
+      format: ["video", "take-home", "video", "fax"],
+    });
+    const step = listProcess(db, roleId, "2026-12-18").find((x) => x.id === id)!;
+    expect(step.formats).toEqual(["video", "take-home"]);
+    expect(step.format).toBe("video");
+    expect(parseRoundFormats("onsite")).toEqual(["onsite"]);
+    expect(parseRoundFormats(null)).toEqual([]);
+    expect(joinRoundFormats([])).toBeNull();
+    expect(roundFormatsLabel("take-home,video,onsite")).toBe(
+      "Take-home + Video or Onsite",
+    );
+    expect(roundFormatsLabel("phone")).toBe("Phone");
   });
 
   it("refuses to run with nothing to read", async () => {

@@ -17,6 +17,9 @@ export function SideDrawer({
   sub,
   variant = "secondary",
   defaultOpen = false,
+  iconOnly = false,
+  badge,
+  openOn,
   children,
 }: {
   /** The button's text. */
@@ -30,6 +33,12 @@ export function SideDrawer({
   variant?: ButtonVariant;
   /** Open on load, such as after a save made inside the panel. */
   defaultOpen?: boolean;
+  /** Show only the icon in a small square button; the label becomes its accessible name. */
+  iconOnly?: boolean;
+  /** A small count or mark on the button's corner. */
+  badge?: ReactNode;
+  /** A window event that opens the panel, for buttons elsewhere on the page. */
+  openOn?: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -39,16 +48,34 @@ export function SideDrawer({
     if (defaultOpen && !el.open) el.showModal();
     if (!defaultOpen && el.open) el.close();
   }, [defaultOpen]);
+  useEffect(() => {
+    if (!openOn) return;
+    const show = () => {
+      if (ref.current && !ref.current.open) ref.current.showModal();
+    };
+    window.addEventListener(openOn, show);
+    return () => window.removeEventListener(openOn, show);
+  }, [openOn]);
   return (
     <>
       <button
         type="button"
         title={title}
-        className={buttonClass(variant)}
+        aria-label={iconOnly && typeof label === "string" ? label : undefined}
+        className={
+          iconOnly
+            ? "relative grid size-9 place-items-center rounded-md border border-line-2 bg-surface text-ink hover:bg-surface-2 [&_svg]:size-4"
+            : `relative ${buttonClass(variant)}`
+        }
         onClick={() => ref.current?.showModal()}
       >
         {icon}
-        {label}
+        {iconOnly ? null : label}
+        {badge ? (
+          <span className="absolute -top-1.5 -right-1.5 rounded-full bg-accent px-1.5 py-px text-[10px] leading-4 font-bold text-on-accent">
+            {badge}
+          </span>
+        ) : null}
       </button>
       <dialog
         ref={ref}

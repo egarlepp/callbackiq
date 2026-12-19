@@ -1,7 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import type { AppDatabase } from "../db/client";
 import { answerLibrary, facts, questionStats, roundInterviewers, type QuestionCategory } from "../db/schema";
-import { ROUND_FORMAT_LABELS, type RoundFormat } from "../jobs/round-catalog";
+import { roundFormatsLabel } from "../jobs/round-catalog";
 import { listQuestions, type BankQuestion } from "./bank";
 import { hasEnded, roundEnds } from "./finished-interviews";
 import { listProcess, type StepView } from "./hiring-process";
@@ -97,7 +97,7 @@ export function nextRoundOf(steps: readonly StepView[], ended: ReadonlySet<strin
       number: active.indexOf(toBook) + 1,
       name: toBook.name,
       stepId: toBook.id,
-      format: toBook.format ? ROUND_FORMAT_LABELS[toBook.format as RoundFormat] : null,
+      format: roundFormatsLabel(toBook.formats),
       who: toBook.whoList.map((w) => w.name),
       minutes: toBook.minutes,
     };
