@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { measureAgreement } from "@/lib/spike/agreement";
+import { agreementRange, measureAgreement } from "@/lib/spike/agreement";
 import { coverage, measureRecall } from "@/lib/spike/matching";
 
 describe("extraction recall matching", () => {
@@ -58,5 +58,18 @@ describe("scorer agreement", () => {
 
   it("rejects grades for dimensions the scorer did not return", () => {
     expect(() => measureAgreement([{ id: "x", human: { nope: 3 }, model: { relevance: 3 } }])).toThrow();
+  });
+});
+
+describe("agreement range", () => {
+  it("is wide for a handful of answers and narrows as more are graded", () => {
+    const few = agreementRange(8, 10);
+    expect(few.low).toBeGreaterThan(0.5);
+    expect(few.low).toBeLessThan(0.6);
+    expect(few.high).toBeGreaterThan(0.9);
+    const many = agreementRange(80, 100);
+    expect(many.low).toBeGreaterThan(0.72);
+    expect(many.high - many.low).toBeLessThan(few.high - few.low);
+    expect(agreementRange(0, 0)).toEqual({ low: 0, high: 1 });
   });
 });

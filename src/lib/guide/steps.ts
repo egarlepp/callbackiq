@@ -284,8 +284,12 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     needs: "10 answers you graded",
     href: "/grading",
     action: "Open grading",
-    what: "Grade at least 10 of your answers, then run the agreement check. Until one passes, scores are labeled Uncalibrated.",
-    tips: ["Classic and Demo are graded and checked separately.", "Changing the model means running the check again."],
+    what: "Grade at least 10 of your answers, then run the agreement check. Each question type needs 5 graded answers of its own; until its check passes, its scores are labeled Uncalibrated.",
+    tips: [
+      "Classic and Demo are graded and checked separately.",
+      "Changing the model means running the check again.",
+      "With few answers the result is rough: the page shows the likely range.",
+    ],
   },
 ];
 

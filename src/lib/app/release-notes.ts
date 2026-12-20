@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.50.0",
+    date: "2026-12-20",
+    summary: "The scorer agreement check now judges each question type on its own and says how sure it is.",
+    groups: [
+      {
+        area: "Grading",
+        items: [
+          "Each question type is calibrated on its own: it needs 5 graded answers of that type and 80% agreement before its scores drop the Uncalibrated label. A pass on behavioral answers no longer vouches for technical ones.",
+          "The agreement result shows a likely range (with 10 answers, 80% could really be anywhere from about 55% to 93%), the share of exact matches per dimension, and a table of which question types are calibrated.",
+          "Grade the next answer picks from the question type with the fewest grades, and the page shows how many you have graded of each type.",
+          "Regrading an answer keeps the rubric version it was first graded under, and grades made under a rubric that is no longer installed are left out of the check and counted, instead of stopping it.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.49.0",
     date: "2026-12-20",
     summary: "One command sets the app up: npm run setup installs it and checks this computer, and npm run setup:update gets the newest version.",
