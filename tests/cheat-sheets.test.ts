@@ -992,7 +992,7 @@ describe("cheat sheets for an interview", () => {
       .values({
         companyId,
         briefMarkdown: "## What they sell\n- A month-end close product for mid-market controllers.\n\n## Key people\n- Robin Hale runs recruiting for the sales org.",
-        sources: [{ title: "Northwind", url: "https://example.com/9" }],
+        sources: [{ title: "Northwind", url: "https://example.com/9", cited: true }],
         fetchedAt: new Date("2027-01-04T12:00:00Z"),
       })
       .run();

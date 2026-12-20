@@ -108,7 +108,9 @@ describe("which brief sections a job uses", () => {
       .values({
         companyId,
         briefMarkdown: BRIEF,
-        sources: [{ title: "Northwind", url: "https://example.com/1" }],
+        sources: [
+          { title: "Northwind", url: "https://example.com/1", cited: true },
+        ],
       })
       .returning({ id: researchBriefs.id })
       .get().id;
@@ -118,7 +120,9 @@ describe("which brief sections a job uses", () => {
         topics: ["competitors"],
         phrase: null,
         markdown: ADDED,
-        sources: [{ title: "Rivals", url: "https://example.com/2" }],
+        sources: [
+          { title: "Rivals", url: "https://example.com/2", cited: true },
+        ],
       })
       .run();
   });
