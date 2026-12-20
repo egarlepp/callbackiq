@@ -1,6 +1,6 @@
 {
   "name": "callbackiq",
-  "version": "1.48.0",
+  "version": "1.50.0",
   "private": true,
   "description": "Local, encrypted interview-practice app: extract questions from transcripts, practice out loud, get rubric-based feedback.",
   "license": "SEE LICENSE IN LICENSE",
@@ -9,6 +9,9 @@
     "node": ">=22"
   },
   "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "setup:check": "tsx scripts/setup-check.ts",
+    "setup:update": "node scripts/setup.mjs --update",
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
     "start": "next start -H 127.0.0.1",
