@@ -50,12 +50,30 @@ Pick a folder for the app (the examples use `C:\Apps`; any folder works).
 cd C:\Apps
 git clone https://github.com/egarlepp/callbackiq.git
 cd callbackiq
-npm ci
+npm run setup
 ```
 
-`npm ci` installs the exact versions the app was tested with (from `package-lock.json`). It
-downloads prebuilt binaries for the encrypted database, the password hashing and the speech
-engine, so nothing needs compiling. It also turns on the repository's pre-commit hook.
+`npm run setup` does the install and checks it in one step:
+
+1. `npm ci` installs the exact versions the app was tested with (from `package-lock.json`). It
+   downloads prebuilt binaries for the encrypted database, the password hashing and the speech
+   engine, so nothing needs compiling. It also turns on the repository's pre-commit hook.
+2. It then checks this computer and prints one line per check:
+
+| Check | `[FAIL]` stops setup when | `[warn]` means |
+| --- | --- | --- |
+| Node.js | Older than 22 | |
+| Git | | Not on PATH; `npm run setup:update` needs it |
+| ffmpeg | | Not found; recordings can't be transcribed locally yet |
+| Native packages | The encrypted database, hashing, image or speech engine doesn't load | |
+| Data folder | It can't be written | |
+| Speech model | | None found yet; see 2.3 |
+| Voice separation | | Its engine doesn't load |
+| Port | | 3000 is already in use, usually by CallbackIQ itself |
+
+Every `[warn]` and `[FAIL]` line has the command that fixes it under it, such as
+`winget install Gyan.FFmpeg`. Fix it and run `npm run setup` again; it is safe to repeat.
+`npm run setup:check` runs only the checks, without installing.
 
 Optional settings go in `.env.local` (copy `.env.example`; every line is optional):
 
@@ -78,14 +96,15 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
+(`npm run setup -- --start` does 1.2 and this step together.)
+
 Open <http://127.0.0.1:3000> in Chrome or Edge. The app only listens on this computer; nothing
 on your network can reach it. Leave the PowerShell window open while you use the app; press
 `Ctrl+C` there to stop it.
 
 **Install checklist**
 
-- [ ] `node -v` shows 22 or newer, `git --version` and `ffmpeg -version` both answer
-- [ ] `npm ci` finished without errors
+- [ ] `npm run setup` ends with "Ready" (warnings are fine for now)
 - [ ] <http://127.0.0.1:3000> shows the CallbackIQ setup screen
 
 ---
@@ -1175,12 +1194,13 @@ Then open <http://127.0.0.1:3000> and unlock.
 Stop the app (`Ctrl+C`), then:
 
 ```powershell
-git pull
-npm ci
-npm run dev
+npm run setup:update -- --start
 ```
 
-Run `npm ci` every time; it reinstalls exactly what the new version needs. Database changes
+It runs `git pull --ff-only`, `npm ci` and the checks, then starts the app. It stops first if the
+app is still running, and stops if `git pull` can't fast-forward (for example because you changed
+files in the folder). By hand it is `git pull`, `npm ci`, `npm run dev`; run `npm ci` every time,
+it reinstalls exactly what the new version needs. Database changes
 (migrations) apply automatically the next time you unlock. If you are several versions behind,
 download a backup first (below). The version badge next to the app name in the header opens
 **What's new**, which lists what each version added.
@@ -1297,6 +1317,8 @@ See [SECURITY.md](../SECURITY.md) for the encryption design and its known limits
 | `npm ci` fails with EPERM or EBUSY | The app (or an editor) still has files open | Stop the app with `Ctrl+C`, close other terminals in the folder, run `npm ci` again |
 | Errors right after `git pull` | Dependencies not updated | Stop the app, run `npm ci`, start it again |
 | Port 3000 is in use | Another copy is running | Stop it, or run `npm run dev -- -p 3001` |
+| `npm run setup` shows `[FAIL] Native packages` | A download was cut off, or antivirus held a file | Run `npm run setup` again; if it still fails, delete `node_modules` and retry |
+| `npm run setup:update` says the app is running | Port 3000 is in use | Stop the app with `Ctrl+C`, then run it again |
 | Back at the unlock screen | Auto-lock after idle time, or the server restarted | Unlock again; adjust `CALLBACKIQ_IDLE_LOCK_MINUTES` |
 | "Claude API key missing" on Home | No key in Settings or `.env.local` | Add it under Settings, Claude API |
 | Key check fails | Key revoked, no credits, or a typo | Check the key and billing in the Claude Console |
