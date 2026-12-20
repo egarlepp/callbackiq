@@ -253,7 +253,8 @@ function Reference() {
       <FoldNote icon={<Terminal />} title="Start and update">
         <p>
           From the app folder, start with <code className={code}>npm run dev</code>. To update, stop it with Ctrl+C, then run{" "}
-          <code className={code}>git pull</code>, <code className={code}>npm ci</code> and <code className={code}>npm run dev</code>.
+          <code className={code}>npm run setup:update -- --start</code>: it pulls the new version, installs, checks this computer and starts
+          the app. <code className={code}>npm run setup:check</code> runs the checks alone.
         </p>
         <p>
           Database updates apply when you next unlock. Download a backup first under Settings, Backup and export: the file stays encrypted, so any drive

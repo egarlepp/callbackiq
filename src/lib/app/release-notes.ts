@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.49.0",
+    date: "2026-12-20",
+    summary: "One command sets the app up: npm run setup installs it and checks this computer, and npm run setup:update gets the newest version.",
+    groups: [
+      {
+        area: "Setup",
+        items: [
+          "After cloning, npm run setup installs the exact tested packages, then checks Node, Git, ffmpeg, the encrypted database and speech engine, the data folder, speech models and port 3000. Each problem shows the command that fixes it, such as winget install Gyan.FFmpeg.",
+          "Add -- --start to start the app when the checks pass. npm run setup:check runs only the checks.",
+          "npm run setup:update -- --start pulls the newest version, installs, checks and starts. It waits for you to stop the app first, so the install can't fail on files the running app holds open.",
+          "Update: git pull, then npm run setup (or npm ci, npm run dev as before). No database change.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.48.0",
     date: "2026-12-20",
     summary: "Change your passphrase, or get a new recovery key, from Settings.",

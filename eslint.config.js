@@ -12,6 +12,11 @@ export default tseslint.config(
     },
   },
   {
+    // Runs before npm ci, so it is plain JavaScript on Node's own globals.
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: { process: "readonly" } },
+  },
+  {
     files: ["tests/**/*.ts"],
     rules: { "@typescript-eslint/no-non-null-assertion": "off" },
   },
