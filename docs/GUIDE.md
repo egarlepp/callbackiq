@@ -169,6 +169,11 @@ Go to **Settings**, **Speech model**. The page lists the model files already on 
 - models Handy downloaded (its models folder and the shared Hugging Face cache),
 - anything in `data\models\`, and folders in `SPEECH_MODEL_DIRS`.
 
+No model yet, or no Handy? Under **Download a model** on the same page, press Download beside
+Parakeet Unified English (the recommended pick, about 700 MB). The bar shows progress, Cancel stops
+it, and the file is checked against a pinned SHA-256 before it is kept in `data\models\`. A model
+Handy already has shows "Already on this computer" and is not downloaded again.
+
 Leave it on **Automatic** unless you have a reason not to. Automatic picks, in order: the smallest
 Parakeet model, a Whisper "small" model, any Whisper, Qwen3-ASR, then anything else it found.
 
@@ -1335,7 +1340,7 @@ See [SECURITY.md](../SECURITY.md) for the encryption design and its known limits
 | Back at the unlock screen | Auto-lock after idle time, or the server restarted | Unlock again; adjust `CALLBACKIQ_IDLE_LOCK_MINUTES` |
 | "Claude API key missing" on Home | No key in Settings or `.env.local` | Add it under Settings, Claude API |
 | Key check fails | Key revoked, no credits, or a typo | Check the key and billing in the Claude Console |
-| Speech page finds no models | Handy has not downloaded one, or a custom folder | Download Parakeet in Handy (Settings, Models), or put a model in `data\models\` |
+| Speech page finds no models | Handy has not downloaded one, or a custom folder | Settings, Speech model, Download a model (Parakeet Unified English), or download Parakeet in Handy |
 | Transcription fails with an ffmpeg error | ffmpeg not on PATH | `winget install Gyan.FFmpeg`, reopen PowerShell, or set `FFMPEG_PATH` |
 | "Microphone access was refused" | Browser permission | Click the lock icon in the address bar, allow the microphone, reload |
 | Transcript is blank or nonsense | Wrong input device or a quiet recording | Check the Windows default microphone; run `npm run speech:smoke` on a known recording |

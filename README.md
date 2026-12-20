@@ -138,6 +138,11 @@ folder (`%APPDATA%\com.pais.handy\models` on Windows), the shared Hugging Face c
 versions use, `data/models/`, and folders in `SPEECH_MODEL_DIRS`. **Automatic** prefers the
 smallest Parakeet model, then Whisper "small", any Whisper, Qwen3-ASR, then anything else.
 
+No Handy? **Download a model** on the same page fetches one of five models (Parakeet Unified
+English is recommended) into `data/models/`, from the handy-computer models on Hugging Face at a
+pinned version, falling back to Handy's mirror. Each file's SHA-256 must match before it is kept,
+and a model Handy already has is used where it is.
+
 | Model family | Good for | Delivery figures |
 | --- | --- | --- |
 | Parakeet | Fast, accurate English on a CPU | Pace, fillers and pauses (word timings) |
@@ -246,8 +251,7 @@ the scorer script with your saved grades.
 
 ## Not built yet
 
-In-app downloads of the speech-to-text models (setup finds them but does not download them),
-calendar export, and offer comparison. Suggestions are welcome as issues.
+Calendar export and offer comparison. Suggestions are welcome as issues.
 
 ## License
 

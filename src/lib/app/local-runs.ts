@@ -4,5 +4,6 @@ export const LOCAL_RUN_FEATURES = {
   "speaker-audio": "Speakers from the recording",
   "speaker-voices": "Voices from the recording",
   "voice-models": "Voice model download",
+  "speech-model": "Speech model download",
 } as const;
 export type LocalRunFeature = keyof typeof LOCAL_RUN_FEATURES;

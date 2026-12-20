@@ -8,6 +8,7 @@ import { SPEECH_USES, type SpeechUseModels } from "@/lib/speech/uses";
 import { speechSelfTest, type SelfTestResult } from "@/lib/speech/self-test";
 import { startBackgroundRun } from "@/lib/app/background-runs";
 import { downloadVoiceModels, removeVoiceModels } from "@/lib/speech/voices";
+import { cancelSpeechDownload, downloadSpeechModel, findSpeechDownload, removeSpeechModel } from "@/lib/speech/downloads";
 
 export async function pickSpeechModelAction(form: FormData): Promise<void> {
   const ctx = await requireUnlocked();
@@ -75,4 +76,43 @@ export async function removeVoiceModelsAction(): Promise<void> {
   await requireUnlocked();
   await removeVoiceModels(appConfig().dataDir);
   redirect("/settings/speech?voicesRemoved=1#voices");
+}
+
+function pickedDownload(form: FormData) {
+  const raw = form.get("download");
+  const d = typeof raw === "string" ? findSpeechDownload(raw) : undefined;
+  if (!d) redirect(`/settings/speech?error=${encodeURIComponent("That model isn't in the download list.")}#download`);
+  return d;
+}
+
+/** Downloads one listed speech-to-text model into the CallbackIQ models folder, in the background. */
+export async function downloadSpeechModelAction(form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const d = pickedDownload(form);
+  const { dataDir } = appConfig();
+  startBackgroundRun(
+    ctx,
+    { feature: "speech-model", key: `speech-model:${d.id}`, label: `Downloading ${d.label}`, href: "/settings/speech#download" },
+    async () => {
+      await downloadSpeechModel(dataDir, d.id);
+      return { message: `${d.label} downloaded and checked. It is listed under Model in use.`, href: "/settings/speech#download" };
+    },
+  );
+  redirect("/settings/speech#download");
+}
+
+/** Stops a download that is running. The partial file is deleted. */
+export async function cancelSpeechDownloadAction(form: FormData): Promise<void> {
+  await requireUnlocked();
+  cancelSpeechDownload(pickedDownload(form).id);
+  redirect("/settings/speech#download");
+}
+
+/** Deletes a model this page downloaded. Models Handy downloaded are never touched. */
+export async function removeSpeechModelAction(form: FormData): Promise<void> {
+  await requireUnlocked();
+  const d = pickedDownload(form);
+  await removeSpeechModel(appConfig().dataDir, d.id);
+  revalidatePath("/practice", "layout");
+  redirect(`/settings/speech?modelRemoved=${encodeURIComponent(d.id)}#download`);
 }
