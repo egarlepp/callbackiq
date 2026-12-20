@@ -27,7 +27,7 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
-    version: "1.49.0",
+    version: "1.48.0",
     date: "2026-12-20",
     summary: "Change your passphrase, or get a new recovery key, from Settings.",
     groups: [
