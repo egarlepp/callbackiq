@@ -19,6 +19,13 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   (configurable) and on restart; locking wipes the key buffers and closes the database.
 - The recovery key is shown once at setup and never stored. It is the only way
   back in if you forget your passphrase.
+- **Changing them** (Settings, Passphrase) needs the vault unlocked *and* the current
+  passphrase or the recovery key typed again, so an unlocked screen alone is not enough.
+  The credential must unwrap the same master key the open session uses. Only
+  `keyfile.json` is rewritten (atomically); the new passphrase or recovery key is tried
+  right after, and the previous key file is written back if that fails. Changes run one
+  at a time. Backups made earlier keep the key file they were made with, so they still
+  open with the old passphrase and the old recovery key.
 
 ## What is encrypted
 

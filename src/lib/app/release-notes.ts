@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.48.0",
+    date: "2026-12-20",
+    summary: "Change your passphrase, or get a new recovery key, from Settings.",
+    groups: [
+      {
+        area: "Settings",
+        items: [
+          "Settings, Passphrase changes the passphrase you unlock with. Enter the current one first, or your recovery key if you forgot it. The app stays unlocked and your data is not re-encrypted.",
+          "The new passphrase is tried before the change is kept, so a failed change leaves the old one working.",
+          "Make a new recovery key replaces the old one and shows the new key once. The old key stops opening this install.",
+          "Backups downloaded before a change still open with the passphrase and recovery key they were made with. Download a fresh backup afterwards.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.47.3",
     date: "2026-12-19",
     summary: "Long cards under a round's agenda stop at a set height with Show more.",

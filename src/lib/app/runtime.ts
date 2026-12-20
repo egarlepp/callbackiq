@@ -9,12 +9,25 @@ import { keyfileExists } from "../vault/keyfile";
 import { VaultSession } from "../vault/session";
 import { sweepTemp } from "../vault/temp";
 import { closeInterruptedRuns } from "../services/ai-runs";
-import { initializeVault, unlockWithPassphrase, unlockWithRecoveryKey } from "../vault/vault";
+import {
+  changePassphrase,
+  deriveKeys,
+  initializeVault,
+  rotateRecoveryKey,
+  unlockWithPassphrase,
+  unlockWithRecoveryKey,
+  validatePassphrase,
+} from "../vault/vault";
 import type { KdfCost } from "../vault/kdf";
+import { readKeyfile, writeKeyfile } from "../vault/keyfile";
+import { timingSafeEqual } from "node:crypto";
 import { wipe } from "../vault/crypto";
 import { BackupError, swapInStagedBackup, verifyStagedBackup, type RestoreCredential } from "../backup/backup";
 
 export type VaultStatus = "uninitialized" | "locked" | "unlocked";
+
+/** Proof that the person at the screen owns the vault: the passphrase in use now, or the recovery key. */
+export type VaultCredential = { kind: "passphrase"; passphrase: string } | { kind: "recovery"; recoveryKey: string };
 
 export interface UnlockedContext {
   database: OpenDatabase;
@@ -34,6 +47,8 @@ export class AppRuntime {
   readonly config: AppConfig;
   readonly session: VaultSession;
   private context: UnlockedContext | null = null;
+  /** Serializes key file changes, so a check after one write never sees another's. */
+  private keyfileQueue: Promise<unknown> = Promise.resolve();
 
   constructor(config: AppConfig) {
     this.config = config;
@@ -63,6 +78,72 @@ export class AppRuntime {
 
   lock(): void {
     this.session.lock();
+  }
+
+  /**
+   * Sets a new passphrase. The vault must be unlocked, and the current
+   * passphrase or the recovery key is asked for again, so an unlocked screen
+   * alone can't change it. Only the key file changes: the data, the recovery
+   * key and backups made earlier (which keep the old passphrase) are untouched.
+   * The new passphrase is tried once written; if it fails, the old key file is
+   * put back, so a failed change never locks the vault.
+   */
+  async changePassphrase(current: VaultCredential, newPassphrase: string, kdfCost?: KdfCost): Promise<void> {
+    validatePassphrase(newPassphrase);
+    await this.withKeyfileChange(current, async (dataDir, masterKey) => {
+      await changePassphrase(dataDir, masterKey, newPassphrase, kdfCost);
+      wipe(await unlockWithPassphrase(dataDir, newPassphrase));
+    });
+  }
+
+  /**
+   * Replaces the recovery key and returns the new one, to show once. The old
+   * key stops opening this install; backups made earlier still open with it.
+   */
+  async newRecoveryKey(current: VaultCredential): Promise<string> {
+    let recoveryKey = "";
+    await this.withKeyfileChange(current, async (dataDir, masterKey) => {
+      recoveryKey = await rotateRecoveryKey(dataDir, masterKey);
+      wipe(await unlockWithRecoveryKey(dataDir, recoveryKey));
+    });
+    return recoveryKey;
+  }
+
+  /**
+   * Runs one key file change: checks the credential, confirms it opens the
+   * vault that is open now, runs the change, and puts the previous key file
+   * back if the change or its check throws.
+   */
+  private withKeyfileChange(
+    current: VaultCredential,
+    change: (dataDir: string, masterKey: Buffer) => Promise<void>,
+  ): Promise<void> {
+    const run = async () => {
+      const openKeys = this.session.requireKeys();
+      const dataDir = this.config.dataDir;
+      const masterKey =
+        current.kind === "passphrase"
+          ? await unlockWithPassphrase(dataDir, current.passphrase)
+          : await unlockWithRecoveryKey(dataDir, current.recoveryKey);
+      try {
+        const check = deriveKeys(masterKey);
+        const same = timingSafeEqual(check.dbKey, openKeys.dbKey);
+        wipe(check.dbKey, check.fileKey);
+        if (!same) throw new VaultError("CORRUPT", "The key file does not match the open vault");
+        const before = await readKeyfile(dataDir);
+        try {
+          await change(dataDir, masterKey);
+        } catch (err) {
+          await writeKeyfile(dataDir, before);
+          throw err;
+        }
+      } finally {
+        wipe(masterKey);
+      }
+    };
+    const next = this.keyfileQueue.then(run, run);
+    this.keyfileQueue = next.catch(() => undefined);
+    return next;
   }
 
   /**

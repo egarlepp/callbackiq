@@ -240,7 +240,7 @@ the scorer script with your saved grades.
 
 ## Not built yet
 
-A screen to change your passphrase (the vault supports it), a one-step setup script with in-app
+A one-step setup script with in-app
 speech model downloads, calendar export, and offer comparison. Suggestions are welcome as issues.
 
 ## License
