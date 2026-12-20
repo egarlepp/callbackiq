@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.52.0",
+    date: "2026-12-20",
+    summary: "A new Patterns page under Insights shows what each kind of interviewer and each kind of round asks, across every company.",
+    groups: [
+      {
+        area: "Insights",
+        items: [
+          "Insights, Patterns groups the questions from your real interviews by the interviewer's part in the process (Recruiter, Hiring manager...) or by the kind of round, and shows each group's question types, categories and the questions asked most.",
+          "Each group says how much it rests on: One interview, One company, Early signal, or Pattern once it has 4 interviews at two or more companies. A type or category is only called out as leading with enough askings behind it.",
+          "Asked at more than one company lists the questions two or more companies asked, with who asked them and in which rounds.",
+          "It is worked out on your computer from the questions already in your vault. Nothing is sent to the AI.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.47.3",
     date: "2026-12-19",
     summary: "Long cards under a round's agenda stop at a set height with Show more.",
