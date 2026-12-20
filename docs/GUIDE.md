@@ -104,8 +104,12 @@ The first screen asks for a passphrase (at least 12 characters), then shows a **
 - The app locks after 30 minutes without activity, and whenever the server restarts. **Lock** in
   the header locks it straight away. Locking closes the database and wipes the keys from memory.
 
-There is not yet a screen for changing your passphrase. The vault supports it internally; ask for
-it to be added if you need it.
+To change the passphrase, open **Settings, Passphrase**. Enter the current passphrase (or the
+recovery key if you forgot it), then the new one twice. The app stays unlocked, the recovery key
+stays the same, and the new passphrase is tried before the change is kept. **Make a new recovery
+key** on the same page replaces the recovery key and shows the new one once. Backups made before
+either change still open with the passphrase and recovery key they were made with, so download a
+fresh backup afterwards.
 
 ### 2.2 Add your Claude API key
 
