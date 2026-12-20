@@ -390,3 +390,19 @@ dialog.side-drawer[open] {
 [data-theme="dark"] .agenda-shade-1 {
   --agenda-chip-text: #ffffff;
 }
+
+/* Lines of a round being dragged into another order (drag-list.tsx). */
+[data-drag-list] > [data-drop="before"] {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+[data-drag-list] > [data-drop="after"] {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+[data-drag-list] > [data-held] {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+  background-color: var(--surface-2);
+}
+[data-drag-list] > [data-dragging] {
+  opacity: 0.45;
+}

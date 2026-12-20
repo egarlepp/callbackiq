@@ -19,6 +19,12 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  currentLineDrag,
+  endLineDrag,
+  LINE_TO_LIST,
+  type LineToList,
+} from "./drag-list";
+import {
   agendaIcon,
   agendaShades,
   type AgendaIconKey,
@@ -170,16 +176,18 @@ export function AgendaBar({
                     : ""
               }`}
             >
-              <span
-                className="agenda-chip grid size-7 shrink-0 place-items-center rounded-md"
-              >
+              <span className="agenda-chip grid size-7 shrink-0 place-items-center rounded-md">
                 <AgendaIcon name={a.name} note={a.note} className="size-4" />
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-sm font-bold">{a.name}</span>
+                <span className="block truncate text-sm font-bold">
+                  {a.name}
+                </span>
                 <span className="agenda-sub block truncate text-xs">
                   {a.minutes ? `${a.minutes} min` : "no length"}
-                  {a.count ? ` · ${a.count} ${a.count === 1 ? "line" : "lines"}` : ""}
+                  {a.count
+                    ? ` · ${a.count} ${a.count === 1 ? "line" : "lines"}`
+                    : ""}
                 </span>
               </span>
               {a.rank ? (
@@ -287,6 +295,14 @@ const PILL =
  * section; several can be on. "From the document only" hides every line that
  * did not come from a document or your notes.
  */
+/** The list of requirements each drawer section holds, for a line dropped on its header. */
+const SECTION_LIST: Record<string, string> = {
+  how: "asks",
+  judged: "judged",
+  bring: "bring",
+  prep: "prep",
+};
+
 export function DrawerSections({
   stepId,
   initial,
@@ -305,6 +321,20 @@ export function DrawerSections({
   const [docOnly, setDocOnly] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const [jump, setJump] = useState<string | null>(initial ?? null);
+  /** The section whose header a dragged line is over. */
+  const [dropOn, setDropOn] = useState<string | null>(null);
+  /** The list a line dropped on this section's header joins, when it can. */
+  const takes = (section: string): string | null => {
+    const d = currentLineDrag();
+    const to = SECTION_LIST[section];
+    return d &&
+      to &&
+      d.stepId === stepId &&
+      d.group === "requirements" &&
+      d.list !== to
+      ? to
+      : null;
+  };
 
   useEffect(() => {
     const name = roundDrawerEvent(stepId);
@@ -369,7 +399,8 @@ export function DrawerSections({
               }
               onClick={() => {
                 setOnly(toggle(only, s.key));
-                if (!on) setOpen((o) => (o.includes(s.key) ? o : [...o, s.key]));
+                if (!on)
+                  setOpen((o) => (o.includes(s.key) ? o : [...o, s.key]));
               }}
               className={`${PILL} [&_svg]:size-3 ${on ? "border-accent bg-accent text-on-accent" : "border-line-2 bg-surface text-ink hover:bg-surface-2"}`}
             >
@@ -408,7 +439,28 @@ export function DrawerSections({
               aria-expanded={isOpen}
               title={isOpen ? `Fold ${s.label}` : `Open ${s.label}`}
               onClick={() => setOpen(toggle(open, s.key))}
-              className="flex w-full items-center gap-2 bg-surface-2 px-4 py-2 text-left [&_svg]:size-4"
+              onDragOver={(e) => {
+                if (!takes(s.key)) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                if (dropOn !== s.key) setDropOn(s.key);
+              }}
+              onDragLeave={() => setDropOn(null)}
+              onDrop={(e) => {
+                const drag = currentLineDrag();
+                const toList = takes(s.key);
+                setDropOn(null);
+                if (!drag || !toList) return;
+                e.preventDefault();
+                endLineDrag();
+                window.dispatchEvent(
+                  new CustomEvent<LineToList>(LINE_TO_LIST, {
+                    detail: { drag, toList },
+                  }),
+                );
+                setOpen((o) => (o.includes(s.key) ? o : [...o, s.key]));
+              }}
+              className={`flex w-full items-center gap-2 px-4 py-2 text-left [&_svg]:size-4 ${dropOn === s.key ? "bg-accent text-on-accent outline-2 outline-accent" : "bg-surface-2"}`}
             >
               <span className="text-accent-text" aria-hidden>
                 {s.icon}
@@ -428,7 +480,10 @@ export function DrawerSections({
               />
             </button>
             {/* Folded bodies stay mounted so a half-typed line is not lost. */}
-            <div hidden={!isOpen} className="border-t border-line px-4 py-3 text-sm">
+            <div
+              hidden={!isOpen}
+              className="border-t border-line px-4 py-3 text-sm"
+            >
               {s.body}
             </div>
           </section>

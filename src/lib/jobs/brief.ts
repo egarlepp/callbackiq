@@ -74,6 +74,10 @@ export const DEFAULT_MODES: Partial<Record<JobBriefSection, BriefMode>> = { debr
 export interface BriefSettings {
   weights?: Partial<Record<string, BriefWeight>>;
   modes?: Partial<Record<string, BriefMode>>;
+  /** Company brief sections (see research/brief-picks.ts keys) left out of what Claude sees. Absent means none. */
+  researchOff?: string[];
+  /** Company brief sections a cheat sheet for this job must not draw on. Absent means none. */
+  sheetOff?: string[];
 }
 
 /** One digest Claude wrote, as stored on the job. */
@@ -159,8 +163,10 @@ export interface JobBriefInput {
   analysis: { summary: string; competencies: { name: string; weight: number }[] } | null;
   /** The user's own competency list, used when there is no analysis. */
   competencies: string[];
-  /** The latest research brief's Markdown, if any. */
+  /** The latest research brief's Markdown with what Dig deeper added, without the sections the job turned off; null when there is none. */
   researchMarkdown: string | null;
+  /** Every section of that brief, for the page's ticks; `on` says whether it is in `researchMarkdown`. */
+  researchSections?: readonly { key: string; title: string; added: string | null; chars: number; on: boolean }[];
   /** Any order; the brief lists them newest first. */
   debriefs: readonly BriefDebrief[];
   /** Questions asked in this job's interviews, newest round first. */
@@ -209,6 +215,8 @@ export interface BriefSectionView {
   cutBy: "total" | null;
   /** The digests behind this section, for the digest sections. */
   digests: DigestView[];
+  /** For company research: every section of the brief, and whether this job sends it. */
+  parts?: readonly { key: string; title: string; added: string | null; chars: number; on: boolean }[];
 }
 
 export interface JobBrief {
@@ -403,6 +411,7 @@ export function buildJobBrief(input: JobBriefInput): JobBrief {
       cut: off ? [] : s.cut,
       cutBy: !off && s.cut.length ? "total" : null,
       digests: s.digests,
+      ...(s.key === "research" && input.researchSections?.length ? { parts: input.researchSections } : {}),
     };
   });
 

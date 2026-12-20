@@ -41,7 +41,15 @@ import {
   drillRoundQuestions,
   editRoundLine,
   kindEdits,
+  clearKindPins,
+  copyKindPins,
   kindPins,
+  moveAgendaPart,
+  moveRoundLine,
+  resetRoundOrder,
+  roundBoxSettings,
+  roundsWithOwnPins,
+  saveDefaultPins,
   parseAgendaText,
   removeRoundLine,
   saveAgenda,
@@ -197,28 +205,41 @@ describe("the AI's read of a round's documents", () => {
           {
             text: "Present for 45 minutes, then take 15 minutes of questions",
             quote:
-              "You have 45 minutes to present, then 15 minutes of questions", replaces: "", part: ""
+              "You have 45 minutes to present, then 15 minutes of questions",
+            replaces: "",
+            part: "",
           },
           {
             text: "Bring a live demo",
-            quote: "Please bring a live demo of the product", replaces: "", part: ""
+            quote: "Please bring a live demo of the product",
+            replaces: "",
+            part: "",
           },
         ],
         judged: [
           {
             text: "How you handle pushback on pricing",
-            quote: "they care most about how I handle pushback on pricing", replaces: "", part: ""
+            quote: "they care most about how I handle pushback on pricing",
+            replaces: "",
+            part: "",
           },
         ],
         bring: [
           {
             text: "Slides as a PDF, sent by noon the day before",
-            quote: "send your slides as a PDF by noon   the day before", replaces: "", part: ""
+            quote: "send your slides as a PDF by noon   the day before",
+            replaces: "",
+            part: "",
           },
         ],
         prep: [
           { text: typicalPrep, quote: "", replaces: "", part: "" },
-          { text: "Size the mid-market segment", quote: "", replaces: "", part: "" },
+          {
+            text: "Size the mid-market segment",
+            quote: "",
+            replaces: "",
+            part: "",
+          },
         ],
         drop: [
           {
@@ -446,17 +467,28 @@ describe("a round's requirements", () => {
             {
               text: "Present for 45 minutes, then 15 minutes of questions",
               quote:
-                "You have 45 minutes to present, then 15 minutes of questions", replaces: "", part: ""
+                "You have 45 minutes to present, then 15 minutes of questions",
+              replaces: "",
+              part: "",
             },
           ],
           judged: [],
           bring: [
             {
               text: "Slides as a PDF",
-              quote: "Send your slides as a PDF by noon the day before", replaces: "", part: ""
+              quote: "Send your slides as a PDF by noon the day before",
+              replaces: "",
+              part: "",
             },
           ],
-          prep: [{ text: "Guess at their pricing", quote: "", replaces: "", part: "" }],
+          prep: [
+            {
+              text: "Guess at their pricing",
+              quote: "",
+              replaces: "",
+              part: "",
+            },
+          ],
           drop: [
             {
               list: "bring",
@@ -625,7 +657,9 @@ describe("a round's requirements", () => {
       { text: "Why mid-market now?", part: 1, bankId: null },
       { text: "What would change your mind?", part: null, bankId: null },
     ]);
-    const step = listProcess(db, roleId, "2026-12-18").find((x) => x.id === caseId)!;
+    const step = listProcess(db, roleId, "2026-12-18").find(
+      (x) => x.id === caseId,
+    )!;
     expect(step.minutes).toBe(60);
     expect(step.formats).toEqual(["onsite", "take-home"]);
     expect(roundFormatsLabel(step.formats)).toBe("Take-home + Onsite");
@@ -657,17 +691,46 @@ describe("a round's requirements", () => {
     ]);
     // Importance: 1 is the main part; null goes back to judging by length.
     setAgendaRank(db, caseId, "questions", 1);
-    expect(state(caseId, "case-study").agenda[1]).toEqual({ name: "Questions", minutes: 15, note: "they push back", rank: 1 });
+    expect(state(caseId, "case-study").agenda[1]).toEqual({
+      name: "Questions",
+      minutes: 15,
+      note: "they push back",
+      rank: 1,
+    });
     setAgendaRank(db, caseId, "Questions", null);
-    expect(state(caseId, "case-study").agenda[1]).toEqual({ name: "Questions", minutes: 15, note: "they push back" });
-    expect(() => setAgendaRank(db, caseId, "Lunch", 1)).toThrow(RoundRequirementsError);
-    expect(parseAgendaText("Presentation | 45 | you present | 1\nWrap-up | | | 0")).toEqual([
+    expect(state(caseId, "case-study").agenda[1]).toEqual({
+      name: "Questions",
+      minutes: 15,
+      note: "they push back",
+    });
+    expect(() => setAgendaRank(db, caseId, "Lunch", 1)).toThrow(
+      RoundRequirementsError,
+    );
+    expect(
+      parseAgendaText("Presentation | 45 | you present | 1\nWrap-up | | | 0"),
+    ).toEqual([
       { name: "Presentation", minutes: 45, note: "you present", rank: 1 },
       { name: "Wrap-up", minutes: null, note: "", rank: 0 },
     ]);
-    saveAgenda(db, caseId, parseAgendaText("Presentation | 45 | | 2\nQuestions | 15 | they push back | 0\nWrap-up"));
-    expect(state(caseId, "case-study").agenda.map((a) => a.rank)).toEqual([2, undefined, undefined]);
-    saveAgenda(db, caseId, parseAgendaText("Presentation, 45\nQuestions | 15 | they push back\n\nWrap-up"));
+    saveAgenda(
+      db,
+      caseId,
+      parseAgendaText(
+        "Presentation | 45 | | 2\nQuestions | 15 | they push back | 0\nWrap-up",
+      ),
+    );
+    expect(state(caseId, "case-study").agenda.map((a) => a.rank)).toEqual([
+      2,
+      undefined,
+      undefined,
+    ]);
+    saveAgenda(
+      db,
+      caseId,
+      parseAgendaText(
+        "Presentation, 45\nQuestions | 15 | they push back\n\nWrap-up",
+      ),
+    );
     addRoundLine(db, caseId, "bring", "  A one-page summary ", "questions");
     expect(() =>
       addRoundLine(db, caseId, "bring", "a one-page summary"),
@@ -728,6 +791,172 @@ describe("a round's requirements", () => {
     expect(card("bring").facts.length).toBeLessThanOrEqual(2);
   });
 
+  it("moves a line within its list, remembers the suggested order, and puts it back", async () => {
+    const { db, caseId } = await setup();
+    const prep = () =>
+      state(caseId, "case-study").lines.prep.map((l) => l.text);
+    const start = prep();
+    expect(start.length).toBeGreaterThan(2);
+    const [a, b, c] = start as [string, string, string];
+    setLineDone(db, caseId, "prep", a, true);
+
+    moveRoundLine(db, caseId, "prep", a, 2);
+    expect(prep().slice(0, 3)).toEqual([b, c, a]);
+    expect(state(caseId, "case-study").reordered).toEqual(["prep"]);
+    // The tick stays on the line, and the suggested order is kept from before the first move.
+    expect(
+      state(caseId, "case-study").lines.prep.find((l) => l.text === a)?.done,
+    ).toBe(true);
+    moveRoundLine(db, caseId, "prep", c, 0);
+    expect(prep().slice(0, 3)).toEqual([c, b, a]);
+    expect(stored(caseId)?.order?.prep).toEqual(start);
+
+    // A place past the end is the end.
+    moveRoundLine(db, caseId, "prep", c, 999);
+    expect(prep().at(-1)).toBe(c);
+
+    resetRoundOrder(db, caseId, "prep");
+    expect(prep()).toEqual(start);
+    expect(state(caseId, "case-study").reordered).toEqual([]);
+
+    // Dragging a line back to where it was leaves nothing behind either.
+    moveRoundLine(db, caseId, "prep", a, 1);
+    moveRoundLine(db, caseId, "prep", a, 0);
+    expect(prep()).toEqual(start);
+    expect(stored(caseId)?.order ?? {}).toEqual({});
+    expect(() => moveRoundLine(db, caseId, "prep", "Not a line", 0)).toThrow(
+      RoundRequirementsError,
+    );
+  });
+
+  it("moves a line into another list of requirements, with its tick", async () => {
+    const { db, caseId } = await setup();
+    const lines = (list: "prep" | "bring" | "judged") =>
+      state(caseId, "case-study").lines[list];
+    const line = lines("prep")[0]!.text;
+    setLineDone(db, caseId, "prep", line, true);
+    moveRoundLine(db, caseId, "prep", line, 0, "bring");
+    expect(lines("prep").some((l) => l.text === line)).toBe(false);
+    expect(lines("bring")[0]).toMatchObject({ text: line, done: true });
+    expect(() =>
+      moveRoundLine(
+        db,
+        caseId,
+        "bring",
+        lines("bring")[1]!.text,
+        0,
+        "questions",
+      ),
+    ).toThrow(RoundRequirementsError);
+    addRoundLine(db, caseId, "judged", line);
+    expect(() => moveRoundLine(db, caseId, "bring", line, 0, "judged")).toThrow(
+      /already/,
+    );
+  });
+
+  it("moves questions, open points and agenda parts", async () => {
+    const { db, caseId } = await setup();
+    for (const q of ["First question?", "Second question?", "Third question?"])
+      addRoundLine(db, caseId, "questions", q);
+    moveRoundLine(db, caseId, "questions", "Third question?", 0);
+    expect(state(caseId, "case-study").questions.map((q) => q.text)).toEqual([
+      "Third question?",
+      "First question?",
+      "Second question?",
+    ]);
+    addRoundLine(db, caseId, "questions", "Fourth question?");
+    resetRoundOrder(db, caseId, "questions");
+    expect(state(caseId, "case-study").questions.map((q) => q.text)).toEqual([
+      "First question?",
+      "Second question?",
+      "Third question?",
+      "Fourth question?",
+    ]);
+
+    saveAgenda(
+      db,
+      caseId,
+      parseAgendaText(
+        "Intro | 5\nPresentation | 25 | you present | 1\nQuestions | 15",
+      ),
+    );
+    moveAgendaPart(db, caseId, "Questions", 0);
+    const agenda = state(caseId, "case-study").agenda;
+    expect(agenda.map((a) => a.name)).toEqual([
+      "Questions",
+      "Intro",
+      "Presentation",
+    ]);
+    expect(agenda[2]?.rank).toBe(1);
+    expect(() => moveAgendaPart(db, caseId, "Lunch", 0)).toThrow(
+      RoundRequirementsError,
+    );
+
+    resetRoundPlaybook(db, caseId);
+    expect(stored(caseId)?.order ?? {}).toEqual({});
+  });
+
+  it("shows boxes on every round by default, with a default set, a set per kind, and copies", async () => {
+    const { db, caseId, screenId } = await setup();
+    const see = (id: string, kind: string) => {
+      const s = roundState(
+        roundKind(kind),
+        stored(id),
+        kindEdits(db),
+        roundBoxSettings(db),
+      );
+      return { pins: s.pins, from: s.pinsFrom, boxes: s.showBoxes };
+    };
+    expect(roundBoxSettings(db)).toMatchObject({
+      fallback: null,
+      everyRound: true,
+    });
+    expect(see(screenId, "recruiter-screen")).toEqual({
+      pins: ["bring", "questions", "unclear"],
+      from: "default",
+      boxes: true,
+    });
+
+    saveDefaultPins(db, ["prep", "questions", "nonsense"], false);
+    expect(see(screenId, "recruiter-screen")).toEqual({
+      pins: ["prep", "questions"],
+      from: "default",
+      boxes: false,
+    });
+    saveRoundPins(db, screenId, ["judged"]);
+    expect(see(screenId, "recruiter-screen")).toEqual({
+      pins: ["judged"],
+      from: "round",
+      boxes: true,
+    });
+    expect(roundsWithOwnPins(db).get("recruiter-screen")).toBe(1);
+
+    const copied = copyKindPins(db, "case-study", ["how", "bring"]);
+    expect(copied).toBe(6);
+    expect(see(caseId, "case-study")).toMatchObject({
+      pins: ["how", "bring"],
+      from: "kind",
+    });
+    expect(kindPins(db).get("product-demo")).toEqual(["how", "bring"]);
+    // Saving a kind keeps the default and the every-round choice.
+    saveKindPins(db, "case-study", ["unclear"]);
+    expect(roundBoxSettings(db)).toMatchObject({
+      fallback: ["prep", "questions"],
+      everyRound: false,
+    });
+    clearKindPins(db, "case-study");
+    expect(see(caseId, "case-study")).toMatchObject({
+      pins: ["prep", "questions"],
+      from: "default",
+    });
+    saveDefaultPins(db, [], true);
+    expect(roundBoxSettings(db)).toMatchObject({
+      fallback: null,
+      everyRound: true,
+    });
+    expect(kindPins(db).get("product-demo")).toEqual(["how", "bring"]);
+  });
+
   it("shows the standard three boxes until the kind or the round picks others", async () => {
     const { db, caseId, screenId } = await setup();
     const pins = (id: string, kind: string) => {
@@ -765,7 +994,9 @@ describe("a round's requirements", () => {
     addRoundLine(db, caseId, "questions", "What would change your mind?");
     const one = drillRoundQuestions(db, caseId, "why mid-market now?");
     expect(one).toHaveLength(1);
-    expect(state(caseId, "case-study").questions.map((q) => Boolean(q.bankId))).toEqual([true, false]);
+    expect(
+      state(caseId, "case-study").questions.map((q) => Boolean(q.bankId)),
+    ).toEqual([true, false]);
     const all = drillRoundQuestions(db, caseId);
     expect(all).toHaveLength(2);
     expect(all[0]).toBe(one[0]);
@@ -808,7 +1039,9 @@ describe("a round's requirements", () => {
       kind: "case-study",
       format: ["video", "take-home", "video", "fax"],
     });
-    const step = listProcess(db, roleId, "2026-12-18").find((x) => x.id === id)!;
+    const step = listProcess(db, roleId, "2026-12-18").find(
+      (x) => x.id === id,
+    )!;
     expect(step.formats).toEqual(["video", "take-home"]);
     expect(step.format).toBe("video");
     expect(parseRoundFormats("onsite")).toEqual(["onsite"]);

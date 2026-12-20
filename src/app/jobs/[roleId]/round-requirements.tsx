@@ -4,6 +4,7 @@ import {
   Circle,
   ClipboardList,
   FileText,
+  GripVertical,
   HelpCircle,
   LayoutGrid,
   ListChecks,
@@ -35,6 +36,7 @@ import {
   discardRoundAdaptAction,
   editRoundLineAction,
   removeRoundLineAction,
+  resetRoundOrderAction,
   resetRoundRequirementsAction,
   saveAgendaAction,
   setAgendaRankAction,
@@ -78,6 +80,7 @@ import {
   SectionCard,
   type DrawerSection,
 } from "./round-live";
+import { DragList } from "./drag-list";
 
 /*
  * What this round needs from you, under Prep by round: how the round works,
@@ -205,7 +208,6 @@ export function PlaybookFields({
     </div>
   );
 }
-
 
 const safeId = (id: string) => id.replace(/[^a-zA-Z0-9_-]/g, "");
 const drawerEvent = (stepId: string) => `round-drawer:${stepId}`;
@@ -335,6 +337,84 @@ function Tick({
   );
 }
 
+/** The handle a line is dragged by. A span, not a button: Firefox does not start a drag from a button. */
+function Grip({ text, what = "line" }: { text: string; what?: string }) {
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      draggable
+      data-grip
+      aria-label={`Move this ${what}: ${text}`}
+      title={`Drag to move this ${what}. With the keyboard: Space picks it up, the arrow keys move it, Enter drops it, Escape puts it back.`}
+      className="mt-0.5 shrink-0 cursor-grab rounded text-muted hover:text-ink focus-visible:text-ink active:cursor-grabbing"
+    >
+      <GripVertical className="size-4" aria-hidden />
+    </span>
+  );
+}
+
+/** Shown once a list is in the user's own order: the way back to the suggested one. */
+function OrderNote({
+  ctx,
+  list,
+  sec,
+  state,
+}: {
+  ctx: Ctx;
+  list: EditList;
+  sec: string;
+  state: RoundState;
+}) {
+  if (!ctx.edit || !state.reordered.includes(list)) return null;
+  return (
+    <form
+      action={resetRoundOrderAction.bind(null, ctx.roleId, ctx.stepId)}
+      className="mt-1 flex items-center justify-end gap-1.5 text-xs text-muted"
+    >
+      <Hidden ctx={ctx} list={list} sec={sec} />
+      <span>Order: yours.</span>
+      <button
+        type="submit"
+        title="Put these lines back in the order they had before you moved them"
+        className="inline-flex items-center gap-1 font-bold text-accent-text hover:underline"
+      >
+        <RotateCcw className="size-3" aria-hidden />
+        Back to the suggested order
+      </button>
+    </form>
+  );
+}
+
+/** A list of lines: draggable into another order where the round can be edited. */
+function Lines({
+  ctx,
+  list,
+  label,
+  group,
+  children,
+}: {
+  ctx: Ctx;
+  list: EditList;
+  label: string;
+  group?: string;
+  children: ReactNode;
+}) {
+  return ctx.edit ? (
+    <DragList
+      stepId={ctx.stepId}
+      list={list}
+      group={group}
+      label={label}
+      className="divide-y divide-line"
+    >
+      {children}
+    </DragList>
+  ) : (
+    <ul className="divide-y divide-line">{children}</ul>
+  );
+}
+
 /** One line of a section, with its source, its agenda part and (in the drawer) Edit and Remove. */
 function LineRow({
   ctx,
@@ -361,10 +441,12 @@ function LineRow({
 }) {
   return (
     <li
+      data-line={text}
       data-part={part ?? undefined}
       data-origin={line?.origin}
       className="flex flex-wrap items-start gap-x-2 gap-y-1 py-1.5"
     >
+      {ctx.edit ? <Grip text={text} /> : null}
       {tick ? (
         <Tick ctx={ctx} list={tick} sec={sec} text={text} done={done} />
       ) : (
@@ -546,7 +628,12 @@ function ReqList({
   return (
     <>
       {lines.length ? (
-        <ul className="divide-y divide-line">
+        <Lines
+          ctx={ctx}
+          list={list}
+          label={PLAYBOOK_LIST_LABELS[list]}
+          group="requirements"
+        >
           {lines.map((l) => (
             <LineRow
               key={l.text}
@@ -560,10 +647,11 @@ function ReqList({
               done={l.done}
             />
           ))}
-        </ul>
+        </Lines>
       ) : (
         <p className="text-muted">{empty}</p>
       )}
+      <OrderNote ctx={ctx} list={list} sec={sec} state={state} />
       <Replaced ctx={ctx} list={list} sec={sec} state={state} />
       <AddLine ctx={ctx} list={list} sec={sec} placeholder={add} />
     </>
@@ -575,44 +663,47 @@ function Questions({ ctx, state }: { ctx: Ctx; state: RoundState }) {
   return (
     <>
       {state.questions.length ? (
-        <ul className="divide-y divide-line">
-          {state.questions.map((q) => (
-            <LineRow
-              key={q.text}
-              ctx={ctx}
-              list="questions"
-              sec="questions"
-              text={q.text}
-              part={q.part}
-            >
-              {ctx.tick ? (
-                <form
-                  action={drillRoundQuestionsAction.bind(
-                    null,
-                    ctx.roleId,
-                    ctx.stepId,
-                  )}
-                  className="shrink-0"
-                >
-                  <Hidden ctx={ctx} sec="questions" />
-                  <input type="hidden" name="only" value={q.text} />
-                  <button
-                    type="submit"
-                    title={
-                      q.bankId
-                        ? `Answer this one out loud: ${q.text}`
-                        : `Answer this one out loud. It is added to your question bank first, marked as expected: ${q.text}`
-                    }
-                    aria-label={`Answer out loud: ${q.text}`}
-                    className="grid size-7 place-items-center rounded-full bg-process text-white hover:brightness-110 dark:text-navy"
+        <>
+          <Lines ctx={ctx} list="questions" label="Questions to expect">
+            {state.questions.map((q) => (
+              <LineRow
+                key={q.text}
+                ctx={ctx}
+                list="questions"
+                sec="questions"
+                text={q.text}
+                part={q.part}
+              >
+                {ctx.tick ? (
+                  <form
+                    action={drillRoundQuestionsAction.bind(
+                      null,
+                      ctx.roleId,
+                      ctx.stepId,
+                    )}
+                    className="shrink-0"
                   >
-                    <Mic className="size-3.5" aria-hidden />
-                  </button>
-                </form>
-              ) : null}
-            </LineRow>
-          ))}
-        </ul>
+                    <Hidden ctx={ctx} sec="questions" />
+                    <input type="hidden" name="only" value={q.text} />
+                    <button
+                      type="submit"
+                      title={
+                        q.bankId
+                          ? `Answer this one out loud: ${q.text}`
+                          : `Answer this one out loud. It is added to your question bank first, marked as expected: ${q.text}`
+                      }
+                      aria-label={`Answer out loud: ${q.text}`}
+                      className="grid size-7 place-items-center rounded-full bg-process text-white hover:brightness-110 dark:text-navy"
+                    >
+                      <Mic className="size-3.5" aria-hidden />
+                    </button>
+                  </form>
+                ) : null}
+              </LineRow>
+            ))}
+          </Lines>
+          <OrderNote ctx={ctx} list="questions" sec="questions" state={state} />
+        </>
       ) : (
         <p className="text-muted">
           No questions listed for this round yet. The AI lists them when it
@@ -627,7 +718,11 @@ function Questions({ ctx, state }: { ctx: Ctx; state: RoundState }) {
       {ctx.tick && state.questions.length ? (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <form
-            action={drillRoundQuestionsAction.bind(null, ctx.roleId, ctx.stepId)}
+            action={drillRoundQuestionsAction.bind(
+              null,
+              ctx.roleId,
+              ctx.stepId,
+            )}
           >
             <Hidden ctx={ctx} sec="questions" />
             <SubmitButton
@@ -678,7 +773,9 @@ function MockRoundButton({ ctx, state }: { ctx: Ctx; state: RoundState }) {
   const n = state.questions.length;
   const shape = [
     parts ? `its ${parts} ${parts === 1 ? "part" : "parts"} in order` : null,
-    n ? `its ${n} ${n === 1 ? "question" : "questions"} to expect with follow-ups` : null,
+    n
+      ? `its ${n} ${n === 1 ? "question" : "questions"} to expect with follow-ups`
+      : null,
     "then your questions for them",
   ]
     .filter(Boolean)
@@ -712,7 +809,7 @@ function Unclear({
     <>
       {state.unclear.length ? (
         <>
-          <ul className="divide-y divide-line">
+          <Lines ctx={ctx} list="unclear" label="Still unclear, ask them">
             {state.unclear.map((u) => (
               <LineRow
                 key={u}
@@ -723,7 +820,8 @@ function Unclear({
                 part={null}
               />
             ))}
-          </ul>
+          </Lines>
+          <OrderNote ctx={ctx} list="unclear" sec="unclear" state={state} />
           <div className="mt-2">
             <CopyButton text={email} label="Copy as an email" />
           </div>
@@ -752,11 +850,35 @@ function AgendaList({
   agenda: readonly RoundAgendaPart[];
 }) {
   if (!agenda.length) return null;
+  const box = "divide-y divide-line rounded-md border border-line";
+  const wrap = (children: ReactNode) =>
+    ctx.edit ? (
+      <DragList
+        stepId={ctx.stepId}
+        list="agenda"
+        label="Agenda"
+        ordered
+        className={box}
+      >
+        {children}
+      </DragList>
+    ) : (
+      <ol className={box}>{children}</ol>
+    );
   return (
     <div className="space-y-1">
-      <ol className="divide-y divide-line rounded-md border border-line">
-        {agenda.map((a, i) => (
-          <li key={a.name} className="flex items-baseline gap-2 px-3 py-1.5">
+      {wrap(
+        agenda.map((a, i) => (
+          <li
+            key={a.name}
+            data-line={a.name}
+            className="flex items-baseline gap-2 px-3 py-1.5"
+          >
+            {ctx.edit ? (
+              <span className="self-center">
+                <Grip text={a.name} what="part" />
+              </span>
+            ) : null}
             <span className="grid size-5 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-bold text-bg">
               {i + 1}
             </span>
@@ -799,13 +921,13 @@ function AgendaList({
               </span>
             ) : null}
           </li>
-        ))}
-      </ol>
+        )),
+      )}
       {ctx.edit ? (
         <p className="text-xs text-muted">
           Importance: 1 is the main part and gets the darkest color on the
-          round&apos;s agenda. Parts left on &quot;By length&quot; are shaded
-          by their minutes, lighter than the ones you numbered.
+          round&apos;s agenda. Parts left on &quot;By length&quot; are shaded by
+          their minutes, lighter than the ones you numbered.
         </p>
       ) : null}
     </div>
@@ -830,7 +952,9 @@ function HowItRuns({
       {tests ? (
         <p>
           <span className="font-bold text-ink">
-            {state.tests ? "What this round tests: " : "What it usually tests: "}
+            {state.tests
+              ? "What this round tests: "
+              : "What it usually tests: "}
           </span>
           <span className="text-ink">{tests}</span>
         </p>
@@ -860,7 +984,8 @@ function HowItRuns({
             Build the agenda from the documents
           </SubmitButton>
           <span className="text-sm text-muted">
-            No agenda yet. A read of the documents suggests one for you to review.
+            No agenda yet. A read of the documents suggests one for you to
+            review.
           </span>
         </form>
       ) : null}
@@ -1178,7 +1303,12 @@ function Proposal({
         {replace.length ? (
           <Group title="Replace: the document asks for something else">
             {replace.map(({ a, i }) => (
-              <Pick key={`${a.list}-${a.text}`} name="add" value={i} checked={a.found}>
+              <Pick
+                key={`${a.list}-${a.text}`}
+                name="add"
+                value={i}
+                checked={a.found}
+              >
                 {listName(a.list)}
                 <span className="text-muted line-through">{a.replaces}</span>
                 <span className="flex items-start gap-1.5 text-ink">
@@ -1209,7 +1339,12 @@ function Proposal({
         {add.length ? (
           <Group title="Add: new for this round">
             {add.map(({ a, i }) => (
-              <Pick key={`${a.list}-${a.text}`} name="add" value={i} checked={a.found}>
+              <Pick
+                key={`${a.list}-${a.text}`}
+                name="add"
+                value={i}
+                checked={a.found}
+              >
                 {listName(a.list)}
                 <span className="text-ink">{a.text}</span> {source(a)}
               </Pick>
@@ -1367,13 +1502,18 @@ export function RoundTools({
     state.lines[list].some((l) => l.origin === "document");
   const done = state.prep.filter((p) => p.done).length;
   const ready = state.lines.bring.filter((l) => l.done).length;
-  const body: Record<RoundSection, Omit<DrawerSection, "key" | "label" | "icon">> = {
+  const body: Record<
+    RoundSection,
+    Omit<DrawerSection, "key" | "label" | "icon">
+  > = {
     how: {
       status: state.agenda.length
         ? `${state.agendaMinutes ? `${state.agendaMinutes} min, ` : ""}${count(state.agenda.length, "part")}`
         : "no agenda",
       fromDocument: fromDoc("asks") || Boolean(state.tests),
-      body: <HowItRuns ctx={ctx} state={state} kind={kind} documents={readable} />,
+      body: (
+        <HowItRuns ctx={ctx} state={state} kind={kind} documents={readable} />
+      ),
     },
     judged: {
       status: count(state.lines.judged.length, "line"),
@@ -1516,14 +1656,15 @@ export function RoundTools({
                   <LayoutGrid className="text-accent-text" aria-hidden />
                   Boxes shown on the round
                   <span className="ml-auto text-xs font-normal text-muted">
-                    {state.pins.map((s) => ROUND_SECTION_LABELS[s]).join(", ") ||
-                      "none"}{" "}
+                    {state.pins
+                      .map((s) => ROUND_SECTION_LABELS[s])
+                      .join(", ") || "none"}{" "}
                     (
                     {state.pinsFrom === "round"
                       ? "this round's choice"
                       : state.pinsFrom === "kind"
                         ? `every ${kindName} round`
-                        : "the standard three"}
+                        : "the default, set under Roles, Rounds"}
                     )
                   </span>
                 </summary>
@@ -1601,7 +1742,11 @@ export function RoundTools({
                   Edit everything as text
                 </summary>
                 <form
-                  action={saveRoundRequirementsAction.bind(null, roleId, stepId)}
+                  action={saveRoundRequirementsAction.bind(
+                    null,
+                    roleId,
+                    stepId,
+                  )}
                   className="space-y-4 border-t border-line p-3"
                 >
                   <PlaybookFields playbook={state.playbook} withAsks />
@@ -1680,10 +1825,8 @@ export function RoundBody(r: RoundProps) {
   };
   const summaries = sectionSummaries(state, documents);
   const byKey = new Map(summaries.map((s) => [s.section, s] as const));
-  const withBoxes = state.adapted || state.pinsFrom !== "default";
-  const boxes = withBoxes
-    ? state.pins.filter((s) => !byKey.get(s)?.empty)
-    : [];
+  const withBoxes = state.showBoxes;
+  const boxes = withBoxes ? state.pins.filter((s) => !byKey.get(s)?.empty) : [];
   const cards = summaries.filter((s) => !s.empty && !boxes.includes(s.section));
   const tagged = (i: number) =>
     [...Object.values(state.lines).flat(), ...state.questions].filter(
@@ -1691,15 +1834,40 @@ export function RoundBody(r: RoundProps) {
     ).length;
   const readable = documents.filter((d) => d.chars > 0).length;
   const box: Record<RoundSection, () => ReactNode> = {
-    how: () => <HowItRuns ctx={ctx} state={state} kind={kind} documents={readable} />,
+    how: () => (
+      <HowItRuns ctx={ctx} state={state} kind={kind} documents={readable} />
+    ),
     judged: () => (
-      <ReqList ctx={ctx} list="judged" sec="judged" state={state} empty="" add="" />
+      <ReqList
+        ctx={ctx}
+        list="judged"
+        sec="judged"
+        state={state}
+        empty=""
+        add=""
+      />
     ),
     bring: () => (
-      <ReqList ctx={ctx} list="bring" sec="bring" state={state} tick="bring" empty="" add="" />
+      <ReqList
+        ctx={ctx}
+        list="bring"
+        sec="bring"
+        state={state}
+        tick="bring"
+        empty=""
+        add=""
+      />
     ),
     prep: () => (
-      <ReqList ctx={ctx} list="prep" sec="prep" state={state} tick="prep" empty="" add="" />
+      <ReqList
+        ctx={ctx}
+        list="prep"
+        sec="prep"
+        state={state}
+        tick="prep"
+        empty=""
+        add=""
+      />
     ),
     questions: () => <Questions ctx={ctx} state={state} />,
     unclear: () => <Unclear ctx={ctx} state={state} name={r.name} />,
@@ -1709,7 +1877,9 @@ export function RoundBody(r: RoundProps) {
         state={state}
         documents={documents}
         adapt={{
-          disabled: !r.hasKey || !(readable > 0 || Boolean(state.notes) || r.hasRoundNotes),
+          disabled:
+            !r.hasKey ||
+            !(readable > 0 || Boolean(state.notes) || r.hasRoundNotes),
           hint: adaptHint(
             r.hasKey,
             readable > 0 || Boolean(state.notes) || r.hasRoundNotes,

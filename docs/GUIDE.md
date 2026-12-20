@@ -291,6 +291,20 @@ stored in your local time, with the event's own time zone alongside when it diff
 pre-fill the interviewers (without you), and a Zoom, Teams, Meet or Webex link becomes a **Join
 meeting** link on the interview.
 
+**A round's structure, in your order.** Open a round's **Round structure** drawer to see how it
+runs, what it is judged on, deliverables, prep, questions to expect and what is still unclear. On a
+round still ahead, every line and agenda part has a handle at its left: drag it to another place,
+drag a requirement onto another section (or its title) to move it there, or use the keyboard
+(Space picks the line up, the arrow keys move it, Enter drops it, Escape puts it back). Each move
+is saved for that round only. A list in your own order says so, with **Back to the suggested
+order**; reading a document again keeps your order for the lines that stay.
+
+**Boxes on a round.** A round shows up to three sections as boxes under its agenda. **Roles,
+Rounds** sets which: a default for every kind, a choice per kind (with **Copy to all** kinds of
+the same group), and whether every round shows boxes or only rounds that have something of their
+own (a document read by the AI, an agenda, lines you changed). A round's own choice, made in its
+drawer, still wins.
+
 **Booking a planned round from an invite.** On a job's page, open a round under **Rounds** that is
 not booked yet and click **Book it**. **Pick from my calendar** lists invites not yet on any job,
 with the ones that look like this job first (a known person, the company's email domain or its
@@ -464,8 +478,11 @@ job also sets its company.
     summary** and **What's in it for me** in folding boxes; **This job** has the arrangement, region
     and links; **This company** has the details research found (HQ, website, summary, founded,
     employees, ownership, CEO), four linked number cards (jobs, interviews, people, questions
-    asked), the research brief in sections you open one at a time, the people on file and the
-    other jobs there. People the research brief names who are not on file yet are listed with
+    asked), the research brief in sections you open one at a time (the sections **Dig deeper**
+    added are marked Added), the people on file and the other jobs there. Each section has two
+    switches, **Claude sees** and **Cheat sheets**: turn one off to keep that section out of this
+    job's What Claude sees brief, or out of what this job's cheat sheets are built from. Both start
+    on, and the choice is this job's only. People the research brief names who are not on file yet are listed with
     **Add to People**.
 
   **Home** lists every open job with its next and last interview.
@@ -523,7 +540,9 @@ job also sets its company.
   job's: the role and next interview, the job description's competencies, the company research,
   your debriefs (newest first, including what went well), **Interviews: what they asked**, **Who
   you meet next** (the next round's people and what you know about them), About the job and your
-  own notes for Claude. Every line is marked with where it came from (job, job description, web
+  own notes for Claude. The company research is the newest brief with what Dig deeper added to it;
+  **Sections of the brief** under that row (or the switches on the This company tab) choose which
+  of its sections go in. Every line is marked with where it came from (job, job description, web
   research, you). The limit is 8,000 characters (about 2,000 tokens) with up to five sections on,
   and grows by 1,000 for each section on beyond five, up to 16,000. A bar at the top shows how much
   of the limit each section takes.
@@ -880,7 +899,12 @@ questions to ask, industry basics and a first-90-days plan. It prints on one lan
     name and public role) and what their team owns, plus the role's posted pay range and the
     company's public hiring process, then writes the sheet from your verified facts. Company research
     is reused for 7 days; a round with a new interviewer adds a short search (up to 4) on that
-    person and their team.
+    person and their team. When the company has a research brief, **Research on file first, search
+    only for gaps** (the default) takes the company lines from the brief's sections, including what
+    Dig deeper added, and searches only for the interviewers and their team, for added sections the
+    brief does not cover, and for recent news when the brief is more than 7 days old. **Fresh web
+    search for everything** ignores the brief. Sections switched off under **Cheat sheets** on the
+    job's This company tab are left out.
   - *Prompt pack for claude.ai:* copy the prompt into claude.ai, then paste the reply (or upload the
     HTML or PDF it made) back. This also imports cheat sheets you made before.
   - *From what's in the app:* no web search; uses the company research already saved.

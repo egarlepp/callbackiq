@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ChevronDown, Eye, Info, PencilLine, Save, Scissors, Sparkles } from "lucide-react";
+import { ChevronDown, Eye, Info, ListChecks, PencilLine, Save, Scissors, Sparkles } from "lucide-react";
 import { editDigestAction, saveBriefAction, writeDigestsAction } from "../prep-actions";
 import { SubmitButton } from "@/components/submit-button";
 import { inline } from "@/components/plain-markdown";
@@ -119,6 +119,39 @@ function DigestCard({ roleId, d }: { roleId: string; d: DigestView }) {
   );
 }
 
+/** The company brief's sections, each with a tick: an unticked one is left out of what Claude sees for this job. */
+function ResearchParts({ formId, parts }: { formId: string; parts: NonNullable<BriefSectionView["parts"]> }) {
+  const on = parts.filter((p) => p.on);
+  return (
+    <details className="group/parts mt-2 rounded-lg border border-line bg-surface-2 text-xs">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-2.5 py-1.5 [&::-webkit-details-marker]:hidden">
+        <ListChecks className="size-3.5 shrink-0 text-accent-text" aria-hidden />
+        <span className="min-w-0 flex-1 font-semibold text-ink">
+          Sections of the brief: {on.length} of {parts.length} sent
+        </span>
+        <span className="whitespace-nowrap tabular-nums text-muted" title="Characters in the ticked sections, before any digest or trim">
+          {n(on.reduce((t, p) => t + p.chars, 0))} of {n(parts.reduce((t, p) => t + p.chars, 0))}
+        </span>
+        <ChevronDown className="size-3.5 shrink-0 text-muted transition-transform group-open/parts:rotate-180" aria-hidden />
+      </summary>
+      <ul className="divide-y divide-line border-t border-line">
+        {parts.map((p) => (
+          <li key={p.key}>
+            <label className="flex cursor-pointer items-center gap-2 px-2.5 py-1.5 hover:bg-surface" title={`Tick to send "${p.title}" to Claude with this job; untick to leave it out`}>
+              <input type="hidden" form={formId} name="research-key" value={p.key} />
+              <input type="checkbox" form={formId} name="research-on" value={p.key} defaultChecked={p.on} className="size-3.5 accent-[var(--accent)]" />
+              <span className="min-w-0 flex-1 truncate text-ink">{p.title}</span>
+              {p.added ? <span className="whitespace-nowrap rounded-full border border-dashed border-accent px-1.5 py-px text-[10px] font-bold text-accent-text">{p.added}</span> : null}
+              <span className="whitespace-nowrap tabular-nums text-muted">{n(p.chars)}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <p className="border-t border-line px-2.5 py-1.5 text-muted">Save below to apply. A digest is rewritten when the ticked sections change. The same choice is on the This company tab.</p>
+    </details>
+  );
+}
+
 function SectionRow({ roleId, formId, s, notes }: { roleId: string; formId: string; s: BriefSectionView; notes: string | null }) {
   const hasContent = s.lines.length > 0 || s.key === "notes";
   return (
@@ -182,6 +215,7 @@ function SectionRow({ roleId, formId, s, notes }: { roleId: string; formId: stri
       ) : (
         <p className="mt-1 text-xs text-muted">Nothing yet.</p>
       )}
+      {s.parts?.length ? <ResearchParts formId={formId} parts={s.parts} /> : null}
       {s.mode === "digest" && s.digests.length && !s.off ? (
         <div className="mt-2 space-y-1.5">
           {s.digests.map((d) => (

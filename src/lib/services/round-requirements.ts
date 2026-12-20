@@ -5,7 +5,7 @@ import type { AppDatabase, DbExecutor } from "../db/client";
 import { appSettings, companies, hiringSteps, jobFiles, questions, roles, roundPlaybooks, type RoundAdaptProposal, type RoundAgendaPart, type RoundCite, type RoundRequirements } from "../db/schema";
 import { isRoundKindKey, joinRoundFormats, parseRoundFormats, roundFormatsLabel, roundKind, type RoundKind } from "../jobs/round-catalog";
 import { addQuestion } from "./bank";
-import { MAX_PLAYBOOK_LINES, MAX_PLAYBOOK_LINE_CHARS, PLAYBOOK_LISTS, cleanPlaybook, defaultPlaybook, kindPlaybook, samePlaybook, type PlaybookList, type RoundPlaybook } from "../jobs/round-playbooks";
+import { MAX_PLAYBOOK_LINES, MAX_PLAYBOOK_LINE_CHARS, PLAYBOOK_LISTS, cleanPlaybook, defaultPlaybook, kindPlaybook, kindsByTemplate, samePlaybook, type PlaybookList, type RoundPlaybook } from "../jobs/round-playbooks";
 
 /*
  * What each round needs from you. A kind of round has built-in requirements
@@ -43,6 +43,7 @@ const EMPTY: Stored = {
   replaced: [],
   pins: null,
   banked: {},
+  order: {},
 };
 
 /** The sections of a round's structure, in the order the drawer shows them. */
@@ -83,6 +84,17 @@ const cleanAgenda = (v: unknown): RoundAgendaPart[] =>
         .slice(0, MAX_AGENDA)
     : [];
 
+const orderMap = (v: unknown): Record<string, string[]> =>
+  v && typeof v === "object" && !Array.isArray(v)
+    ? Object.fromEntries(
+        Object.entries(v as Record<string, unknown>)
+          .filter(([k]) => ORDER_LISTS.includes(k))
+          .map(([k, x]) => [k, strings(x)] as const)
+          .filter(([, x]) => x.length > 0),
+      )
+    : {};
+/** The lists whose lines can be dragged into another order. */
+const ORDER_LISTS: readonly string[] = ["asks", "judged", "bring", "prep", "questions", "unclear"];
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.trim() !== "") : []);
 
 /** A round's stored requirements, with every field present whatever version wrote it. */
@@ -105,6 +117,7 @@ export function normalizeRequirements(stored: RoundRequirements | null | undefin
     replaced: Array.isArray(stored.replaced) ? stored.replaced.filter((x) => x && isPlaybookList(x.list) && typeof x.text === "string" && typeof x.by === "string") : [],
     pins: Array.isArray(stored.pins) ? cleanPins(stored.pins) : null,
     banked: stringMap(stored.banked),
+    order: orderMap(stored.order),
   };
 }
 
@@ -124,7 +137,8 @@ const isEmpty = (r: Stored) =>
   !r.ready.length &&
   !r.replaced.length &&
   r.pins === null &&
-  !Object.keys(r.banked).length;
+  !Object.keys(r.banked).length &&
+  !Object.keys(r.order).length;
 const samePlaybookOrNull = (a: RoundPlaybook | null, b: RoundPlaybook | null) => (a && b ? samePlaybook(a, b) : a === b);
 
 /** The user's edits to kinds, by catalog key. */
@@ -209,6 +223,10 @@ export interface RoundState {
   /** The sections shown as boxes on the round, and who chose them. */
   pins: RoundSection[];
   pinsFrom: "round" | "kind" | "default";
+  /** Whether the round shows its boxes at all (see RoundBoxSettings.everyRound). */
+  showBoxes: boolean;
+  /** The lists the user dragged into their own order. */
+  reordered: string[];
 }
 
 const key = (s: string) => s.trim().toLowerCase();
@@ -218,8 +236,11 @@ export function roundState(
   kind: RoundKind | null,
   stored: RoundRequirements | null | undefined,
   edits: ReadonlyMap<string, RoundPlaybook>,
-  kindPins: ReadonlyMap<string, RoundSection[]> = new Map(),
+  boxes: ReadonlyMap<string, RoundSection[]> | RoundBoxSettings = new Map(),
 ): RoundState {
+  // A bare map of kind choices (as callers passed before the default existed) keeps boxes for rounds with something of their own only.
+  const settings: RoundBoxSettings = boxes instanceof Map ? { kinds: boxes, fallback: null, everyRound: false } : (boxes as RoundBoxSettings);
+  const kindPins = settings.kinds;
   const r = normalizeRequirements(stored);
   const partOf = (text: string): number | null => {
     const name = r.parts[key(text)];
@@ -248,6 +269,7 @@ export function roundState(
   const done = ticked.prep;
   const kindChoice = kind ? kindPins.get(kind.key) : undefined;
   const withMinutes = r.agenda.filter((a) => a.minutes);
+  const adapted = r.playbook !== null || r.agenda.length > 0 || r.questions.length > 0 || r.unclear.length > 0 || r.tests !== null;
   return {
     playbook,
     typical,
@@ -267,33 +289,100 @@ export function roundState(
     agendaMinutes: withMinutes.length ? withMinutes.reduce((n, a) => n + (a.minutes ?? 0), 0) : null,
     tests: r.tests,
     replaced: r.replaced,
-    adapted: r.playbook !== null || r.agenda.length > 0 || r.questions.length > 0 || r.unclear.length > 0 || r.tests !== null,
-    pins: cleanPins(r.pins ?? kindChoice ?? DEFAULT_ROUND_PINS),
+    adapted,
+    pins: cleanPins(r.pins ?? kindChoice ?? settings.fallback ?? DEFAULT_ROUND_PINS),
     pinsFrom: r.pins ? "round" : kindChoice ? "kind" : "default",
+    showBoxes: settings.everyRound || adapted || Boolean(r.pins) || Boolean(kindChoice),
+    reordered: Object.keys(r.order),
   };
 }
 
-/** The sections each kind of round shows as boxes, where the user chose them. */
-export function kindPins(db: DbExecutor): Map<string, RoundSection[]> {
+/** Which sections rounds show as boxes: the user's default, each kind's own choice, and whether a round shows boxes before it has anything of its own. */
+export interface RoundBoxSettings {
+  kinds: Map<string, RoundSection[]>;
+  /** The user's default for kinds with no choice; null uses DEFAULT_ROUND_PINS. */
+  fallback: RoundSection[] | null;
+  /** True shows boxes on every round; false only once a round has something of its own (a document was read, or it was edited). */
+  everyRound: boolean;
+}
+
+/** Keys in the stored value that are not kinds of round. */
+const DEFAULT_PINS_FIELD = "_default";
+const EVERY_ROUND_FIELD = "_everyRound";
+
+export function roundBoxSettings(db: DbExecutor): RoundBoxSettings {
   const raw = db.select({ value: appSettings.value }).from(appSettings).where(eq(appSettings.key, ROUND_PINS_KEY)).get()?.value;
-  const out = new Map<string, RoundSection[]>();
+  const out: RoundBoxSettings = { kinds: new Map(), fallback: null, everyRound: true };
   if (!raw) return out;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (parsed && typeof parsed === "object") for (const [k, v] of Object.entries(parsed)) if (isRoundKindKey(k) && Array.isArray(v)) out.set(k, cleanPins(v));
+    if (parsed && typeof parsed === "object") {
+      for (const [k, v] of Object.entries(parsed)) if (isRoundKindKey(k) && Array.isArray(v)) out.kinds.set(k, cleanPins(v));
+      const all = parsed as Record<string, unknown>;
+      if (Array.isArray(all[DEFAULT_PINS_FIELD])) out.fallback = cleanPins(all[DEFAULT_PINS_FIELD]);
+      if (typeof all[EVERY_ROUND_FIELD] === "boolean") out.everyRound = all[EVERY_ROUND_FIELD];
+    }
   } catch {
     // A value that does not parse means no choice was saved.
   }
   return out;
 }
 
+function writeBoxSettings(db: DbExecutor, settings: RoundBoxSettings): void {
+  const value = JSON.stringify({
+    ...Object.fromEntries(settings.kinds),
+    ...(settings.fallback ? { [DEFAULT_PINS_FIELD]: settings.fallback } : {}),
+    [EVERY_ROUND_FIELD]: settings.everyRound,
+  });
+  db.insert(appSettings).values({ key: ROUND_PINS_KEY, value }).onConflictDoUpdate({ target: appSettings.key, set: { value, updatedAt: new Date() } }).run();
+}
+
+/** The sections each kind of round shows as boxes, where the user chose them. */
+export function kindPins(db: DbExecutor): Map<string, RoundSection[]> {
+  return roundBoxSettings(db).kinds;
+}
+
 /** Shows these sections as boxes on every round of a kind that has no choice of its own. */
 export function saveKindPins(db: DbExecutor, kindKey: string, pins: readonly string[]): void {
   if (!isRoundKindKey(kindKey)) throw new RoundRequirementsError("That kind of round is not in the catalog.");
-  const all = Object.fromEntries(kindPins(db));
-  all[kindKey] = cleanPins(pins);
-  const value = JSON.stringify(all);
-  db.insert(appSettings).values({ key: ROUND_PINS_KEY, value }).onConflictDoUpdate({ target: appSettings.key, set: { value, updatedAt: new Date() } }).run();
+  const settings = roundBoxSettings(db);
+  settings.kinds.set(kindKey, cleanPins(pins));
+  writeBoxSettings(db, settings);
+}
+
+/** Drops a kind's own choice, so its rounds show the default boxes again. */
+export function clearKindPins(db: DbExecutor, kindKey: string): void {
+  const settings = roundBoxSettings(db);
+  if (!settings.kinds.delete(kindKey)) return;
+  writeBoxSettings(db, settings);
+}
+
+/** Gives every kind built on the same template as `kindKey` that kind's boxes. Returns how many kinds were changed. */
+export function copyKindPins(db: DbExecutor, kindKey: string, pins: readonly string[]): number {
+  const group = kindsByTemplate().find((g) => g.kinds.some((k) => k.key === kindKey));
+  if (!group) throw new RoundRequirementsError("That kind of round is not in the catalog.");
+  const settings = roundBoxSettings(db);
+  for (const k of group.kinds) settings.kinds.set(k.key, cleanPins(pins));
+  writeBoxSettings(db, settings);
+  return group.kinds.length;
+}
+
+/** The default boxes for kinds with no choice of their own (an empty list goes back to the built-in three), and whether every round shows boxes. */
+export function saveDefaultPins(db: DbExecutor, pins: readonly string[], everyRound: boolean): void {
+  const settings = roundBoxSettings(db);
+  const clean = cleanPins(pins);
+  settings.fallback = clean.length ? clean : null;
+  settings.everyRound = everyRound;
+  writeBoxSettings(db, settings);
+}
+
+/** How many rounds, on any job, chose their own boxes, by kind of round. */
+export function roundsWithOwnPins(db: DbExecutor): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const row of db.select({ kind: hiringSteps.kind, requirements: hiringSteps.requirements }).from(hiringSteps).all()) {
+    if (row.kind && Array.isArray(row.requirements?.pins)) out.set(row.kind, (out.get(row.kind) ?? 0) + 1);
+  }
+  return out;
 }
 
 export interface SectionSummary {
@@ -412,7 +501,7 @@ export function resetRoundPlaybook(db: DbExecutor, stepId: string): void {
   const row = stepRow(db, stepId);
   const typical = kindPlaybook(roundKind(row.kind), kindEdits(db));
   const r = normalizeRequirements(row.requirements);
-  write(db, stepId, prune({ ...r, playbook: null, cites: [], unclear: [], questions: [], proposal: null, adaptedAt: null, adaptedFrom: [], agenda: [], tests: null, replaced: [] }, typical));
+  write(db, stepId, prune({ ...r, playbook: null, cites: [], unclear: [], questions: [], proposal: null, adaptedAt: null, adaptedFrom: [], agenda: [], tests: null, replaced: [], order: {} }, typical));
 }
 
 export function saveRoundNotes(db: DbExecutor, stepId: string, notes: string): void {
@@ -465,6 +554,7 @@ function editList(db: DbExecutor, stepId: string, list: EditList, fn: (lines: st
   write(db, stepId, prune({ ...(out.r ?? before), playbook: playbook && !samePlaybook(playbook, typical) ? playbook : null }, typical));
 }
 
+const omit = <T,>(map: Record<string, T>, k: string): Record<string, T> => Object.fromEntries(Object.entries(map).filter(([x]) => x !== k));
 const without = (map: Record<string, string>, k: string): Record<string, string> => Object.fromEntries(Object.entries(map).filter(([x]) => x !== k));
 
 const withPart = (r: Stored, text: string, part: string | null | undefined): Stored => {
@@ -522,6 +612,85 @@ export function bringBackLine(db: DbExecutor, stepId: string, list: PlaybookList
     if (!hit) throw new RoundRequirementsError("That line is no longer listed as replaced. Reload the page.");
     return { lines: lines.some((l) => key(l) === key(hit.text)) ? lines : [...lines, hit.text] };
   });
+}
+
+
+/** `lines` in the order `suggested` had them; lines it does not know keep their place after the known ones. */
+function bySuggested(lines: readonly string[], suggested: readonly string[]): string[] {
+  const at = new Map(suggested.map((t, i) => [key(t), i] as const));
+  return lines
+    .map((text, i) => ({ text, rank: at.get(key(text)) ?? suggested.length + i }))
+    .sort((a, b) => a.rank - b.rank)
+    .map((x) => x.text);
+}
+
+const sameOrder = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => key(x) === key(b[i] ?? ""));
+
+/** Records the order a list had before its first move, and forgets it once the list is back in that order. */
+function withOrder(r: Stored, list: EditList, before: readonly string[], after: readonly string[]): Stored {
+  const suggested = r.order[list] ?? [...before];
+  const order = omit(r.order, list);
+  if (!sameOrder(after, bySuggested(after, suggested))) order[list] = suggested;
+  return { ...r, order };
+}
+
+const clampIndex = (n: number, max: number) => Math.max(0, Math.min(max, Number.isFinite(n) ? Math.trunc(n) : max));
+
+/**
+ * Moves one line to another place in its list (`toIndex` counts the lines
+ * without the moved one), or to another list of requirements with `toList`.
+ * The line keeps its words, source, agenda part and, between prep and
+ * deliverables, its tick.
+ */
+export function moveRoundLine(db: DbExecutor, stepId: string, list: EditList, text: string, toIndex: number, toList: EditList = list): void {
+  const gone = "That line is no longer on this round. Reload the page.";
+  if (toList === list) {
+    editList(db, stepId, list, (lines, r) => {
+      const i = lines.findIndex((l) => key(l) === key(text));
+      if (i < 0) throw new RoundRequirementsError(gone);
+      const rest = lines.filter((_, j) => j !== i);
+      const next = [...rest];
+      next.splice(clampIndex(toIndex, rest.length), 0, lines[i] as string);
+      return { lines: next, r: withOrder(r, list, lines, next) };
+    });
+    return;
+  }
+  if (!isPlaybookList(list) || !isPlaybookList(toList)) throw new RoundRequirementsError("A line can only move between the round's lists of requirements.");
+  const row = stepRow(db, stepId);
+  const typical = kindPlaybook(roundKind(row.kind), kindEdits(db));
+  const r = normalizeRequirements(row.requirements);
+  const current = r.playbook ?? typical;
+  const line = current[list].find((l) => key(l) === key(text));
+  if (!line) throw new RoundRequirementsError(gone);
+  if (current[toList].some((l) => key(l) === key(line))) throw new RoundRequirementsError("That line is already in that section.");
+  if (current[toList].length >= LIST_LIMIT[toList]) throw new RoundRequirementsError(`A round holds at most ${LIST_LIMIT[toList]} lines there. Remove one first.`);
+  const target = [...current[toList]];
+  target.splice(clampIndex(toIndex, target.length), 0, line);
+  const playbook = cleanPlaybook({ ...current, [list]: current[list].filter((l) => key(l) !== key(line)), [toList]: target });
+  // A tick moves with the line where the other list has ticks too.
+  const ticked = (list === "prep" ? r.done : list === "bring" ? r.ready : []).some((d) => key(d) === key(line));
+  const done = toList === "prep" && ticked ? [...r.done, line] : r.done;
+  const ready = toList === "bring" && ticked ? [...r.ready, line] : r.ready;
+  write(db, stepId, prune({ ...r, playbook: playbook && !samePlaybook(playbook, typical) ? playbook : null, done, ready }, typical));
+}
+
+/** Puts a list back in the order it had before the user dragged its lines. */
+export function resetRoundOrder(db: DbExecutor, stepId: string, list: EditList): void {
+  editList(db, stepId, list, (lines, r) => {
+    const suggested = r.order[list];
+    return { lines: suggested ? bySuggested(lines, suggested) : lines, r: { ...r, order: omit(r.order, list) } };
+  });
+}
+
+/** Moves one part of the agenda to another place (`toIndex` counts the parts without the moved one). */
+export function moveAgendaPart(db: DbExecutor, stepId: string, name: string, toIndex: number): void {
+  const row = stepRow(db, stepId);
+  const r = normalizeRequirements(row.requirements);
+  const i = r.agenda.findIndex((a) => key(a.name) === key(name));
+  if (i < 0) throw new RoundRequirementsError("That part is no longer on the agenda. Reload the page.");
+  const rest = r.agenda.filter((_, j) => j !== i);
+  rest.splice(clampIndex(toIndex, rest.length), 0, r.agenda[i] as RoundAgendaPart);
+  write(db, stepId, { ...r, agenda: rest });
 }
 
 /** Saves the round's agenda: its parts in order, each with minutes or none. */
@@ -771,8 +940,12 @@ export function applyAdapt(db: DbExecutor, stepId: string, picks: AdaptPicks): n
         ...r,
         playbook: playbook && !samePlaybook(playbook, typical) ? playbook : null,
         cites,
-        unclear: proposal.unclear,
-        questions: proposal.questions,
+        // A list you put in your own order keeps it for the lines that stay; new lines follow.
+        unclear: r.order.unclear ? bySuggested(proposal.unclear, r.unclear) : proposal.unclear,
+        questions: r.order.questions ? bySuggested(proposal.questions, r.questions) : proposal.questions,
+        order: Object.fromEntries(
+          Object.entries(r.order).map(([k, v]) => (k === "unclear" ? [k, proposal.unclear] : k === "questions" ? [k, proposal.questions] : [k, v])),
+        ),
         proposal: null,
         adaptedAt: new Date().toISOString(),
         adaptedFrom: proposal.read,
