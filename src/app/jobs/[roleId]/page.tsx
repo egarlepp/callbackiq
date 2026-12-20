@@ -174,7 +174,7 @@ import { AttachSheetForm } from "@/components/attach-sheet-form";
 import { listLessons } from "@/lib/services/lessons";
 import {
   kindEdits,
-  kindPins,
+  roundBoxSettings,
   roundDocumentsForJob,
   roundState,
 } from "@/lib/services/round-requirements";
@@ -932,7 +932,7 @@ export default async function JobPage({
   const focusRound = loop?.focus.round ?? null;
   const roundKindEdits = kindEdits(ctx.database.db);
   const roundDocs = roundDocumentsForJob(ctx.database.db, job.id);
-  const roundKindPins = kindPins(ctx.database.db);
+  const roundKindPins = roundBoxSettings(ctx.database.db);
   const roundStates = new Map(
     process.map(
       (s) =>

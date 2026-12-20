@@ -2,6 +2,7 @@
 
 import { startBackgroundRun } from "@/lib/app/background-runs";
 import { jobLabel, roundLabel } from "@/lib/app/run-labels";
+import { revalidatePath } from "next/cache";
 import { redirect } from "@/lib/app/fresh-redirect";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import {
@@ -10,7 +11,10 @@ import {
   roundPrep,
   saveDebrief,
   setPrepDone,
+  BRIEF_USES,
+  setBriefSectionUse,
   updateBriefSettings,
+  type BriefUse,
 } from "@/lib/services/job-prep";
 import { logJobActivity, logRoundActivity } from "@/lib/services/job-activity";
 import { writeDebriefSynopsis } from "@/lib/services/round-prep";
@@ -23,6 +27,7 @@ import { BRIEF_MODES, BRIEF_WEIGHTS, DIGEST_SECTIONS, OPTIONAL_BRIEF_SECTIONS } 
  * never logged or echoed in errors.
  */
 
+const strs = (form: FormData, key: string): string[] => form.getAll(key).filter((v): v is string => typeof v === "string");
 const str = (form: FormData, key: string): string => {
   const v = form.get(key);
   return typeof v === "string" ? v : "";
@@ -118,6 +123,8 @@ export async function saveBriefAction(roleId: string, form: FormData): Promise<v
       notes: str(form, "notes"),
       weights: Object.fromEntries(OPTIONAL_BRIEF_SECTIONS.flatMap((k) => (pick(`weight-${k}`, BRIEF_WEIGHTS) ? [[k, pick(`weight-${k}`, BRIEF_WEIGHTS)]] : []))),
       modes: Object.fromEntries(DIGEST_SECTIONS.flatMap((k) => (pick(`mode-${k}`, BRIEF_MODES) ? [[k, pick(`mode-${k}`, BRIEF_MODES)]] : []))),
+      // The company brief's sections: every one the form listed, less the ones still ticked.
+      ...(form.has("research-key") ? { researchOff: strs(form, "research-key").filter((k) => !strs(form, "research-on").includes(k)) } : {}),
     });
     logJobActivity(ctx.database.db, roleId, "Edited what Claude sees");
   } catch (err) {
@@ -126,6 +133,18 @@ export async function saveBriefAction(roleId: string, form: FormData): Promise<v
   // Sections just switched to digest get theirs written in the background.
   await startDigestRun(ctx, roleId);
   redirect(`${jobPath(roleId)}?saved=1#brief`);
+}
+
+/**
+ * Turns one company brief section on or off for this job, from a switch on the
+ * This company tab: in what Claude sees ("claude") or as material for its
+ * cheat sheets ("sheet"). Saves at once and stays on the page.
+ */
+export async function setBriefSectionUseAction(roleId: string, use: BriefUse, key: string, on: boolean): Promise<void> {
+  const ctx = await requireUnlocked();
+  if (!(BRIEF_USES as readonly string[]).includes(use) || typeof key !== "string" || key.length > 80) return;
+  setBriefSectionUse(ctx.database.db, roleId, use, key, on === true);
+  revalidatePath("/", "layout");
 }
 
 /** Starts writing the job's missing or out-of-date digests in the background, when there are any and Claude is set up. */

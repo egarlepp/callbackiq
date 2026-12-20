@@ -674,6 +674,12 @@ export interface RoundRequirements {
   pins?: string[] | null;
   /** Questions to expect that were added to the question bank: text in lower case, then the question's id. */
   banked?: Record<string, string>;
+  /**
+   * For each list whose lines the user dragged into their own order: the order
+   * the lines had before the first move, so "Back to suggested order" can
+   * restore it. A list with no entry is in its suggested order.
+   */
+  order?: Record<string, string[]>;
 }
 
 export const hiringSteps = sqliteTable(
@@ -1765,6 +1771,12 @@ export interface SheetResearch {
    * gets a short search for it instead of an empty section.
    */
   extras?: string[];
+  /**
+   * Set when the company statements were taken from the company's research
+   * brief rather than searched: which brief, how many additions and which
+   * sections were left out. A different stamp means the brief changed since.
+   */
+  brief?: string;
 }
 
 /** One cheat sheet per interview round, whichever way it was made. */

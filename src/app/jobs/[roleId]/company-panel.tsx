@@ -6,13 +6,16 @@ import { Banner, Chip, MetricCard } from "@/components/ui";
 import { briefPeople } from "@/lib/companies/brief-people";
 import { BriefSections } from "@/components/brief-sections";
 import { similarPeople } from "@/lib/companies/match";
+import { eq } from "drizzle-orm";
 import { addBriefPersonAction } from "../actions";
+import { setBriefSectionUseAction } from "../prep-actions";
+import { roles } from "@/lib/db/schema";
 import type { AppDatabase } from "@/lib/db/client";
 import { STAGE_LABELS, STAGE_TONES } from "@/lib/jobs/labels";
 import { companyHref, personHref } from "@/lib/links";
 import { companyKpis, getCompanyPage, groupPeopleByRole, type CompanyKpis, type CompanyPage } from "@/lib/services/companies";
 import type { JobProject } from "@/lib/services/jobs";
-import { getCompanyResearch, type BriefView } from "@/lib/services/research";
+import { addedNote, getCompanyResearch, type BriefView } from "@/lib/services/research";
 
 const DAY_MS = 86_400_000;
 const dayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -23,13 +26,24 @@ export interface CompanyAbout {
   kpi: CompanyKpis;
   brief: BriefView | null;
   roleId: string;
+  /** The brief sections this job leaves out of what Claude sees, and out of its cheat sheets. */
+  claudeOff: string[];
+  sheetOff: string[];
 }
 
 export function companyAbout(db: AppDatabase, companyId: string, roleId: string, today: string): CompanyAbout | null {
   const page = getCompanyPage(db, companyId, today);
   if (!page) return null;
   const research = getCompanyResearch(db, companyId);
-  return { page, kpi: companyKpis(db, companyId, today), brief: research?.briefs[0] ?? null, roleId };
+  const settings = db.select({ s: roles.briefSettings }).from(roles).where(eq(roles.id, roleId)).get()?.s;
+  return {
+    page,
+    kpi: companyKpis(db, companyId, today),
+    brief: research?.briefs[0] ?? null,
+    roleId,
+    claudeOff: settings?.researchOff ?? [],
+    sheetOff: settings?.sheetOff ?? [],
+  };
 }
 
 function hostOf(url: string): string {
@@ -175,8 +189,18 @@ export function CompanyPanel({ job, about }: { job: JobProject; about: CompanyAb
               <>
                 {ageDays !== null && ageDays > 30 ? <Banner tone="warn">This brief is {ageDays} days old. Write a fresh one before the interview.</Banner> : null}
                 <div className="rounded-lg border border-line bg-surface-2 px-4 py-3">
-                  <BriefSections markdown={brief.markdown} prefix="job-company-brief" />
+                  <BriefSections
+                    markdown={brief.markdown}
+                    prefix="job-company-brief"
+                    additions={brief.additions.map((a) => ({ id: a.id, markdown: a.markdown, note: addedNote(a.createdAt) }))}
+                    uses={{ claudeOff: about.claudeOff, sheetOff: about.sheetOff, set: setBriefSectionUseAction.bind(null, about.roleId) }}
+                  />
                 </div>
+                <p className="mt-2 text-xs text-muted">
+                  The two switches on each section are for this job only. <b className="text-ink">Claude sees</b> sends the section with this job&apos;s
+                  answers, mock follow-ups and drafts; <b className="text-ink">Cheat sheets</b> lets a sheet for this job draw on it. Sections Dig deeper
+                  added are marked with the day they were added.
+                </p>
                 <p className="mt-2 text-xs">
                   <Link href={`${href}#research`} className="font-semibold text-accent-text underline">
                     Sources, older briefs and a fresh brief on the company page

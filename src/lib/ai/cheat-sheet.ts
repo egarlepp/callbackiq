@@ -253,7 +253,14 @@ export function mergeOrgResearch(company: SheetResearch, org: SheetResearch | nu
     .map((it) => ({ ...it, urls: [...new Set(it.urls.map(canonicalUrl))].filter((u) => known.has(u)) }))
     .filter((it) => it.urls.length > 0)
     .slice(0, MAX_RESEARCH_ITEMS);
-  return { items, sources, searchCount: company.searchCount + (org?.searchCount ?? 0), orgKey: key, ...(company.extras?.length ? { extras: company.extras } : {}) };
+  return {
+    items,
+    sources,
+    searchCount: company.searchCount + (org?.searchCount ?? 0),
+    orgKey: key,
+    ...(company.extras?.length ? { extras: company.extras } : {}),
+    ...(company.brief ? { brief: company.brief } : {}),
+  };
 }
 
 const squash = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

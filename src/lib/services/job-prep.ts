@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, or } from "drizzle-orm";
+import { and, eq, isNotNull, or } from "drizzle-orm";
 import { listProcess, processBriefLines } from "./hiring-process";
 import { z } from "zod";
 import type { UnlockedContext } from "../app/runtime";
@@ -21,9 +21,11 @@ import {
 } from "../db/schema";
 import { daysBetween, localIsoDate } from "../jobs/calendar";
 import { ARRANGEMENT_LABELS } from "../jobs/labels";
-import { BRIEF_MODES, BRIEF_WEIGHTS, buildJobBrief, MAX_NOTES_CHARS, OPTIONAL_BRIEF_SECTIONS, type JobBrief, type JobBriefInput, type JobBriefSection } from "../jobs/brief";
+import { BRIEF_MODES, BRIEF_WEIGHTS, buildJobBrief, MAX_NOTES_CHARS, OPTIONAL_BRIEF_SECTIONS, type BriefSettings, type JobBrief, type JobBriefInput, type JobBriefSection } from "../jobs/brief";
 import { interviewIsClose, PREP_TEMPLATE, prepSteps, type AutoCheck, type PrepStepView } from "../jobs/prep";
+import { cleanOff, pickedMarkdown } from "../research/brief-picks";
 import { JobError } from "./jobs";
+import { latestBrief, latestBriefSections } from "./research";
 import { importSource } from "./sources";
 
 /*
@@ -64,14 +66,9 @@ export function jobBriefInput(db: AppDatabase, roleId: string, today: string = l
         .where(eq(roundInterviewers.roundId, next.id))
         .all()
     : [];
-  const research = role.companyId
-    ? db
-        .select({ md: researchBriefs.briefMarkdown })
-        .from(researchBriefs)
-        .where(eq(researchBriefs.companyId, role.companyId))
-        .orderBy(desc(researchBriefs.fetchedAt))
-        .get()
-    : undefined;
+  const brief = latestBrief(db, role.companyId);
+  const parts = brief ? latestBriefSections(brief) : null;
+  const researchOff = parts ? cleanOff(role.briefSettings?.researchOff, parts.sections) : [];
 
   return {
     title: role.title,
@@ -85,7 +82,8 @@ export function jobBriefInput(db: AppDatabase, roleId: string, today: string = l
       ? { summary: role.jdAnalysis.summary, competencies: role.jdAnalysis.competencies.map((c) => ({ name: c.name, weight: c.weight })) }
       : null,
     competencies: role.competencies,
-    researchMarkdown: research?.md ?? null,
+    researchMarkdown: parts ? pickedMarkdown(parts, researchOff) || null : null,
+    researchSections: parts?.sections.map((p) => ({ key: p.key, title: p.title, added: p.added, chars: p.chars, on: !researchOff.includes(p.key) })) ?? [],
     debriefs: rounds
       .filter((r) => r.debrief)
       .map((r) => ({
@@ -152,15 +150,19 @@ export const briefSettingsSchema = z.object({
     .transform((v) => v.trim() || null),
   weights: z.partialRecord(sectionKey, z.enum(BRIEF_WEIGHTS)).default({}),
   modes: z.partialRecord(sectionKey, z.enum(BRIEF_MODES)).default({}),
+  /** Company brief sections to leave out; absent keeps the saved choice. */
+  researchOff: z.array(z.string().max(80)).max(60).optional(),
 });
 
 export function updateBriefSettings(db: AppDatabase, roleId: string, input: z.input<typeof briefSettingsSchema>): void {
-  const { notes, weights, modes } = briefSettingsSchema.parse(input);
+  const { notes, weights, modes, researchOff } = briefSettingsSchema.parse(input);
+  const saved = db.select({ settings: roles.briefSettings }).from(roles).where(eq(roles.id, roleId)).get()?.settings;
+  const off = researchOff ?? saved?.researchOff;
   const res = db
     .update(roles)
     .set({
       briefNotes: notes,
-      briefSettings: { weights, modes },
+      briefSettings: { weights, modes, ...(off?.length ? { researchOff: [...new Set(off)] } : {}), ...(saved?.sheetOff?.length ? { sheetOff: saved.sheetOff } : {}) },
       // Kept in step for anything still reading the old on/off list.
       briefExcluded: Object.entries(weights)
         .filter(([, w]) => w === "off")
@@ -169,6 +171,29 @@ export function updateBriefSettings(db: AppDatabase, roleId: string, input: z.in
     .where(eq(roles.id, roleId))
     .run();
   if (res.changes === 0) throw new JobError("JOB_NOT_FOUND");
+}
+
+export const BRIEF_USES = ["claude", "sheet"] as const;
+export type BriefUse = (typeof BRIEF_USES)[number];
+
+/** Turns one company brief section on or off for this job: in what Claude sees, or as material for its cheat sheets. */
+export function setBriefSectionUse(db: AppDatabase, roleId: string, use: BriefUse, key: string, on: boolean): void {
+  const role = db.select({ settings: roles.briefSettings, companyId: roles.companyId }).from(roles).where(eq(roles.id, roleId)).get();
+  if (!role) throw new JobError("JOB_NOT_FOUND");
+  const brief = latestBrief(db, role.companyId);
+  const sections = brief ? latestBriefSections(brief).sections : [];
+  if (!sections.some((s) => s.key === key)) return;
+  const field = use === "claude" ? "researchOff" : "sheetOff";
+  const off = new Set(cleanOff(role.settings?.[field], sections));
+  if (on) off.delete(key);
+  else off.add(key);
+  const next: BriefSettings = { ...role.settings, [field]: [...off] };
+  if (!next.researchOff?.length) delete next.researchOff;
+  if (!next.sheetOff?.length) delete next.sheetOff;
+  db.update(roles)
+    .set({ briefSettings: next })
+    .where(eq(roles.id, roleId))
+    .run();
 }
 
 // ── Prep countdown ──────────────────────────────────────────────────────────

@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronDown, ChevronsDownUp, ChevronsUpDown, Search, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown, Eye, FileText, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useTransition, type MouseEvent } from "react";
 import { PlainMarkdown } from "./plain-markdown";
+import { sectionKeys } from "@/lib/research/brief-picks";
 import { briefSections, matchSections, type BriefSection } from "@/lib/research/brief-sections";
 
 /** Research added to a brief later, shown as more sections with a note of when. */
@@ -13,7 +14,63 @@ export interface BriefAddition {
   note: string;
 }
 
+/** Where one job uses each section: the keys it leaves out, and the action that saves a switch. */
+export interface BriefUses {
+  claudeOff: readonly string[];
+  sheetOff: readonly string[];
+  set: (use: "claude" | "sheet", key: string, on: boolean) => Promise<void>;
+}
+
 const HIGHLIGHT = "brief-search";
+
+/** One switch on a section's title row. It saves as it is flipped. */
+function UseSwitch({ label, hint, icon, on, onChange }: { label: string; hint: string; icon: React.ReactNode; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label
+      title={hint}
+      className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold transition-colors ${
+        on ? "border-accent bg-accent/10 text-accent-text" : "border-line-2 text-muted line-through decoration-muted/60"
+      }`}
+    >
+      <input type="checkbox" checked={on} onChange={(e) => onChange(e.currentTarget.checked)} className="sr-only" />
+      <span className="[&_svg]:size-3" aria-hidden>
+        {icon}
+      </span>
+      {label}
+    </label>
+  );
+}
+
+/** The two switches of one section, shown at once and saved in the background. */
+function UseSwitches({ uses, sectionKey, title }: { uses: BriefUses; sectionKey: string; title: string }) {
+  const [claude, setClaude] = useState(!uses.claudeOff.includes(sectionKey));
+  const [sheet, setSheet] = useState(!uses.sheetOff.includes(sectionKey));
+  const [, start] = useTransition();
+  return (
+    <span className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+      <UseSwitch
+        label="Claude sees"
+        hint={claude ? `"${title}" is sent to Claude with this job. Click to leave it out.` : `"${title}" is left out of what Claude sees for this job. Click to send it.`}
+        icon={<Eye />}
+        on={claude}
+        onChange={(on) => {
+          setClaude(on);
+          start(() => uses.set("claude", sectionKey, on));
+        }}
+      />
+      <UseSwitch
+        label="Cheat sheets"
+        hint={sheet ? `Cheat sheets for this job may draw on "${title}". Click to keep it out of them.` : `Cheat sheets for this job leave "${title}" alone. Click to let them use it.`}
+        icon={<FileText />}
+        on={sheet}
+        onChange={(on) => {
+          setSheet(on);
+          start(() => uses.set("sheet", sectionKey, on));
+        }}
+      />
+    </span>
+  );
+}
 
 /** Marks every match of `needle` inside `root` with the CSS Custom Highlight API, where the browser has it. */
 function highlight(root: HTMLElement | null, needle: string): void {
@@ -47,18 +104,24 @@ export function BriefSections({
   prefix = "brief",
   additions = [],
   searchable = false,
+  uses,
 }: {
   markdown: string;
   prefix?: string;
   additions?: readonly BriefAddition[];
   searchable?: boolean;
+  /** With this, every section carries two switches for one job: sent to Claude, and used by its cheat sheets. */
+  uses?: BriefUses;
 }) {
   const { intro, sections } = useMemo(() => {
     const own = briefSections(markdown, prefix);
     const added = additions.flatMap((a, i): (BriefSection & { note?: string })[] =>
       briefSections(a.markdown, `${prefix}-added-${i + 1}`).sections.map((s) => ({ ...s, note: a.note })),
     );
-    return { intro: own.intro, sections: [...own.sections, ...added] as (BriefSection & { note?: string })[] };
+    const all = [...own.sections, ...added] as (BriefSection & { note?: string })[];
+    // The same keys the job's settings use (see research/brief-picks.ts).
+    const keys = sectionKeys(all.map((s) => s.title));
+    return { intro: own.intro, sections: all.map((s, i) => ({ ...s, key: keys[i] as string })) };
   }, [markdown, prefix, additions]);
   const first = sections[0]?.id;
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set(first ? [first] : []));
@@ -190,6 +253,7 @@ export function BriefSections({
                 <ChevronDown className="size-4 shrink-0 -rotate-90 text-muted transition-transform group-open/brief:rotate-0" aria-hidden />
                 <h3 className="text-base font-bold text-ink">{s.title}</h3>
                 {s.note ? <span className="rounded-full border border-dashed border-accent px-2 py-0.5 text-[11px] font-bold text-accent-text">{s.note}</span> : null}
+                {uses && !/^sources?$/i.test(s.title.trim()) ? <UseSwitches uses={uses} sectionKey={s.key} title={s.title} /> : null}
               </summary>
               <div className="px-4 pt-1 pb-4">{s.body ? <PlainMarkdown markdown={s.body} /> : <p className="text-sm text-muted">Nothing in this section.</p>}</div>
             </details>

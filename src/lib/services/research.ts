@@ -5,6 +5,7 @@ import { mergeSources, researchCompany, researchDetails, researchMore, type Rese
 import { detailsToFill, readDetails, type ResearchDetails } from "../companies/company-details";
 import type { AppDatabase } from "../db/client";
 import { companies, researchBriefAdditions, researchBriefs, roles, type BriefSource } from "../db/schema";
+import { companySections, type CompanySections } from "../research/brief-picks";
 import { BRIEF_TOPICS, isBriefTopic, phraseHeading } from "../research/brief-topics";
 import { upsertCompany } from "./sources";
 
@@ -292,4 +293,41 @@ function briefAdditions(db: AppDatabase, briefIds: string[]): Map<string, BriefA
     out.set(a.briefId, [...(out.get(a.briefId) ?? []), view]);
   }
   return out;
+}
+
+const addedFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+
+/** How a section Dig deeper added is marked wherever it shows. */
+export function addedNote(at: Date): string {
+  return `Added ${addedFmt.format(at)}`;
+}
+
+/** The company's newest brief with what Dig deeper added to it, oldest first; null when there is no brief. */
+export interface LatestBrief {
+  id: string;
+  markdown: string;
+  fetchedAt: Date;
+  sources: BriefSource[];
+  additions: BriefAdditionView[];
+}
+
+export function latestBrief(db: AppDatabase, companyId: string | null): LatestBrief | null {
+  if (!companyId) return null;
+  const brief = db.select().from(researchBriefs).where(eq(researchBriefs.companyId, companyId)).orderBy(desc(researchBriefs.fetchedAt)).get();
+  if (!brief) return null;
+  return {
+    id: brief.id,
+    markdown: brief.briefMarkdown,
+    fetchedAt: brief.fetchedAt,
+    sources: brief.sources.map((s) => ({ ...s, cited: s.cited ?? true })),
+    additions: briefAdditions(db, [brief.id]).get(brief.id) ?? [],
+  };
+}
+
+/** A brief's sections, its own and the added ones, as a job chooses among them. */
+export function latestBriefSections(brief: LatestBrief): CompanySections {
+  return companySections(
+    brief.markdown,
+    brief.additions.map((a) => ({ markdown: a.markdown, note: addedNote(a.createdAt) })),
+  );
 }

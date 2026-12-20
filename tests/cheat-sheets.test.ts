@@ -36,7 +36,8 @@ import { applyFocus, PAGE_WORDS, planFor, PLAN_TITLES, stageLines, stageOf } fro
 import { roundKind } from "@/lib/jobs/round-catalog";
 import { AppRuntime, type UnlockedContext } from "@/lib/app/runtime";
 import { loadConfig } from "@/lib/config";
-import { answerLibrary, cheatSheets, companies, facts, interviewers, interviewRounds, questionSources, questions, sourceDocuments } from "@/lib/db/schema";
+import { answerLibrary, cheatSheets, companies, facts, interviewers, interviewRounds, questionSources, questions, researchBriefs, sourceDocuments } from "@/lib/db/schema";
+import { setBriefSectionUse } from "@/lib/services/job-prep";
 import {
   BUILD_WARNINGS,
   buildSheet,
@@ -982,6 +983,50 @@ describe("cheat sheets for an interview", () => {
       ask: [{ label: "", text: "What does the SE team look like?", facts: [], research: [], estimate: false, gap: null }],
       read: [{ label: "", text: "Recruiter: expect motivation and logistics, not product depth.", facts: [], research: [], estimate: false, gap: null }],
     },
+  });
+
+  it("fills the company lines from the research brief on file and searches only for what it lacks", async () => {
+    const { db } = ctx.database;
+    const companyId = getJob(db, roleId)?.companyId ?? "";
+    db.insert(researchBriefs)
+      .values({
+        companyId,
+        briefMarkdown: "## What they sell\n- A month-end close product for mid-market controllers.\n\n## Key people\n- Robin Hale runs recruiting for the sales org.",
+        sources: [{ title: "Northwind", url: "https://example.com/9" }],
+        fetchedAt: new Date("2027-01-04T12:00:00Z"),
+      })
+      .run();
+    const first = fakeClient({ parsed: [composeOut(factAlias(factId))], search: [{ text: "Robin Hale's team hires for the sales org.", urls: ["https://example.com/2"] }] });
+    const out = await buildSheet(db, first.client, { roleId, roundId }, "generate", { now: new Date("2027-01-05T12:00:00Z") });
+    expect(out).toMatchObject({ fromBrief: true, newsSearched: false });
+    const saved = db.select().from(cheatSheets).where(eq(cheatSheets.roundId, roundId)).get()?.research;
+    expect(saved?.brief).toBeTruthy();
+    expect(saved?.items.some((i) => i.text === "What they sell: A month-end close product for mid-market controllers.")).toBe(true);
+    // The company search did not run: the only search asked about the interviewers and their org.
+    expect(JSON.stringify(first.create.mock.calls)).not.toContain("month-end");
+    const searches = first.create.mock.calls.length;
+
+    // Turning a section off for cheat sheets rebuilds the research without it.
+    setBriefSectionUse(db, roleId, "sheet", "key-people", false);
+    const second = fakeClient({ parsed: [composeOut(factAlias(factId))] });
+    await buildSheet(db, second.client, { roleId, roundId }, "generate", { now: new Date("2027-01-06T12:00:00Z") });
+    const after = db.select().from(cheatSheets).where(eq(cheatSheets.roundId, roundId)).get()?.research;
+    expect(after?.brief).not.toBe(saved?.brief);
+    expect(after?.items.some((i) => i.text.startsWith("Key people:"))).toBe(false);
+
+    // A brief older than a week gets a short search for recent news on top.
+    const third = fakeClient({ parsed: [composeOut(factAlias(factId))], search: [{ text: "Northwind Ledger opened a Denver office.", urls: ["https://example.com/3"] }] });
+    setBriefSectionUse(db, roleId, "sheet", "key-people", true);
+    const late = await buildSheet(db, third.client, { roleId, roundId }, "generate", { now: new Date("2027-02-01T12:00:00Z") });
+    expect(late).toMatchObject({ fromBrief: true, newsSearched: true });
+    expect(JSON.stringify(third.create.mock.calls)).toContain("Recent news");
+
+    // "Fresh web search for everything" ignores the brief.
+    const fresh = fakeClient({ parsed: [composeOut(factAlias(factId))], search: [{ text: "Northwind Ledger was founded in 2018.", urls: ["https://example.com/1"] }] });
+    const all = await buildSheet(db, fresh.client, { roleId, roundId }, "generate", { now: new Date("2027-02-20T12:00:00Z"), source: "fresh" });
+    expect(all.fromBrief).toBe(false);
+    expect(fresh.create.mock.calls.length).toBeGreaterThanOrEqual(1);
+    expect(searches).toBeLessThanOrEqual(1);
   });
 
   it("generates a sheet, reuses research within a week, and never sends pay or unverified facts", async () => {

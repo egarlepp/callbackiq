@@ -27,6 +27,38 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.54.0",
+    date: "2026-12-20",
+    summary: "Company research now works section by section for each job, cheat sheets start from the research on file, round lines can be dragged into your order, and Roles, Rounds sets the boxes each kind of round shows.",
+    groups: [
+      {
+        area: "Company research on a job",
+        items: [
+          "The This company tab of a job now shows what Dig deeper added to the brief, marked Added, after the brief's own sections.",
+          "Each section has two switches, Claude sees and Cheat sheets. Turn one off to keep that section out of this job's What Claude sees brief or out of what its cheat sheets are built from. Both start on, and other jobs at the company are not affected.",
+          "What Claude sees now includes the Dig deeper sections, and lists the brief's sections under Company research with a tick each. If a job's company research is sent as a digest and the brief has Dig deeper sections, the digest shows as out of date until it is written again.",
+        ],
+      },
+      {
+        area: "Cheat sheets",
+        items: [
+          "Generate has a new choice, Research on file first, search only for gaps (the default when the company has a research brief). The company lines come from the brief's sections with their sources, and Claude searches only for the interviewers and their team, for added sections the brief does not cover, and for recent news when the brief is more than 7 days old.",
+          "Fresh web search for everything works as Generate did before.",
+          "From what's in the app now reads the brief section by section, with what Dig deeper added, instead of a flat list of its first lines.",
+        ],
+      },
+      {
+        area: "Rounds",
+        items: [
+          "In a round's Round structure drawer, every line and agenda part has a handle: drag it to another place, or drag a requirement onto another section to move it there. With the keyboard, Space picks a line up, the arrow keys move it, Enter drops it and Escape puts it back.",
+          "A list in your own order says so and has Back to the suggested order. Reading a document again keeps your order for the lines that stay.",
+          "Roles, Rounds has a new Boxes on a round card: the default boxes, a choice per kind of round with Copy to all kinds of the same group, and whether every round shows boxes or only rounds with something of their own.",
+          "Rounds now show their boxes from the start, filled with what the kind of round typically needs. Choose Only rounds that have something of their own on Roles, Rounds to go back to how it was.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.53.0",
     date: "2026-12-20",
     summary: "Speech-to-text models can now be downloaded right from Settings, Speech model, no Handy needed.",

@@ -54,12 +54,17 @@ export async function buildSheetAction(roleId: string, roundId: string, form: Fo
   const mode = str(form, "mode") === "app_data" ? "app_data" : "generate";
   const refreshResearch = str(form, "refresh") === "1";
   const extras = extrasOf(form);
+  const source = str(form, "research") === "fresh" ? "fresh" : "brief";
   const db = ctx.database.db;
   startBackgroundRun(ctx, { feature: "sheet-compose", key: `sheet-build:${roundId}`, label: `Cheat sheet: ${roundLabel(db, roundId)}`, href: path }, async () => {
-    const out = await buildSheet(db, client, { roleId, roundId }, mode, { refreshResearch, ...(extras ? { extras } : {}) });
+    const out = await buildSheet(db, client, { roleId, roundId }, mode, { refreshResearch, source, ...(extras ? { extras } : {}) });
     logRoundActivity(db, roundId, mode === "generate" ? "Generated a cheat sheet" : "Built a cheat sheet from the app's data");
     const note = [
-      out.warning ? "" : out.toppedUp ? "Company research from earlier was reused, with a fresh search on the interviewers and their org." : out.reusedResearch ? "Research from earlier was reused." : mode === "generate" ? "Fresh research done." : "",
+      out.warning
+        ? ""
+        : out.fromBrief
+          ? `Company research came from the brief on file${out.newsSearched ? ", with a short search for what changed since" : ""}${out.toppedUp ? ", plus a search on the interviewers and their org" : ""}.`
+          : out.toppedUp ? "Company research from earlier was reused, with a fresh search on the interviewers and their org." : out.reusedResearch ? "Research from earlier was reused." : mode === "generate" ? "Fresh research done." : "",
       out.extrasSearched ? "A short search ran for the sections you added." : "",
       out.emptyExtras.length ? `Nothing found for: ${out.emptyExtras.join(", ")}.` : "",
       out.flagged ? `${out.flagged} ${out.flagged === 1 ? "line needs" : "lines need"} a detail from you.` : "",

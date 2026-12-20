@@ -6,6 +6,8 @@ import { z } from "zod";
 import {
   checkSheetWithClaude,
   composeSheet,
+  MAX_RESEARCH_ITEMS,
+  MAX_RESEARCH_SOURCES,
   mergeExtraResearch,
   mergeOrgResearch,
   orgKey,
@@ -41,7 +43,6 @@ import {
   interviewers,
   questions,
   questionSources,
-  researchBriefs,
   roles,
   sourceDocuments,
   roundInterviewers,
@@ -58,7 +59,9 @@ import {
 } from "../db/schema";
 import { extractDocumentText } from "../ingest/parse";
 import { localIsoDate } from "../jobs/calendar";
+import { cleanOff } from "../research/brief-picks";
 import { jobBriefText } from "./job-prep";
+import { latestBrief, latestBriefSections } from "./research";
 import { getJobProfile } from "./role-profiles";
 import { saveSheetDraft, verifiedFactIds } from "./library";
 import { upsertCompany } from "./sources";
@@ -320,27 +323,88 @@ function wholeRole(role: string | undefined): string | null {
   return t && !isClipped(t) ? t : null;
 }
 
+/** The added sheet sections a brief section already covers, matched on the section's title. */
+const BRIEF_COVERS: Record<string, RegExp> = {
+  competitors: /competitor/i,
+  customers: /customer|case stud/i,
+  compliance: /regulat|complian|legal/i,
+  stack: /tech stack|technology|engineering/i,
+};
+/** Most lines taken from one brief section, so a long section never crowds out the rest. */
+const BRIEF_LINES_PER_SECTION = 14;
+const BRIEF_URLS_PER_LINE = 12;
+
+export interface BriefResearch {
+  research: SheetResearch;
+  /** When the brief was written. */
+  at: Date;
+  /** The brief sections it draws on, by title. */
+  sections: string[];
+}
+
+/**
+ * The company's research brief as sheet research, with no search: every
+ * section of the newest brief and of what Dig deeper added to it, less the
+ * ones the job keeps out of cheat sheets (`off`). Each line names its section
+ * and carries the pages its part of the brief cites. A section about
+ * competitors, customers, regulation or the tech stack counts as covering the
+ * matching added sheet section, so that one is not searched again. Null when
+ * there is no brief or it cites no page.
+ */
+export function briefResearch(db: AppDatabase, companyId: string | null, off: readonly string[] = []): BriefResearch | null {
+  const brief = latestBrief(db, companyId);
+  if (!brief) return null;
+  const parts = latestBriefSections(brief);
+  const skip = new Set(cleanOff(off, parts.sections));
+  const cited = (list: readonly { title: string; url: string; cited?: boolean }[]) => normalizeSources(list.filter((x) => x.cited ?? true)).sources;
+  const own = cited(brief.sources);
+  const perPart = [own, ...brief.additions.map((a) => cited(a.sources))];
+  const { sources } = normalizeSources(perPart.flat(), MAX_RESEARCH_SOURCES);
+  const known = new Set(sources.map((x) => x.url));
+  const items: SheetResearch["items"] = [];
+  const used: string[] = [];
+  const covers = new Set<string>();
+  for (const sec of parts.sections) {
+    if (skip.has(sec.key)) continue;
+    const urls = ((perPart[sec.part]?.length ? perPart[sec.part] : own) ?? []).map((x) => x.url).filter((u) => known.has(u)).slice(0, BRIEF_URLS_PER_LINE);
+    if (!urls.length) continue;
+    const lines = sec.body
+      .split("\n")
+      .map((l) => l.replace(/^\s*(?:[-*]|\d+[.)])\s+/, "").trim())
+      .filter((l) => l.length >= 12 && !l.startsWith("#"))
+      .slice(0, BRIEF_LINES_PER_SECTION);
+    if (!lines.length) continue;
+    used.push(sec.title);
+    for (const line of lines) items.push({ text: clip(`${sec.title}: ${line}`, 400), urls });
+    if (lines.length >= 2) for (const [key, re] of Object.entries(BRIEF_COVERS)) if (re.test(sec.title)) covers.add(key);
+  }
+  if (!items.length) return null;
+  const stamp = [brief.id, brief.additions.length, [...skip].sort().join(",")].join(":");
+  return {
+    research: { items: items.slice(0, MAX_RESEARCH_ITEMS), sources, searchCount: 0, brief: stamp, ...(covers.size ? { extras: [...covers] } : {}) },
+    at: brief.fetchedAt,
+    sections: used,
+  };
+}
+
+/** The brief sections a job keeps out of its cheat sheets. */
+export function sheetOffFor(db: AppDatabase, roleId: string): string[] {
+  return db.select({ s: roles.briefSettings }).from(roles).where(eq(roles.id, roleId)).get()?.s?.sheetOff ?? [];
+}
+
 /**
  * Research from the app's own data, for "From what's in the app": the newest
- * generated research for the company, else its research brief, whose lines
- * carry the pages the brief cites. Null when there is neither.
+ * generated research for the company, else its research brief section by
+ * section (less the sections in `off`). Null when there is neither.
  */
-export function storedResearch(db: AppDatabase, companyId: string | null, key: string = ""): { research: SheetResearch; at: Date } | null {
+export function storedResearch(db: AppDatabase, companyId: string | null, key: string = "", off: readonly string[] = []): { research: SheetResearch; at: Date } | null {
   if (!companyId) return null;
+  const onFile = briefResearch(db, companyId, off);
+  // Research a sheet took from the brief is only as good as the brief it was taken from: read the brief again instead.
   const generated = latestResearch(db, companyId, key);
-  if (generated) return { research: generated.research, at: generated.at };
-  const brief = db.select().from(researchBriefs).where(eq(researchBriefs.companyId, companyId)).orderBy(desc(researchBriefs.fetchedAt)).get();
-  if (!brief) return null;
-  const { sources } = normalizeSources(brief.sources.filter((s) => s.cited));
-  const urls = sources.map((s) => s.url);
-  const items = brief.briefMarkdown
-    .split("\n")
-    .map((l) => l.replace(/^\s*(?:[-*]|\d+[.)])\s+/, "").trim())
-    .filter((l) => l.length >= 12 && !l.startsWith("#"))
-    .slice(0, 60)
-    .map((text) => ({ text: clip(text, 400), urls }));
-  if (!items.length) return null;
-  return { research: { items, sources, searchCount: 0 }, at: brief.fetchedAt };
+  if (generated && (generated.research.brief === undefined || generated.research.brief === onFile?.research.brief)) return { research: generated.research, at: generated.at };
+  if (!onFile) return generated ? { research: generated.research, at: generated.at } : null;
+  return { research: generated ? mergeOrgResearch(onFile.research, generated.research, key) : onFile.research, at: onFile.at };
 }
 
 const PEOPLE_MAX_CHARS = SECTIONS.find((d) => d.key === "people")?.maxChars ?? 300;
@@ -549,6 +613,10 @@ export interface BuildOutcome {
   toppedUp: boolean;
   /** True when a short search ran for sections the user added that the saved research did not cover. */
   extrasSearched: boolean;
+  /** True when the company statements came from the research brief on file instead of a search. */
+  fromBrief: boolean;
+  /** True when the brief on file was older than RESEARCH_FRESH_DAYS, so a short search ran for what changed since. */
+  newsSearched: boolean;
   /** The added sections that came back with no lines, as the page names them. */
   emptyExtras: string[];
   /**
@@ -591,7 +659,7 @@ export async function buildSheet(
   client: ClaudeClient,
   ref: { roleId: string; roundId: string },
   mode: "generate" | "app_data",
-  opts: { refreshResearch?: boolean; now?: Date; extras?: SheetExtras } = {},
+  opts: { refreshResearch?: boolean; now?: Date; extras?: SheetExtras; /** "fresh" searches the web for everything; the default takes the research brief on file first and searches only for what it lacks. */ source?: "brief" | "fresh" } = {},
 ): Promise<BuildOutcome> {
   const now = opts.now ?? new Date();
   const round = roundRef(db, ref.roleId, ref.roundId);
@@ -606,16 +674,24 @@ export async function buildSheet(
   let researchAt: Date | null = null;
   let reusedResearch = false;
   let toppedUp = false;
+  let fromBrief = false;
+  let newsSearched = false;
+  const off = sheetOffFor(db, ref.roleId);
   const people = researchPeople(ctx.interviewers);
   const key = orgKey(people);
   if (mode === "generate") {
     if (!round.company || !round.companyId) throw new SheetError("NO_COMPANY");
     const ask: ResearchAsk = { company: round.company, roleTitle: round.roleTitle, roundName: round.name, people, extras };
-    const cached = opts.refreshResearch ? null : latestResearch(db, round.companyId, key, now.getTime() - RESEARCH_FRESH_DAYS * DAY_MS + 1);
+    const freshAfter = now.getTime() - RESEARCH_FRESH_DAYS * DAY_MS + 1;
+    const onFile = opts.refreshResearch || opts.source === "fresh" ? null : briefResearch(db, round.companyId, off);
+    const saved = opts.refreshResearch ? null : latestResearch(db, round.companyId, key, freshAfter);
+    // Saved research that was taken from the brief counts only while the brief (and the job's choice of sections) is the same.
+    const cached = saved && (saved.research.brief === undefined || saved.research.brief === onFile?.research.brief) ? saved : null;
     if (cached?.covered) {
       research = cached.research;
       researchAt = cached.at;
       reusedResearch = true;
+      fromBrief = cached.research.brief !== undefined;
     } else if (cached) {
       // The company research is fresh, but not for these interviewers: search for them and their org only.
       const topUp = await researchOrgForSheet(client, ask);
@@ -623,6 +699,29 @@ export async function buildSheet(
       researchAt = cached.at;
       reusedResearch = true;
       toppedUp = true;
+      fromBrief = cached.research.brief !== undefined;
+    } else if (onFile) {
+      // The brief on file is the company research: search only for what it cannot hold.
+      research = { ...onFile.research, orgKey: key };
+      researchAt = now;
+      reusedResearch = true;
+      fromBrief = true;
+      if (onFile.at.getTime() < freshAfter) {
+        const since = localIsoDate(onFile.at);
+        const news = await researchExtrasForSheet(client, ask, {
+          keys: [],
+          custom: { title: "Recent news", ask: `What changed at this company since ${since}: news, launches, funding, leadership changes and layoffs dated after ${since}.` },
+        });
+        // Only its statements are kept: it covers no added section.
+        research = mergeExtraResearch(research, { items: news.items, sources: news.sources, searchCount: news.searchCount });
+        newsSearched = true;
+      }
+      if (key) {
+        // Statements about these interviewers and their org: from an earlier sheet for the same people, else a short search.
+        const org = saved?.covered ? saved.research : await researchOrgForSheet(client, ask);
+        research = mergeOrgResearch(research, org, key);
+        toppedUp = !saved?.covered;
+      }
     } else {
       const fresh = await researchForSheet(client, ask);
       research = { items: fresh.items, sources: fresh.sources, searchCount: fresh.searchCount, orgKey: key, ...(fresh.extras ? { extras: fresh.extras } : {}) };
@@ -636,7 +735,7 @@ export async function buildSheet(
       extrasSearched = true;
     }
   } else {
-    const stored = storedResearch(db, round.companyId, key);
+    const stored = storedResearch(db, round.companyId, key, off);
     if (stored) {
       research = stored.research;
       researchAt = stored.at;
@@ -683,7 +782,7 @@ export async function buildSheet(
       checkFailed = true;
     }
   }
-  return { ...saved, reusedResearch, toppedUp, extrasSearched, emptyExtras: stored ? emptyExtras(stored) : [], warning, problems, checkFailed };
+  return { ...saved, reusedResearch, toppedUp, extrasSearched, fromBrief, newsSearched, emptyExtras: stored ? emptyExtras(stored) : [], warning, problems, checkFailed };
 }
 
 /** The warnings for a sheet as it stands: what code finds now, plus what the last build's check stored. */
@@ -745,7 +844,7 @@ export async function importSheet(
   const before = getSheet(db, ref.roundId)?.content;
   const content: CheatSheetContent = { ...read.parsed.content, ...(before?.extras ? { extras: before.extras } : {}), ...(before?.custom ? { custom: before.custom } : {}) };
   const saved = finishAndSave(db, ref.roundId, { mode: "prompt_pack", content, sources: read.parsed.sources, model: read.model }, "imported");
-  return { ...saved, reusedResearch: false, toppedUp: false, extrasSearched: false, emptyExtras: [], warning: null, problems: 0, checkFailed: false, format: read.format, unsorted: read.parsed.content.sections.other?.length ?? 0 };
+  return { ...saved, reusedResearch: false, toppedUp: false, extrasSearched: false, fromBrief: false, newsSearched: false, emptyExtras: [], warning: null, problems: 0, checkFailed: false, format: read.format, unsorted: read.parsed.content.sections.other?.length ?? 0 };
 }
 
 /** Reads pasted text or an uploaded file into sheet sections, with Claude sorting it only when asked and needed. */

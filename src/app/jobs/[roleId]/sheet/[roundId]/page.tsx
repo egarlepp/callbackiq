@@ -25,6 +25,8 @@ import {
   SheetError,
   sheetContext,
   storedResearch,
+  briefResearch,
+  sheetOffFor,
   type RoundInterviewerView,
   saveBackMatches,
 } from "@/lib/services/cheat-sheets";
@@ -93,13 +95,15 @@ function Interviewer({ roleId, roundId, p, hasKey }: { roleId: string; roundId: 
   );
 }
 
-function BuildOptions({ roleId, roundId, hasKey, hasCompany, prompt, stored, rebuild, extras }: {
+function BuildOptions({ roleId, roundId, hasKey, hasCompany, prompt, stored, rebuild, extras, onFile }: {
   roleId: string;
   roundId: string;
   hasKey: boolean;
   hasCompany: boolean;
   prompt: string;
   stored: { at: Date; count: number } | null;
+  /** The company's research brief as a sheet can use it; null when there is none. */
+  onFile: { at: Date; sections: string[]; lines: number; old: boolean } | null;
   rebuild: boolean;
   /** The sections already added to this round's sheet, ticked by default. */
   extras: SheetExtras;
@@ -120,6 +124,30 @@ function BuildOptions({ roleId, roundId, hasKey, hasCompany, prompt, stored, reb
         <form action={buildSheetAction.bind(null, roleId, roundId)} className="space-y-2">
           <input type="hidden" name="mode" value="generate" />
           <SheetExtrasPicker chosen={extras} search />
+          {onFile ? (
+            <fieldset className="space-y-1.5 rounded-lg border border-line bg-surface-2 p-3 text-sm">
+              <legend className="px-1 text-xs font-bold uppercase tracking-wide text-muted">Company research</legend>
+              <label className="flex items-start gap-2" title="Take the company sections from the research brief on file and search the web only for what it lacks">
+                <input type="radio" name="research" value="brief" defaultChecked className="mt-1 size-4 accent-[var(--accent)]" />
+                <span>
+                  <b className="text-ink">Research on file first, search only for gaps</b>
+                  <span className="block text-xs text-muted">
+                    {onFile.lines} lines from the brief of {formatDate(onFile.at.toISOString().slice(0, 10), true)}: {onFile.sections.join(", ")}. Searches run only for
+                    the interviewers and their org, added sections the brief does not cover
+                    {onFile.old ? `, and news since the brief (it is over ${RESEARCH_FRESH_DAYS} days old)` : ""}. Fewer searches, lower cost.
+                  </span>
+                </span>
+              </label>
+              <label className="flex items-start gap-2" title="Ignore the brief on file and search the web for the whole company again">
+                <input type="radio" name="research" value="fresh" className="mt-1 size-4 accent-[var(--accent)]" />
+                <span>
+                  <b className="text-ink">Fresh web search for everything</b>
+                  <span className="block text-xs text-muted">The full search, as before. Research from the last {RESEARCH_FRESH_DAYS} days is still reused.</span>
+                </span>
+              </label>
+              <p className="text-xs text-muted">Which brief sections a sheet may use is set per job, on the job&apos;s This company tab.</p>
+            </fieldset>
+          ) : null}
           {rebuild ? (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="refresh" value="1" className="size-4 accent-[var(--accent)]" />
@@ -236,7 +264,12 @@ export default async function CheatSheetPage({
   const extras = sheet ? normalizeExtras({ keys: sheet.content.extras, custom: sheet.content.custom }) : (context.profile?.extras ?? normalizeExtras(null));
   const prompt = promptPackText({ ...context, extras });
   const nothingFound = sheet && (sheet.mode === "generate" || sheet.mode === "app_data") ? emptyExtras(sheet.content) : [];
-  const stored = storedResearch(db, round.companyId);
+  const sheetOff = sheetOffFor(db, roleId);
+  const stored = storedResearch(db, round.companyId, "", sheetOff);
+  const brief = briefResearch(db, round.companyId, sheetOff);
+  const onFile = brief
+    ? { at: brief.at, sections: brief.sections, lines: brief.research.items.length, old: Date.now() - brief.at.getTime() > RESEARCH_FRESH_DAYS * 86_400_000 }
+    : null;
   const when = [formatDate(round.date, true), formatTime(round.time)].filter(Boolean).join(", ");
   const logistics = [
     `${round.name}, ${when}`,
@@ -460,7 +493,7 @@ export default async function CheatSheetPage({
 
           <CollapsibleCard title="Rebuild or import again" icon={<Sparkles />}>
             <p className="mb-3 text-sm text-muted">The current sheet is kept as the previous version, so you can undo once.</p>
-            <BuildOptions roleId={roleId} roundId={roundId} hasKey={hasKey} hasCompany={Boolean(round.companyId)} prompt={prompt} stored={stored ? { at: stored.at, count: stored.research.items.length } : null} rebuild extras={extras} />
+            <BuildOptions roleId={roleId} roundId={roundId} hasKey={hasKey} hasCompany={Boolean(round.companyId)} prompt={prompt} stored={stored ? { at: stored.at, count: stored.research.items.length } : null} rebuild extras={extras} onFile={onFile} />
           </CollapsibleCard>
 
           <div className="flex flex-wrap gap-3">
@@ -481,7 +514,7 @@ export default async function CheatSheetPage({
       ) : (
         <Card title="Build the cheat sheet" icon={<ClipboardList />}>
           <p className="mb-4 text-sm text-muted">Pick a way to make it. Each one saves here, in the same one-page layout you can edit and print.</p>
-          <BuildOptions roleId={roleId} roundId={roundId} hasKey={hasKey} hasCompany={Boolean(round.companyId)} prompt={prompt} stored={stored ? { at: stored.at, count: stored.research.items.length } : null} rebuild={false} extras={extras} />
+          <BuildOptions roleId={roleId} roundId={roundId} hasKey={hasKey} hasCompany={Boolean(round.companyId)} prompt={prompt} stored={stored ? { at: stored.at, count: stored.research.items.length } : null} rebuild={false} extras={extras} onFile={onFile} />
         </Card>
       )}
     </div>

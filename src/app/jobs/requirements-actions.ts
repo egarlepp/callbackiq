@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { startBackgroundRun } from "@/lib/app/background-runs";
 import { redirect } from "@/lib/app/fresh-redirect";
 import { jobLabel } from "@/lib/app/run-labels";
@@ -18,9 +19,15 @@ import {
   editRoundLine,
   isEditList,
   parseAgendaText,
+  moveAgendaPart,
+  moveRoundLine,
   removeRoundLine,
+  resetRoundOrder,
   RoundRequirementsError,
   saveAgenda,
+  clearKindPins,
+  copyKindPins,
+  saveDefaultPins,
   saveKindPins,
   saveRoundPins,
   saveRoundTests,
@@ -69,7 +76,8 @@ const onRound = (
 ) =>
   `/jobs/${encodeURIComponent(roleId)}?step=${encodeURIComponent(stepId)}${note ? `&${param}=${encodeURIComponent(note)}` : ""}#step-${stepId}`;
 
-const back = (roleId: string, stepId: string, form: FormData) =>
+const back =
+  (roleId: string, stepId: string, form: FormData) =>
   (param: "ok" | "error", note?: string) =>
     str(form, "from") === "round"
       ? onRound(roleId, stepId, param, note)
@@ -273,7 +281,12 @@ export async function setAgendaRankAction(
   const to = back(roleId, stepId, form);
   const rank = Number.parseInt(str(form, "rank"), 10);
   try {
-    setAgendaRank(ctx.database.db, stepId, name, Number.isFinite(rank) ? rank : null);
+    setAgendaRank(
+      ctx.database.db,
+      stepId,
+      name,
+      Number.isFinite(rank) ? rank : null,
+    );
   } catch (err) {
     redirect(to("error", friendlyError(err)));
   }
@@ -360,7 +373,9 @@ export async function drillRoundQuestionsAction(
       form.has("only") ? str(form, "only") : undefined,
     );
     if (!ids.length)
-      throw new RoundRequirementsError("This round has no questions to drill yet.");
+      throw new RoundRequirementsError(
+        "This round has no questions to drill yet.",
+      );
     id = startSession(ctx.database.db, {
       methodology: "classic",
       filters: { questionIds: ids },
@@ -503,6 +518,56 @@ export async function saveKindRequirementsAction(
   );
 }
 
+const pinsOf = (form: FormData): string[] =>
+  form.getAll("pin").flatMap((v) => (typeof v === "string" && v ? [v] : []));
+
+/**
+ * The boxes one kind of round shows, from Roles, Rounds: saved for that kind,
+ * copied to every kind built the same way, or dropped so the kind shows the
+ * default again. The button pressed says which.
+ */
+export async function saveKindBoxesAction(
+  kindKey: string,
+  form: FormData,
+): Promise<void> {
+  const ctx = await requireUnlocked();
+  const label = roundKind(kindKey)?.label ?? "round";
+  const scope = str(form, "scope");
+  let note: string;
+  try {
+    if (scope === "default") {
+      clearKindPins(ctx.database.db, kindKey);
+      note = `${label} rounds show the default boxes again.`;
+    } else if (scope === "copy") {
+      const n = copyKindPins(ctx.database.db, kindKey, pinsOf(form));
+      note = `Copied to ${n} kinds of round. A round with its own choice keeps it.`;
+    } else {
+      saveKindPins(ctx.database.db, kindKey, pinsOf(form));
+      note = `Saved. Every ${label} round shows those boxes, unless a round has its own choice.`;
+    }
+  } catch (err) {
+    redirect(kindsPath(kindKey, "error", friendlyError(err)));
+  }
+  redirect(kindsPath(kindKey, "ok", note));
+}
+
+/** The default boxes for every kind with no choice of its own, and whether a round shows boxes before a document was read. */
+export async function saveDefaultBoxesAction(form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    saveDefaultPins(
+      ctx.database.db,
+      pinsOf(form),
+      str(form, "when") !== "adapted",
+    );
+  } catch (err) {
+    redirect(`/roles/rounds?error=${encodeURIComponent(friendlyError(err))}`);
+  }
+  redirect(
+    `/roles/rounds?ok=${encodeURIComponent("Saved. Rounds with no choice of their own, or of their kind, show these boxes.")}#boxes`,
+  );
+}
+
 export async function resetKindRequirementsAction(
   kindKey: string,
 ): Promise<void> {
@@ -515,4 +580,51 @@ export async function resetKindRequirementsAction(
       `${roundKind(kindKey)?.label ?? "This kind"} is back to the built-in requirements.`,
     ),
   );
+}
+
+/**
+ * Moves a line of a round to another place, or into another list of
+ * requirements. Called from the drag handles: the page refreshes in place and
+ * the drawer stays as it is. Returns what went wrong, or null.
+ */
+export async function moveRoundLineAction(
+  stepId: string,
+  list: string,
+  text: string,
+  toIndex: number,
+  toList?: string,
+): Promise<string | null> {
+  const ctx = await requireUnlocked();
+  if (!Number.isInteger(toIndex) || toIndex < 0)
+    return "That is not a place in the list.";
+  try {
+    if (list === "agenda") {
+      moveAgendaPart(ctx.database.db, stepId, text, toIndex);
+    } else {
+      const target = toList ?? list;
+      if (!isEditList(list) || !isEditList(target))
+        throw new RoundRequirementsError("That list is not part of a round.");
+      moveRoundLine(ctx.database.db, stepId, list, text, toIndex, target);
+    }
+  } catch (err) {
+    return friendlyError(err);
+  }
+  revalidatePath("/", "layout");
+  return null;
+}
+
+/** Puts a list of a round back in the order it had before its lines were dragged. */
+export async function resetRoundOrderAction(
+  roleId: string,
+  stepId: string,
+  form: FormData,
+): Promise<void> {
+  const ctx = await requireUnlocked();
+  const to = back(roleId, stepId, form);
+  try {
+    resetRoundOrder(ctx.database.db, stepId, editList(form));
+  } catch (err) {
+    redirect(to("error", friendlyError(err)));
+  }
+  redirect(to("ok", "Back in the suggested order."));
 }
