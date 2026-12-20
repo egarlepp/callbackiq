@@ -1298,6 +1298,33 @@ export interface MockPlan {
   questionIds: string[];
   /** Most follow-ups the interviewer may ask across the whole mock. */
   maxFollowUps: number;
+  /** A full mock of one round of a job; absent for a mock built from the bank. */
+  round?: MockRoundPlan;
+}
+
+/** One part of a round's agenda in a round mock, with the questions asked in it, in order. */
+export interface MockRoundPart {
+  name: string;
+  minutes: number | null;
+  note: string;
+  questionIds: string[];
+}
+
+/** The round a mock rehearses, as it was when the mock started. */
+export interface MockRoundPlan {
+  stepId: string;
+  name: string;
+  /** The round kind's label, or null for a kind the user named. */
+  kind: string | null;
+  template: string;
+  who: string | null;
+  minutes: number | null;
+  /** The round's "What they judge" lines: the debrief judges these instead of the job's competencies. */
+  judged: string[];
+  tests: string | null;
+  parts: MockRoundPart[];
+  /** Questions written for this mock only (a part's opening, the close): spoken, never scored against a rubric. */
+  promptIds: string[];
 }
 
 /** The end-of-mock debrief, written once every answer is scored. */

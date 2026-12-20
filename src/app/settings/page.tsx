@@ -173,7 +173,7 @@ const SENT = [
   ],
   [
     "Mock interview",
-    "Each answer and question; at the end the whole interview and its scores. No profile facts",
+    "Each answer and question; at the end the whole interview and its scores. A mock of one round also sends the round's name, who it is with, its parts and what it judges. No profile facts",
     "During and after a mock interview",
   ],
   [

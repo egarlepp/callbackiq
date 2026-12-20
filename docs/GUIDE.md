@@ -1105,6 +1105,19 @@ closing question.
   keep doing, and which competencies the interview showed.
 - It needs at least three questions in your bank (for the chosen role, if you pick one).
 
+**Rehearse one round.** A full mock of one round of a job, from **Run a full mock of this round**
+in the round's drawer (Questions to expect) or the **Rehearse one round** table on Mock interview.
+
+- It follows the round's agenda in order. Each part asks its questions to expect, with the part's
+  minutes shared out as the clock for each answer. A part with no questions (a case presentation,
+  the introductions) is one spoken turn on its own clock. Questions in no part go to the main part.
+- It always ends on your questions for them. The opening of a part and your questions are read by
+  the debrief but not scored against a question rubric.
+- The debrief judges the round's **What they judge** lines instead of the job's competencies, and
+  shows the time you spoke in each part against its minutes.
+- The round needs questions to expect or an agenda. Its questions are added to your question bank
+  first, marked as expected, as the drill does.
+
 ### The interview page: before, during and after the call
 
 Each interview has its own page: **Interview page** in the job's Interviews table, on its cheat

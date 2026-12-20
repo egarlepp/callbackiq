@@ -5,6 +5,7 @@ import { redirect } from "@/lib/app/fresh-redirect";
 import { jobLabel } from "@/lib/app/run-labels";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { roundKind } from "@/lib/jobs/round-catalog";
+import { startRoundMock } from "@/lib/services/mock-round";
 import { startSession } from "@/lib/services/practice";
 import {
   adaptRound,
@@ -368,6 +369,31 @@ export async function drillRoundQuestionsAction(
     redirect(to("error", friendlyError(err)));
   }
   redirect(`/practice/${id}`);
+}
+
+/**
+ * Starts a full mock of this round: its agenda in order, its questions to
+ * expect with follow-ups, then the candidate's questions. Questions not yet in
+ * the bank are added first, marked as expected.
+ */
+export async function mockRoundAction(
+  roleId: string,
+  stepId: string,
+  form: FormData,
+): Promise<void> {
+  const ctx = await requireUnlocked();
+  const to = back(roleId, stepId, form);
+  let id: string;
+  try {
+    id = startRoundMock(ctx.database.db, {
+      stepId,
+      methodology: str(form, "methodology") === "demo" ? "demo" : "classic",
+      followUps: str(form, "followUps") !== "off",
+    });
+  } catch (err) {
+    redirect(to("error", friendlyError(err)));
+  }
+  redirect(`/mock/${id}`);
 }
 
 export async function adaptRoundAction(

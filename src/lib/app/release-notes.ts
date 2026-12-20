@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.51.0",
+    date: "2026-12-20",
+    summary: "Rehearse a whole round out loud: its parts in order with a clock each, then a debrief on what it judges.",
+    groups: [
+      {
+        area: "Practice",
+        items: [
+          "Run a full mock of this round, in a round's drawer under Questions to expect, rehearses the round in one sitting: its agenda in order, its questions to expect with follow-ups from the interviewer, then your questions for them.",
+          "Each answer gets a clock from the round's agenda. A part with no questions, such as a case presentation, is one spoken turn on that part's minutes.",
+          "The debrief judges the round's What they judge lines instead of the job's competencies, and shows how long you spoke in each part against its minutes.",
+          "Mock interview lists the rounds still ahead that you can rehearse, and Your mock interviews names the round a mock was for.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.50.0",
     date: "2026-12-20",
     summary: "The scorer agreement check now judges each question type on its own and says how sure it is.",
