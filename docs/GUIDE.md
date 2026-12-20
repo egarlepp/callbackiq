@@ -1199,17 +1199,36 @@ and next steps.
   carrying too much on their own. Worked out on this PC; nothing is sent.
 - **Insights, Progress** shows weekly score, pace, fillers, long pauses and answer length, with the
   rubric's targets shaded.
+- **Insights, Patterns** groups the questions from your real interviews by the interviewer's part
+  in the process (Recruiter, Hiring manager...) or by the kind of round, and shows each group's
+  question types, categories and most-asked questions. Each group says how much it rests on:
+  **One interview**, **One company**, **Early signal**, or **Pattern** once it has 4 interviews at
+  two or more companies. **Asked at more than one company** lists the questions two or more
+  companies asked, with who asked them and in which rounds. Worked out on this PC; nothing is sent.
 
 ### Step 12. Calibrate the scorer (optional)
 
 **Insights, Grading.** Scores read **Uncalibrated** until this is done. Nothing is blocked by it.
+The rubrics themselves (dimensions, weights, targets) are described in
+[rubrics/README.md](../rubrics/README.md).
 
-1. Grade your own answers from 1 to 5 on each rubric dimension: at least 10, ideally about 15.
-   Classic and Demo are graded separately (switch at the top of the page).
-2. **Run the agreement check.** The app scores the same answers and checks it lands within one
-   point of you on at least 80% of them.
-3. If it passes, scores from that methodology, rubric version and model drop the Uncalibrated
-   label. If you change the model in Settings, the check applies to the old model only; run it again.
+1. Grade your own answers from 1 to 5 on each rubric dimension (at least 2 dimensions per answer).
+   Classic and Demo are graded separately (switch at the top of the page). The page shows how many
+   you have graded of each question type, and **Grade the next answer** picks from the type with
+   the fewest grades.
+2. **Run the agreement check** once you have at least 10 graded answers. The app scores the same
+   answers and counts an answer as agreeing when every gated dimension you graded is within one
+   point of you. Classic rubrics gate on every dimension; Demo rubrics leave delivery (and a few
+   other dimensions) out of the gate.
+3. **Each question type passes on its own**: it needs at least 5 graded answers of that type and
+   agreement on at least 80% of them. A pass on behavioral answers says nothing about technical
+   ones, so a type with too few grades stays Uncalibrated even when the run as a whole passes.
+4. Read the result with its range: with 10 answers, 80% could really be anywhere from about 55% to
+   93%. The page also shows the share of exact matches per dimension and a table of which types
+   are calibrated.
+5. A pass holds for that methodology, rubric version and model. If you change the model in
+   Settings, or a new rubric version ships, run it again. Grades made under a rubric that is no
+   longer installed are left out and counted, rather than stopping the run.
 
 **A good weekly rhythm**
 
@@ -1371,4 +1390,4 @@ See [SECURITY.md](../SECURITY.md) for the encryption design and its known limits
 | Mock interview will not start | Fewer than three questions for that choice | Import more, or pick "Any role" |
 | Calendar shows "refused the link" or "does not exist" | The link was reset or unpublished, or your organization blocks publishing | Copy the link again (Settings, Calendars has the steps), remove the old calendar and connect the new link |
 | Calendar connected but no interviews listed | Outlook published with busy times only, the invite has not reached the feed yet, or it does not look like an interview | Republish with **Can view all details**; wait and click Refresh; or click **Show other events** |
-| Scores say Uncalibrated | No agreement check has passed for this methodology, rubric and model | Optional: see Step 12 |
+| Scores say Uncalibrated | No agreement check has passed for this question type under this methodology, rubric version and model (a type needs 5 graded answers of its own) | Optional: see Step 12 |
