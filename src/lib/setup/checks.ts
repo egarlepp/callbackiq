@@ -187,7 +187,7 @@ export async function checkSpeechModels(config: AppConfig): Promise<CheckResult>
     name,
     status: "warn",
     detail: "none found; practice falls back to the browser's live captions, which Chrome sends to Google",
-    fix: `Download Parakeet in Handy (Settings, Models), or put a model file in ${path.join(config.speech.dataDir, "models")}`,
+    fix: "Start the app and open Settings, Speech model, Download a model (Parakeet Unified English is recommended), or download Parakeet in Handy",
   };
 }
 

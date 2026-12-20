@@ -142,6 +142,12 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   again on each of at most three redirects; 15 seconds and 2 MB at most. The
   page text is treated as untrusted data in the prompt, the snapshot is stored
   encrypted under Imports, and every fact lands unverified.
+- **Speech-to-text models.** Only when you press Download beside a model under
+  Download a model in Settings, Speech: one model file is downloaded from the
+  handy-computer models on Hugging Face (huggingface.co), at a revision pinned
+  in `src/lib/speech/downloads.ts`, or from Handy's mirror (blob.handy.computer)
+  if that fails. It must match the pinned SHA-256 and size or it is deleted. No
+  request carries a token, an account or anything of yours.
 - **Voice separation models.** Only when you press Download voice models in
   Settings, Speech: two model files (about 46 MB) are downloaded from
   sherpa-onnx's GitHub releases into `data/models/voices`, and each must match

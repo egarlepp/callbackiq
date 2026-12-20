@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.53.0",
+    date: "2026-12-20",
+    summary: "Speech-to-text models can now be downloaded right from Settings, Speech model, no Handy needed.",
+    groups: [
+      {
+        area: "Speech",
+        items: [
+          "Settings, Speech model has a new Download a model card with five models: Parakeet Unified English (recommended), Parakeet TDT v3, Whisper small, Whisper large-v3 turbo and Qwen3-ASR, each with its size and license.",
+          "A download runs in the background with a progress bar and a Cancel button, and you can leave the page. Each file comes from a pinned version on Hugging Face (or Handy's mirror) and must match its checksum before it is kept; a failed or cancelled download leaves nothing behind.",
+          "A model Handy already has shows as Already on this computer and is not downloaded again. A model downloaded here can be deleted with one click.",
+          "The setup check's \"no speech model\" warning now points at the new button.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.52.0",
     date: "2026-12-20",
     summary: "A new Patterns page under Insights shows what each kind of interviewer and each kind of round asks, across every company.",

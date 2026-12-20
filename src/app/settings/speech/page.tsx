@@ -1,5 +1,15 @@
-import { AudioLines, Check, Download, GitCompareArrows, ListChecks, Mic, Trash2 } from "lucide-react";
-import { downloadVoiceModelsAction, pickSpeechModelAction, pickSpeechUsesAction, removeVoiceModelsAction } from "./actions";
+import { AudioLines, Check, Download, GitCompareArrows, ListChecks, Mic, Trash2, X } from "lucide-react";
+import {
+  cancelSpeechDownloadAction,
+  downloadSpeechModelAction,
+  downloadVoiceModelsAction,
+  pickSpeechModelAction,
+  pickSpeechUsesAction,
+  removeSpeechModelAction,
+  removeVoiceModelsAction,
+} from "./actions";
+import { DownloadProgress } from "./download-progress";
+import { downloadStates, findSpeechDownload, isSpeechDownloadRunning, SPEECH_DOWNLOADS } from "@/lib/speech/downloads";
 import { parsePageSize } from "@/lib/questions/bank-view";
 import { VOICE_MODELS, VOICE_MODELS_MB, voiceModelStatus } from "@/lib/speech/voices";
 import { SpeechCompare, type CompareChoice } from "./speech-compare";
@@ -77,6 +87,7 @@ export default async function SpeechSettingsPage({
     saved?: string;
     usesSaved?: string;
     voicesRemoved?: string;
+    modelRemoved?: string;
     runsMonth?: string;
     runsKind?: string;
     runsPage?: string;
@@ -84,7 +95,7 @@ export default async function SpeechSettingsPage({
   }>;
 }) {
   const params = await searchParams;
-  const { error, saved, usesSaved, voicesRemoved, runsPage, runsSize } = params;
+  const { error, saved, usesSaved, voicesRemoved, modelRemoved, runsPage, runsSize } = params;
   const thisMonth = monthKey(new Date());
   const runFilter = parseSpeechRunFilter(params);
   const ctx = await requireUnlocked();
@@ -115,6 +126,8 @@ export default async function SpeechSettingsPage({
   const handyDir = defaultHandyModelDirs()[0] ?? "";
   const modelsDir = `${config.dataDir}/models`;
   const voices = await voiceModelStatus(config.dataDir);
+  const downloads = downloadStates(config.dataDir, models);
+  const removedModel = modelRemoved ? findSpeechDownload(modelRemoved) : undefined;
   const sourceText =
     status.ready && status.source === "default"
       ? "chosen automatically"
@@ -175,10 +188,10 @@ export default async function SpeechSettingsPage({
                       captions, which Chrome sends to Google.
                     </p>
                     <p>
-                      To get one: open Handy, go to Models, download a Parakeet
-                      model, then reload this page. CallbackIQ picks it up
-                      automatically. No Handy? See &quot;Getting more models&quot;
-                      below.
+                      To get one, use Download a model below (Parakeet
+                      Unified English is the recommended pick), or download a
+                      Parakeet model in Handy and reload this page. CallbackIQ
+                      picks it up automatically.
                     </p>
                   </div>
                 )}
@@ -433,41 +446,79 @@ export default async function SpeechSettingsPage({
               )}
             </div>
           </Card>
-          <section id="more-models" className="space-y-2 rounded-xl border border-line bg-surface p-5 text-sm text-text">
-            <h2 className="text-lg font-bold text-ink">Getting more models</h2>
-            <p>
-              CallbackIQ has no download button of its own: it reuses what Handy
-              has downloaded, so nothing is downloaded twice. In Handy, open
-              Models and download one. For English interview practice, Parakeet
-              TDT 0.6B v2 or Parakeet Unified English are good picks; any
-              Parakeet measures pace, fillers and pauses. Then reload this page.
+          <Card id="download" title="Download a model" icon={<Download />}>
+            {removedModel ? <Banner tone="ok">{removedModel.label} deleted from the CallbackIQ models folder.</Banner> : null}
+            <p className="text-sm text-text">
+              Download a speech model straight into{" "}
+              <code className="break-all">{modelsDir}</code>. Files come from the
+              handy-computer models on Hugging Face (or Handy&apos;s own mirror),
+              at a pinned version, and each one&apos;s checksum is checked before
+              it is used. Only the model file is requested: nothing about you or
+              your recordings is sent. A model Handy already has is used where it
+              is, so nothing is downloaded twice.
             </p>
-            <p>
-              CallbackIQ looks in Handy&apos;s folder (
-              <code className="break-all">{handyDir}</code>), in the shared
-              Hugging Face cache where newer Handy versions save models, and in{" "}
-              <code className="break-all">{modelsDir}</code>. Add more folders
-              with SPEECH_MODEL_DIRS in .env.local.
+            <ul className="mt-4 divide-y divide-line">
+              {SPEECH_DOWNLOADS.map((d) => {
+                const state = downloads.get(d.id) ?? { kind: "missing" as const };
+                const running = isSpeechDownloadRunning(d.id);
+                return (
+                  <li key={d.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-ink">{d.label}</span>
+                      {d.recommended ? <Chip tone="people">Recommended</Chip> : null}
+                      <span className="text-xs text-muted">
+                        {mb(d.bytes)}, {d.license} license
+                      </span>
+                    </div>
+                    <p className="text-sm text-muted">{d.note}</p>
+                    <div className="flex flex-wrap items-center gap-3">
+                      {running ? (
+                        <>
+                          <DownloadProgress id={d.id} total={d.bytes} />
+                          <form action={cancelSpeechDownloadAction}>
+                            <input type="hidden" name="download" value={d.id} />
+                            <SubmitButton variant="secondary" title={`Stop downloading ${d.label}; the partial file is deleted`} icon={<X />} pending="Cancelling…">
+                              Cancel
+                            </SubmitButton>
+                          </form>
+                        </>
+                      ) : state.kind === "downloaded" ? (
+                        <>
+                          <Chip tone="people">Downloaded</Chip>
+                          <form action={removeSpeechModelAction}>
+                            <input type="hidden" name="download" value={d.id} />
+                            <SubmitButton variant="danger" title={`Delete ${d.label} from the CallbackIQ models folder`} icon={<Trash2 />} pending="Deleting…">
+                              Delete
+                            </SubmitButton>
+                          </form>
+                        </>
+                      ) : state.kind === "elsewhere" ? (
+                        <Chip>Already on this computer ({SOURCE_LABELS[state.source]})</Chip>
+                      ) : (
+                        <form action={downloadSpeechModelAction}>
+                          <input type="hidden" name="download" value={d.id} />
+                          <SubmitButton title={`Download ${d.label} (${mb(d.bytes)}) into the CallbackIQ models folder, checking its checksum`} icon={<Download />} pending="Starting…">
+                            Download ({mb(d.bytes)})
+                          </SubmitButton>
+                        </form>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-4 border-t border-line pt-3 text-xs text-muted">
+              CallbackIQ also finds models in Handy&apos;s folder (
+              <code className="break-all">{handyDir}</code>) and in the shared
+              Hugging Face cache where newer Handy versions save them. Add more
+              folders with SPEECH_MODEL_DIRS in .env.local.
             </p>
-            <p>
-              Without Handy, download a file from the links in Handy&apos;s README
-              (&quot;Manual Model Installation&quot;) or the{" "}
-              <a
-                className="font-semibold text-accent-text underline"
-                href="https://huggingface.co/handy-computer"
-                target="_blank"
-                rel="noreferrer"
-              >
-                handy-computer models on Hugging Face
-              </a>{" "}
-              into the CallbackIQ models folder.
-            </p>
-            <p className="pt-2">
+            <p className="pt-3">
               <ButtonLink title="Return to Practice out loud" href="/practice" variant="secondary" icon={<Mic />}>
                 Back to practice
               </ButtonLink>
             </p>
-          </section>
+          </Card>
         </div>
       </SettingsShell>
     </>
