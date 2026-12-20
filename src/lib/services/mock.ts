@@ -258,7 +258,12 @@ export async function submitMockAnswer(
     .filter((a) => a.parent !== null).length;
   if (followUpsSoFar >= mock.plan.maxFollowUps) return { followUp: false };
 
-  const competencies = mock.roleId ? (db.select({ c: roles.competencies }).from(roles).where(eq(roles.id, mock.roleId)).get()?.c ?? []) : [];
+  const round = mock.plan.round;
+  const competencies = round
+    ? round.judged
+    : mock.roleId
+      ? (db.select({ c: roles.competencies }).from(roles).where(eq(roles.id, mock.roleId)).get()?.c ?? [])
+      : [];
   let followUp: string | null = null;
   try {
     ({ followUp } = await decideFollowUp(client, {
@@ -266,6 +271,7 @@ export async function submitMockAnswer(
       answer: transcript,
       roleCompetencies: competencies,
       jobBrief: jobBriefText(db, mock.roleId),
+      round: roundContextLine(mock.plan),
     }));
   } catch (err) {
     if (!(err instanceof AiError)) throw err;
@@ -334,7 +340,9 @@ export async function finishMock(
   const rows = db.select().from(attempts).where(eq(attempts.sessionId, sessionId)).orderBy(asc(attempts.createdAt)).all();
   if (!rows.some((r) => r.status === "answered" || r.status === "scored")) throw new MockError("NOTHING_ANSWERED");
 
-  const toScore = rows.filter((r) => r.status === "answered");
+  // A part's opening and the close are judged in the debrief, not against a question rubric.
+  const prompts = new Set(mock.plan.round?.promptIds ?? []);
+  const toScore = rows.filter((r) => r.status === "answered" && !prompts.has(r.questionId));
   const failed: string[] = [];
   await inBatches(toScore, 3, async (r) => {
     try {
@@ -365,9 +373,10 @@ export async function finishMock(
     methodology: mock.methodology,
     roleTitle: role?.title ?? null,
     company: role?.company ?? null,
-    competencies: role?.competencies ?? [],
+    competencies: mock.plan.round ? mock.plan.round.judged : (role?.competencies ?? []),
     turns: debriefTurns,
     jobBrief: jobBriefText(db, mock.roleId),
+    round: roundContextLine(mock.plan),
   });
   const scores = turns.map((t) => t.overallScore).filter((s): s is number => s !== null);
   const debrief: MockDebrief = {
@@ -478,6 +487,8 @@ export interface MockView {
   role: { id: string; title: string; company: string | null } | null;
   plannedQuestions: number;
   maxFollowUps: number;
+  /** The round this mock rehearses, for a round mock. */
+  plan: MockPlan;
   startedAt: Date;
   endedAt: Date | null;
   debrief: MockDebrief | null;
@@ -506,6 +517,7 @@ export function getMock(db: AppDatabase, sessionId: string): MockView | null {
     role,
     plannedQuestions: mock.plan.questionIds.length,
     maxFollowUps: mock.plan.maxFollowUps,
+    plan: mock.plan,
     startedAt: mock.startedAt,
     endedAt: mock.endedAt,
     debrief: mock.debrief ?? null,
@@ -519,6 +531,8 @@ export interface MockSummary {
   role: string | null;
   /** The job it was run for, for linking to the job page. */
   roleId: string | null;
+  /** The round it rehearsed, for a round mock. */
+  round: string | null;
   startedAt: Date;
   endedAt: Date | null;
   answered: number;
@@ -549,9 +563,21 @@ export function listMocks(db: AppDatabase, limit = 20): MockSummary[] {
     methodology: s.methodology ?? DEFAULT_METHODOLOGY,
     role: role ? (company ? `${role} at ${company}` : role) : null,
     roleId: role ? s.roleId : null,
+    round: s.plan?.round?.name ?? null,
     startedAt: s.startedAt,
     endedAt: s.endedAt,
     answered: answered.get(s.id) ?? 0,
     overall: s.debrief?.overall ?? null,
   }));
+}
+
+/** The round's context for the follow-up and debrief calls, for a round mock; null otherwise. */
+export function roundContextLine(plan: MockPlan): string | null {
+  const r = plan.round;
+  if (!r) return null;
+  const bits = [`This is a mock of one round: "${r.name}"${r.kind ? ` (${r.kind})` : ""}.`];
+  if (r.who) bits.push(`It is with: ${r.who}.`);
+  if (r.tests) bits.push(`It tests: ${r.tests}`);
+  if (r.parts.length > 1) bits.push(`Its parts: ${r.parts.map((p) => (p.minutes ? `${p.name} (${p.minutes} min)` : p.name)).join(", ")}.`);
+  return bits.join(" ");
 }

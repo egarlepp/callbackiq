@@ -17,6 +17,7 @@ import {
   Save,
   Scale,
   Sparkles,
+  Presentation,
   Trash2,
   Undo2,
   X,
@@ -26,6 +27,7 @@ import type { ReactNode } from "react";
 import {
   adaptRoundAction,
   drillRoundQuestionsAction,
+  mockRoundAction,
   addRoundLineAction,
   applyRoundAdaptAction,
   bankRoundQuestionsAction,
@@ -617,6 +619,11 @@ function Questions({ ctx, state }: { ctx: Ctx; state: RoundState }) {
           reads the round&apos;s documents, or add your own.
         </p>
       )}
+      {ctx.tick && !state.questions.length && state.agenda.length ? (
+        <div className="mt-2">
+          <MockRoundButton ctx={ctx} state={state} />
+        </div>
+      ) : null}
       {ctx.tick && state.questions.length ? (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <form
@@ -631,6 +638,7 @@ function Questions({ ctx, state }: { ctx: Ctx; state: RoundState }) {
               Start the drill
             </SubmitButton>
           </form>
+          <MockRoundButton ctx={ctx} state={state} />
           {missing > 0 ? (
             <form
               action={bankRoundQuestionsAction.bind(
@@ -661,6 +669,32 @@ function Questions({ ctx, state }: { ctx: Ctx; state: RoundState }) {
         placeholder="A question you expect in this round"
       />
     </>
+  );
+}
+
+/** A full mock of the round: its parts in order with a clock each, its questions with follow-ups, then your questions. */
+function MockRoundButton({ ctx, state }: { ctx: Ctx; state: RoundState }) {
+  const parts = state.agenda.length;
+  const n = state.questions.length;
+  const shape = [
+    parts ? `its ${parts} ${parts === 1 ? "part" : "parts"} in order` : null,
+    n ? `its ${n} ${n === 1 ? "question" : "questions"} to expect with follow-ups` : null,
+    "then your questions for them",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  return (
+    <form action={mockRoundAction.bind(null, ctx.roleId, ctx.stepId)}>
+      <Hidden ctx={ctx} sec="questions" />
+      <SubmitButton
+        variant="secondary"
+        icon={<Presentation />}
+        pending="Setting up the round…"
+        title={`Rehearse the whole round in one sitting, out loud: ${shape}. Scored and debriefed at the end on what this round judges.`}
+      >
+        Run a full mock of this round
+      </SubmitButton>
+    </form>
   );
 }
 

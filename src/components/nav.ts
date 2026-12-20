@@ -13,6 +13,7 @@ import {
   MessageCircleQuestion,
   MessagesSquare,
   Mic,
+  ScanSearch,
   Settings,
   Star,
   Tags,
@@ -141,6 +142,7 @@ export const NAV: readonly NavEntry[] = [
       {
         items: [
           { p: "prove", href: "/progress", label: "Progress", hint: "Score and delivery over time", icon: BarChart3 },
+          { p: "prove", href: "/patterns", label: "Patterns", hint: "What each interviewer and round asks", icon: ScanSearch },
           { p: "prove", href: "/stories", label: "Story map", hint: "Which stories cover which competency", icon: MapIcon },
           { p: "prove", href: "/grading", label: "Grading", hint: "Check the scorer against your grades", icon: ClipboardCheck },
         ],

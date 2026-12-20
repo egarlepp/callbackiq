@@ -1,6 +1,6 @@
 import { SortableTable } from "@/components/sortable-table";
 import Link from "next/link";
-import { Presentation, Upload } from "lucide-react";
+import { Presentation, Theater, Upload } from "lucide-react";
 import { startMockAction } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
 import {
@@ -19,6 +19,8 @@ import { claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { DEFAULT_METHODOLOGY, METHODOLOGIES } from "@/lib/db/schema";
 import { listQuestions } from "@/lib/services/bank";
 import { listMocks, MOCK_MAX_LENGTH, MOCK_MIN_LENGTH } from "@/lib/services/mock";
+import { roundsToMock } from "@/lib/services/mock-round";
+import { mockRoundAction } from "@/app/jobs/requirements-actions";
 import { listTargetRoles } from "@/lib/services/targeting";
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -32,6 +34,7 @@ export default async function MockPage({ searchParams }: { searchParams: Promise
   const roles = listTargetRoles(db).filter((r) => r.questions > 0);
   const questionCount = listQuestions(db).length;
   const mocks = listMocks(db);
+  const rounds = roundsToMock(db);
 
   return (
     <>
@@ -113,6 +116,47 @@ export default async function MockPage({ searchParams }: { searchParams: Promise
         </form>
       )}
 
+      {rounds.length ? (
+        <section className="mb-12">
+          <h2 className="mb-1 flex items-center gap-2 text-lg font-bold text-ink">
+            <Theater className="size-5 text-accent-text" aria-hidden />
+            Rehearse one round
+          </h2>
+          <p className="mb-3 max-w-3xl text-sm text-muted">
+            A full mock of a round still ahead: its parts in order with a clock each, its questions to expect with
+            follow-ups, then your questions for them. The debrief judges it on what that round judges.
+          </p>
+          <SortableTable
+            id="mock-rounds"
+            caption="Rounds you can rehearse"
+            columns={[
+              { key: "round", label: "Round", tdClassName: "font-bold text-ink" },
+              { key: "job", label: "Job" },
+              { key: "date", label: "Date" },
+              { key: "shape", label: "Parts and questions", tdClassName: "text-muted" },
+              { key: "go", label: "", sortable: false },
+            ]}
+            rows={rounds.map((r) => ({
+              key: r.stepId,
+              sort: { round: r.name, job: r.job, date: r.date ?? "9999", shape: r.questions + r.parts },
+              cells: {
+                round: r.name,
+                job: <CellLink href={jobHref(r.roleId)}>{r.job}</CellLink>,
+                date: r.date ?? <span className="text-muted">Not booked</span>,
+                shape: [r.parts ? `${r.parts} ${r.parts === 1 ? "part" : "parts"}` : null, r.questions ? `${r.questions} ${r.questions === 1 ? "question" : "questions"}` : null].filter(Boolean).join(", "),
+                go: (
+                  <form action={mockRoundAction.bind(null, r.roleId, r.stepId)}>
+                    <SubmitButton variant="secondary" icon={<Presentation />} pending="Setting up…" title={`Run a full mock of ${r.name} for ${r.job}`}>
+                      Run the round
+                    </SubmitButton>
+                  </form>
+                ),
+              },
+            }))}
+          />
+        </section>
+      ) : null}
+
       {mocks.length ? (
         <section>
           <h2 className="mb-3 text-lg font-bold text-ink">Your mock interviews</h2>
@@ -136,7 +180,12 @@ export default async function MockPage({ searchParams }: { searchParams: Promise
                     {dateFmt.format(m.startedAt)}
                   </Link>
                 ),
-                for: m.role && m.roleId ? <CellLink href={jobHref(m.roleId)}>{m.role}</CellLink> : (m.role ?? <span className="text-muted">Any role</span>),
+                for: (
+                  <>
+                    {m.role && m.roleId ? <CellLink href={jobHref(m.roleId)}>{m.role}</CellLink> : (m.role ?? <span className="text-muted">Any role</span>)}
+                    {m.round ? <span className="block text-xs text-muted">Round: {m.round}</span> : null}
+                  </>
+                ),
                 method: METHODOLOGY_LABELS[m.methodology],
                 answered: m.answered,
                 overall: m.overall ?? "–",

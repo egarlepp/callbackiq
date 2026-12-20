@@ -1,7 +1,7 @@
 import { SortableTable } from "@/components/sortable-table";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Award, CornerDownRight, Flag, Gauge, MessageSquareWarning, Pause, Presentation, RefreshCw, SkipForward, Timer } from "lucide-react";
+import { ArrowRight, Award, CornerDownRight, Flag, Gauge, ListChecks, MessageSquareWarning, Pause, Presentation, RefreshCw, SkipForward, Timer } from "lucide-react";
 import type { ReactNode } from "react";
 import { finishMockAction, rerecordMockAction, skipMockAction, submitMockAnswerAction } from "../actions";
 import { Recorder } from "@/app/practice/recorder";
@@ -23,6 +23,7 @@ import {
 import { appConfig, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { getAttemptView } from "@/lib/services/practice";
 import { deliverySummary, ensureMockTurn, getMock, type ConversationTurn, type MockView } from "@/lib/services/mock";
+import { partOfQuestion, partTimes } from "@/lib/services/mock-round";
 import { getSpeechModelFor, getPracticeTimer } from "@/lib/services/settings";
 import { transcriberStatus } from "@/lib/speech/adapter";
 
@@ -40,7 +41,9 @@ export default async function MockSessionPage({
   const mock = getMock(db, sessionId);
   if (!mock) notFound();
   const hasKey = (await claudeStatus()).ready;
-  const forLabel = mock.role ? (mock.role.company ? `${mock.role.title} at ${mock.role.company}` : mock.role.title) : "Any role";
+  const jobLabel = mock.role ? (mock.role.company ? `${mock.role.title} at ${mock.role.company}` : mock.role.title) : "Any role";
+  const round = mock.plan.round ?? null;
+  const forLabel = round ? `${jobLabel} · ${round.name}` : jobLabel;
 
   if (mock.debrief || mock.endedAt) return <Debrief mock={mock} error={error ?? null} hasKey={hasKey} forLabel={forLabel} />;
 
@@ -80,29 +83,48 @@ export default async function MockSessionPage({
   const config = appConfig();
   const speech = await transcriberStatus(config.speech, getSpeechModelFor(db, "practice"));
   const timer = getPracticeTimer(db);
+  // A follow-up sits in the part of the answer it probes, on the usual clock.
+  const parentQuestion = isFollowUp ? mock.turns.find((t) => t.attemptId === attempt.followUpOfAttemptId)?.questionId : undefined;
+  const where = round ? partOfQuestion(mock.plan, parentQuestion ?? question.id) : null;
+  const budget = !isFollowUp ? (where?.budgetSeconds ?? null) : null;
+  const limitSeconds = budget ?? timer.limitSeconds;
+  const warnSeconds = budget ? Math.round(budget * 0.8) : timer.warnSeconds;
+  const isPrompt = round?.promptIds.includes(question.id) ?? false;
 
   return (
     <>
       <PageHeader
         title={question.text}
-        eyebrow={`${forLabel} · question ${Math.min(position, mock.plannedQuestions)} of ${mock.plannedQuestions}`}
+        eyebrow={`${forLabel} · ${round ? "turn" : "question"} ${Math.min(position, mock.plannedQuestions)} of ${mock.plannedQuestions}`}
       >
         <span className="flex flex-wrap items-center gap-2">
-          {isFollowUp ? <Chip tone="product">Follow-up</Chip> : <Chip tone={CATEGORY_TONES[question.category]}>{CATEGORY_LABELS[question.category]}</Chip>}
+          {isFollowUp ? (
+            <Chip tone="product">Follow-up</Chip>
+          ) : isPrompt ? (
+            <Chip tone="process">{where?.part.name ?? "Your turn"}</Chip>
+          ) : (
+            <Chip tone={CATEGORY_TONES[question.category]}>{CATEGORY_LABELS[question.category]}</Chip>
+          )}
           <span>{METHODOLOGY_LABELS[mock.methodology]}</span>
         </span>
       </PageHeader>
       {error ? <Banner tone="error">{friendlyError(error)}</Banner> : null}
-      <ProgressDots planned={mock.plannedQuestions} done={mainsAsked} />
+      {round && where ? <RoundParts parts={round.parts} current={where.index} /> : <ProgressDots planned={mock.plannedQuestions} done={mainsAsked} />}
       <p className="mb-6 text-sm text-muted">
         {isFollowUp
           ? "The interviewer is probing your last answer. Keep it short and specific."
-          : METHODOLOGY_HINTS[mock.methodology]}
+          : isPrompt && question.category === "closing"
+            ? "Ask what you would ask in the room. Say your questions out loud; the debrief reads them."
+            : isPrompt
+              ? `Speak to this part as you would in the room${budget ? `: about ${Math.round(budget / 60)} ${Math.round(budget / 60) === 1 ? "minute" : "minutes"}` : ""}. It is not scored against a question rubric; the debrief reads it.`
+              : budget
+                ? `About ${budget >= 120 ? `${Math.round(budget / 60)} minutes` : `${budget} seconds`} for this answer, from the round's agenda. ${METHODOLOGY_HINTS[mock.methodology]}`
+                : METHODOLOGY_HINTS[mock.methodology]}
       </p>
 
       <Recorder
-        warnSeconds={timer.warnSeconds}
-        limitSeconds={timer.limitSeconds}
+        warnSeconds={warnSeconds}
+        limitSeconds={limitSeconds}
         key={attempt.id}
         attemptId={attempt.id}
         questionText={question.text}
@@ -128,6 +150,26 @@ export default async function MockSessionPage({
         {mainsAsked > 0 ? finishForm("End early and debrief", "secondary") : null}
       </div>
     </>
+  );
+}
+
+/** The round's parts, the current one picked out. */
+function RoundParts({ parts, current }: { parts: readonly { name: string; minutes: number | null }[]; current: number }) {
+  return (
+    <ol aria-label={`Part ${current + 1} of ${parts.length}`} className="mb-4 flex flex-wrap gap-1.5">
+      {parts.map((p, i) => (
+        <li
+          key={`${p.name}-${i}`}
+          aria-current={i === current ? "step" : undefined}
+          className={`rounded-full px-3 py-1 text-xs font-bold ${
+            i < current ? "bg-surface-2 text-muted" : i === current ? "bg-teal text-navy" : "border border-line-2 text-muted"
+          }`}
+        >
+          {i + 1}. {p.name}
+          {p.minutes ? <span className="font-normal"> · {p.minutes} min</span> : null}
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -206,12 +248,12 @@ function Debrief({ mock, error, hasKey, forLabel }: { mock: MockView; error: str
 
       {d && d.competencies.length ? (
         <section className="mb-8">
-          <h2 className="mb-3 text-lg font-bold text-ink">Competencies</h2>
+          <h2 className="mb-3 text-lg font-bold text-ink">{mock.plan.round ? "What this round judges" : "Competencies"}</h2>
           <SortableTable
             id="comp"
-            caption="Competencies in this interview"
+            caption={mock.plan.round ? "What this round judges, in this mock" : "Competencies in this interview"}
             columns={[
-              { key: "name", label: "Competency", tdClassName: "font-bold text-ink" },
+              { key: "name", label: mock.plan.round ? "They judge" : "Competency", tdClassName: "font-bold text-ink" },
               { key: "shown", label: "In this interview" },
               { key: "answers", label: "Answers" },
               { key: "note", label: "Note", tdClassName: "text-muted" },
@@ -229,6 +271,8 @@ function Debrief({ mock, error, hasKey, forLabel }: { mock: MockView; error: str
           />
         </section>
       ) : null}
+
+      {mock.plan.round ? <PartTimesTable mock={mock} /> : null}
 
       <section className="mb-8">
         <h2 className="mb-3 text-lg font-bold text-ink">Delivery</h2>
@@ -255,9 +299,62 @@ function Debrief({ mock, error, hasKey, forLabel }: { mock: MockView; error: str
       <Transcript turns={mock.turns} links />
 
       <div className="mt-8">
-        <ButtonLink title="Start a new mock interview" href="/mock" icon={<Presentation />}>Start another mock interview</ButtonLink>
+        {mock.plan.round && mock.role ? (
+          <ButtonLink
+            title="Back to this round on the job page, to run it again or change what it asks"
+            href={`/jobs/${encodeURIComponent(mock.role.id)}?step=${encodeURIComponent(mock.plan.round.stepId)}&req=${encodeURIComponent(mock.plan.round.stepId)}&sec=questions#step-${mock.plan.round.stepId}`}
+            icon={<Presentation />}
+          >
+            Back to the round
+          </ButtonLink>
+        ) : (
+          <ButtonLink title="Start a new mock interview" href="/mock" icon={<Presentation />}>Start another mock interview</ButtonLink>
+        )}
       </div>
     </>
+  );
+}
+
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+/** Time spoken in each part of the round against the minutes its agenda gives it. */
+function PartTimesTable({ mock }: { mock: MockView }) {
+  const rows = partTimes(mock.plan, mock.turns);
+  if (!rows.length) return null;
+  return (
+    <section className="mb-8">
+      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-ink">
+        <ListChecks className="size-5 text-accent-text" aria-hidden />
+        Time per part
+      </h2>
+      <SortableTable
+        id="parts"
+        caption="Time spoken per part of the round"
+        columns={[
+          { key: "part", label: "Part", tdClassName: "font-bold text-ink" },
+          { key: "planned", label: "Planned" },
+          { key: "spoken", label: "You spoke" },
+          { key: "answered", label: "Answered" },
+        ]}
+        rows={rows.map((r, i) => {
+          const over = r.minutes && r.spokenSeconds !== null ? r.spokenSeconds > r.minutes * 60 * 1.15 : false;
+          return {
+            key: `${r.name}-${i}`,
+            sort: { part: i, planned: r.minutes, spoken: r.spokenSeconds, answered: r.answered },
+            cells: {
+              part: `${i + 1}. ${r.name}`,
+              planned: r.minutes ? `${r.minutes} min` : "–",
+              spoken: r.spokenSeconds === null ? <span className="text-muted">not timed</span> : over ? <Chip tone="danger">{`${clock(r.spokenSeconds)} (over)`}</Chip> : clock(r.spokenSeconds),
+              answered: `${r.answered} of ${r.turns}`,
+            },
+          };
+        })}
+      />
+      <p className="mt-2 text-xs text-muted">
+        Speaking time only, follow-ups counted in the part they probe. The interviewer&apos;s own talking takes part of each
+        part&apos;s minutes in the real round, so running close to the planned time means running long.
+      </p>
+    </section>
   );
 }
 
