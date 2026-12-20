@@ -716,8 +716,10 @@ export interface ScoreProvenance {
 
 /**
  * A score is calibrated only when an agreement check passed for the same
- * methodology, the same rubric version and the same model. Nothing blocks on
- * this: it only decides whether the score carries an "uncalibrated" label.
+ * methodology, the same rubric version and the same model, and that rubric's
+ * own answers passed in that run. Runs from before per-rubric results existed
+ * fall back to the run's overall pass. Nothing blocks on this: it only decides
+ * whether the score carries an "uncalibrated" label.
  */
 export function isCalibrated(db: DbExecutor, p: ScoreProvenance): boolean {
   const match =
@@ -725,11 +727,18 @@ export function isCalibrated(db: DbExecutor, p: ScoreProvenance): boolean {
       ? or(isNull(calibrationRuns.methodology), eq(calibrationRuns.methodology, p.methodology))
       : eq(calibrationRuns.methodology, p.methodology);
   const runs = db
-    .select({ rubricVersions: calibrationRuns.rubricVersions, model: calibrationRuns.model })
+    .select({ rubricVersions: calibrationRuns.rubricVersions, rubricResults: calibrationRuns.rubricResults, model: calibrationRuns.model, passed: calibrationRuns.passed })
     .from(calibrationRuns)
-    .where(and(match, eq(calibrationRuns.passed, true)))
+    .where(match)
     .all();
-  return runs.some((r) => r.rubricVersions?.[p.rubricId] === p.rubricVersion && (p.model === null || r.model === p.model));
+  return runs.some((r) => {
+    if (p.model !== null && r.model !== p.model) return false;
+    if (r.rubricResults) {
+      const own = r.rubricResults[p.rubricId];
+      return own?.version === p.rubricVersion && own.passed;
+    }
+    return r.passed && r.rubricVersions?.[p.rubricId] === p.rubricVersion;
+  });
 }
 
 // ── Read models for the pages ───────────────────────────────────────────────

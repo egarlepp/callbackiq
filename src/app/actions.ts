@@ -14,7 +14,7 @@ import { interviewLinkFromForm } from "@/lib/services/interview-link";
 import { followUpSummary, hasFollowUps, runFollowUps, saveExtractPicks, withReviewPicks } from "@/lib/services/extract-follow-ups";
 import { extractOptionsFromForm } from "@/lib/ingest/extract-options";
 import { logSourceActivity } from "@/lib/services/job-activity";
-import { listGradable, runCalibration, saveHumanGrade } from "@/lib/services/grading";
+import { listGradable, nextToGrade, runCalibration, saveHumanGrade } from "@/lib/services/grading";
 import { saveReview, suggestReviewCategories, type ReviewDecision } from "@/lib/services/review";
 import { extractDocumentText } from "@/lib/ingest/parse";
 import { addFact, deleteFact, deleteFacts, factEditSchema, runFactExtraction, updateFact, verifyAllFrom, verifyFacts } from "@/lib/services/profile";
@@ -280,7 +280,7 @@ export async function saveGradeAction(attemptId: string, methodologyInput: strin
   } catch (err) {
     redirect(withQuery(`/grading/${attemptId}`, methodQuery(methodology), `error=${encodeURIComponent(friendlyError(err))}`));
   }
-  const next = listGradable(ctx.database.db, methodology).find((g) => g.grades === null && g.attemptId !== attemptId);
+  const next = nextToGrade(listGradable(ctx.database.db, methodology), attemptId);
   redirect(withQuery(next ? `/grading/${next.attemptId}` : "/grading", methodQuery(methodology)));
 }
 

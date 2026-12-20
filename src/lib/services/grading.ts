@@ -7,6 +7,7 @@ import type { AppDatabase } from "../db/client";
 import {
   attempts,
   calibrationRuns,
+  type CalibrationRubricResult,
   DEFAULT_METHODOLOGY,
   humanGrades,
   interviewers,
@@ -16,7 +17,7 @@ import {
   type Methodology,
 } from "../db/schema";
 import { gateDimensionsOf, getRubric, getRubricById, type Rubric } from "../rubrics";
-import { measureAgreement } from "../spike/agreement";
+import { measureAgreement, type GradedPair } from "../spike/agreement";
 
 /**
  * The scorer must be within ±1 of the user's grade on this share of answers.
@@ -25,6 +26,8 @@ import { measureAgreement } from "../spike/agreement";
 export const CALIBRATION_GATE = 0.8;
 /** Fewer graded answers than this makes the agreement figure too noisy to trust. */
 export const MIN_GRADED_ANSWERS = 10;
+/** A question type needs this many graded answers of its own before a run can mark its rubric calibrated. */
+export const MIN_ANSWERS_PER_RUBRIC = 5;
 /** Grading every dimension is slow; two well-chosen ones still test the scorer. */
 export const MIN_GRADED_DIMENSIONS = 2;
 const CALIBRATION_CONCURRENCY = 3;
@@ -101,6 +104,12 @@ export function listGradable(db: AppDatabase, methodology: Methodology = DEFAULT
     .sort((a, b) => Number(a.grades !== null) - Number(b.grades !== null));
 }
 
+/** The rubric to grade an answer on: the one it was already graded under while installed, else the newest. */
+function rubricToGrade(rubrics: readonly Rubric[], g: Pick<GradableAnswer, "category" | "gradedRubric">, methodology: Methodology): Rubric {
+  const graded = g.gradedRubric ? rubrics.find((r) => r.id === g.gradedRubric?.id && r.version === g.gradedRubric.version) : undefined;
+  return graded ?? getRubric(rubrics, g.category, { methodology });
+}
+
 /** One answer with the rubric to grade it on: the one already graded under, else the newest for the methodology. */
 export function getGradable(
   db: AppDatabase,
@@ -110,9 +119,37 @@ export function getGradable(
 ) {
   const found = listGradable(db, methodology).find((g) => g.attemptId === attemptId);
   if (!found) return null;
-  const newest = getRubric(rubrics, found.category, { methodology });
-  const graded = found.gradedRubric ? rubrics.find((r) => r.id === found.gradedRubric?.id && r.version === found.gradedRubric.version) : undefined;
-  return { ...found, rubric: graded ?? newest };
+  return { ...found, rubric: rubricToGrade(rubrics, found, methodology) };
+}
+
+export interface GradingCoverage {
+  category: GradableAnswer["category"];
+  graded: number;
+  total: number;
+}
+
+/** Graded and gradable answers per question type, fewest graded first. */
+export function gradingCoverage(answers: readonly GradableAnswer[]): GradingCoverage[] {
+  const byType = new Map<GradableAnswer["category"], GradingCoverage>();
+  for (const a of answers) {
+    const c = byType.get(a.category) ?? { category: a.category, graded: 0, total: 0 };
+    c.total += 1;
+    if (a.grades !== null) c.graded += 1;
+    byType.set(a.category, c);
+  }
+  return [...byType.values()].sort((a, b) => a.graded - b.graded || b.total - a.total);
+}
+
+/**
+ * The next answer to grade: an ungraded one from the question type with the
+ * fewest grades, so the check covers every type rather than whichever came first.
+ */
+export function nextToGrade(answers: readonly GradableAnswer[], exceptId?: string): GradableAnswer | undefined {
+  const open = answers.filter((a) => a.grades === null && a.attemptId !== exceptId);
+  if (!open.length) return undefined;
+  const graded = new Map<string, number>();
+  for (const a of answers) if (a.grades !== null) graded.set(a.category, (graded.get(a.category) ?? 0) + 1);
+  return open.reduce((best, a) => ((graded.get(a.category) ?? 0) < (graded.get(best.category) ?? 0) ? a : best));
 }
 
 export function gradesSchema(rubric: Rubric) {
@@ -126,7 +163,11 @@ export function gradesSchema(rubric: Rubric) {
     );
 }
 
-/** Saves (or replaces) the user's grades for one answer under one methodology, checked against its rubric. */
+/**
+ * Saves (or replaces) the user's grades for one answer under one methodology,
+ * checked against the rubric the grading page showed: the one it was already
+ * graded under while installed, else the newest.
+ */
 export function saveHumanGrade(
   db: AppDatabase,
   rubrics: readonly Rubric[],
@@ -135,13 +176,15 @@ export function saveHumanGrade(
   methodology: Methodology = DEFAULT_METHODOLOGY,
 ): void {
   const row = db
-    .select({ category: questions.category })
+    .select({ category: questions.category, rubricId: humanGrades.rubricId, rubricVersion: humanGrades.rubricVersion })
     .from(attempts)
     .innerJoin(questions, eq(attempts.questionId, questions.id))
+    .leftJoin(humanGrades, and(eq(humanGrades.attemptId, attempts.id), eq(humanGrades.methodology, methodology)))
     .where(eq(attempts.id, attemptId))
     .get();
   if (!row) throw new Error("Answer not found");
-  const rubric = getRubric(rubrics, row.category, { methodology });
+  const gradedRubric = row.rubricId && row.rubricVersion !== null ? { id: row.rubricId, version: row.rubricVersion } : null;
+  const rubric = rubricToGrade(rubrics, { category: row.category, gradedRubric }, methodology);
   const valid = gradesSchema(rubric).parse(grades);
   db.insert(humanGrades)
     .values({ attemptId, rubricId: rubric.id, rubricVersion: rubric.version, methodology, grades: valid })
@@ -158,8 +201,11 @@ export type CalibrationRun = typeof calibrationRuns.$inferSelect;
  * Scores every answer the user graded under one methodology and records how
  * often the scorer lands within ±1 of the user. Each answer is re-scored with
  * the exact rubric version it was graded under, so a newer rubric can't make a
- * grade refer to a dimension the scorer no longer has. Only the dimensions the
- * rubric gates on count toward the pass; the rest are still reported.
+ * grade refer to a dimension the scorer no longer has; grades made under a
+ * rubric that is no longer installed are left out and counted. Only the
+ * dimensions the rubric gates on count toward the pass; the rest are still
+ * reported. Each rubric also gets its own result, and only a rubric with
+ * enough answers of its own that pass is marked calibrated.
  */
 export async function runCalibration(
   ctx: UnlockedContext,
@@ -168,18 +214,21 @@ export async function runCalibration(
   methodology: Methodology = DEFAULT_METHODOLOGY,
 ): Promise<CalibrationRun> {
   const { db } = ctx.database;
-  const graded = listGradable(db, methodology).filter(
+  const all = listGradable(db, methodology).filter(
     (g): g is GradableAnswer & { grades: Record<string, number>; gradedRubric: { id: string; version: number } } =>
       g.grades !== null && g.gradedRubric !== null,
   );
+  const installed = (g: (typeof all)[number]) =>
+    rubrics.some((r) => r.id === g.gradedRubric.id && r.version === g.gradedRubric.version);
+  const graded = all.filter(installed);
+  const skippedAnswers = all.length - graded.length;
   if (graded.length < MIN_GRADED_ANSWERS) {
-    throw new Error(`Grade at least ${MIN_GRADED_ANSWERS} answers first (${graded.length} so far)`);
+    const stale = skippedAnswers ? `; ${skippedAnswers} more were graded under a rubric that is no longer installed, so regrade them` : "";
+    throw new Error(`Grade at least ${MIN_GRADED_ANSWERS} answers first (${graded.length} so far${stale})`);
   }
 
   // A few calls at a time: 15 answers one by one at high effort takes many minutes.
-  const pairs: { id: string; human: Record<string, number>; model: Record<string, number>; gate: string[] }[] = new Array(
-    graded.length,
-  );
+  const pairs: (GradedPair & { rubricId: string })[] = new Array(graded.length);
   const rubricVersions: Record<string, number> = {};
   let next = 0;
   const worker = async () => {
@@ -219,12 +268,23 @@ export async function runCalibration(
         human: g.grades,
         model: Object.fromEntries(score.dimensions.map((d) => [d.key, d.score])),
         gate: gateDimensionsOf(rubric),
+        rubricId: rubric.id,
       };
     }
   };
   await Promise.all(Array.from({ length: Math.min(CALIBRATION_CONCURRENCY, graded.length) }, worker));
 
   const report = measureAgreement(pairs);
+  const rubricResults: Record<string, CalibrationRubricResult> = {};
+  for (const [rubricId, version] of Object.entries(rubricVersions)) {
+    const own = measureAgreement(pairs.filter((p) => p.rubricId === rubricId));
+    rubricResults[rubricId] = {
+      version,
+      answers: own.gatedAnswers,
+      agreement: own.answerAgreement,
+      passed: own.gatedAnswers >= MIN_ANSWERS_PER_RUBRIC && own.answerAgreement >= CALIBRATION_GATE,
+    };
+  }
   return db
     .insert(calibrationRuns)
     .values({
@@ -237,6 +297,8 @@ export async function runCalibration(
       perDimension: report.perDimension,
       disagreements: report.disagreements.map((d) => ({ attemptId: d.id, key: d.key, human: d.human, model: d.model })),
       model: client.modelFor("score-answer"),
+      rubricResults,
+      skippedAnswers,
     })
     .returning()
     .get();

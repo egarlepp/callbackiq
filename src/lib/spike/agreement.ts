@@ -22,7 +22,7 @@ export interface AgreementReport {
   gatedAnswers: number;
   /** Share of individual dimension grades within the tolerance. */
   dimensionAgreement: number;
-  perDimension: Record<string, { agreement: number; meanDifference: number; count: number }>;
+  perDimension: Record<string, { agreement: number; meanDifference: number; count: number; exact: number }>;
   disagreements: { id: string; key: string; human: number; model: number }[];
 }
 
@@ -31,7 +31,7 @@ export function measureAgreement(pairs: readonly GradedPair[], tolerance = 1): A
   let answersGated = 0;
   let dimsOk = 0;
   let dimsTotal = 0;
-  const stats = new Map<string, { ok: number; sumDiff: number; count: number }>();
+  const stats = new Map<string, { ok: number; exact: number; sumDiff: number; count: number }>();
   const disagreements: AgreementReport["disagreements"] = [];
 
   for (const p of pairs) {
@@ -47,8 +47,9 @@ export function measureAgreement(pairs: readonly GradedPair[], tolerance = 1): A
       if (counts) gated += 1;
       const diff = model - human;
       const ok = Math.abs(diff) <= tolerance;
-      const s = stats.get(key) ?? { ok: 0, sumDiff: 0, count: 0 };
+      const s = stats.get(key) ?? { ok: 0, exact: 0, sumDiff: 0, count: 0 };
       s.count += 1;
+      if (diff === 0) s.exact += 1;
       s.sumDiff += diff;
       if (ok) s.ok += 1;
       stats.set(key, s);
@@ -70,8 +71,25 @@ export function measureAgreement(pairs: readonly GradedPair[], tolerance = 1): A
     gatedAnswers: answersGated,
     dimensionAgreement: dimsTotal === 0 ? 0 : dimsOk / dimsTotal,
     perDimension: Object.fromEntries(
-      [...stats].map(([k, s]) => [k, { agreement: s.ok / s.count, meanDifference: s.sumDiff / s.count, count: s.count }]),
+      [...stats].map(([k, s]) => [
+        k,
+        { agreement: s.ok / s.count, meanDifference: s.sumDiff / s.count, count: s.count, exact: s.exact / s.count },
+      ]),
     ),
     disagreements,
   };
+}
+
+/**
+ * A 90% Wilson range for an agreement share: with 10 answers an 80% result is
+ * consistent with anything from about 55% to 93%, which the page should say.
+ */
+export function agreementRange(agreeing: number, total: number, z = 1.645): { low: number; high: number } {
+  if (total <= 0) return { low: 0, high: 1 };
+  const p = agreeing / total;
+  const z2 = z * z;
+  const centre = p + z2 / (2 * total);
+  const spread = z * Math.sqrt((p * (1 - p)) / total + z2 / (4 * total * total));
+  const denom = 1 + z2 / total;
+  return { low: Math.max(0, (centre - spread) / denom), high: Math.min(1, (centre + spread) / denom) };
 }
