@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.54.1",
+    date: "2026-12-20",
+    summary: "The README and the setup and usage guide now cover Patterns, the per-type agreement check and today's other additions, and the rubrics have their own write-up.",
+    groups: [
+      {
+        area: "Docs",
+        items: [
+          "The guide's Calibrate the scorer step explains that each question type is calibrated on its own: 10 graded answers to run the check, then 5 of a type and 80% agreement for that type to drop Uncalibrated.",
+          "The guide now covers Insights, Patterns, and the README's feature list adds Patterns, the full mock of one round, passphrase changes, round boxes, research sections per job and speech model downloads.",
+          "A new rubrics/README.md lists the twelve rubrics with their dimensions, weights and delivery targets, how a score is worked out, how the agreement check judges it, and how to change a rubric safely.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.54.0",
     date: "2026-12-20",
     summary: "Company research now works section by section for each job, cheat sheets start from the research on file, round lines can be dragged into your order, and Roles, Rounds sets the boxes each kind of round shows.",

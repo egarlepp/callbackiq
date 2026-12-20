@@ -30,23 +30,23 @@ More screens: [Job Pipeline](docs/screenshots/08-job-pipeline.png) with open and
 | Area | What you get |
 | --- | --- |
 | **Jobs** | **Job Pipeline** (open and closed jobs apart, closed ones folded away) and **Job Fit** (how ready you are for each job description, competency by competency, with Readiness, Side by side and Matrix views). Each company gets an icon and color |
-| **Job page** | The center of everything. The job's rounds as a line of chips, **Prepare**, **Practice** and **Prove** cards with the job's numbers, then tabs: **Overview** (status, what Claude sees, the job calendar and audit trail), **Prep by round** (one round at a time with its prep checklist counting down to the call), **Interviews**, **Artifacts** (documents and cheat sheets), **Lessons** (how your lessons went in this job's rounds and what to focus on next) and **About** (the job description, your notes and the company) |
+| **Job page** | The center of everything. The job's rounds as a line of chips (each opens its round's structure: what they judge and the agenda, in an order you can drag), **Prepare**, **Practice** and **Prove** cards with the job's numbers, then tabs: **Overview** (status, what Claude sees, the job calendar and audit trail), **Prep by round** (one round at a time with its prep checklist counting down to the call), **Interviews**, **Artifacts** (documents and cheat sheets), **Lessons** (how your lessons went in this job's rounds and what to focus on next) and **About** (the job description, your notes and the company) |
 | **What Claude sees** | A per-job brief sent with that job's Claude calls and no other job's. Read it, weigh each section Off to High, send long sections as a short digest or in full, and see where the room goes |
 | **Home and calendar** | **This week** across all jobs, **Next week**, a calendar, and the Prepare, Practice and Prove loop for every job. Optional read-only calendar sync from a Google or Outlook private ICS link, with **Calendar invites** turning invites into interviews |
-| **Roles** | The kinds of job you go for, each with the question categories it is tested on (core or sometimes), how many of those questions you have a verified answer for, its gaps, practice by category, and one cheat sheet structure every job of the role follows (a job can keep its own) |
-| **Companies** | A page per company: its jobs (a company can have several), the people you meet there grouped by their role in the hiring process (with LinkedIn **Save to PDF** summaries and merging of duplicates), your notes, and a research brief with sources from Claude web search. Pick the company from your list when adding a job |
+| **Roles** | The kinds of job you go for, each with the question categories it is tested on (core or sometimes), how many of those questions you have a verified answer for, its gaps, practice by category, one cheat sheet structure every job of the role follows (a job can keep its own), and the boxes each kind of round shows on its card |
+| **Companies** | A page per company: its jobs (a company can have several), the people you meet there grouped by their role in the hiring process (with LinkedIn **Save to PDF** summaries and merging of duplicates), your notes, and a research brief with sources from Claude web search, with **Dig deeper** topics added as their own sections. On each job you choose which sections Claude sees and which feed its cheat sheets. Pick the company from your list when adding a job |
 | **Interview page** | One page per interview: **Before** (prep timeline, a run of show, likely questions as flip cards, who you're meeting, questions to ask), **Live** (timer, intro, proof points, story finder, notes; pops out to a second screen, and you build its layout yourself from the app's blocks or your own) and **After** (debrief, thank-you notes, what was really asked beside what you expected, what they said to your questions, and how the call ran against its plan). **Read as dossier** prints the whole interview as one document |
-| **Cheat sheets** | A one-page, printable sheet per interview, made three ways: Claude with web research, a prompt pack you run in claude.ai yourself, or from data already in the app. Import or attach sheets you already have. Interviewer background from their LinkedIn **Save to PDF** |
+| **Cheat sheets** | A one-page, printable sheet per interview, made three ways: Claude with web research, a prompt pack you run in claude.ai yourself, or from data already in the app. Generate starts from the company research on file and searches the web only for the gaps. Import or attach sheets you already have. Interviewer background from their LinkedIn **Save to PDF** |
 | **Imports** | One page with **Import new** and **Imported** tabs, each import listing the steps left on it. Transcripts and notes (.txt, .md, .docx, .pdf or pasted) and whole recorded interviews. Claude extracts each question, who asked it and your answer; you review before anything joins your bank. An interview playbook saved as one HTML page is read locally, with its themes, rounds, proof points, answer upgrades and lessons learned |
 | **Transcripts** | **Who said what** for every transcript: speakers told apart by the recording itself (your microphone is louder) and named by Claude, times from the recording, a queue of lines the recording couldn't settle that you check by ear, fixes to misheard words, find and replace, and copy or export. Word fixes you make are remembered, so the next recording spells those names your way |
 | **Profile** | Your home in the app, opened from your photo at the top right: name, headline, regions, an optional photo (encrypted, never sent to Claude), proof points from your playbook, career and imports. Facts from your CV and LinkedIn (data export ZIP read locally, or the profile PDF). Everything arrives unverified; you verify each fact. Look-alikes of facts you have are flagged for you to decide, with an optional **Ask Claude too** check for repeats worded differently |
 | **Question bank** | Your own categories (Hiring, Coaching, Demo capability…) suggested by Claude on import; filters by type, category, company, role, interviewer, theme and round; Company, Job and Round columns; bulk tagging; sortable tables across the app |
-| **Practice** | Spoken practice under two methodologies, **Classic (STAR)** and **Demo of you**. Local transcription, a 0-100 rubric score, delivery figures (pace, fillers, pauses), Good/Bad/Ugly feedback and a suggested answer that cites only verified facts. Adjustable timer, random question, mock interviews with follow-ups and a debrief, and a flashcard drill |
+| **Practice** | Spoken practice under two methodologies, **Classic (STAR)** and **Demo of you**. Local transcription, a 0-100 rubric score, delivery figures (pace, fillers, pauses), Good/Bad/Ugly feedback and a suggested answer that cites only verified facts. Adjustable timer, random question, mock interviews with follow-ups and a debrief, a full mock of one round (its agenda in order, a clock per part, a debrief on what that round judges), and a flashcard drill |
 | **Library** | Your verified best answers, one per question per methodology, each claim tied to a fact. Answers citing a changed fact are flagged for a re-check |
 | **After the call** | Debrief fill-in from the transcript, thank-you note drafts (you send them from your own mail; the app sends nothing), and a **Questions to ask** library that records what they said back |
 | **Lessons learned** | Lessons from your playbook and debriefs, each with a check Claude can score a real call against: kept, partly kept or missed, with your own words quoted |
-| **Insights** | A story coverage map, weekly progress trends, and an optional scorer agreement check |
-| **Settings** | Your Claude key, **AI models and usage** (a model per task, other services or local models, estimated cost per run), speech models with a log of every run, calendar feeds, theme colors, and backup |
+| **Insights** | A story coverage map, weekly progress trends, **Patterns** (what each kind of interviewer and each kind of round asks across every company, worked out locally), and an optional scorer agreement check that calibrates each question type on its own |
+| **Settings** | Your Claude key, passphrase and recovery key changes, **AI models and usage** (a model per task, other services or local models, estimated cost per run), speech models (download one in a click, or use Handy's) with a log of every run, calendar feeds, theme colors, and backup |
 | **Your data** | Encrypted backup and restore that carries your theme too, and a plain questions-and-answers export |
 
 The header groups pages in the order you work: Jobs, Interviews, Questions, Practice and Insights,
@@ -64,10 +64,23 @@ under **Guide** (the book icon in the header), and the version badge in the head
 | **Demo of you** | Headline first (the outcome, with a number), then how you got there, one proof point, and at most one check-in when an answer would run long | Treating the interview as a live demo of what working with you is like, and closing with intent |
 
 The Demo methodology follows the ideas in Mike McDowell's article *The Job Interview Is the Demo
-of YOU* (LinkedIn, November 2026). Each methodology has its own rubrics in `rubrics/`
-(`behavioral.v1.json` is Classic, `behavioral_demo.v1.json` is Demo). Grades, scores and
-calibration runs record which methodology and rubric version produced them, so the two are never
+of YOU* (LinkedIn, November 2026).
+
+### How answers are scored
+
+Twelve rubrics in `rubrics/`: six question types (behavioral, situational, technical, motivation,
+curveball, closing), each under both methodologies (`behavioral.v1.json` is Classic,
+`behavioral_demo.v1.json` is Demo). Claude scores each rubric dimension from 1 to 5 against
+written anchors; the 0-100 score is the weighted sum, and each dimension lands in Good (4-5), Bad
+(2-3) or Ugly (1). Each rubric also sets the answer length, pace and filler targets. Grades, scores
+and calibration runs record which methodology and rubric version produced them, so they are never
 mixed.
+
+Scores read **Uncalibrated** until the optional agreement check (Insights, Grading) passes for
+that question type: at least 5 of your own graded answers of the type, with Claude within one
+point of you on at least 80% of them (10 graded answers to run the check at all). A pass holds for
+that methodology, rubric version and model. The weights, targets, gate rules and how to change a
+rubric are in **[rubrics/README.md](rubrics/README.md)**.
 
 ## How it is built
 
@@ -243,7 +256,7 @@ only and write nothing to disk; transcript and answer text is sent to the Claude
 | Check | Command | Gate |
 | --- | --- | --- |
 | Question extraction | `npm run spike:extract -- --source <transcript.md> --expected <questions.txt>` | Finds at least 90% of the questions you listed |
-| Scorer agreement | `npm run spike:score -- --graded <graded-answers.json> --repeat 2 [--methodology demo]` | Within ±1 of your grades on at least 80% of answers |
+| Scorer agreement | `npm run spike:score -- --graded <graded-answers.json> --repeat 2 [--methodology demo]` | Within ±1 of your grades on at least 80% of answers (the in-app check also asks this of each question type, with at least 5 answers each) |
 | Transcription | `npm run spike:whisper -- --audio <answer.m4a> --model <ggml-small.en.bin>` | Faster than real time (needs the whisper.cpp CLI) |
 
 Formats are in `fixtures/spike/`. The in-app agreement check (Insights, Grading) does the same as

@@ -1,0 +1,100 @@
+# Rubrics
+
+Each file here is one scoring rubric: how Claude scores a spoken practice answer to one type of
+question under one methodology. The app loads every `*.json` file in this folder when it starts
+(`src/lib/rubrics/index.ts` validates them; a file that fails validation stops the app).
+
+## The twelve rubrics
+
+Six question types, each under two methodologies: **Classic (STAR)**, the default, and **Demo of
+you**. The file name is `<id>.v<version>.json`, and the id is the question type, with `_demo`
+added for the Demo methodology.
+
+| Question type | Classic | Demo of you |
+| --- | --- | --- |
+| Behavioral ("Tell me about a time…") | `behavioral.v1.json` | `behavioral_demo.v1.json` |
+| Situational ("What would you do if…") | `situational.v1.json` | `situational_demo.v1.json` |
+| Technical | `technical.v1.json` | `technical_demo.v1.json` |
+| Motivation ("Why this role / company?") | `motivation.v1.json` | `motivation_demo.v1.json` |
+| Curveball | `curveball.v1.json` | `curveball_demo.v1.json` |
+| Closing ("Any questions for us?") | `closing.v1.json` | `closing_demo.v1.json` |
+
+### Dimensions and weights
+
+| Rubric | Dimensions (weight) |
+| --- | --- |
+| behavioral | relevance .15, structure .20, specificity .20, impact .20, role fit .15, delivery .10 |
+| behavioral_demo | relevance .15, headline .20, specificity .20, impact .15, engagement .10, role fit .10, delivery .10 |
+| situational | relevance .15, judgment .25, stakeholders .20, structure .15, role fit .15, delivery .10 |
+| situational_demo | relevance .15, judgment .25, stakeholders .15, headline .15, engagement .10, role fit .10, delivery .10 |
+| technical | relevance .10, accuracy .25, depth .20, trade-offs .20, structure .15, delivery .10 |
+| technical_demo | relevance .10, accuracy .25, depth .15, trade-offs .15, headline .10, owns the gap .15, delivery .10 |
+| motivation | relevance .15, company specificity .30, role fit .25, authenticity .15, delivery .15 |
+| motivation_demo | relevance .15, company specificity .25, role fit .20, authenticity .15, headline .10, delivery .15 |
+| curveball | relevance .20, composure .25, reasoning .30, structure .10, delivery .15 |
+| curveball_demo | relevance .15, composure .20, owns the gap .20, reasoning .30, delivery .15 |
+| closing | relevance .25, question quality .35, role fit .25, delivery .15 |
+| closing_demo | relevance .15, callback .30, proof link .25, fit statement .15, delivery .15 |
+
+### Delivery targets
+
+| Rubric | Answer length | Pace (words/min) | Fillers per minute, at most |
+| --- | --- | --- | --- |
+| behavioral / _demo | 90–150 s / 60–120 s | 130–170 | 3 |
+| situational / _demo | 60–150 s / 45–120 s | 130–170 | 3 |
+| technical / _demo | 60–240 s / 60–180 s | 120–170 | 3 |
+| motivation / _demo | 45–120 s / 45–90 s | 130–170 | 3 |
+| curveball / _demo | 30–120 s / 30–90 s | 120–170 | 4 |
+| closing / _demo | 20–90 s / 20–60 s | 130–170 | 3 |
+
+The targets are shown beside your figures on a practice attempt and shaded on Insights, Progress. Pace, fillers and length are measured on this
+computer from the transcript and the recording.
+
+## How an answer is scored
+
+1. Claude reads the question, your transcript and the rubric, and gives each dimension a score
+   from 1 to 5 with a reason. The anchors in the file say what a 1, a 3 and a 5 look like.
+2. The overall score is `round(100 × Σ weight × (score − 1) / 4)`: all 1s is 0, all 5s is 100.
+3. Each dimension lands in a feedback bucket: **Good** (4–5), **Bad** (2–3) or **Ugly** (1).
+4. **Red flags** (for example, blaming others or sharing confidential information) are reported in
+   the Ugly notes when Claude finds them in the answer, whatever the scores.
+
+The newest version of a rubric scores new answers. Re-scoring an older attempt (for example in the
+agreement check) uses the version it was first scored under, so old and new scores never mix.
+
+## Calibration: the agreement check
+
+Scores carry an **Uncalibrated** label until the scorer is shown to agree with you
+(**Insights, Grading**). The rules (`src/lib/services/grading.ts`):
+
+- You grade your own answers 1–5 on at least 2 dimensions each. The check needs **10 graded
+  answers** of the methodology to run at all.
+- An answer agrees when every **gate dimension** you graded is within one point of Claude's score.
+  Classic rubrics gate on every dimension. Demo rubrics list theirs in `gateDimensions`; the dimensions
+  not listed (delivery on every Demo rubric) still count towards the score but not towards
+  agreement.
+- **Each question type is calibrated on its own.** A type passes when it has at least **5 graded
+  answers** of its own and agrees on at least **80%** of them. A pass on behavioral answers says
+  nothing about technical ones.
+- A pass is tied to the methodology, the rubric version and the Claude model. A new rubric version
+  or a different model in Settings needs a new run.
+- The result shows a 90% range for the agreement (with 10 answers, 80% could really be anywhere
+  from about 55% to 93%) and the share of exact matches per dimension.
+- Grades keep the rubric version they were made under. Grades under a rubric that is no longer in
+  this folder are left out of the run and counted.
+
+The same check can run from the terminal on a JSON file of grades with `npm run spike:score`
+(format in `fixtures/spike/`).
+
+## Changing a rubric
+
+- Never edit a rubric that has shipped. Copy it to the next version (`behavioral.v2.json`, with
+  `"version": 2`) and change the copy. Attempts, grades and calibration runs record the version
+  they used.
+- Weights must add up to 1. The `id` must match the category and methodology
+  (`behavioral` + `demo` is `behavioral_demo`).
+- Keep the dimension keys a human has already graded, or old grades under that rubric can't be
+  compared any more. A new version starts uncalibrated.
+- Optional fields: `methodology` (defaults to `classic`), `framing` (replaces the scorer's opening
+  sentence), `scorerNotes` (extra rules for the scorer) and `gateDimensions` (defaults to all).
+- Run `npm test`; it loads every rubric and checks the rules above.
