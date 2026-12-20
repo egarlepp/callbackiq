@@ -15,6 +15,7 @@ export function SubmitButton({
   value,
   title,
   formAction,
+  form,
   lastRun,
   iconOnly = false,
 }: {
@@ -30,12 +31,19 @@ export function SubmitButton({
   title: string;
   /** Posts the form to this action instead of the form's own. */
   formAction?: (form: FormData) => void | Promise<void>;
+  /**
+   * Submits the form with this id instead of the one around it, for a button
+   * that sits inside another form (a row action in a table that is itself a
+   * form). Its pending state then doesn't show, since that follows the form around it.
+   */
+  form?: string;
   /** For a button that runs AI: when it last ran (lastRunTitle), added to the hover text. */
   lastRun?: string;
   /** A small square button showing only the icon; the hover text names it. */
   iconOnly?: boolean;
 }) {
-  const { pending } = useFormStatus();
+  const status = useFormStatus();
+  const pending = form ? false : status.pending;
   const hover = lastRun ? `${title.replace(/\.?\s*$/, ".")} ${lastRun}` : title;
   return (
     <button
@@ -44,6 +52,7 @@ export function SubmitButton({
       value={value}
       title={hover}
       formAction={formAction}
+      form={form}
       aria-label={iconOnly && typeof children === "string" ? children : undefined}
       className={
         iconOnly

@@ -4,7 +4,7 @@ import { CircleCheck, CircleMinus, CircleX, Stethoscope } from "lucide-react";
 import { useActionState } from "react";
 import { testSpeechAction } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
-import { Banner } from "@/components/ui";
+import { Banner, Card } from "@/components/ui";
 import type { SelfTestOutcome, SelfTestResult } from "@/lib/speech/self-test";
 
 const ICONS: Record<
@@ -23,8 +23,8 @@ export function SpeechTest() {
     null,
   );
   return (
-    <section className="space-y-3 rounded-xl border border-line bg-surface p-5 text-sm text-text">
-      <h2 className="text-lg font-bold text-ink">Test speech setup</h2>
+    <Card id="test" title="Test speech setup" icon={<Stethoscope />}>
+      <div className="space-y-3 text-sm text-text">
       <p>
         Checks that ffmpeg runs, finds the model in use, loads it, and
         transcribes one second of silence. Your recordings aren&apos;t used. If
@@ -84,6 +84,7 @@ export function SpeechTest() {
           </ol>
         </>
       ) : null}
-    </section>
+      </div>
+    </Card>
   );
 }

@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.55.0",
+    date: "2026-12-20",
+    summary: "Settings, Speech model is laid out as four steps, with one table for which model each kind of recording uses.",
+    groups: [
+      {
+        area: "Speech model",
+        items: [
+          "A slim row of steps runs across the top: Get a model, Choose for each use, Check it works and Review runs. Each turns green when done or amber when there is something to do, and hovering over it says what to do. Click a step to jump to its card.",
+          "Models and where each is used is one table: a row per model, a Default column and a column for practice answers, recorded interviews and transcript times. Pick a radio in each column and press Save choices once. Tiles above it show what each use runs now.",
+          "Models you can download sit in the same table under their family, with Download, and models this page downloaded have a Delete button in their row.",
+          "Test speech setup sits beside Voice separation, and Speech runs adds a Failed count to its figures.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.54.1",
     date: "2026-12-20",
     summary: "The README and the setup and usage guide now cover Patterns, the per-type agreement check and today's other additions, and the rubrics have their own write-up.",
