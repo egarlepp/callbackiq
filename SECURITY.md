@@ -19,6 +19,13 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   (configurable) and on restart; locking wipes the key buffers and closes the database.
 - The recovery key is shown once at setup and never stored. It is the only way
   back in if you forget your passphrase.
+- **Changing them** (Settings, Passphrase) needs the vault unlocked *and* the current
+  passphrase or the recovery key typed again, so an unlocked screen alone is not enough.
+  The credential must unwrap the same master key the open session uses. Only
+  `keyfile.json` is rewritten (atomically); the new passphrase or recovery key is tried
+  right after, and the previous key file is written back if that fails. Changes run one
+  at a time. Backups made earlier keep the key file they were made with, so they still
+  open with the old passphrase and the old recovery key.
 
 ## What is encrypted
 
@@ -184,7 +191,7 @@ the GitHub and portfolio links themselves) are never sent. (A CV's text goes to 
 | Company research | Company name, role title, and any extra topics you ticked and the phrase you typed under Dig deeper; web searches. Nothing else is sent; the brief comes back with the About card details it found (HQ, website, space, what they do, founded, size, ownership, CEO), which fill only empty details | Yes |
 | Company details (Fill details on the About card) | Company name only; web searches. The details found (what they do, HQ, website, space, founded, size, ownership, CEO) fill only empty ones; any that differ are listed for you to tick | Yes, only when you press Fill details |
 | Company research, added topics (Add to this brief) | Company name, the brief's role title, and the topics you ticked and the phrase you typed; web searches. Nothing else is sent; the new sections come back and are added to the brief | Yes, only when you press Add to this brief |
-| Mock interview follow-up and debrief | Each answer and question; at the end the interview's questions, answers, scores and the role's competencies. No profile facts | Yes |
+| Mock interview follow-up and debrief | Each answer and question; at the end the interview's questions, answers, scores and the role's competencies. For a mock of one round, also the round's name, kind, who it is with (as you typed it), what it tests, its parts and minutes, and its "What they judge" lines in place of the competencies. No profile facts | Yes |
 | Prep questions | The job brief, the round's name, interviewers' roles and the questions asked, not your answers | Yes |
 | Debrief fill-in | The round's name, its interviewers, its transcript or notes, the questions you prepared to ask in it and the length the call was booked for. Not the job brief | Yes |
 | Suggest question categories | The questions on the review screen (or the one you are adding), or the bank questions you pick under AI categories; the first 600 characters of your answer to each when there is one (on the bank, your newest interview answer, else your newest practice answer); and the names and descriptions of your question categories. Claude returns category names only | Yes, only when you press Suggest categories or Categorize on AI categories |

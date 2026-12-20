@@ -17,7 +17,17 @@ import {
 } from "@/components/ui";
 import { aiLastRun, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { DEFAULT_METHODOLOGY, METHODOLOGIES } from "@/lib/db/schema";
-import { CALIBRATION_GATE, latestCalibration, listGradable, MIN_GRADED_ANSWERS } from "@/lib/services/grading";
+import {
+  CALIBRATION_GATE,
+  gradingCoverage,
+  latestCalibration,
+  listGradable,
+  MIN_ANSWERS_PER_RUBRIC,
+  MIN_GRADED_ANSWERS,
+  nextToGrade,
+} from "@/lib/services/grading";
+import { rubricIdFor } from "@/lib/rubrics";
+import { agreementRange } from "@/lib/spike/agreement";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
@@ -30,7 +40,9 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
   const answers = listGradable(db, methodology);
   const graded = answers.filter((a) => a.grades !== null);
   const run = latestCalibration(db, methodology);
-  const nextUp = answers.find((a) => a.grades === null);
+  const nextUp = nextToGrade(answers);
+  const coverage = gradingCoverage(answers);
+  const range = run ? agreementRange(Math.round(run.answerAgreement * run.answerCount), run.answerCount) : null;
   const byId = new Map(answers.map((a) => [a.attemptId, a]));
   const hasKey = (await claudeStatus()).ready;
 
@@ -62,7 +74,9 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
 
       <section className="mb-10 flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface p-5">
         <p className="mr-auto text-sm text-text">
-          {graded.length} of {answers.length} graded. Aim for about 15, at least {MIN_GRADED_ANSWERS}.
+          {graded.length} of {answers.length} graded. Aim for about 15, at least {MIN_GRADED_ANSWERS}, and{" "}
+          {MIN_ANSWERS_PER_RUBRIC} of each question type you want calibrated. The next answer comes from the type with the
+          fewest grades.
         </p>
         {nextUp ? (
           <ButtonLink title="Open the next answer that has no grade from you" href={`/grading/${nextUp.attemptId}${q}`} icon={<ClipboardCheck />}>
@@ -92,6 +106,51 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
             {pct(run.dimensionAgreement)} of individual grades within one point. Model {run.model}.
             {run.rubricVersions ? ` Rubrics: ${Object.entries(run.rubricVersions).map(([id, v]) => `${id} v${v}`).join(", ")}.` : ""}
           </p>
+          {range ? (
+            <p className="mt-1 text-sm text-muted">
+              With {run.answerCount} answers the true agreement is likely between {pct(range.low)} and {pct(range.high)}.
+              {range.low < CALIBRATION_GATE ? " Grade more answers to narrow it." : ""}
+            </p>
+          ) : null}
+          {run.skippedAnswers ? (
+            <Banner tone="warn">
+              {run.skippedAnswers} graded {run.skippedAnswers === 1 ? "answer was" : "answers were"} left out: graded under a
+              rubric that is no longer installed. Regrade them to count them again.
+            </Banner>
+          ) : null}
+          {run.rubricResults ? (
+            <SortableTable
+              id="types"
+              caption="Calibrated by question type"
+              wrapClassName={`mt-4 ${tableWrapClass}`}
+              columns={[
+                { key: "type", label: "Question type" },
+                { key: "answers", label: "Answers" },
+                { key: "within", label: "Within ±1" },
+                { key: "status", label: "Scores" },
+              ]}
+              rows={Object.entries(run.rubricResults).map(([id, r]) => {
+                const category = coverage.find((c) => rubricIdFor(c.category, methodology) === id)?.category;
+                const label = category ? CATEGORY_LABELS[category] : id;
+                return {
+                  key: id,
+                  sort: { type: label, answers: r.answers, within: r.agreement, status: r.passed ? 1 : 0 },
+                  cells: {
+                    type: `${label} (v${r.version})`,
+                    answers: r.answers,
+                    within: pct(r.agreement),
+                    status: r.passed ? (
+                      <Chip tone="people">Calibrated</Chip>
+                    ) : r.answers < MIN_ANSWERS_PER_RUBRIC ? (
+                      <Chip>Needs {MIN_ANSWERS_PER_RUBRIC - r.answers} more</Chip>
+                    ) : (
+                      <Chip tone="product">Uncalibrated</Chip>
+                    ),
+                  },
+                };
+              })}
+            />
+          ) : null}
           <SortableTable
             id="dims"
             caption="Agreement by dimension"
@@ -99,14 +158,16 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
             columns={[
               { key: "dim", label: "Dimension" },
               { key: "within", label: "Within ±1" },
+              { key: "exact", label: "Exact" },
               { key: "diff", label: "Scorer vs you" },
             ]}
             rows={Object.entries(run.perDimension).map(([key, d]) => ({
               key,
-              sort: { dim: key, within: d.agreement, diff: d.meanDifference },
+              sort: { dim: key, within: d.agreement, exact: d.exact ?? -1, diff: d.meanDifference },
               cells: {
                 dim: key,
                 within: `${pct(d.agreement)} (${d.count})`,
+                exact: d.exact === undefined ? "—" : pct(d.exact),
                 diff: `${d.meanDifference > 0 ? "+" : ""}${d.meanDifference.toFixed(1)}`,
               },
             }))}
@@ -123,6 +184,16 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
         </section>
       ) : null}
 
+      {coverage.length ? (
+        <p className="mb-4 flex flex-wrap gap-2 text-sm text-muted">
+          <span className="font-bold text-ink">Graded by type:</span>
+          {coverage.map((c) => (
+            <Chip key={c.category} tone={c.graded >= MIN_ANSWERS_PER_RUBRIC ? CATEGORY_TONES[c.category] : undefined}>
+              {CATEGORY_LABELS[c.category]} {c.graded}/{c.total}
+            </Chip>
+          ))}
+        </p>
+      ) : null}
       {answers.length ? (
         <SortableTable
           id="answers"

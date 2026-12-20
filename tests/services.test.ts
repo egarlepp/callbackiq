@@ -9,7 +9,17 @@ import { getRubric, loadRubrics, type Rubric } from "@/lib/rubrics";
 import { filterOptions, listQuestions } from "@/lib/services/bank";
 import { findDuplicate, similarity } from "@/lib/services/dedup";
 import { runExtraction } from "@/lib/services/extraction";
-import { latestCalibration, listGradable, MIN_GRADED_ANSWERS, runCalibration, saveHumanGrade } from "@/lib/services/grading";
+import {
+  gradingCoverage,
+  latestCalibration,
+  listGradable,
+  MIN_GRADED_ANSWERS,
+  nextToGrade,
+  runCalibration,
+  saveHumanGrade,
+  type GradableAnswer,
+} from "@/lib/services/grading";
+import { isCalibrated } from "@/lib/services/practice";
 import { prepareReview, saveReview, type ReviewDecision } from "@/lib/services/review";
 import { importSource, listSources, type ImportInput } from "@/lib/services/sources";
 import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
@@ -204,6 +214,13 @@ describe("import, extraction, review and grading", () => {
     expect(run.answerAgreement).toBeCloseTo(0.8);
     expect(run.passed).toBe(true);
     expect(run.disagreements).toHaveLength(2);
+    expect(run.rubricResults).toEqual({ behavioral: { version: 1, answers: 10, agreement: 0.8, passed: true } });
+    expect(run.skippedAnswers).toBe(0);
+    expect(run.perDimension.specificity?.exact).toBe(1);
+    const provenance = { methodology: "classic" as const, rubricVersion: 1, model: null };
+    expect(isCalibrated(ctx.database.db, { ...provenance, rubricId: "behavioral" })).toBe(true);
+    // A pass on behavioral answers says nothing about technical ones.
+    expect(isCalibrated(ctx.database.db, { ...provenance, rubricId: "technical" })).toBe(false);
     expect(latestCalibration(ctx.database.db)?.id).toBe(run.id);
     expect(ctx.database.db.select().from(attempts).all().every((a) => a.status === "scored")).toBe(true);
   });
@@ -258,5 +275,49 @@ describe("import, extraction, review and grading", () => {
     expect(db.select().from(attempts).all().every((a) => a.rubricId === "behavioral" && a.methodology === "classic")).toBe(true);
     expect(latestCalibration(db)?.id).toBe(classic.id);
     expect(latestCalibration(db, "demo")?.id).toBe(demo.id);
+    expect(demo.rubricResults?.behavioral_demo?.passed).toBe(false);
+    expect(isCalibrated(db, { methodology: "demo", rubricId: "behavioral_demo", rubricVersion: 1, model: null })).toBe(false);
+
+    // Regrading keeps the v1 rubric the answer was graded under, though v2 is newer.
+    saveHumanGrade(db, withV2, gradable[0]!.attemptId, { relevance: 3, structure: 4 });
+    expect(listGradable(db)[0]?.gradedRubric).toEqual({ id: "behavioral", version: 1 });
+
+    // With v1 gone, its grades are left out and counted rather than stopping the run mid-way.
+    const v2Only = [...rubrics.filter((r) => r.id !== "behavioral"), v2];
+    await expect(runCalibration(ctx, scorer, v2Only)).rejects.toThrow(/10 more were graded under a rubric that is no longer installed/);
+  });
+});
+
+describe("choosing what to grade next", () => {
+  const answer = (attemptId: string, category: GradableAnswer["category"], graded: boolean): GradableAnswer => ({
+    attemptId,
+    question: attemptId,
+    category,
+    answer: "a",
+    source: null,
+    askedBy: null,
+    context: null,
+    grades: graded ? { relevance: 3, structure: 3 } : null,
+    gradedRubric: graded ? { id: category, version: 1 } : null,
+    modelScores: null,
+  });
+
+  it("takes an ungraded answer from the type with the fewest grades", () => {
+    const answers = [
+      answer("b1", "behavioral", true),
+      answer("b2", "behavioral", true),
+      answer("b3", "behavioral", false),
+      answer("t1", "technical", true),
+      answer("t2", "technical", false),
+      answer("m1", "motivation", false),
+    ];
+    expect(nextToGrade(answers)?.attemptId).toBe("m1");
+    expect(nextToGrade(answers, "m1")?.attemptId).toBe("t2");
+    expect(nextToGrade(answers.filter((a) => a.grades !== null))).toBeUndefined();
+    expect(gradingCoverage(answers).map((c) => [c.category, c.graded, c.total])).toEqual([
+      ["motivation", 0, 1],
+      ["technical", 1, 2],
+      ["behavioral", 2, 3],
+    ]);
   });
 });

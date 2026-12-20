@@ -70,7 +70,7 @@ export default async function BackupSettingsPage({ searchParams }: { searchParam
             <ul className="list-disc space-y-1 pl-5 text-muted">
               <li>
                 The file stays encrypted. It opens only with the passphrase you use now, or your recovery key. If you change your
-                passphrase later, older backups still need the old one.
+                passphrase later, older backups still need the old one (Settings, Passphrase).
               </li>
               <li>
                 Speech and voice-separation models are not included; install them again on the new computer and pick them in

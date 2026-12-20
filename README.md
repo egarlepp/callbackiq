@@ -91,9 +91,14 @@ The [guide](docs/GUIDE.md#part-1-install) has Windows install commands for each.
 ```powershell
 git clone https://github.com/egarlepp/callbackiq.git
 cd callbackiq
-npm ci               # installs exact locked versions; also enables the pre-commit hook
-npm run dev          # http://127.0.0.1:3000, reachable from this computer only
+npm run setup -- --start   # installs, checks this computer, then starts http://127.0.0.1:3000
 ```
+
+`npm run setup` runs `npm ci` (the exact locked versions; it also enables the pre-commit hook),
+then checks Node, Git, ffmpeg, that the encrypted database and speech engine load, the data
+folder, speech models and port 3000. Each problem comes with the command that fixes it; only
+`[FAIL]` lines stop setup. Without `--start` it stops after the checks; start the app later with
+`npm run dev` (reachable from this computer only). `npm run setup:check` runs the checks alone.
 
 `.env.local` is optional (copy `.env.example`; every line is optional). The Claude key is easier
 to add in the app under **Settings**, where it is stored encrypted.
@@ -101,10 +106,11 @@ to add in the app under **Settings**, where it is stored encrypted.
 **Updating.** Stop the app (`Ctrl+C`), then:
 
 ```powershell
-git pull
-npm ci
-npm run dev
+npm run setup:update -- --start   # git pull --ff-only, npm ci, the checks, then start
 ```
+
+It refuses to run while the app is still open, because `npm ci` can't replace files the running
+app holds. The manual steps still work: `git pull`, `npm ci`, `npm run dev`.
 
 Database migrations run automatically the next time you unlock. Back up first (Settings, Backup
 and export) if you are several versions behind.
@@ -240,8 +246,8 @@ the scorer script with your saved grades.
 
 ## Not built yet
 
-A screen to change your passphrase (the vault supports it), a one-step setup script with in-app
-speech model downloads, calendar export, and offer comparison. Suggestions are welcome as issues.
+In-app downloads of the speech-to-text models (setup finds them but does not download them),
+calendar export, and offer comparison. Suggestions are welcome as issues.
 
 ## License
 

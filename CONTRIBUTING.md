@@ -28,7 +28,7 @@ Requirements and install steps are in the [README](README.md#setup) and the
 [guide](docs/GUIDE.md). Then:
 
 ```bash
-npm ci
+npm run setup         # npm ci plus the checks in src/lib/setup/checks.ts
 npm run dev           # http://127.0.0.1:3000
 npm run typecheck
 npm run lint

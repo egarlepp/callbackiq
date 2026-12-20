@@ -36,11 +36,14 @@ export interface FollowUpRequest {
   roleCompetencies: readonly string[];
   /** The selected job's brief (see jobs/brief.ts). Background only. */
   jobBrief?: string | null;
+  /** For a mock of one round: the round, who it is with and its parts. */
+  round?: string | null;
 }
 
 export async function decideFollowUp(client: ClaudeClient, req: FollowUpRequest): Promise<{ followUp: string | null; reason: string }> {
   const parts = [`<question>\n${req.question}\n</question>`, `<answer>\n${req.answer}\n</answer>`];
-  if (req.roleCompetencies.length) parts.push(`Role competencies: ${req.roleCompetencies.join(", ")}`);
+  if (req.round) parts.push(`<round>\n${req.round}\n</round>`);
+  if (req.roleCompetencies.length) parts.push(`${req.round ? "What this round judges" : "Role competencies"}: ${req.roleCompetencies.join(req.round ? "; " : ", ")}`);
   const job = jobContextBlock(req.jobBrief);
   if (job) parts.push(job);
   const { data } = await client.generateStructured({
@@ -81,6 +84,8 @@ export interface DebriefRequest {
   turns: readonly DebriefTurn[];
   /** The selected job's brief (see jobs/brief.ts). Background only. */
   jobBrief?: string | null;
+  /** For a mock of one round: the round, who it is with and its parts. Its competencies are what the round judges. */
+  round?: string | null;
 }
 
 const debriefOutputSchema = z.object({
@@ -120,7 +125,8 @@ export function debriefAlias(index: number): string {
 export function debriefInput(req: DebriefRequest): string {
   const head = [
     `Role: ${req.roleTitle ?? "not specified"}${req.company ? ` at ${req.company}` : ""}`,
-    `Competencies: ${req.competencies.length ? req.competencies.join(", ") : "none given; use the usual ones for this kind of role and leave competencies empty"}`,
+    req.round ? `<round>\n${req.round}\n</round>` : null,
+    `${req.round ? "Competencies (what this round judges; one entry per line, using the line exactly as its name)" : "Competencies"}: ${req.competencies.length ? req.competencies.join(req.round ? "; " : ", ") : "none given; use the usual ones for this kind of role and leave competencies empty"}`,
     METHOD_NOTES[req.methodology],
     jobContextBlock(req.jobBrief),
   ]

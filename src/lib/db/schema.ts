@@ -1298,6 +1298,33 @@ export interface MockPlan {
   questionIds: string[];
   /** Most follow-ups the interviewer may ask across the whole mock. */
   maxFollowUps: number;
+  /** A full mock of one round of a job; absent for a mock built from the bank. */
+  round?: MockRoundPlan;
+}
+
+/** One part of a round's agenda in a round mock, with the questions asked in it, in order. */
+export interface MockRoundPart {
+  name: string;
+  minutes: number | null;
+  note: string;
+  questionIds: string[];
+}
+
+/** The round a mock rehearses, as it was when the mock started. */
+export interface MockRoundPlan {
+  stepId: string;
+  name: string;
+  /** The round kind's label, or null for a kind the user named. */
+  kind: string | null;
+  template: string;
+  who: string | null;
+  minutes: number | null;
+  /** The round's "What they judge" lines: the debrief judges these instead of the job's competencies. */
+  judged: string[];
+  tests: string | null;
+  parts: MockRoundPart[];
+  /** Questions written for this mock only (a part's opening, the close): spoken, never scored against a rubric. */
+  promptIds: string[];
 }
 
 /** The end-of-mock debrief, written once every answer is scored. */
@@ -1576,6 +1603,13 @@ export interface CalibrationDisagreement {
   model: number;
 }
 
+export interface CalibrationRubricResult {
+  version: number;
+  answers: number;
+  agreement: number;
+  passed: boolean;
+}
+
 /**
  * Small app-wide preferences, one row per key. Lives in the encrypted
  * database, so it is only readable while the vault is unlocked.
@@ -1598,10 +1632,18 @@ export const calibrationRuns = sqliteTable("calibration_runs", {
   dimensionAgreement: real("dimension_agreement").notNull(),
   passed: integer("passed", { mode: "boolean" }).notNull(),
   perDimension: text("per_dimension", { mode: "json" })
-    .$type<Record<string, { agreement: number; meanDifference: number; count: number }>>()
+    .$type<Record<string, { agreement: number; meanDifference: number; count: number; exact?: number }>>()
     .notNull(),
   disagreements: text("disagreements", { mode: "json" }).$type<CalibrationDisagreement[]>().notNull(),
   model: text("model").notNull(),
+  /**
+   * Agreement per rubric. A rubric version counts as calibrated only when its
+   * own answers pass, so one well-graded question type can't vouch for another.
+   * Null on runs from before this existed: those fall back to the run's pass.
+   */
+  rubricResults: text("rubric_results", { mode: "json" }).$type<Record<string, CalibrationRubricResult>>(),
+  /** Graded answers left out because the rubric they were graded under is no longer installed. */
+  skippedAnswers: integer("skipped_answers").notNull().default(0),
   createdAt: createdAt(),
 });
 
