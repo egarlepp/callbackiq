@@ -75,7 +75,8 @@ export function parseWhisperJson(raw: unknown): TimedWord[] {
 }
 
 const HESITATIONS = new Set(["um", "umm", "uh", "uhh", "er", "erm", "ah", "hmm", "mm"]);
-const PHRASES: string[][] = [["you", "know"], ["i", "mean"], ["kind", "of"], ["sort", "of"]];
+// "kind of" and "sort of" are counted as hedges in Delivery facts (src/lib/text/delivery-facts.ts), not as fillers.
+const PHRASES: string[][] = [["you", "know"], ["i", "mean"]];
 
 function normalize(word: string): string {
   return word.toLowerCase().replace(/[^a-z']/g, "");
@@ -87,7 +88,7 @@ export interface DeliveryAnalysis {
   wordsPerMinute: number;
   /** "um", "uh" and similar. Usually undercounted by whisper. */
   hesitationCount: number;
-  /** "you know", "I mean", "like", "kind of", "sort of". Overcounts legitimate uses. */
+  /** "you know", "I mean", "like". Overcounts legitimate uses. */
   phraseFillerCount: number;
   fillersPerMinute: number;
   /** Gaps between words longer than 2 seconds. */

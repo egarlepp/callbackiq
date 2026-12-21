@@ -4,8 +4,11 @@ import { CellLink, MethodologyToggle, PageHeader } from "@/components/ui";
 import { jobHref } from "@/lib/links";
 import { requireUnlocked, rubrics } from "@/lib/app/server";
 import { DEFAULT_METHODOLOGY, type Methodology } from "@/lib/db/schema";
-import { getRubric, type Rubric } from "@/lib/rubrics";
-import { deliveryTrends, type WeekTrend } from "@/lib/services/analytics";
+import { getRubric, getRubricById, type Rubric } from "@/lib/rubrics";
+import { deliveryFactRows, deliveryTrends, type WeekTrend } from "@/lib/services/analytics";
+import { getWordLists } from "@/lib/services/settings";
+import { factsView } from "@/lib/text/delivery-facts";
+import { DeliveryFactsProgress } from "@/components/delivery-facts-progress";
 import { listMocks } from "@/lib/services/mock";
 import { LOOP_WEEKS, progressLoop } from "@/lib/services/progress-loop";
 import { ProgressLoop } from "@/components/progress-loop";
@@ -47,6 +50,22 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   const ctx = await requireUnlocked();
   const trends = deliveryTrends(ctx.database.db, { methodology, weeks });
   const total = trends.reduce((a, w) => a + w.answers, 0);
+  const lists = getWordLists(ctx.database.db);
+  const installed = rubrics();
+  const targetOf = (id: string | null, version: number | null) => {
+    if (!id || version === null) return null;
+    try {
+      return getRubricById(installed, id, version).target;
+    } catch {
+      return null;
+    }
+  };
+  const now = new Date();
+  const factItems = deliveryFactRows(ctx.database.db, { methodology, weeks, now }).map((row) => ({
+    row,
+    view: factsView(row.answer, row, targetOf(row.rubricId, row.rubricVersion), lists),
+  }));
+  const behavioral = behavioralTarget(methodology);
   const mocks = listMocks(ctx.database.db, 50).filter((m) => m.methodology === methodology && m.overall !== null).slice(0, 10);
   const qs = (over: { method?: string; weeks?: number }) => {
     const q = new URLSearchParams();
@@ -85,7 +104,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
         <>
           <p className="mb-6 text-sm text-muted">{total} scored answer{total === 1 ? "" : "s"}.</p>
           <div className="grid gap-6 md:grid-cols-2">
-            {metricsFor(behavioralTarget(methodology)).map((m) => (
+            {metricsFor(behavioral).map((m) => (
               <TrendCard key={m.key} metric={m} trends={trends} />
             ))}
           </div>
@@ -95,6 +114,8 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
           </p>
         </>
       )}
+
+      <DeliveryFactsProgress items={factItems} weeks={weeks} now={now} maxFillersPerMinute={behavioral?.maxFillersPerMinute ?? null} />
 
       {mocks.length ? (
         <section className="mt-10">

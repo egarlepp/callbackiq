@@ -3,12 +3,15 @@ import { ArrowLeft, ArrowRight, Mic, RotateCcw, Square } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { endSessionAction, retryAction } from "../../actions";
 import { SaveToLibrary } from "@/app/library/save-to-library";
+import { DeliveryFactsPanel, HighlightedAnswer } from "@/components/delivery-facts";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, ButtonLink, CATEGORY_LABELS, CATEGORY_TONES, Chip, METHODOLOGY_LABELS, PageHeader } from "@/components/ui";
 import { friendlyError, requireUnlocked, rubrics } from "@/lib/app/server";
 import { DEFAULT_METHODOLOGY, type CitedSentence } from "@/lib/db/schema";
 import { getRubricById, type Rubric } from "@/lib/rubrics";
 import { getAttemptView } from "@/lib/services/practice";
+import { getWordLists } from "@/lib/services/settings";
+import { factsView } from "@/lib/text/delivery-facts";
 
 const PART_LABELS: Record<string, string> = { headline: "Headline", how: "How", proof: "Proof", handoff: "Hand-off" };
 
@@ -50,6 +53,7 @@ export default async function AttemptResultPage({
   const sentences = attempt.improvedAnswer ?? [];
   const gaps = sentences.filter((s) => s.gap).length;
   const open = !session.endedAt;
+  const facts = factsView(attempt.transcript ?? "", attempt, rubric?.target ?? null, getWordLists(ctx.database.db));
 
   return (
     <>
@@ -94,7 +98,9 @@ export default async function AttemptResultPage({
         </div>
       </section>
 
-      <Delivery attempt={attempt} rubric={rubric} />
+      <div className="mb-8">
+        <DeliveryFactsPanel view={facts} />
+      </div>
 
       <section className="mb-8 rounded-xl border border-line bg-surface p-5">
         <h2 className="mb-3 text-lg font-bold text-ink">Rubric</h2>
@@ -150,7 +156,9 @@ export default async function AttemptResultPage({
 
       <details className="mb-8 rounded-xl border border-line bg-surface p-5">
         <summary className="cursor-pointer text-sm font-bold text-ink">Your answer as scored</summary>
-        <p className="mt-2 whitespace-pre-wrap rounded-lg bg-surface-2 p-4 text-sm leading-relaxed text-text">{attempt.transcript}</p>
+        <div className="mt-2">
+          <HighlightedAnswer segments={facts.facts.segments} />
+        </div>
         {attempt.transcriber ? <p className="mt-1 text-xs text-muted">Transcript: {attempt.transcriber}{attempt.transcriptSource === "edited" ? ", edited by you" : ""}</p> : null}
       </details>
 
@@ -180,53 +188,6 @@ export default async function AttemptResultPage({
         </ButtonLink>
       )}
     </>
-  );
-}
-
-function Delivery({
-  attempt,
-  rubric,
-}: {
-  attempt: { durationSeconds: number | null; wordsPerMinute: number | null; fillerCount: number | null; longPauses: number | null };
-  rubric: Rubric | null;
-}) {
-  if (attempt.durationSeconds === null && attempt.wordsPerMinute === null) return null;
-  const t = rubric?.target;
-  const fpm = attempt.fillerCount !== null && attempt.durationSeconds ? attempt.fillerCount / (attempt.durationSeconds / 60) : null;
-  const rows: { label: string; value: string; target: string | null; ok: boolean | null }[] = [
-    {
-      label: "Length",
-      value: attempt.durationSeconds !== null ? `${Math.round(attempt.durationSeconds)} s` : "–",
-      target: t ? `${t.durationSeconds.min}–${t.durationSeconds.max} s` : null,
-      ok: t && attempt.durationSeconds !== null ? attempt.durationSeconds >= t.durationSeconds.min && attempt.durationSeconds <= t.durationSeconds.max : null,
-    },
-    {
-      label: "Pace",
-      value: attempt.wordsPerMinute !== null ? `${Math.round(attempt.wordsPerMinute)} words/min` : "–",
-      target: t ? `${t.wordsPerMinute.min}–${t.wordsPerMinute.max}` : null,
-      ok: t && attempt.wordsPerMinute !== null ? attempt.wordsPerMinute >= t.wordsPerMinute.min && attempt.wordsPerMinute <= t.wordsPerMinute.max : null,
-    },
-    {
-      label: "Fillers",
-      value: fpm !== null ? `${fpm.toFixed(1)} per min (${attempt.fillerCount})` : "not counted",
-      target: t ? `at most ${t.maxFillersPerMinute} per min` : null,
-      ok: t && fpm !== null ? fpm <= t.maxFillersPerMinute : null,
-    },
-  ];
-  if (attempt.longPauses !== null) rows.push({ label: "Pauses over 2 s", value: String(attempt.longPauses), target: null, ok: null });
-  return (
-    <section className="mb-8">
-      <h2 className="mb-3 text-lg font-bold text-ink">Delivery</h2>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {rows.map((r) => (
-          <div key={r.label} className="rounded-xl border border-line bg-surface p-4">
-            <dt className="text-xs font-bold tracking-wide text-muted uppercase">{r.label}</dt>
-            <dd className={`mt-1 text-base font-bold ${r.ok === false ? "text-product" : "text-ink"}`}>{r.value}</dd>
-            {r.target ? <dd className="text-xs text-muted">target {r.target}</dd> : null}
-          </div>
-        ))}
-      </dl>
-    </section>
   );
 }
 

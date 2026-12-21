@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { bucketFor, overallScore, type Rubric } from "../rubrics";
+import { scorerCountsLine } from "../text/delivery-facts";
 import type { ClaudeClient, Effort } from "./client";
 
 export interface DeliveryMetrics {
@@ -89,6 +90,7 @@ export async function scoreAnswer(client: ClaudeClient, req: ScoreRequest, effor
   const parts: string[] = [];
   if (req.priorTurns?.trim()) parts.push(`<prior_turns>\n${req.priorTurns.trim()}\n</prior_turns>`);
   parts.push(`<question>\n${req.question}\n</question>`, `<answer>\n${req.answer}\n</answer>`);
+  parts.push(scorerCountsLine(req.answer));
   if (req.roleCompetencies?.length) parts.push(`Role competencies: ${req.roleCompetencies.join(", ")}`);
   if (req.delivery) {
     const d = req.delivery;

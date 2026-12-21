@@ -3,12 +3,15 @@ import { ArrowLeft, CheckCheck, RotateCcw, Save, SkipForward } from "lucide-reac
 import { notFound } from "next/navigation";
 import { clearScoreReviewAction, saveScoreReviewAction } from "../../../actions";
 import { ReviewKeys } from "./review-keys";
+import { DeliveryFactsPanel, HighlightedAnswer } from "@/components/delivery-facts";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, ButtonLink, buttonClass, CATEGORY_LABELS, CATEGORY_TONES, Chip, METHODOLOGY_LABELS, MethodologyToggle, PageHeader } from "@/components/ui";
 import { friendlyError, requireUnlocked, rubrics } from "@/lib/app/server";
 import { DEFAULT_METHODOLOGY, METHODOLOGIES } from "@/lib/db/schema";
 import { getRubricById, type Rubric } from "@/lib/rubrics";
 import { isCalibrated } from "@/lib/services/practice";
+import { getWordLists } from "@/lib/services/settings";
+import { factsView } from "@/lib/text/delivery-facts";
 import { changedKeys, listReviewable, MAX_REVIEW_NOTE_CHARS, nextToReview } from "@/lib/services/score-review";
 
 /** The rubric the score was made under, or null when it is no longer installed. */
@@ -41,6 +44,7 @@ export default async function ReviewScorePage({
   const calibrated = isCalibrated(db, { methodology, rubricId: item.rubric.id, rubricVersion: item.rubric.version, model: item.model });
   const skipTo = nextToReview(list, attemptId);
   const changed = new Set(item.review ? changedKeys(item.review) : []);
+  const facts = factsView(item.answer, item, rubric?.target ?? null, getWordLists(db));
   const save = saveScoreReviewAction.bind(null, attemptId, methodology);
 
   return (
@@ -67,7 +71,8 @@ export default async function ReviewScorePage({
           <span className="font-bold text-ink">Just before the question:</span> {item.context}
         </section>
       ) : null}
-      <section className="mb-6 whitespace-pre-wrap rounded-xl border-l-4 border-accent bg-surface p-5 text-sm leading-relaxed text-text">{item.answer}</section>
+      <HighlightedAnswer segments={facts.facts.segments} />
+      <DeliveryFactsPanel view={facts} />
 
       <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-4">
         <span className="text-sm text-muted">Claude&apos;s overall score</span>

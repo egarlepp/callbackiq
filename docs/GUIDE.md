@@ -1067,8 +1067,11 @@ or interviewer.
 - The app reads each question aloud. Press **Space** (or **Record answer**) to start and again to
   stop; after two minutes it tells you to start wrapping up. You can also upload a recording.
 - The recording is encrypted, transcribed on this PC, and shown for you to fix before scoring.
-- You get a 0 to 100 score against the rubric, delivery figures (length, pace, fillers, long
-  pauses), Good, Bad and Ugly feedback, and a suggested answer built only from your verified facts.
+- You get a 0 to 100 score against the rubric, **Delivery facts** (fillers with a count per word,
+  length, pace, lead-in, hedges, I vs we, numbers, long pauses, counted on this PC), Good, Bad and
+  Ugly feedback, and a suggested answer built only from your verified facts. **Highlight counted
+  words** marks them in your answer. "Kind of" and "sort of" count as hedges, not fillers; change
+  either list in **Settings, Words counted**.
 - Retry, skip, or move on. Questions you have not practiced, scored low on, or that are due for
   review come up more often.
 
@@ -1203,7 +1206,9 @@ and next steps.
   that cite the same achievement count as one story. It shows competencies with no story and stories
   carrying too much on their own. Worked out on this PC; nothing is sent.
 - **Insights, Progress** shows weekly score, pace, fillers, long pauses and answer length, with the
-  rubric's targets shaded.
+  rubric's targets shaded. Below them, **Delivery facts** shows fillers per minute by week for
+  practice (measured) and interviews (as written), your most used fillers, and your answer habits
+  in your first answers against your latest.
 - **Insights, Patterns** groups the questions from your real interviews by the interviewer's part
   in the process (Recruiter, Hiring manager...) or by the kind of round, and shows each group's
   question types, categories and most-asked questions. Each group says how much it rests on:
@@ -1226,6 +1231,10 @@ are described in [rubrics/README.md](../rubrics/README.md).
    with your score preset to Claude's. Change any you disagree with and add a short note on why.
    **Agree with all and next** (or the A key) keeps Claude's scores; **Save and next** (S) saves
    your changes. The metric cards count what is waiting, agreed and changed.
+3. Each answer shows its **Delivery facts** beside the rubric, and the list has columns for
+   fillers, length, lead-in, hedges, I vs we and numbers, with filters such as **Fillers over
+   target** and **No numbers**. Imported answers are counted as written, since transcripts often
+   leave out um and uh.
 
 **Check the scorer (the blind part)**
 

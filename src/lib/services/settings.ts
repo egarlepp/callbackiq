@@ -5,6 +5,7 @@ import type { SpeechConfig } from "../config";
 import type { AppDatabase } from "../db/client";
 import { CARD_BAR_STYLES } from "../brand-colors";
 import { appSettings } from "../db/schema";
+import { DEFAULT_WORD_LISTS, wordListsSchema, type WordLists } from "../text/delivery-facts";
 import { discoverSpeechModels, type SpeechModelFile } from "../speech/catalog";
 import { inspectModel, unloadModel, type ModelInfo } from "../speech/transcribe-cpp";
 import { parseSpeechUseModels, type SpeechUse, type SpeechUseModels } from "../speech/uses";
@@ -14,6 +15,7 @@ const SPEECH_USE_MODELS_KEY = "speech.models";
 const PRACTICE_TIMER_KEY = "practice.timer";
 const USAGE_LIMIT_KEY = "claude.monthlyLimitUsd";
 const AI_ROUTING_KEY = "ai.routing";
+const WORD_LISTS_KEY = "delivery.wordLists";
 
 export class SettingsError extends Error {
   constructor(
@@ -228,4 +230,27 @@ export function saveLook(db: AppDatabase, change: Look): Look {
   const next = { ...getLook(db), ...lookSchema.parse(change) };
   setSetting(db, LOOK_KEY, JSON.stringify(next));
   return next;
+}
+
+/** The fillers and hedges Delivery facts count and highlight, or the defaults. */
+export function getWordLists(db: AppDatabase): WordLists {
+  const raw = getSetting(db, WORD_LISTS_KEY);
+  if (!raw) return DEFAULT_WORD_LISTS;
+  try {
+    const parsed = wordListsSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : DEFAULT_WORD_LISTS;
+  } catch {
+    return DEFAULT_WORD_LISTS;
+  }
+}
+
+/** Saves your word lists, or goes back to the defaults when `lists` is null. */
+export function setWordLists(db: AppDatabase, lists: WordLists | null): WordLists {
+  if (lists === null) {
+    setSetting(db, WORD_LISTS_KEY, null);
+    return DEFAULT_WORD_LISTS;
+  }
+  const valid = wordListsSchema.parse(lists);
+  setSetting(db, WORD_LISTS_KEY, JSON.stringify(valid));
+  return valid;
 }

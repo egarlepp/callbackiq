@@ -1,6 +1,6 @@
-import { and, asc, eq, gte } from "drizzle-orm";
+import { and, asc, eq, gte, isNotNull } from "drizzle-orm";
 import type { AppDatabase } from "../db/client";
-import { attempts, DEFAULT_METHODOLOGY, type Methodology } from "../db/schema";
+import { attempts, DEFAULT_METHODOLOGY, questions, type Methodology, type QuestionCategory } from "../db/schema";
 
 /*
  * Delivery analytics: score, pace, fillers, pauses and answer length of
@@ -88,4 +88,47 @@ export function deliveryTrends(db: AppDatabase, opts: { methodology?: Methodolog
     // Answers imported from real interviews are not practice.
     .filter((r) => r.transcriptSource !== "imported" && (r.methodology ?? DEFAULT_METHODOLOGY) === methodology);
   return bucketByWeek(rows, weeks, now);
+}
+
+/** One answer with its words, for Delivery facts over time. Interview answers are included, marked by their source. */
+export interface FactsRow {
+  attemptId: string;
+  createdAt: Date;
+  answer: string;
+  category: QuestionCategory;
+  transcriptSource: string | null;
+  durationSeconds: number | null;
+  wordsPerMinute: number | null;
+  longPauses: number | null;
+  rubricId: string | null;
+  rubricVersion: number | null;
+}
+
+/** Every answer with a transcript since the start of the window, oldest first, for one methodology. */
+export function deliveryFactRows(db: AppDatabase, opts: { methodology?: Methodology; weeks?: number; now?: Date } = {}): FactsRow[] {
+  const weeks = Math.min(52, Math.max(4, opts.weeks ?? 12));
+  const now = opts.now ?? new Date();
+  const since = new Date(weekStart(now).getTime() - (weeks - 1) * 7 * DAY_MS);
+  const methodology = opts.methodology ?? DEFAULT_METHODOLOGY;
+  return db
+    .select({
+      attemptId: attempts.id,
+      createdAt: attempts.createdAt,
+      answer: attempts.transcript,
+      category: questions.category,
+      transcriptSource: attempts.transcriptSource,
+      durationSeconds: attempts.durationSeconds,
+      wordsPerMinute: attempts.wordsPerMinute,
+      longPauses: attempts.longPauses,
+      rubricId: attempts.rubricId,
+      rubricVersion: attempts.rubricVersion,
+      methodology: attempts.methodology,
+    })
+    .from(attempts)
+    .innerJoin(questions, eq(questions.id, attempts.questionId))
+    .where(and(isNotNull(attempts.transcript), gte(attempts.createdAt, since)))
+    .orderBy(asc(attempts.createdAt))
+    .all()
+    .filter((r) => (r.methodology ?? DEFAULT_METHODOLOGY) === methodology && (r.answer ?? "").trim() !== "")
+    .map(({ methodology: _m, answer, ...r }) => ({ ...r, answer: answer ?? "" }));
 }

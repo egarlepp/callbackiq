@@ -94,6 +94,18 @@ targets and which dimensions count in the check; your version (v101 and up) scor
 from then on and starts uncalibrated. The weights, targets, gate rules and how to change a rubric
 are in **[rubrics/README.md](rubrics/README.md)**.
 
+### Delivery facts
+
+Every answer also gets **Delivery facts**, counted in code on this computer from its words
+(`src/lib/text/delivery-facts.ts`): filler words with a count per word, length, pace, the lead-in
+before the answer starts, hedges ("I think", "maybe", "kind of"), "I" vs "we", numbers and long
+pauses. **Highlight counted words** marks them in the answer. Practice recordings are measured;
+imported interview transcripts are counted **as written**, because Teams, Zoom and Otter often
+leave out um and uh, and their length is estimated at 150 words a minute. The counts go to
+Claude's scorer with each answer, from the default word lists, so editing your own lists
+(**Settings, Words counted**) never changes a score. Review scores can filter and sort by them, and
+Progress shows them over time.
+
 ## How it is built
 
 | Part | Choice |

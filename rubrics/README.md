@@ -50,6 +50,11 @@ added for the Demo methodology.
 The targets are shown beside your figures on a practice attempt and shaded on Insights, Progress. Pace, fillers and length are measured on this
 computer from the transcript and the recording.
 
+With every answer the scorer also gets one line of **Delivery facts** counted in code
+(`scorerCountsLine` in `src/lib/text/delivery-facts.ts`): words, filler words by word, hedges,
+words before the answer starts, figures, and "I" vs "we", with a note that a written transcript may
+leave out um and uh. It always uses the default word lists, so a user's own lists never move a score.
+
 ## How an answer is scored
 
 1. Claude reads the question, your transcript and the rubric, and gives each dimension a score
