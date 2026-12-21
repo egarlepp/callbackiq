@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ArrowLeft, CheckCheck, RotateCcw, Save, SkipForward } from "lucide-react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { clearScoreReviewAction, saveScoreReviewAction } from "../../../actions";
 import { ReviewKeys } from "./review-keys";
 import { DeliveryFactsPanel, HighlightedAnswer } from "@/components/delivery-facts";
 import { SubmitButton } from "@/components/submit-button";
-import { Banner, ButtonLink, buttonClass, CATEGORY_LABELS, CATEGORY_TONES, Chip, METHODOLOGY_LABELS, MethodologyToggle, PageHeader } from "@/components/ui";
+import { Banner, ButtonLink, buttonClass, CATEGORY_LABELS, CATEGORY_TONES, Chip, METHODOLOGY_LABELS, PageHeader } from "@/components/ui";
 import { friendlyError, requireUnlocked, rubrics } from "@/lib/app/server";
 import { DEFAULT_METHODOLOGY, METHODOLOGIES } from "@/lib/db/schema";
 import { getRubricById, type Rubric } from "@/lib/rubrics";
@@ -38,7 +38,12 @@ export default async function ReviewScorePage({
   const { db } = ctx.database;
   const list = listReviewable(db, methodology);
   const item = list.find((a) => a.attemptId === attemptId);
-  if (!item) notFound();
+  if (!item) {
+    // Old links may name a methodology this answer was never scored in: send them to the one it was.
+    const other = METHODOLOGIES.filter((m) => m !== methodology).find((m) => listReviewable(db, m).some((a) => a.attemptId === attemptId));
+    if (other) redirect(other === DEFAULT_METHODOLOGY ? `/grading/review/${attemptId}` : `/grading/review/${attemptId}?method=${other}`);
+    notFound();
+  }
   const rubric = installedRubric(item.rubric.id, item.rubric.version);
   const dimensionOf = new Map(rubric?.dimensions.map((d) => [d.key, d]) ?? []);
   const calibrated = isCalibrated(db, { methodology, rubricId: item.rubric.id, rubricVersion: item.rubric.version, model: item.model });
@@ -56,10 +61,10 @@ export default async function ReviewScorePage({
           {item.origin === "interview" ? [item.askedBy, item.source].filter(Boolean).join(" · ") || "From an interview" : "From practice"}
         </span>
       </PageHeader>
-      <MethodologyToggle
-        current={methodology}
-        hrefFor={(m) => (m === DEFAULT_METHODOLOGY ? `/grading/review/${attemptId}` : `/grading/review/${attemptId}?method=${m}`)}
-      />
+      <p className="mb-4 text-sm text-muted">
+        Scored with <span className="font-semibold text-ink">{METHODOLOGY_LABELS[methodology]}</span>. Each answer is reviewed in the
+        methodology Claude scored it in; Score all uses Classic.
+      </p>
       {error ? <Banner tone="error">{friendlyError(error)}</Banner> : null}
       {item.review ? (
         <Banner tone="ok">

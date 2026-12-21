@@ -52,6 +52,7 @@ export const RELEASES: readonly Release[] = [
           "Claude's scorer now gets the counts with every answer, so its delivery scores rest on the same numbers you see.",
           "\"Kind of\" and \"sort of\" count as hedges now, not as fillers, in practice too.",
           "Settings, Words counted lets you change the filler and hedge lists. Scoring always uses the default lists, so editing yours never moves a score.",
+          "Fix: on a single answer in Review scores, the Classic / Demo of you switch led to a page not found. It is gone; the page says which methodology the answer was scored in, and old links open that one.",
         ],
       },
     ],
