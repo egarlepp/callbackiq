@@ -847,8 +847,11 @@ function LessonsInCall({ p, lessons, times, hasKey }: { p: InterviewPage; lesson
               <Link href={`/sources/${check.docId}#speakers`} title={`Open ${check.title}`} className="font-semibold text-accent-text underline">
                 {check.title}
               </Link>
-              . Each lesson that came up counts the same; the rest are left out. Judged by {check.model}, not calibrated against your own grading: read the quotes before you trust a number.
+              . Each lesson that came up counts the same; the rest are left out. {check.model
+                ? `Judged by ${check.model}, not calibrated against your own grading: read the quotes before you trust a number.`
+                : "Counted by the app, with no AI."}
             </p>
+            {!lessons.aiChecked && lessons.aiLessons ? <Banner tone="info">Only your counted lessons show so far. Check the call to have the other {lessons.aiLessons} judged too.</Banner> : null}
             {lessons.outdated ? <Banner tone="warn">The transcript changed after this check, so times and quotes may sit a little off. Check the call again.</Banner> : null}
             {!lessons.outdated && lessons.lessonsChanged ? <Banner tone="info">Your lessons or their checks changed after this check. Check the call again to score it against them as they are now.</Banner> : null}
             <LessonBreakdown results={check.results} startMs={times.startMs} exact={times.exact} />
@@ -868,17 +871,17 @@ function LessonsInCall({ p, lessons, times, hasKey }: { p: InterviewPage; lesson
         ) : (
           <p className="text-sm text-muted">This call has not been checked against your lessons yet.</p>
         )}
-        {lessons.scoredLessons > 0 && lessons.docId ? (
+        {lessons.aiLessons > 0 && lessons.docId ? (
           <form action={scoreLessonsAction.bind(null, p.job.id, p.round.id)}>
             <SubmitButton
               lastRun={aiLastRun(`lesson-score:${p.round.id}`)}
-              variant={check && !stale ? "ghost" : "primary"}
+              variant={lessons.aiChecked && !stale ? "ghost" : "primary"}
               disabled={!hasKey}
               title={hasKey ? "Checks your answers in this call against the lessons you turned scoring on for (sends your answers, what was said just before each, and those lessons; uses your API key)" : "Add your Claude API key in Settings first"}
               icon={<Lightbulb />}
               pending="Starting…"
             >
-              {check ? "Check this call again" : "Check this call against your lessons"}
+              {lessons.aiChecked ? "Check this call again" : "Check this call against your lessons"}
             </SubmitButton>
           </form>
         ) : null}

@@ -27,6 +27,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.64.0",
+    date: "2026-12-21",
+    summary: "Possible lessons from your own calls, and lessons the app counts by itself with no AI.",
+    groups: [
+      {
+        area: "Lessons learned",
+        items: [
+          "Possible lessons: a second column shows patterns from two or more of your calls that aren't lessons yet, from filler words, slow starts, long answers, hedges and answers with no figure, your low-scored rubric parts, and your debriefs. No AI needed.",
+          "Open one to see it call by call and where it showed. Add it, mark it the same as a lesson you have, or dismiss it; a dismissed count or score comes back only if it gets clearly worse.",
+          "Counted lessons: a lesson can now be checked by counting, such as at most 3 fillers a minute. It is scored on every labeled call at once, including past ones, with no AI. Change the number any time.",
+          "Look deeper with AI reads your newest labeled calls for habits counting can't find, such as a question you didn't answer. It runs only when you press it, and shows a quote only when your transcript really says it.",
+          "Add a lesson is now a link at the top of Your lessons, and Lessons followed across your calls sits under them.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.63.0",
     date: "2026-12-21",
     summary: "A tidier review page: score and delivery together, your answer beside your scores, every card folds.",

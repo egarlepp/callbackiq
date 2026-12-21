@@ -117,6 +117,11 @@ const SENT = [
     "When you click Draft checks on the Lessons learned page",
   ],
   [
+    "Possible lessons from your calls",
+    "Your own answers from up to six recent labeled calls with their lengths, the interviewer's words just before each, the round names, and the headlines of your lessons and of possible lessons already found or dismissed",
+    "When you click Look deeper with AI on the Lessons learned page",
+  ],
+  [
     "Extract facts",
     "Your CV text, or your LinkedIn profile PDF text with email, phone and links removed",
     "When you click Extract facts or import a PDF",

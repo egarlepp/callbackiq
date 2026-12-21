@@ -1102,6 +1102,26 @@ library as a draft (one per question per methodology).
   **Lessons followed** card is the average of the lessons that came up, each counting the same. It is
   separate from practice scores, it is not calibrated against your own grading, and a quote appears
   only when the transcript really says it. The Lessons learned page lists every checked call.
+- **Counted lessons.** Set a lesson's check to **Counted by the app, no AI** to have it counted
+  instead of judged: filler words a minute, words before the answer starts, seconds an answer runs,
+  hedges in one answer, or figures in a longer answer (100 words or more), each with a number you pick.
+  It needs no key and no button: every labeled call shows it at once, past calls included, and
+  changing the number or your words in **Settings, Words counted** rescores them all. Because it joins
+  the average, adding one changes the **Lessons followed** percentage on calls you already have.
+  Filler words are rated against an even speaking pace of 150 words a minute. When an interview has
+  two transcripts, the one that kept "um" and "uh" is counted; when the only one left them out, a low
+  count is shown but not credited as kept.
+- **Possible lessons.** The right column of **Lessons learned** shows what your own calls suggest you
+  add, with no AI: counts that go past their limit, rubric parts that average under 3 of 5 on answers
+  already scored (your own score wins where you changed Claude's), and do-better points from your
+  debriefs. A count or a score must show in two calls; one seen once waits under **Seen in one call
+  only**. Open a row for each call's number and where it showed. **Add** makes it a lesson: a counted
+  one starts at once with the number shown, one for Claude to judge arrives with scoring off. **Same
+  as** marks it as covered by a lesson you have. **X** dismisses it, and a count or score comes back
+  only when it gets a quarter worse. A debrief point dismissed here is kept for its job only, as on
+  the job's Lessons tab. **Look deeper with AI** is optional: Claude reads your own answers from up to
+  six recent labeled calls for habits counting can't find. Each finding must point at a real answer,
+  and running it again replaces the ones you haven't decided on.
 - **Lessons on a job.** A job's **Lessons** tab opens with four cards: lessons followed in this job,
   the trend from the first checked round to the latest, the lesson missed most, and debrief points
   waiting to become lessons. **Focus for the next round** picks up to three lessons you missed in

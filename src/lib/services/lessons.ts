@@ -1,7 +1,8 @@
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { AppDatabase, DbExecutor } from "../db/client";
-import { LESSON_CHECK_KINDS, lessons } from "../db/schema";
+import { COUNT_METRICS, LESSON_CHECK_KINDS, lessons } from "../db/schema";
+import { COUNTED, countRule } from "../lessons/counted";
 import { normalizeText, rankSimilar, type MatchLevel } from "./similar";
 
 /*
@@ -21,8 +22,10 @@ export type Lesson = typeof lessons.$inferSelect;
 
 /**
  * A lesson's check: how a call is judged for it. "reminder" lessons are never
- * scored. A check counts toward the score only once the user turns it on, and
- * only with something to judge by.
+ * scored; "count" lessons are counted by the app, and their rule is written out
+ * in keptWhen so every place that shows a check can show it. A check counts
+ * toward the score only once the user turns it on, and only with something to
+ * judge by.
  */
 export const lessonCheckSchema = z
   .object({
@@ -30,19 +33,48 @@ export const lessonCheckSchema = z
     keptWhen: z.string().trim().max(500).default(""),
     missedWhen: z.string().trim().max(500).default(""),
     appliesTo: z.string().trim().max(200).default(""),
+    metric: z.enum(COUNT_METRICS).nullish(),
+    target: z.number().nullish(),
     on: z.boolean().default(false),
   })
-  .transform((c) => (c.kind === "reminder" ? { ...c, keptWhen: "", missedWhen: "", appliesTo: "", on: false } : c))
+  .superRefine((c, ctx) => {
+    if (c.kind !== "count") return;
+    if (!c.metric) return void ctx.addIssue({ code: "custom", message: "Pick what the app should count for this lesson." });
+    const { min, max } = COUNTED[c.metric];
+    if (c.target === null || c.target === undefined || !(c.target >= min && c.target <= max)) ctx.addIssue({ code: "custom", message: `Give a number from ${min} to ${max} for the count.` });
+  })
+  .transform((c) => {
+    if (c.kind === "reminder") return { ...c, keptWhen: "", missedWhen: "", appliesTo: "", metric: null, target: null, on: false };
+    if (c.kind === "count" && c.metric && c.target) return { ...c, keptWhen: countRule(c.metric, c.target), missedWhen: "", appliesTo: "" };
+    return { ...c, metric: null, target: null };
+  })
   .refine((c) => !c.on || Boolean(c.keptWhen || c.missedWhen), { message: "Say what counts as kept or missed before you turn scoring on." });
 
-/** The lesson is scored in calls: its check is on and says how to judge it. */
-export function isScored(l: Pick<Lesson, "checkKind" | "checkOn" | "keptWhen" | "missedWhen">): boolean {
+type CheckFields = Pick<Lesson, "checkKind" | "checkOn" | "keptWhen" | "missedWhen">;
+
+/** The model judges calls against the lesson: its check is on and says how to judge it. */
+export function isAiScored(l: CheckFields): boolean {
   return l.checkOn && (l.checkKind === "answer" || l.checkKind === "call") && Boolean(l.keptWhen.trim() || l.missedWhen.trim());
 }
 
-export function saveLessonCheck(db: AppDatabase, id: string, input: z.input<typeof lessonCheckSchema>): void {
+/** The app counts the lesson in every labeled call, with no AI. */
+export function isCounted(l: Pick<Lesson, "checkKind" | "checkOn" | "countMetric" | "countTarget">): boolean {
+  return l.checkOn && l.checkKind === "count" && l.countMetric !== null && l.countTarget !== null;
+}
+
+/** The lesson is scored in calls, by the model or by counting. */
+export function isScored(l: CheckFields & Pick<Lesson, "countMetric" | "countTarget">): boolean {
+  return isAiScored(l) || isCounted(l);
+}
+
+/** The columns a valid check is saved in. */
+export function checkColumns(input: z.input<typeof lessonCheckSchema>) {
   const c = lessonCheckSchema.parse(input);
-  const res = db.update(lessons).set({ checkKind: c.kind, keptWhen: c.keptWhen, missedWhen: c.missedWhen, appliesTo: c.appliesTo, checkOn: c.on }).where(eq(lessons.id, id)).run();
+  return { checkKind: c.kind, keptWhen: c.keptWhen, missedWhen: c.missedWhen, appliesTo: c.appliesTo, countMetric: c.metric ?? null, countTarget: c.target ?? null, checkOn: c.on };
+}
+
+export function saveLessonCheck(db: AppDatabase, id: string, input: z.input<typeof lessonCheckSchema>): void {
+  const res = db.update(lessons).set(checkColumns(input)).where(eq(lessons.id, id)).run();
   if (res.changes === 0) throw new Error("That lesson no longer exists.");
 }
 

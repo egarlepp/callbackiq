@@ -39,6 +39,7 @@ export const AI_FEATURES = {
   "suggest-categories": "Suggest question categories",
   "lesson-score": "Lessons followed in a call",
   "lesson-checks": "Lesson check drafts",
+  "lesson-suggestions": "Possible lessons from your calls",
   "person-details": "What interviewers shared",
   "brief-digest": "Digests for What Claude sees",
   "round-adapt": "Round requirements from documents",

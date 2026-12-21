@@ -155,9 +155,16 @@ export interface TranscriptSections {
   createdAt: string;
 }
 
-/** How a lesson is checked against a call: in each answer, across the whole call, or never (a reminder). */
-export const LESSON_CHECK_KINDS = ["answer", "call", "reminder"] as const;
+/**
+ * How a lesson is checked against a call: by the model in each answer or across
+ * the whole call, counted by the app with no AI, or never (a reminder).
+ */
+export const LESSON_CHECK_KINDS = ["answer", "call", "count", "reminder"] as const;
 export type LessonCheckKind = (typeof LESSON_CHECK_KINDS)[number];
+
+/** What a counted lesson measures (see src/lib/lessons/counted.ts). */
+export const COUNT_METRICS = ["fillers", "lead_in", "length", "hedges", "numbers"] as const;
+export type CountMetric = (typeof COUNT_METRICS)[number];
 
 /** One place in the call a lesson check points at. */
 export interface LessonFinding {
@@ -167,6 +174,8 @@ export interface LessonFinding {
   quote: string;
   /** One sentence on what happened. */
   note: string;
+  /** When it was said, for a counted finding, which can come from another transcript of the call than the model's. */
+  at?: { ms: number; exact: boolean };
 }
 
 /** How one lesson went in one call. */
@@ -175,7 +184,9 @@ export interface LessonCallResult {
   lessonId: string | null;
   /** The lesson's headline and check as they were when the call was scored. */
   title: string;
-  kind: Exclude<LessonCheckKind, "reminder">;
+  kind: Exclude<LessonCheckKind, "reminder" | "count">;
+  /** Set when the app counted it instead of a model judging it: the figure, such as "6.8 a minute". Never stored. */
+  counted?: string;
   /** Answers (or, for a whole-call check, 1) the lesson applied to. 0: it never came up. */
   applicable: number;
   /** Of those, how many kept the lesson. */
@@ -1945,6 +1956,9 @@ export const lessons = sqliteTable("lessons", {
   appliesTo: text("applies_to").notNull().default(""),
   /** The user approved the check, so calls are scored against it. A drafted check starts off. */
   checkOn: integer("check_on", { mode: "boolean" }).notNull().default(false),
+  /** For a counted check: what is counted, and the limit (or, for figures, the least) that keeps it. */
+  countMetric: text("count_metric", { enum: COUNT_METRICS }),
+  countTarget: real("count_target"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -1972,6 +1986,46 @@ export const debriefLessonPoints = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("debrief_lesson_points_round_key_uq").on(t.roundId, t.pointKey)],
+);
+
+/** "separate": not the lesson its words look like, so it is suggested on its own. */
+export const LESSON_SUGGESTION_DECISIONS = ["added", "same", "dismissed", "separate"] as const;
+export type LessonSuggestionDecision = (typeof LESSON_SUGGESTION_DECISIONS)[number];
+
+/** A possible lesson the model found in the user's calls. Quotes are checked to be in the transcript. */
+export interface AiLessonSuggestion {
+  title: string;
+  text: string;
+  why: string;
+  kind: "answer" | "call";
+  keptWhen: string;
+  missedWhen: string;
+  evidence: { docId: string; part: number; quote: string; note: string }[];
+  model: string;
+}
+
+/**
+ * What was decided about a possible lesson on the Lessons learned page, and the
+ * possible lessons the model found. Patterns counted or scored in code are
+ * worked out on each visit and only get a row once decided. Debrief points
+ * keep their own decisions in debrief_lesson_points.
+ */
+export const lessonSuggestions = sqliteTable(
+  "lesson_suggestions",
+  {
+    id: id(),
+    /** "count:fillers", "score:impact" or "ai:<the headline's words>". */
+    key: text("key").notNull(),
+    /** Null: found by the model and still waiting. */
+    decision: text("decision", { enum: LESSON_SUGGESTION_DECISIONS }),
+    lessonId: text("lesson_id").references(() => lessons.id, { onDelete: "set null" }),
+    /** How bad the pattern was when dismissed; it comes back only when clearly worse. */
+    level: real("level"),
+    ai: text("ai", { mode: "json" }).$type<AiLessonSuggestion>(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("lesson_suggestions_key_uq").on(t.key)],
 );
 
 // ── Claude usage ────────────────────────────────────────────────────────────
