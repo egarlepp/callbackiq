@@ -1121,9 +1121,20 @@ limited to one targeted role.
 
 ### Step 8. Check your story coverage
 
-- **Calibrate, Story map** lays your verified best answers against a role's competencies. Answers
-  that cite the same achievement count as one story. It shows competencies with no story and stories
-  carrying too much on their own. Worked out on this PC; nothing is sent.
+- A **story** is one real event from your work: the situation, your task, what you did and the result,
+  ideally with a number. An answer is your reply to one question; one story can be told to many
+  questions. Short or opinion answers are fine as answers, but they are not stories.
+- **Questions, Stories** is where you keep them. Write one with **New story**, start one from an
+  achievement on your Profile with **Draft from an achievement**, or press **Draft from my answers**:
+  Claude reads your best answers that tell no story yet and are at least 60 words long and proposes
+  stories, or says an answer tells a story you already have. Nothing is saved until you press Save, and
+  your answers don't change. Each story shows how finished it is: Complete, a part missing, No number
+  in the result, or Only a title so far. Link the answers that tell each story under the editor.
+- **Calibrate, Story map** lays your stories against a role's competencies. A story proves a
+  competency when you tagged it, or when an answer that tells it answers a question tied to that
+  competency. Pick a competency to see its stories and questions on the right. It shows competencies
+  with no story, those with only one, and stories carrying too much on their own. Answers that tell no
+  story are not on the map. Worked out on this PC; nothing is sent.
 - Fill the gaps here before you practice: a competency with no story is the one to write next.
 
 ### Step 9. Calibrate the scorer

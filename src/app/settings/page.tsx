@@ -92,6 +92,11 @@ const SENT = [
     "When you click Split into sections with Claude or Compare the call with your plan",
   ],
   [
+    "Stories drafted from your answers",
+    "Your best answers that tell no story yet and are at least 60 words long (the newest 60), the question each answers, the titles and headlines of your stories, your achievement and metric facts, and the competency names on your jobs",
+    "When you press Draft stories on Stories, Draft from my answers",
+  ],
+  [
     "Round requirements from documents",
     "The job's title and company, the round's name, kind, people, format and length, the requirements it shows now, your notes on the round and the text of the documents attached to that round",
     "When you click Adapt from documents on a round under Prep by round",

@@ -45,7 +45,7 @@ More screens: [Job Pipeline](docs/screenshots/08-job-pipeline.png) with open and
 | **Library** | Your verified best answers, one per question per methodology, each claim tied to a fact. Answers citing a changed fact are flagged for a re-check |
 | **After the call** | Debrief fill-in from the transcript, thank-you note drafts (you send them from your own mail; the app sends nothing), and a **Questions to ask** library that records what they said back |
 | **Lessons learned** | Lessons from your playbook and debriefs, each with a check Claude can score a real call against: kept, partly kept or missed, with your own words quoted |
-| **Calibrate** | A story coverage map, and **Scoring**: the rubrics, reviewing Claude's scores, and an optional scorer agreement check that calibrates each question type on its own, as three tabs in order |
+| **Calibrate** | Your stories (one real event each, as STAR, drafted by hand or by Claude from your answers) on a coverage map, and **Scoring**: the rubrics, reviewing Claude's scores, and an optional scorer agreement check that calibrates each question type on its own, as three tabs in order |
 | **Settings** | Your Claude key, passphrase and recovery key changes, **AI models and usage** (a model per task, other services or local models, estimated cost per run), speech models (download one in a click, or use Handy's) with a log of every run, calendar feeds, theme colors, and backup |
 | **Your data** | Encrypted backup and restore that carries your theme too, and a plain questions-and-answers export |
 

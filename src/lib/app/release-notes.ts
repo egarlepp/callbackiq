@@ -43,6 +43,29 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    version: "1.61.0",
+    date: "2026-12-21",
+    summary: "Stories are their own thing now: one real event told as STAR, linked to the answers that tell it, and the Story map shows stories only.",
+    groups: [
+      {
+        area: "Stories",
+        items: [
+          "New page Questions, Stories. A story is one real event from your work: Situation, Task, Action and Result, a one-line headline, the achievements it proves and the competencies it shows. Each story says how finished it is: Complete, a part missing, No number in the result, or Only a title so far.",
+          "Start one with New story, or from an achievement on your Profile with Draft from an achievement. Link the best answers that tell it under the editor; the answers themselves don't change.",
+          "Draft from my answers has Claude read your best answers that tell no story yet and are at least 60 words long. It proposes stories from what they say, or says an answer tells a story you already have. Nothing is saved until you press Save. An achievement your answers state that isn't on your Profile is added there unverified, for you to check.",
+        ],
+      },
+      {
+        area: "Story map",
+        items: [
+          "The map now shows your stories, not single answers, so it no longer turns every short answer into a story named after its question.",
+          "No more scrolling sideways: each competency is a row with its stories beside it. Pick one to see its stories, the questions each is told to, and Practice links on the right.",
+          "New cards: competencies with only one story, and core competencies with a complete story. A line tells you how many best answers tell no story, with a link to draft some.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.60.0",
     date: "2026-12-21",
     summary: "Review scores is easier to read: smaller combined cards, hover text on every column, and Demo of you is now called Outcome first.",
