@@ -86,8 +86,13 @@ for that question type: at least 5 answers of the type that you graded **blind**
 Claude's score), with Claude within one point of you on at least 80% of them (10 blind grades to
 run the check at all). Answers you reviewed, and grades made after seeing Claude's score, are
 left out of the check. A pass holds for
-that methodology, rubric version and model. The weights, targets, gate rules and how to change a
-rubric are in **[rubrics/README.md](rubrics/README.md)**.
+that methodology, rubric version and model.
+
+**Insights, Rubrics** shows every rubric in the app, with where you changed Claude's scores most.
+**Make my version** copies a rubric into your vault so you can change its weights, anchors,
+targets and which dimensions count in the check; your version (v101 and up) scores new answers
+from then on and starts uncalibrated. The weights, targets, gate rules and how to change a rubric
+are in **[rubrics/README.md](rubrics/README.md)**.
 
 ## How it is built
 

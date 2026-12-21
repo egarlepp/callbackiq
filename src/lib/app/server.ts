@@ -12,6 +12,7 @@ import type { SpeechTranscriber } from "../speech/adapter";
 import { loggedTranscriber, type SpeechRunKind } from "../speech/run-log";
 import { loadConfig, type AppConfig } from "../config";
 import { loadRubrics, type Rubric } from "../rubrics";
+import { listUserRubrics } from "../services/user-rubrics";
 import { maskApiKey, type ClaudeSettings } from "../settings/claude-settings";
 import { VaultError } from "../vault/errors";
 import { getRuntime, type AppRuntime, type UnlockedContext } from "./runtime";
@@ -31,9 +32,21 @@ export function appRuntime(): AppRuntime {
   return getRuntime(appConfig());
 }
 
-export function rubrics(): Rubric[] {
+/** The shipped rubric files, read once. */
+export function fileRubrics(): Rubric[] {
   rubricsCache ??= loadRubrics();
   return rubricsCache;
+}
+
+/**
+ * Every installed rubric: the shipped files plus your own versions from the
+ * vault (while it is unlocked). The newest version of each is the one new
+ * scores use.
+ */
+export function rubrics(): Rubric[] {
+  const files = fileRubrics();
+  const ctx = appRuntime().peek();
+  return ctx ? [...files, ...listUserRubrics(ctx.database.db)] : files;
 }
 
 export async function requireUnlocked(): Promise<UnlockedContext> {

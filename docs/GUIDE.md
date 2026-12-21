@@ -1249,6 +1249,20 @@ are described in [rubrics/README.md](../rubrics/README.md).
    Settings, or a new rubric version ships, run it again. Grades made under a rubric that is no
    longer installed are left out and counted, rather than stopping the run.
 
+**Rubrics (change how a type is scored)**
+
+1. **Insights, Rubrics** lists the twelve rubrics (six question types, Classic and Demo). Open one
+   to see its weights, the 1/3/5 anchors, the targets, which dimensions are in the check and
+   whether it is calibrated. The last column shows how often you changed Claude's score on each
+   dimension, with your notes: a dimension you keep changing is the one to reword.
+2. **Make my version** opens a copy you can edit: names, weights (whole percent, adding up to
+   100), anchors, red flags, targets, and **In the check** per dimension. For example, on a Classic
+   rubric you can take Delivery out of the check, since imported answers have no recording.
+   Dimensions can't be added or removed.
+3. **Save** keeps it in your vault as v101 (then v102, and so on). New scores of that type use it;
+   it starts Uncalibrated, so grade a few answers blind and run the check again. A version nothing
+   was scored, graded or reviewed under can be deleted.
+
 **A good weekly rhythm**
 
 - [ ] After each real interview: import notes or the recording the same day, review the questions

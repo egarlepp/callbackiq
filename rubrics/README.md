@@ -1,6 +1,6 @@
 # Rubrics
 
-Each file here is one scoring rubric: how Claude scores a spoken practice answer to one type of
+Each file here is one built-in scoring rubric: how Claude scores a spoken practice answer to one type of
 question under one methodology. The app loads every `*.json` file in this folder when it starts
 (`src/lib/rubrics/index.ts` validates them; a file that fails validation stops the app).
 
@@ -91,6 +91,30 @@ The same check can run from the terminal on a JSON file of grades with `npm run 
 (format in `fixtures/spike/`).
 
 ## Changing a rubric
+
+### In the app: Make my version
+
+**Insights, Rubrics** shows all twelve rubrics with their weights, anchors, targets, which
+dimensions are in the agreement check, whether each is calibrated, and, per dimension, how often
+you changed Claude's score on Review scores (with your latest notes). The files here stay read
+only; **Make my version** copies one into your vault (the `user_rubrics` table, encrypted with the
+rest of your data and included in backups) for you to change:
+
+- You can change the description, each dimension's name, weight (whole percent, adding up to 100)
+  and 1/3/5 anchors, which dimensions are in the agreement check (at least one), the red flags and
+  the length, pace and filler targets.
+- Dimension keys stay fixed: you can't add or remove a dimension, so grades and scores made under
+  earlier versions still line up.
+- Your versions are numbered from **v101**, so they never clash with a version that ships here
+  later. The newest version of a type scores new answers, so yours takes over once saved. Older
+  attempts keep the version they were scored under.
+- A new version starts **Uncalibrated**; grade a few answers blind and run the check again.
+- You can delete one of your versions only while nothing was scored, graded or reviewed under it;
+  new scores then go back to the version before it.
+- If a later release changes the rubric format and one of your versions no longer passes, it is
+  left out (with a warning in the log) rather than stopping the app.
+
+### In this folder (for shipped rubrics)
 
 - Never edit a rubric that has shipped. Copy it to the next version (`behavioral.v2.json`, with
   `"version": 2`) and change the copy. Attempts, grades and calibration runs record the version
