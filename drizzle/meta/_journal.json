@@ -463,13 +463,6 @@
       "when": 1797874702531,
       "tag": "0065_user_rubrics",
       "breakpoints": true
-    },
-    {
-      "idx": 66,
-      "version": "6",
-      "when": 1797884784262,
-      "tag": "0066_answer_cleanups",
-      "breakpoints": true
     }
   ]
 }
