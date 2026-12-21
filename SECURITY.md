@@ -189,7 +189,7 @@ the GitHub and portfolio links themselves) are never sent. (A CV's text goes to 
 | Profile facts | CV text, or LinkedIn profile PDF text with contact details removed. For a LinkedIn ZIP, only job descriptions and About, and only if you tick the box | ZIP split is optional |
 | Fact linking (Link my facts) | Imported answer sentences and your verified facts | Yes |
 | Similar facts check (Ask Claude too) | The type and text of your profile facts | Yes |
-| Answer scoring | The question, your transcript, delivery figures | Needed to score |
+| Answer scoring (practice, Score all) | The question, your transcript, delivery figures (practice only), what the interviewer said just before (imported answers) | Needed to score; Score all runs only when you press it on Review scores |
 | Suggested answer, Draft best answers | The question, your answer, your verified facts (never unverified ones) | Comes with scoring; drafting on an interview is optional |
 | Question bank AI answers | Each picked question, your newest answer to it (interview transcript or practice), your verified facts (never unverified ones) and the job brief of the job it was last asked for | Yes, only when you press Write on the AI answers panel |
 | Job targeting | The job description and your bank's question wording, not your answers | Yes |

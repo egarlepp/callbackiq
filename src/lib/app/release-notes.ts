@@ -27,6 +27,29 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.56.0",
+    date: "2026-12-21",
+    summary: "Claude scores your interview answers first, and you review its scores instead of grading from scratch.",
+    groups: [
+      {
+        area: "Review scores",
+        items: [
+          "A new page under Insights, Review scores. Score all has Claude score every answer from your imported interviews that has no score yet, in the background, and shows the estimated cost and time before you press it.",
+          "Open an answer to see Claude's score and reason for each rubric dimension. Agree with all of them in one click (or press A), or change a score and add a short note on why. Cards count what is waiting, agreed and changed.",
+          "Your reviews are kept beside Claude's scores, so the dimensions you change most show where a rubric needs work.",
+        ],
+      },
+      {
+        area: "Check the scorer",
+        items: [
+          "Grading is now called Check the scorer. Only grades you make blind, before seeing Claude's score, count in the agreement check.",
+          "After you save a grade, the page shows your score beside Claude's for each dimension. A regrade made after that, or a grade on an answer you already reviewed, is kept but left out of the check.",
+          "Answers you reviewed drop out of the list to grade, so keep about 5 per question type unreviewed for the check.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.55.0",
     date: "2026-12-20",
     summary: "Settings, Speech model is laid out as four steps, with one table for which model each kind of recording uses.",

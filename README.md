@@ -76,9 +76,16 @@ written anchors; the 0-100 score is the weighted sum, and each dimension lands i
 and calibration runs record which methodology and rubric version produced them, so they are never
 mixed.
 
-Scores read **Uncalibrated** until the optional agreement check (Insights, Grading) passes for
-that question type: at least 5 of your own graded answers of the type, with Claude within one
-point of you on at least 80% of them (10 graded answers to run the check at all). A pass holds for
+Answers from imported interviews wait unscored until you press **Score all** on **Insights,
+Review scores**: Claude scores each with the newest Classic rubric for its type, in the background,
+and shows the estimated cost first. You then go through the scores and agree, or change a score
+and say why; your changes are kept beside Claude's and point at rubric dimensions that need work.
+
+Scores read **Uncalibrated** until the optional agreement check (Insights, Check the scorer) passes
+for that question type: at least 5 answers of the type that you graded **blind** (before seeing
+Claude's score), with Claude within one point of you on at least 80% of them (10 blind grades to
+run the check at all). Answers you reviewed, and grades made after seeing Claude's score, are
+left out of the check. A pass holds for
 that methodology, rubric version and model. The weights, targets, gate rules and how to change a
 rubric are in **[rubrics/README.md](rubrics/README.md)**.
 
@@ -259,7 +266,7 @@ only and write nothing to disk; transcript and answer text is sent to the Claude
 | Scorer agreement | `npm run spike:score -- --graded <graded-answers.json> --repeat 2 [--methodology demo]` | Within ±1 of your grades on at least 80% of answers (the in-app check also asks this of each question type, with at least 5 answers each) |
 | Transcription | `npm run spike:whisper -- --audio <answer.m4a> --model <ggml-small.en.bin>` | Faster than real time (needs the whisper.cpp CLI) |
 
-Formats are in `fixtures/spike/`. The in-app agreement check (Insights, Grading) does the same as
+Formats are in `fixtures/spike/`. The in-app agreement check (Insights, Check the scorer) does the same as
 the scorer script with your saved grades.
 
 ## Not built yet

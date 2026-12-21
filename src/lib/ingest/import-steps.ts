@@ -117,7 +117,7 @@ export function importSteps(f: ImportStepFacts, links: ImportStepLinks): ImportS
     href: f.status === "parsed" ? "#review" : "#questions",
     feeds: [
       { label: "Question bank", href: "/questions" },
-      { label: "Grading", href: "/grading" },
+      { label: "Check the scorer", href: "/grading" },
       { label: "Practice", href: "/practice" },
       { label: "Asked during the call", href: after("after", "likely") },
     ],

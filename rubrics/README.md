@@ -65,10 +65,14 @@ agreement check) uses the version it was first scored under, so old and new scor
 ## Calibration: the agreement check
 
 Scores carry an **Uncalibrated** label until the scorer is shown to agree with you
-(**Insights, Grading**). The rules (`src/lib/services/grading.ts`):
+(**Insights, Check the scorer**). The rules (`src/lib/services/grading.ts`):
 
-- You grade your own answers 1–5 on at least 2 dimensions each. The check needs **10 graded
-  answers** of the methodology to run at all.
+- You grade your own answers 1–5 on at least 2 dimensions each, **blind**: before you see
+  Claude's score. The check needs **10 blind grades** of the methodology to run at all.
+- Only blind grades count. Answers you reviewed on **Review scores** drop out of the grading list,
+  and a grade made after Claude's score was shown (a regrade after the comparison, or grading an
+  answer you already reviewed) is kept but left out of the check. Your reviews of Claude's scores
+  are stored separately (`score_reviews`) and never count as grades.
 - An answer agrees when every **gate dimension** you graded is within one point of Claude's score.
   Classic rubrics gate on every dimension. Demo rubrics list theirs in `gateDimensions`; the dimensions
   not listed (delivery on every Demo rubric) still count towards the score but not towards

@@ -15,6 +15,7 @@ import { followUpSummary, hasFollowUps, runFollowUps, saveExtractPicks, withRevi
 import { extractOptionsFromForm } from "@/lib/ingest/extract-options";
 import { logSourceActivity } from "@/lib/services/job-activity";
 import { listGradable, nextToGrade, runCalibration, saveHumanGrade } from "@/lib/services/grading";
+import { deleteScoreReview, listReviewable, listUnscored, nextToReview, saveScoreReview, scoreAllUnscored } from "@/lib/services/score-review";
 import { saveReview, suggestReviewCategories, type ReviewDecision } from "@/lib/services/review";
 import { extractDocumentText } from "@/lib/ingest/parse";
 import { addFact, deleteFact, deleteFacts, factEditSchema, runFactExtraction, updateFact, verifyAllFrom, verifyFacts } from "@/lib/services/profile";
@@ -280,8 +281,69 @@ export async function saveGradeAction(attemptId: string, methodologyInput: strin
   } catch (err) {
     redirect(withQuery(`/grading/${attemptId}`, methodQuery(methodology), `error=${encodeURIComponent(friendlyError(err))}`));
   }
+  const graded = listGradable(ctx.database.db, methodology).find((g) => g.attemptId === attemptId);
+  // Once the grade is saved, show it beside Claude's score when there is one.
+  if (graded?.modelScores) redirect(withQuery(`/grading/${attemptId}`, methodQuery(methodology), "saved=1"));
   const next = nextToGrade(listGradable(ctx.database.db, methodology), attemptId);
   redirect(withQuery(next ? `/grading/${next.attemptId}` : "/grading", methodQuery(methodology)));
+}
+
+/** Opens the next answer to grade blind, or the Grading page when none is left. */
+export async function nextGradeAction(attemptId: string, methodologyInput: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  const methodology = methodologyOf(methodologyInput);
+  const next = nextToGrade(listGradable(ctx.database.db, methodology), attemptId);
+  redirect(withQuery(next ? `/grading/${next.attemptId}` : "/grading", methodQuery(methodology)));
+}
+
+// ── Review Claude's scores ──────────────────────────────────────────────────
+
+/** Scores every imported interview answer Claude has not scored yet, in the background. */
+export async function scoreAllAction(): Promise<void> {
+  const ctx = await requireUnlocked();
+  const client = await claudeClient();
+  const href = "/grading/review";
+  if (!client) redirect(withQuery(href, "error=NO_API_KEY"));
+  const count = listUnscored(ctx.database.db).length;
+  if (count === 0) redirect(href);
+  startBackgroundRun(ctx, { feature: "score-answer", key: "score-all", label: `Score ${count} answer${count === 1 ? "" : "s"}`, href }, async () => {
+    const { scored, failed } = await scoreAllUnscored(ctx, client, rubrics());
+    const failNote = failed ? ` ${failed} could not be scored; press Score all again to retry them.` : "";
+    return { message: `Claude scored ${scored} answer${scored === 1 ? "" : "s"}. Review them on Review scores.${failNote}` };
+  });
+  redirect(href);
+}
+
+/**
+ * Saves a review of Claude's score. "agree" keeps Claude's score on every
+ * dimension the user didn't change; "save" is the same with the user's notes.
+ * Both move on to the next answer waiting.
+ */
+export async function saveScoreReviewAction(attemptId: string, methodologyInput: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const methodology = methodologyOf(methodologyInput);
+  const scores: Record<string, number> = {};
+  const notes: Record<string, string> = {};
+  for (const [key, value] of form.entries()) {
+    if (typeof value !== "string") continue;
+    if (key.startsWith("dim_") && value) scores[key.slice(4)] = Number(value);
+    else if (key.startsWith("note_")) notes[key.slice(5)] = value;
+  }
+  try {
+    saveScoreReview(ctx.database.db, attemptId, { scores, notes }, methodology);
+  } catch (err) {
+    redirect(withQuery(`/grading/review/${attemptId}`, methodQuery(methodology), `error=${encodeURIComponent(friendlyError(err))}`));
+  }
+  const next = nextToReview(listReviewable(ctx.database.db, methodology), attemptId);
+  redirect(withQuery(next ? `/grading/review/${next.attemptId}` : "/grading/review", methodQuery(methodology), next ? "" : "done=1"));
+}
+
+/** Clears a review, so the answer waits again and can be graded blind. */
+export async function clearScoreReviewAction(attemptId: string, methodologyInput: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  const methodology = methodologyOf(methodologyInput);
+  deleteScoreReview(ctx.database.db, attemptId, methodology);
+  redirect(withQuery(`/grading/review/${attemptId}`, methodQuery(methodology)));
 }
 
 export async function calibrateAction(methodologyInput: string): Promise<void> {
@@ -292,7 +354,7 @@ export async function calibrateAction(methodologyInput: string): Promise<void> {
   if (!client) redirect(withQuery("/grading", methodQuery(methodology), "error=NO_API_KEY"));
   startBackgroundRun(ctx, { feature: "score-answer", key: `calibrate:${methodology}`, label: "Scorer agreement check", href }, async () => {
     await runCalibration(ctx, client, rubrics(), methodology);
-    return { message: "Claude scored your graded answers. The agreement is on the Grading page." };
+    return { message: "Claude scored your graded answers. The agreement is on Check the scorer." };
   });
   redirect(href);
 }

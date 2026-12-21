@@ -18,6 +18,7 @@ export function SubmitButton({
   form,
   lastRun,
   iconOnly = false,
+  id,
 }: {
   children: ReactNode;
   pending?: string;
@@ -41,6 +42,8 @@ export function SubmitButton({
   lastRun?: string;
   /** A small square button showing only the icon; the hover text names it. */
   iconOnly?: boolean;
+  /** For a keyboard shortcut that clicks this button. */
+  id?: string;
 }) {
   const status = useFormStatus();
   const pending = form ? false : status.pending;
@@ -48,6 +51,7 @@ export function SubmitButton({
   return (
     <button
       type="submit"
+      id={id}
       name={name}
       value={value}
       title={hover}

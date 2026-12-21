@@ -123,8 +123,8 @@ const SENT = [
   ],
   [
     "Score an answer",
-    "The question, your answer's transcript, delivery numbers",
-    "After each practice answer",
+    "The question, your answer's transcript, delivery numbers (practice only)",
+    "After each practice answer, or when you press Score all on Review scores",
   ],
   [
     "AI answers (Question bank)",

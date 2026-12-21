@@ -1211,27 +1211,41 @@ and next steps.
   two or more companies. **Asked at more than one company** lists the questions two or more
   companies asked, with who asked them and in which rounds. Worked out on this PC; nothing is sent.
 
-### Step 12. Calibrate the scorer (optional)
+### Step 12. Review Claude's scores and check the scorer
 
-**Insights, Grading.** Scores read **Uncalibrated** until this is done. Nothing is blocked by it.
-The rubrics themselves (dimensions, weights, targets) are described in
-[rubrics/README.md](../rubrics/README.md).
+**Insights, Review scores** and **Insights, Check the scorer.** Scores read **Uncalibrated** until
+the check passes. Nothing is blocked by it. The rubrics themselves (dimensions, weights, targets)
+are described in [rubrics/README.md](../rubrics/README.md).
 
-1. Grade your own answers from 1 to 5 on each rubric dimension (at least 2 dimensions per answer).
-   Classic and Demo are graded separately (switch at the top of the page). The page shows how many
-   you have graded of each question type, and **Grade the next answer** picks from the type with
-   the fewest grades.
-2. **Run the agreement check** once you have at least 10 graded answers. The app scores the same
+**Review scores (the quick part)**
+
+1. Answers from imported interviews wait unscored. Press **Score all**: the card shows how many,
+   the estimated cost and time first. Claude scores each with the newest Classic rubric for its
+   question type, a few at a time, in the background; you can leave the page.
+2. Open **Review the next answer**. Each dimension shows Claude's score and reason in a dashed box,
+   with your score preset to Claude's. Change any you disagree with and add a short note on why.
+   **Agree with all and next** (or the A key) keeps Claude's scores; **Save and next** (S) saves
+   your changes. The metric cards count what is waiting, agreed and changed.
+
+**Check the scorer (the blind part)**
+
+1. Leave about 5 answers of each question type you care about unreviewed: once you have seen
+   Claude's score you can't judge it fairly, so reviewed answers drop out of this list.
+2. Grade those answers from 1 to 5 on each rubric dimension (at least 2 dimensions per answer),
+   without seeing Claude's score. Classic and Demo are graded separately (switch at the top of the
+   page). **Grade the next answer** picks from the type with the fewest blind grades. After you
+   save, the page shows your grade beside Claude's; a regrade made after that no longer counts.
+3. **Run the agreement check** once you have at least 10 blind grades. The app scores the same
    answers and counts an answer as agreeing when every gated dimension you graded is within one
    point of you. Classic rubrics gate on every dimension; Demo rubrics leave delivery (and a few
    other dimensions) out of the gate.
-3. **Each question type passes on its own**: it needs at least 5 graded answers of that type and
+4. **Each question type passes on its own**: it needs at least 5 graded answers of that type and
    agreement on at least 80% of them. A pass on behavioral answers says nothing about technical
    ones, so a type with too few grades stays Uncalibrated even when the run as a whole passes.
-4. Read the result with its range: with 10 answers, 80% could really be anywhere from about 55% to
+5. Read the result with its range: with 10 answers, 80% could really be anywhere from about 55% to
    93%. The page also shows the share of exact matches per dimension and a table of which types
    are calibrated.
-5. A pass holds for that methodology, rubric version and model. If you change the model in
+6. A pass holds for that methodology, rubric version and model. If you change the model in
    Settings, or a new rubric version ships, run it again. Grades made under a rubric that is no
    longer installed are left out and counted, rather than stopping the run.
 
@@ -1395,4 +1409,4 @@ See [SECURITY.md](../SECURITY.md) for the encryption design and its known limits
 | Mock interview will not start | Fewer than three questions for that choice | Import more, or pick "Any role" |
 | Calendar shows "refused the link" or "does not exist" | The link was reset or unpublished, or your organization blocks publishing | Copy the link again (Settings, Calendars has the steps), remove the old calendar and connect the new link |
 | Calendar connected but no interviews listed | Outlook published with busy times only, the invite has not reached the feed yet, or it does not look like an interview | Republish with **Can view all details**; wait and click Refresh; or click **Show other events** |
-| Scores say Uncalibrated | No agreement check has passed for this question type under this methodology, rubric version and model (a type needs 5 graded answers of its own) | Optional: see Step 12 |
+| Scores say Uncalibrated | No agreement check has passed for this question type under this methodology, rubric version and model (a type needs 5 blind grades of its own) | Optional: see Step 12 |

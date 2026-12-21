@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, ArrowRight, Save } from "lucide-react";
 import { notFound } from "next/navigation";
-import { saveGradeAction } from "../../actions";
+import { nextGradeAction, saveGradeAction } from "../../actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, buttonClass, CATEGORY_LABELS, CATEGORY_TONES, Chip, METHODOLOGY_HINTS, MethodologyToggle, PageHeader } from "@/components/ui";
 import { friendlyError, requireUnlocked, rubrics } from "@/lib/app/server";
@@ -13,18 +13,20 @@ export default async function GradeAnswerPage({
   searchParams,
 }: {
   params: Promise<{ attemptId: string }>;
-  searchParams: Promise<{ error?: string; method?: string }>;
+  searchParams: Promise<{ error?: string; method?: string; saved?: string }>;
 }) {
   const { attemptId } = await params;
-  const { error, method } = await searchParams;
+  const { error, method, saved } = await searchParams;
   const methodology = METHODOLOGIES.find((m) => m === method) ?? DEFAULT_METHODOLOGY;
   const ctx = await requireUnlocked();
   const item = getGradable(ctx.database.db, rubrics(), attemptId, methodology);
   if (!item) notFound();
+  // After a grade is saved, show it beside Claude's. A regrade from here no longer counts as blind.
+  const reveal = saved === "1" && item.grades !== null && item.modelScores !== null;
 
   return (
     <>
-      <PageHeader title={item.question} eyebrow="Grade this answer">
+      <PageHeader title={item.question} eyebrow={item.reviewed ? "Grade this answer (you reviewed Claude's score, so this won't count blind)" : "Grade this answer blind"}>
         <span className="flex flex-wrap items-center gap-2">
           <Chip tone={CATEGORY_TONES[item.category]}>{CATEGORY_LABELS[item.category]}</Chip>
           {[item.askedBy, item.source].filter(Boolean).join(" · ")}
@@ -41,6 +43,51 @@ export default async function GradeAnswerPage({
         </section>
       ) : null}
       <section className="mb-8 whitespace-pre-wrap rounded-xl border-l-4 border-accent bg-surface p-5 text-sm leading-relaxed text-text">{item.answer}</section>
+
+      {reveal ? (
+        <section className="mb-8 rounded-xl border border-line bg-surface p-5">
+          <h2 className="text-lg font-bold text-ink">Saved. Here is how Claude scored it</h2>
+          <p className="mt-1 text-sm text-muted">
+            {item.blind
+              ? "Your grade was made blind, so it counts in the scorer check."
+              : "You had seen Claude's score before this grade, so it doesn't count in the scorer check."}{" "}
+            Within one point is an agreement.
+          </p>
+          <table className="mt-3 w-full text-sm">
+            <thead>
+              <tr className="text-left text-xs text-muted">
+                <th className="py-1 font-semibold">Dimension</th>
+                <th className="py-1 font-semibold">You</th>
+                <th className="py-1 font-semibold">Claude</th>
+                <th className="py-1 font-semibold">Gap</th>
+              </tr>
+            </thead>
+            <tbody>
+              {item.rubric.dimensions.map((d) => {
+                  const you = item.grades?.[d.key];
+                  if (you === undefined) return null;
+                  const claude = item.modelScores?.[d.key];
+                  const gap = claude === undefined ? null : claude - you;
+                  return (
+                    <tr key={d.key} className="border-t border-line">
+                      <td className="py-1.5 font-semibold text-ink">{d.name}</td>
+                      <td className="py-1.5">{you}</td>
+                      <td className="py-1.5">{claude ?? "—"}</td>
+                      <td className="py-1.5">
+                        {gap === null ? "—" : Math.abs(gap) <= 1 ? <Chip tone="people">{gap === 0 ? "Same" : `${gap > 0 ? "+" : ""}${gap}`}</Chip> : <Chip tone="danger">{`${gap > 0 ? "+" : ""}${gap}`}</Chip>}
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+          <form action={nextGradeAction.bind(null, attemptId, methodology)} className="mt-4">
+            <SubmitButton title="Open the next answer that has no grade from you" icon={<ArrowRight />} pending="Opening…">
+              Grade the next answer
+            </SubmitButton>
+          </form>
+        </section>
+      ) : null}
 
       <form action={saveGradeAction.bind(null, attemptId, methodology)} className="space-y-6">
         <p className="text-sm text-muted">

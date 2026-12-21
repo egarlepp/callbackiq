@@ -243,8 +243,8 @@ export default async function SourcePage({
       {unlinked ? <Banner tone="ok">Unlinked. It stays here in Imports, and its questions stay in your bank.</Banner> : null}
       {saved ? (
         <Banner tone="ok">
-          Saved to the <Link href="/questions" className="font-bold underline">question bank</Link>. Your answers are ready for{" "}
-          <Link href="/grading" className="font-bold underline">grading</Link>.
+          Saved to the <Link href="/questions" className="font-bold underline">question bank</Link>. Claude can score your answers on{" "}
+          <Link href="/grading/review" className="font-bold underline">Review scores</Link>.
           {doc.roundId && doc.roleId ? (
             <>
               {" "}
