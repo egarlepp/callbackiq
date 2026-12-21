@@ -1596,10 +1596,41 @@ export const humanGrades = sqliteTable(
     /** The same answer can be graded once per methodology. */
     methodology: text("methodology", { enum: METHODOLOGIES }).notNull().default("classic"),
     grades: text("grades", { mode: "json" }).$type<Record<string, number>>().notNull(),
+    /**
+     * True when the grade was made without seeing Claude's score for the answer.
+     * Only blind grades count toward the agreement check: a grade made after
+     * reviewing Claude's score mostly measures agreement with what was shown.
+     */
+    blind: integer("blind", { mode: "boolean" }).notNull().default(true),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex("human_grades_attempt_method_uq").on(t.attemptId, t.methodology)],
+);
+
+/**
+ * The user's review of Claude's score on one answer: their final 1-5 per
+ * dimension (equal to Claude's where they agreed) and an optional note per
+ * dimension. Kept apart from human_grades, which hold blind grades only.
+ */
+export const scoreReviews = sqliteTable(
+  "score_reviews",
+  {
+    id: id(),
+    attemptId: text("attempt_id")
+      .notNull()
+      .references(() => attempts.id, { onDelete: "cascade" }),
+    methodology: text("methodology", { enum: METHODOLOGIES }).notNull().default("classic"),
+    rubricId: text("rubric_id").notNull(),
+    rubricVersion: integer("rubric_version").notNull(),
+    /** Claude's scores when reviewed, so a later rescore can't change what the review was about. */
+    claudeScores: text("claude_scores", { mode: "json" }).$type<Record<string, number>>().notNull(),
+    scores: text("scores", { mode: "json" }).$type<Record<string, number>>().notNull(),
+    notes: text("notes", { mode: "json" }).$type<Record<string, string>>().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("score_reviews_attempt_method_uq").on(t.attemptId, t.methodology)],
 );
 
 export interface CalibrationDisagreement {

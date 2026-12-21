@@ -38,7 +38,7 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
   const ctx = await requireUnlocked();
   const { db } = ctx.database;
   const answers = listGradable(db, methodology);
-  const graded = answers.filter((a) => a.grades !== null);
+  const graded = answers.filter((a) => a.grades !== null && a.blind);
   const run = latestCalibration(db, methodology);
   const nextUp = nextToGrade(answers);
   const coverage = gradingCoverage(answers);
@@ -48,9 +48,14 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Grade your answers">
-        Score your own answers from 1 to 5. Optionally, the app then scores the same answers and checks it lands within
-        one point of you on at least {pct(CALIBRATION_GATE)} of them. Each method is graded and checked separately.
+      <PageHeader title="Check the scorer">
+        Grade a few answers blind, before you see Claude&apos;s score. The app then scores the same answers and checks it
+        lands within one point of you on at least {pct(CALIBRATION_GATE)} of them. Each method is graded and checked
+        separately. To go through Claude&apos;s scores quickly instead, use{" "}
+        <Link href={`/grading/review${q}`} className="font-semibold text-accent-text underline">
+          Review scores
+        </Link>
+        .
       </PageHeader>
       <MethodologyToggle current={methodology} hrefFor={(m) => (m === DEFAULT_METHODOLOGY ? "/grading" : `/grading?method=${m}`)} />
       <p className="mb-4 text-sm text-muted">
@@ -74,7 +79,7 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
 
       <section className="mb-10 flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface p-5">
         <p className="mr-auto text-sm text-text">
-          {graded.length} of {answers.length} graded. Aim for about 15, at least {MIN_GRADED_ANSWERS}, and{" "}
+          {graded.length} of {answers.length} graded blind. Only blind grades count. Aim for about 15, at least {MIN_GRADED_ANSWERS}, and{" "}
           {MIN_ANSWERS_PER_RUBRIC} of each question type you want calibrated. The next answer comes from the type with the
           fewest grades.
         </p>
@@ -206,7 +211,7 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
           ]}
           rows={answers.map((a) => ({
             key: a.attemptId,
-            sort: { question: a.question, type: CATEGORY_LABELS[a.category] ?? a.category, askedBy: a.askedBy, status: a.grades ? 1 : 0 },
+            sort: { question: a.question, type: CATEGORY_LABELS[a.category] ?? a.category, askedBy: a.askedBy, status: a.grades ? (a.blind ? 2 : 1) : 0 },
             cells: {
               question: (
                 <Link href={`/grading/${a.attemptId}${q}`} className="font-semibold text-ink hover:text-accent-text hover:underline">
@@ -215,7 +220,13 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
               ),
               type: <Chip tone={CATEGORY_TONES[a.category]}>{CATEGORY_LABELS[a.category]}</Chip>,
               askedBy: a.askedBy ?? "—",
-              status: a.grades ? <Chip tone="people">Graded</Chip> : <Chip>Not graded</Chip>,
+              status: a.grades ? (
+                a.blind ? <Chip tone="people">Graded blind</Chip> : <Chip tone="product">Graded after seeing Claude</Chip>
+              ) : a.reviewed ? (
+                <Chip>Reviewed, not blind</Chip>
+              ) : (
+                <Chip>Not graded</Chip>
+              ),
             },
           }))}
         />

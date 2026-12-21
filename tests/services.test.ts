@@ -284,7 +284,7 @@ describe("import, extraction, review and grading", () => {
 
     // With v1 gone, its grades are left out and counted rather than stopping the run mid-way.
     const v2Only = [...rubrics.filter((r) => r.id !== "behavioral"), v2];
-    await expect(runCalibration(ctx, scorer, v2Only)).rejects.toThrow(/10 more were graded under a rubric that is no longer installed/);
+    await expect(runCalibration(ctx, scorer, v2Only)).rejects.toThrow(/9 more were graded under a rubric that is no longer installed/) // the regrade above came after the comparison, so it is not blind;
   });
 });
 
@@ -299,6 +299,8 @@ describe("choosing what to grade next", () => {
     context: null,
     grades: graded ? { relevance: 3, structure: 3 } : null,
     gradedRubric: graded ? { id: category, version: 1 } : null,
+    blind: true,
+    reviewed: false,
     modelScores: null,
   });
 
