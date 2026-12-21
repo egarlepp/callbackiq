@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.62.0",
+    date: "2026-12-21",
+    summary: "Clean up with AI: rebuild a scored answer from your own points, with every addition marked.",
+    groups: [
+      {
+        area: "Scoring",
+        items: [
+          "Clean up this answer, on a scored answer's page: Claude rebuilds it from your own key points in the Classic (STAR) or Outcome first shape, at a spoken length. It runs only when you press the button.",
+          "Every sentence is marked: your point reworded, from a verified fact, added by Claude, or a gap for you to fill. The app checks the marks itself, and a number that is not in your answer or a verified fact becomes a gap.",
+          "Cards show length and fillers before and after, and a list shows which of your key points went where and which were left out.",
+          "Save as my best answer keeps it as a Draft best answer until verified facts back each sentence. Your original answer and its score never change.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.61.0",
     date: "2026-12-21",
     summary: "Stories are their own thing now: one real event told as STAR, linked to the answers that tell it, and the Story map shows stories only.",

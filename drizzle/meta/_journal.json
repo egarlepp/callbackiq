@@ -470,6 +470,13 @@
       "when": 1797884481628,
       "tag": "0066_story_links",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "6",
+      "when": 1797885438138,
+      "tag": "0067_answer_cleanups",
+      "breakpoints": true
     }
   ]
 }

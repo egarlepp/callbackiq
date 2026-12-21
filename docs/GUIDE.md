@@ -1157,6 +1157,13 @@ are described in [rubrics/README.md](../rubrics/README.md).
    fillers, length, lead-in, hedges, I vs we and numbers, with filters such as **Fillers over
    target** and **No numbers**. Imported answers are counted as written, since transcripts often
    leave out um and uh.
+4. **Clean up this answer** (on an answer's page) asks Claude to rebuild it from your own key
+   points in the shape of Classic (STAR) or Outcome first, at a spoken length. Every sentence is
+   marked: your point reworded, from a verified fact, added by Claude, or a gap you must fill (a
+   missing number is never guessed). The app checks each mark itself: words said to be yours must
+   be in your answer, and any number must be in your answer or a cited fact. **Save as my best
+   answer** keeps it as a Draft best answer until verified facts back each sentence. Your answer
+   and its score never change.
 
 **Check the scorer (the blind part)**
 

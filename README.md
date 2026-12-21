@@ -106,6 +106,14 @@ Claude's scorer with each answer, from the default word lists, so editing your o
 (**Settings, Words counted**) never changes a score. Review scores can filter and sort by them, and
 Progress shows them over time.
 
+### Clean up with AI
+
+On a scored answer, **Clean up with AI** rebuilds it from your own key points in the shape of
+Classic (STAR) or Outcome first. Every sentence is marked as your point, a verified fact, something
+Claude added, or a gap for you to fill, and the marks are checked in code
+(`src/lib/ai/clean-answer.ts`): a quote must be in your answer, and a number must be in your answer
+or a cited verified fact. Saving it makes a Draft best answer; your answer and score stay as they are.
+
 ## How it is built
 
 | Part | Choice |
