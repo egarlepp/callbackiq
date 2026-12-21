@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.63.0",
+    date: "2026-12-21",
+    summary: "A tidier review page: score and delivery together, your answer beside your scores, every card folds.",
+    groups: [
+      {
+        area: "Scoring",
+        items: [
+          "Review Claude's score: Claude's overall score sits in a navy panel with a bar per dimension, beside the Delivery facts, in one Score and delivery card.",
+          "Your answer sits beside Your scores and stays in view as you scroll, with Clean up this answer right under it. The cleaned-up answer shows full width below.",
+          "Each dimension is one compact row: its name, Claude's score and your 1 to 5. Hover the name to see what a 1, 3 and 5 look like; Add a note opens the note box.",
+          "Every card on the page folds open and closed.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.62.0",
     date: "2026-12-21",
     summary: "Clean up with AI: rebuild a scored answer from your own points, with every addition marked.",
