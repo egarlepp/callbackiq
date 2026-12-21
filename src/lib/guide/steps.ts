@@ -289,6 +289,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
       "Reviewed answers drop out of the blind list, so leave about 5 per type unreviewed.",
       "Classic and Demo are graded and checked separately.",
       "Changing the model means running the check again.",
+      "Insights, Rubrics shows each rubric; Make my version lets you reword or reweight one, and it starts uncalibrated.",
       "With few answers the result is rough: the page shows the likely range.",
     ],
   },

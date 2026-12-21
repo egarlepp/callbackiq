@@ -15,6 +15,7 @@ import { followUpSummary, hasFollowUps, runFollowUps, saveExtractPicks, withRevi
 import { extractOptionsFromForm } from "@/lib/ingest/extract-options";
 import { logSourceActivity } from "@/lib/services/job-activity";
 import { listGradable, nextToGrade, runCalibration, saveHumanGrade } from "@/lib/services/grading";
+import { createUserRubric, deleteUserRubric, rubricEditSchema } from "@/lib/services/user-rubrics";
 import { deleteScoreReview, listReviewable, listUnscored, nextToReview, saveScoreReview, scoreAllUnscored } from "@/lib/services/score-review";
 import { saveReview, suggestReviewCategories, type ReviewDecision } from "@/lib/services/review";
 import { extractDocumentText } from "@/lib/ingest/parse";
@@ -344,6 +345,59 @@ export async function clearScoreReviewAction(attemptId: string, methodologyInput
   const methodology = methodologyOf(methodologyInput);
   deleteScoreReview(ctx.database.db, attemptId, methodology);
   redirect(withQuery(`/grading/review/${attemptId}`, methodQuery(methodology)));
+}
+
+// ── Rubrics ─────────────────────────────────────────────────────────────────
+
+const rubricHref = (id: string, version?: number) => `/rubrics?r=${encodeURIComponent(id)}${version ? `&v=${version}` : ""}`;
+
+/** Saves your version of a rubric from the edit form, then opens it. */
+export async function saveUserRubricAction(rubricId: string, fromVersion: number, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const installed = rubrics();
+  const from = installed.find((r) => r.id === rubricId && r.version === fromVersion);
+  const editHref = `/rubrics/edit?r=${encodeURIComponent(rubricId)}&from=${fromVersion}`;
+  if (!from) redirect(`${editHref}&error=${encodeURIComponent("That rubric version is not installed")}`);
+  const text = (name: string) => String(form.get(name) ?? "");
+  const int = (name: string) => Math.round(Number(form.get(name) ?? NaN));
+  let savedVersion = 0;
+  try {
+    const edit = rubricEditSchema.parse({
+      description: text("description"),
+      dimensions: from.dimensions.map((d) => ({
+        key: d.key,
+        name: text(`name_${d.key}`),
+        weightPercent: int(`weight_${d.key}`),
+        anchors: { "1": text(`a1_${d.key}`), "3": text(`a3_${d.key}`), "5": text(`a5_${d.key}`) },
+        gate: form.get(`gate_${d.key}`) === "on",
+      })),
+      redFlags: text("redFlags").split(/\r?\n/).map((l) => l.trim()).filter(Boolean),
+      target: {
+        durationSeconds: { min: int("durMin"), max: int("durMax") },
+        wordsPerMinute: { min: int("wpmMin"), max: int("wpmMax") },
+        maxFillersPerMinute: Number(form.get("fillers") ?? NaN),
+      },
+      note: text("note") || undefined,
+    });
+    savedVersion = createUserRubric(ctx.database.db, installed, from, edit).version;
+  } catch (err) {
+    const message = err instanceof z.ZodError ? (err.issues[0]?.message ?? "Check the form") : friendlyError(err);
+    redirect(`${editHref}&error=${encodeURIComponent(message)}`);
+  }
+  revalidatePath("/rubrics");
+  redirect(`${rubricHref(rubricId, savedVersion)}&saved=1`);
+}
+
+/** Deletes one of your rubric versions that nothing was scored, graded or reviewed under. */
+export async function deleteUserRubricAction(rubricId: string, version: number): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    deleteUserRubric(ctx.database.db, rubricId, version);
+  } catch (err) {
+    redirect(`${rubricHref(rubricId, version)}&error=${encodeURIComponent(friendlyError(err))}`);
+  }
+  revalidatePath("/rubrics");
+  redirect(`${rubricHref(rubricId)}&deleted=1`);
 }
 
 export async function calibrateAction(methodologyInput: string): Promise<void> {

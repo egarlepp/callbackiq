@@ -22,6 +22,7 @@ import {
   UserRound,
   Users,
   type LucideIcon,
+  Ruler,
 } from "lucide-react";
 
 /*
@@ -147,6 +148,7 @@ export const NAV: readonly NavEntry[] = [
           { p: "prove", href: "/stories", label: "Story map", hint: "Which stories cover which competency", icon: MapIcon },
           { p: "prove", href: "/grading/review", label: "Review scores", hint: "Agree with or change Claude's scores", icon: ListChecks },
           { p: "prove", href: "/grading", label: "Check the scorer", hint: "Grade a few answers blind to check Claude", icon: ClipboardCheck },
+          { p: "prove", href: "/rubrics", label: "Rubrics", hint: "How each answer type is scored", icon: Ruler },
         ],
       },
     ],

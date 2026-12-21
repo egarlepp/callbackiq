@@ -207,6 +207,7 @@ export const BACKUP_ONLY_TABLES: Record<string, string> = {
   research_brief_additions: "company research",
   human_grades: "scorer calibration data",
   score_reviews: "your reviews of Claude's scores",
+  user_rubrics: "your own versions of the scoring rubrics",
   app_settings: "app settings",
   calibration_runs: "scorer calibration data",
   cheat_sheets: "cheat sheets: open and print them from the app",

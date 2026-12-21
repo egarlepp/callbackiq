@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.57.0",
+    date: "2026-12-21",
+    summary: "See every scoring rubric in the app, and make your own version of one.",
+    groups: [
+      {
+        area: "Rubrics",
+        items: [
+          "A new page under Insights, Rubrics shows all twelve rubrics: weights, what a 1, 3 and 5 look like, the length and pace targets, which dimensions count in the agreement check, and whether each is calibrated.",
+          "Each dimension shows how often you changed Claude's score on Review scores, with your latest notes, so you can see which part of a rubric to reword.",
+          "Make my version copies a rubric into your vault to change its names, weights, anchors, red flags, targets and which dimensions count in the check. It scores new answers from then on as v101 and up, and starts uncalibrated.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.56.0",
     date: "2026-12-21",
     summary: "Claude scores your interview answers first, and you review its scores instead of grading from scratch.",

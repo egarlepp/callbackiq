@@ -1633,6 +1633,28 @@ export const scoreReviews = sqliteTable(
   (t) => [uniqueIndex("score_reviews_attempt_method_uq").on(t.attemptId, t.methodology)],
 );
 
+/**
+ * Your own version of a rubric ("Make my version"), kept in the vault beside
+ * the shipped files in rubrics/. The body is a whole rubric, validated with the
+ * same schema as the files when loaded. Versions start at 101, so a shipped v2
+ * never collides with yours, and the newest version is the one new scores use.
+ */
+export const userRubrics = sqliteTable(
+  "user_rubrics",
+  {
+    id: id(),
+    rubricId: text("rubric_id").notNull(),
+    version: integer("version").notNull(),
+    /** The version this one was copied from. */
+    basedOnVersion: integer("based_on_version").notNull(),
+    body: text("body", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    /** What changed and why, in your words. */
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("user_rubrics_id_version_uq").on(t.rubricId, t.version)],
+);
+
 export interface CalibrationDisagreement {
   attemptId: string;
   key: string;
