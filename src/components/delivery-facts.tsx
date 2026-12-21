@@ -21,9 +21,9 @@ const LEGEND: [FactKind, string][] = [
 ];
 
 /** The answer with every counted word marked, and a switch to hide the marks. */
-export function HighlightedAnswer({ segments }: { segments: FactSegment[] }) {
+export function HighlightedAnswer({ segments, bare = false }: { segments: FactSegment[]; bare?: boolean }) {
   return (
-    <div className="group/hl mb-6">
+    <div className={`group/hl ${bare ? "" : "mb-6"}`}>
       <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
         <label className="flex cursor-pointer items-center gap-1.5 font-semibold text-muted" title="Mark the words Delivery facts counted">
           <input type="checkbox" defaultChecked className="accent-[var(--accent)]" />
@@ -35,7 +35,7 @@ export function HighlightedAnswer({ segments }: { segments: FactSegment[] }) {
           </mark>
         ))}
       </div>
-      <section className="whitespace-pre-wrap rounded-xl border-l-4 border-accent bg-surface p-5 text-sm leading-relaxed text-text">
+      <section className={`whitespace-pre-wrap text-sm leading-relaxed text-text ${bare ? "" : "rounded-xl border-l-4 border-accent bg-surface p-5"}`}>
         {segments.map((s, i) =>
           s.kind ? (
             <mark key={i} className={`rounded-sm bg-transparent px-0.5 text-inherit ${MARK[s.kind]}`}>
@@ -61,12 +61,12 @@ function Fact({ label, value, children, warn }: { label: string; value: ReactNod
 }
 
 /** Delivery facts for one answer: counts worked out in code, each beside the rubric's target. */
-export function DeliveryFactsPanel({ view }: { view: FactsView }) {
+export function DeliveryFactsPanel({ view, bare = false }: { view: FactsView; bare?: boolean }) {
   const { facts, target, flags } = view;
   const length = view.length.measured ? clock(view.length.seconds) : `≈ ${clock(view.length.seconds)}`;
   return (
-    <section className="mb-6 rounded-xl border border-line bg-surface p-4">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+    <section className={bare ? "" : "mb-6 rounded-xl border border-line bg-surface p-4"}>
+      <div className={`mb-3 flex flex-wrap items-center gap-2 ${bare ? "hidden" : ""}`}>
         <h2 className="flex items-center gap-2 font-bold text-ink">
           <Ruler className="size-4 text-accent-text" aria-hidden />
           Delivery facts
@@ -76,7 +76,7 @@ export function DeliveryFactsPanel({ view }: { view: FactsView }) {
           <Chip tone={view.source === "measured" ? "people" : "product"}>{FACTS_SOURCE_LABELS[view.source].long}</Chip>
         </span>
       </div>
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={`grid gap-2.5 sm:grid-cols-2 ${bare ? "xl:grid-cols-4" : "lg:grid-cols-4"}`}>
         <Fact
           label="Filler words"
           warn={flags.fillers}

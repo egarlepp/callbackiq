@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { ArrowLeftRight, BookOpen, CircleAlert, ListChecks, MessageSquareQuote, PenLine, RotateCcw, Ruler, Save, Sparkles, Wand2 } from "lucide-react";
 import { cleanUpAnswerAction, saveCleanupAction } from "../../../actions";
 import { SubmitButton } from "@/components/submit-button";
-import { Card, METHODOLOGY_LABELS, MetricCard } from "@/components/ui";
+import { Card, CollapsibleCard, METHODOLOGY_LABELS, MetricCard } from "@/components/ui";
 import { aiLastRun, claudeClient, claudeStatus } from "@/lib/app/server";
 import type { AppDatabase } from "@/lib/db/client";
 import { attempts, DEFAULT_METHODOLOGY, METHODOLOGIES, type Methodology } from "@/lib/db/schema";
@@ -48,27 +48,27 @@ function spoken(words: number): string {
   return `≈ ${clock(Math.round((words / ESTIMATED_WORDS_PER_MINUTE) * 60))} spoken`;
 }
 
-/**
- * "Clean up this answer": Claude rebuilds the answer from your own key points in
- * the shape of a methodology, and every sentence is marked with where it came
- * from. Your answer and its score never change.
- */
-export async function CleanupCard({
-  db,
-  attemptId,
-  answer,
-  reviewMethodology,
-  clean,
-}: {
+type CleanupProps = {
   db: AppDatabase;
   attemptId: string;
   answer: string;
   reviewMethodology: Methodology;
   clean: string | undefined;
-}) {
+};
+
+function methodsFor(clean: string | undefined, reviewMethodology: Methodology) {
   const method: Methodology = METHODOLOGIES.find((m) => m === clean) ?? reviewMethodology;
   const other: Methodology = METHODOLOGIES.find((m) => m !== method) ?? DEFAULT_METHODOLOGY;
-  const lists = getWordLists(db);
+  return { method, other };
+}
+
+/**
+ * "Clean up this answer": the button. Like every card but Score and delivery it
+ * starts folded, unless you just came from a clean-up (the link carries ?clean=). It sits under your answer, so the page has no
+ * empty column beside it; the result shows full width below the scores.
+ */
+export async function CleanupStart({ db, attemptId, answer, reviewMethodology, clean }: CleanupProps) {
+  const { method } = methodsFor(clean, reviewMethodology);
   const words = answer.trim().split(/\s+/).filter(Boolean).length;
   const claude = await claudeStatus();
   const model = (await claudeClient())?.modelFor("clean-answer") ?? claude.model;
@@ -77,64 +77,71 @@ export async function CleanupCard({
   const run = cleanUpAnswerAction.bind(null, attemptId, reviewMethodology);
   const tooShort = words < MIN_CLEANUP_WORDS;
 
-  const form = (
-    <form action={run} className="flex flex-wrap items-center gap-3">
-      <div role="radiogroup" aria-label="Method to clean up in" className="flex rounded-full border border-line-2 p-0.5">
-        {METHODOLOGIES.map((m) => (
-          <label
-            key={m}
-            title={`Rebuild the answer in the ${METHODOLOGY_LABELS[m]} shape`}
-            className="cursor-pointer rounded-full px-3 py-1 text-sm font-semibold text-muted has-[:checked]:bg-navy has-[:checked]:text-on-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
+  return (
+    <CollapsibleCard
+      open={Boolean(clean)}
+      id={cleanup ? "cleanup-start" : "cleanup"}
+      title="Clean up this answer"
+      icon={<Wand2 />}
+      summary={cleanup ? `${METHODOLOGY_LABELS[method]} version below` : undefined}
+    >
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-text">
+          Claude rebuilds your answer from <span className="font-bold text-ink">your own key points</span> in the shape you pick. Anything it
+          adds is marked, and a claim nothing backs is shown as a gap, never filled in.
+        </p>
+        <form action={run} className="flex flex-wrap items-center gap-3">
+          <div role="radiogroup" aria-label="Method to clean up in" className="flex rounded-full border border-line-2 p-0.5">
+            {METHODOLOGIES.map((m) => (
+              <label
+                key={m}
+                title={`Rebuild the answer in the ${METHODOLOGY_LABELS[m]} shape`}
+                className="cursor-pointer rounded-full px-3 py-1 text-sm font-semibold text-muted has-[:checked]:bg-navy has-[:checked]:text-on-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
+              >
+                <input type="radio" className="sr-only" name="clean" value={m} defaultChecked={m === method} />
+                {METHODOLOGY_LABELS[m]}
+              </label>
+            ))}
+          </div>
+          <SubmitButton
+            title="Sends the question, this answer, the scorer's fixes and your verified facts to Claude (uses your API key), then marks every sentence with where it came from"
+            icon={<Sparkles />}
+            disabled={!claude.ready || tooShort}
+            pending="Starting…"
+            lastRun={aiLastRun(`clean-answer:${attemptId}:${method}`)}
           >
-            <input type="radio" className="sr-only" name="clean" value={m} defaultChecked={m === method} />
-            {METHODOLOGY_LABELS[m]}
-          </label>
-        ))}
-      </div>
-      <SubmitButton
-        title="Sends the question, this answer, the scorer's fixes and your verified facts to Claude (uses your API key), then marks every sentence with where it came from"
-        icon={<Sparkles />}
-        disabled={!claude.ready || tooShort}
-        pending="Starting…"
-        lastRun={aiLastRun(`clean-answer:${attemptId}:${method}`)}
-      >
-        {cleanup ? "Run again" : "Clean up with AI"}
-      </SubmitButton>
-    </form>
-  );
-
-  const intro = (
-    <Card id="cleanup" title="Clean up this answer" icon={<Wand2 />} className="mb-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-3xl space-y-2 text-sm">
-          <p className="text-text">
-            Claude rebuilds your answer from <span className="font-bold text-ink">your own key points</span>, in the shape of the method you
-            pick, at a spoken length. Anything it adds that you did not say is marked, and a claim nothing backs is shown as a gap, never
-            filled in.
-          </p>
+            {cleanup ? "Run again" : "Clean up with AI"}
+          </SubmitButton>
+        </form>
+        <p className="text-xs text-muted">
+          Sends the question, this answer, the scorer&apos;s fixes and your verified facts.
+          {estimate ? ` ${usd(estimate.usd).replace(/^a/, "A")} with ${estimate.modelLabel}${estimate.basis === "guess" ? " (a guess until you have run a few)" : ""}.` : ""} Your
+          original answer and its score do not change. The result shows below your scores.
+        </p>
+        {!claude.ready ? (
           <p className="text-xs text-muted">
-            Sends the question, this answer, the scorer&apos;s fixes and your verified facts.
-            {estimate ? ` ${usd(estimate.usd).replace(/^a/, "A")} with ${estimate.modelLabel}${estimate.basis === "guess" ? " (a guess until you have run a few)" : ""}.` : ""} Your
-            original answer and its score do not change.
+            Needs a Claude API key.{" "}
+            <Link href="/settings" className="font-bold text-accent-text underline">
+              Add it in Settings
+            </Link>
+            .
           </p>
-          {!claude.ready ? (
-            <p className="text-xs text-muted">
-              Needs a Claude API key.{" "}
-              <Link href="/settings" className="font-bold text-accent-text underline">
-                Add it in Settings
-              </Link>
-              .
-            </p>
-          ) : null}
-          {tooShort ? <p className="text-xs text-muted">This answer is under {MIN_CLEANUP_WORDS} words, so there is nothing to clean up.</p> : null}
-        </div>
-        {form}
+        ) : null}
+        {tooShort ? <p className="text-xs text-muted">This answer is under {MIN_CLEANUP_WORDS} words, so there is nothing to clean up.</p> : null}
       </div>
-    </Card>
+    </CollapsibleCard>
   );
+}
 
-  if (!cleanup) return intro;
-
+/**
+ * The cleaned-up answer, full width: every sentence is marked with where it came
+ * from. Nothing shows until there is one.
+ */
+export async function CleanupResult({ db, attemptId, answer, reviewMethodology, clean }: CleanupProps) {
+  const { method, other } = methodsFor(clean, reviewMethodology);
+  const cleanup = getCleanup(db, attemptId, method);
+  if (!cleanup) return null;
+  const lists = getWordLists(db);
   const facts = new Map(listFacts(db, { verified: true }).map((f) => [f.id, f.text]));
   const stats = cleanupStats(answer, cleanup.sentences, lists);
   const questionId = db.select({ questionId: attempts.questionId }).from(attempts).where(eq(attempts.id, attemptId)).get()?.questionId;
@@ -148,10 +155,8 @@ export async function CleanupCard({
   const otherHref = `/grading/review/${attemptId}?${[reviewMethodology === DEFAULT_METHODOLOGY ? "" : `method=${reviewMethodology}`, `clean=${other}`].filter(Boolean).join("&")}#cleanup`;
 
   return (
-    <>
-      {intro}
-      <Card title={`Cleaned-up answer · ${METHODOLOGY_LABELS[method]}`} icon={<Sparkles />} className="mb-6">
-        <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3">
+    <CollapsibleCard open={Boolean(clean)} id="cleanup" className="mb-6" title={`Cleaned-up answer · ${METHODOLOGY_LABELS[method]}`} icon={<Sparkles />} summary={`${stats.wordsAfter} words · ${stats.added} added · ${stats.gaps} ${stats.gaps === 1 ? "gap" : "gaps"}`}>
+        <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3">
           <MetricCard
             icon={<Ruler />}
             label="Length"
@@ -216,7 +221,7 @@ export async function CleanupCard({
           ))}
         </div>
 
-        <div className="mt-6 grid gap-4 lg:grid-cols-[2fr_1fr]">
+        <div className="mt-6 grid gap-4 xl:grid-cols-[3fr_2fr]">
           <Card title="Your key points, and where they went" icon={<ListChecks />} tone="plain">
             {cleanup.keyPoints.length ? (
               <ul className="space-y-1.5 text-sm">
@@ -273,12 +278,11 @@ export async function CleanupCard({
             <RotateCcw className="mr-1 inline size-4" />
             Try {METHODOLOGY_LABELS[other]}
           </Link>
-          <span className="ml-auto text-xs text-muted">
+          <span className="basis-full text-xs text-muted">
             Saving keeps the marks: your words and Claude&apos;s additions show as gaps until a verified fact backs them, so the answer stays Draft.
           </span>
         </form>
         <p className="mt-2 text-xs text-muted">Cleaned up {cleanup.createdAt.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}{cleanup.model ? ` with ${cleanup.model}` : ""}.</p>
-      </Card>
-    </>
+    </CollapsibleCard>
   );
 }
