@@ -169,10 +169,11 @@ Go to **Settings**, **Speech model**. The page lists the model files already on 
 - models Handy downloaded (its models folder and the shared Hugging Face cache),
 - anything in `data\models\`, and folders in `SPEECH_MODEL_DIRS`.
 
-No model yet, or no Handy? Under **Download a model** on the same page, press Download beside
-Parakeet Unified English (the recommended pick, about 700 MB). The bar shows progress, Cancel stops
-it, and the file is checked against a pinned SHA-256 before it is kept in `data\models\`. A model
-Handy already has shows "Already on this computer" and is not downloaded again.
+No model yet, or no Handy? In the **Models and where each is used** table on the same page, models
+not on this computer are listed under their family; press Download beside Parakeet Unified English
+(the recommended pick, about 700 MB). The bar shows progress, Cancel stops it, and the file is
+checked against a pinned SHA-256 before it is kept in `data\models\`. A model Handy already has is
+listed as found and is not downloaded again.
 
 Leave it on **Automatic** unless you have a reason not to. Automatic picks, in order: the smallest
 Parakeet model, a Whisper "small" model, any Whisper, Qwen3-ASR, then anything else it found.
@@ -183,11 +184,15 @@ Parakeet model, a Whisper "small" model, any Whisper, Qwen3-ASR, then anything e
 | Whisper | Widely used, many sizes | Pace and fillers; pauses only between sentences |
 | Qwen3-ASR | Accurate, 30 languages | Pace and fillers; no pause figures |
 
-**A model for each use.** Under **Model for each use** you can give spoken practice answers,
-recorded interviews (Import) and the times for a pasted transcript their own model, for example a
-fast Parakeet for practice and a larger, slower model for hour-long recordings. "Same as above"
-follows the model picked at the top of the page. Only one model stays loaded at a time, so moving
-between uses that have different models reloads it, which takes a few seconds.
+**A model for each use.** The steps across the top of the page (Get a model, Choose for each
+use, Check it works, Review runs) turn green when done and amber when there is something to do;
+hover over one to see what. Under **Models and where each is used**, each model is a row and the
+columns are **Default** plus one for spoken practice answers, recorded interviews (Import) and the
+times for a pasted transcript. Pick the default, then, if you like, give a use its own model, for
+example a fast Parakeet for practice and a larger, slower model for hour-long recordings; "Same as
+default" follows the Default column. Press **Save choices** once for all of it. Only one model
+stays loaded at a time, so moving between uses that have different models reloads it, which takes
+a few seconds.
 
 **Compare models.** To find out which model hears you best, choose one of your own recordings
 under **Compare models**, tick up to four models and press **Compare**. Each model transcribes the
@@ -1383,7 +1388,7 @@ See [SECURITY.md](../SECURITY.md) for the encryption design and its known limits
 | Back at the unlock screen | Auto-lock after idle time, or the server restarted | Unlock again; adjust `CALLBACKIQ_IDLE_LOCK_MINUTES` |
 | "Claude API key missing" on Home | No key in Settings or `.env.local` | Add it under Settings, Claude API |
 | Key check fails | Key revoked, no credits, or a typo | Check the key and billing in the Claude Console |
-| Speech page finds no models | Handy has not downloaded one, or a custom folder | Settings, Speech model, Download a model (Parakeet Unified English), or download Parakeet in Handy |
+| Speech page finds no models | Handy has not downloaded one, or a custom folder | Settings, Speech model, Download beside Parakeet Unified English, or download Parakeet in Handy |
 | Transcription fails with an ffmpeg error | ffmpeg not on PATH | `winget install Gyan.FFmpeg`, reopen PowerShell, or set `FFMPEG_PATH` |
 | "Microphone access was refused" | Browser permission | Click the lock icon in the address bar, allow the microphone, reload |
 | Transcript is blank or nonsense | Wrong input device or a quiet recording | Check the Windows default microphone; run `npm run speech:smoke` on a known recording |

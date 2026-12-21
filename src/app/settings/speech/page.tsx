@@ -3,20 +3,21 @@ import {
   cancelSpeechDownloadAction,
   downloadSpeechModelAction,
   downloadVoiceModelsAction,
-  pickSpeechModelAction,
-  pickSpeechUsesAction,
   removeSpeechModelAction,
   removeVoiceModelsAction,
+  saveSpeechChoicesAction,
 } from "./actions";
+import { SpeechSetupSteps } from "./setup-steps";
+import { speechSetupSteps } from "@/lib/speech/setup-steps";
 import { DownloadProgress } from "./download-progress";
 import { downloadStates, findSpeechDownload, isSpeechDownloadRunning, SPEECH_DOWNLOADS } from "@/lib/speech/downloads";
 import { parsePageSize } from "@/lib/questions/bank-view";
 import { VOICE_MODELS, VOICE_MODELS_MB, voiceModelStatus } from "@/lib/speech/voices";
 import { SpeechCompare, type CompareChoice } from "./speech-compare";
 import { SpeechTest } from "./speech-test";
-import { formatDuration, SpeechRunsCard } from "./speech-runs";
+import { SpeechRunsCard } from "./speech-runs";
 import { monthKey } from "@/lib/services/claude-usage";
-import { parseSpeechRunFilter, speechRunTotals } from "@/lib/services/speech-runs";
+import { latestSpeechRun, parseSpeechRunFilter, speechRunTotals } from "@/lib/services/speech-runs";
 import { SubmitButton } from "@/components/submit-button";
 import {
   Banner,
@@ -24,8 +25,10 @@ import {
   Card,
   Chip,
   PageHeader,
-  SectionLabel,
-  selectClass,
+  tableClass,
+  tableWrapClass,
+  tdClass,
+  thClass,
 } from "@/components/ui";
 import { SettingsShell } from "../settings-nav";
 import { appConfig, requireUnlocked } from "@/lib/app/server";
@@ -39,10 +42,12 @@ import {
   DEFAULT_COMPARE_CLIP,
   MAX_COMPARE_MODELS,
 } from "@/lib/speech/compare";
+import { Fragment, type ReactNode } from "react";
 import {
   SPEECH_USE_LABELS,
   SPEECH_USE_NOTES,
   SPEECH_USES,
+  type SpeechUse,
 } from "@/lib/speech/uses";
 import { FAMILY_TIMING, transcriberStatus } from "@/lib/speech/adapter";
 import {
@@ -85,7 +90,6 @@ export default async function SpeechSettingsPage({
   searchParams: Promise<{
     error?: string;
     saved?: string;
-    usesSaved?: string;
     voicesRemoved?: string;
     modelRemoved?: string;
     runsMonth?: string;
@@ -95,7 +99,7 @@ export default async function SpeechSettingsPage({
   }>;
 }) {
   const params = await searchParams;
-  const { error, saved, usesSaved, voicesRemoved, modelRemoved, runsPage, runsSize } = params;
+  const { error, saved, voicesRemoved, modelRemoved, runsPage, runsSize } = params;
   const thisMonth = monthKey(new Date());
   const runFilter = parseSpeechRunFilter(params);
   const ctx = await requireUnlocked();
@@ -134,279 +138,275 @@ export default async function SpeechSettingsPage({
       : status.ready && status.source === "env"
         ? "WHISPER_MODEL in .env.local"
         : "your pick";
+  const ownPick = (use: (typeof SPEECH_USES)[number]) => {
+    const own = useModels[use];
+    const missing = own !== undefined && !choices.some((c) => c.path === own);
+    return { own: own && !missing ? own : undefined, missing };
+  };
+  const labelFor = (path: string) => choices.find((c) => c.path === path)?.label ?? path;
+  const anyOwnMissing = SPEECH_USES.some((u) => ownPick(u).missing);
+  const lastTest = latestSpeechRun(ctx.database.db, "self-test");
+  const downloadByPath = new Map<string, string>();
+  for (const [id, st] of downloads) if (st.kind === "downloaded") downloadByPath.set(st.path, id);
+  const anyDownloading = SPEECH_DOWNLOADS.some((d) => isSpeechDownloadRunning(d.id));
+  const steps = speechSetupSteps({
+    modelCount: choices.length,
+    downloading: anyDownloading,
+    defaultLabel: status.ready ? mainLabel : null,
+    missingPick: status.pickedMissing || anyOwnMissing,
+    ownModels: SPEECH_USES.filter((u) => ownPick(u).own).length,
+    lastTest: lastTest ? { at: lastTest.createdAt, ok: lastTest.status === "ok" } : null,
+    monthRuns: monthRuns.runs,
+    monthFailed: monthRuns.failed,
+  });
+  const useCols = SPEECH_USES.length;
+  const radio = "size-4 accent-[var(--accent)]";
+  const cellCenter = `${tdClass} px-3 text-center`;
 
   return (
     <>
       <PageHeader title="Speech model">
-        Pick which model on this computer turns your spoken answers into text.
-        Everything runs locally and is free; audio never leaves this machine.
+        Get a model, choose which one each kind of recording uses, check it works and see every run. Everything runs
+        on this computer and is free; audio never leaves this machine.
       </PageHeader>
       {error ? <Banner tone="error">{error}</Banner> : null}
-      {saved ? (
-        <Banner tone="ok">
-          Saved. Every use set to &quot;Same as above&quot; uses this model from the next recording on.
-        </Banner>
-      ) : null}
       {status.pickedMissing ? (
         <Banner tone="error">
-          The model you picked is no longer found, so the automatic choice is
-          used.
+          The default model you picked is no longer found, so the automatic choice is used.
         </Banner>
       ) : null}
 
       <SettingsShell current="/settings/speech">
-        {/* Choosing on the left, checking on the right; the wide tables run the full width below. */}
-        <div className="grid items-start gap-5 xl:grid-cols-2">
-          <div className="flex min-w-0 flex-col gap-5">
-            <section className="card overflow-hidden rounded-xl border border-line bg-surface">
-              <div className="card-bar flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-                <h2 className="text-lg font-bold text-ink">In use now</h2>
-                {status.ready ? (
-                  <Chip tone="people">Local</Chip>
-                ) : (
-                  <Chip tone="product">Browser captions</Chip>
-                )}
+        <SpeechSetupSteps steps={steps} />
+
+        <Card id="uses" title="Models and where each is used" icon={<ListChecks />}>
+          <span id="download" className="block scroll-mt-4" aria-hidden />
+          {saved ? (
+            <Banner tone="ok">Saved. Each use runs its model from the next recording on.</Banner>
+          ) : null}
+          <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3" aria-label="What runs now">
+            <div className="rounded-lg bg-navy px-3.5 py-2.5 text-on-brand">
+              <div className="text-xs font-semibold text-on-brand-muted">Default</div>
+              <div className="truncate font-bold" title={mainLabel}>{status.ready ? mainLabel : "Browser captions"}</div>
+              <div className="text-xs text-on-brand-muted">
+                {status.ready ? `${sourceText}, measures ${TIMING_TEXT[status.engine.timing].toLowerCase()}` : "Chrome's captions, sent to Google"}
               </div>
-              <div className="p-5 text-sm text-text">
-                {status.ready ? (
-                  <p>
-                    <span className="font-bold text-ink">
-                      {status.engine.kind === "whisper-cli"
-                        ? status.name
-                        : status.engine.model.label}
-                    </span>{" "}
-                    ({sourceText}). Your spoken answers are transcribed on this
-                    computer. Measures: {TIMING_TEXT[status.engine.timing]}.
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    <p>
-                      <span className="font-bold text-ink">
-                        No speech model on this computer yet.
-                      </span>{" "}
-                      Until there is one, practice uses Chrome&apos;s live
-                      captions, which Chrome sends to Google.
-                    </p>
-                    <p>
-                      To get one, use Download a model below (Parakeet
-                      Unified English is the recommended pick), or download a
-                      Parakeet model in Handy and reload this page. CallbackIQ
-                      picks it up automatically.
-                    </p>
+            </div>
+            {SPEECH_USES.map((use) => {
+              const { own } = ownPick(use);
+              return (
+                <div key={use} className="rounded-lg border border-line bg-surface-2 px-3.5 py-2.5">
+                  <div className="text-xs font-semibold text-muted">{SPEECH_USE_LABELS[use]}</div>
+                  <div className="truncate font-bold text-ink" title={own ? labelFor(own) : mainLabel}>
+                    {own ? labelFor(own) : status.ready ? mainLabel : "Browser captions"}
                   </div>
-                )}
-              <p className="mt-3 border-t border-line pt-3 text-xs text-muted">
-                {monthRuns.runs === 0
-                  ? "No speech runs logged this month."
-                  : `${monthRuns.runs.toLocaleString("en-US")} speech ${monthRuns.runs === 1 ? "run" : "runs"} this month, ${formatDuration(monthRuns.durationMs / 1000)} of work.`}{" "}
-                <a href="#runs" className="font-semibold text-accent-text underline">
-                  See every run
-                </a>
-              </p>
-              </div>
-            </section>
-            <form
-              action={pickSpeechModelAction}
-              className="space-y-6 rounded-xl border border-line bg-surface p-5"
-            >
-              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line-2 p-4 text-sm has-[:checked]:border-accent has-[:checked]:bg-surface-2">
-                <input
-                  type="radio"
-                  name="model"
-                  value="auto"
-                  defaultChecked={selected === "auto"}
-                  className="mt-1"
-                />
-                <span>
-                  <span className="font-bold text-ink">Automatic</span>
-                  <span className="block text-muted">
-                    {config.speech.whisperModel
-                      ? "WHISPER_MODEL from .env.local, run by whisper.cpp."
-                      : fallback
-                        ? `Uses ${fallback.label}. Picks from the models found: ${AUTOMATIC_ORDER_TEXT}.`
-                        : `Nothing found yet. Once a model is downloaded it picks ${AUTOMATIC_ORDER_TEXT}.`}
-                  </span>
-                </span>
-              </label>
-
-              {config.speech.whisperModel ? (
-                <fieldset>
-                  <legend className="mb-2">
-                    <SectionLabel className="mb-0">
-                      whisper.cpp (WHISPER_MODEL)
-                    </SectionLabel>
-                  </legend>
-                  <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line-2 p-4 text-sm has-[:checked]:border-accent has-[:checked]:bg-surface-2">
-                    <input
-                      type="radio"
-                      name="model"
-                      value={config.speech.whisperModel}
-                      defaultChecked={selected === config.speech.whisperModel}
-                      className="mt-1"
-                    />
-                    <span>
-                      {config.speech.whisperModel}
-                      <span className="block text-muted">
-                        Word timings: {TIMING_TEXT.word}.
-                      </span>
-                    </span>
-                  </label>
-                </fieldset>
-              ) : null}
-
-              {SPEECH_FAMILIES.map((family) => {
-                const inFamily = models.filter((m) => m.family === family);
-                if (inFamily.length === 0 && family === "other") return null;
-                return (
-                  <fieldset key={family}>
-                    <legend className="mb-1">
-                      <SectionLabel className="mb-0">
-                        {FAMILY_LABELS[family]}
-                      </SectionLabel>
-                    </legend>
-                    <p className="mb-2 text-xs text-muted">
-                      {FAMILY_NOTES[family]} Measures:{" "}
-                      {TIMING_TEXT[FAMILY_TIMING[family]]}.
-                    </p>
-                    {inFamily.length === 0 ? (
-                      <p className="text-sm text-muted">
-                        {models.length > 0
-                          ? "None on this computer. You don't need one: any model listed on this page works."
-                          : "None on this computer."}
-                        {family === "whisper" ? (
-                          <>
-                            {" "}
-                            Newer Handy versions may not offer Whisper. To add one
-                            anyway, download{" "}
-                            <a
-                              className="font-semibold text-accent-text underline"
-                              href="https://huggingface.co/ggerganov/whisper.cpp/tree/main"
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              ggml-small.en.bin
-                            </a>{" "}
-                            into <code className="break-all">{modelsDir}</code> and
-                            reload this page.
-                          </>
-                        ) : null}
-                      </p>
-                    ) : (
-                      <div className="space-y-2">
-                        {inFamily.map((m) => (
-                          <label
-                            key={m.path}
-                            className="flex cursor-pointer items-start gap-3 rounded-lg border border-line-2 p-4 text-sm has-[:checked]:border-accent has-[:checked]:bg-surface-2"
-                          >
-                            <input
-                              type="radio"
-                              name="model"
-                              value={m.path}
-                              defaultChecked={selected === m.path}
-                              className="mt-1"
-                            />
-                            <span>
-                              <span className="font-bold text-ink">{m.label}</span>{" "}
-                              {m.path === current ? (
-                                <Chip tone="people">In use</Chip>
-                              ) : null}{" "}
-                              <span className="text-muted">
-                                · {mb(m.sizeBytes)} · {SOURCE_LABELS[m.source]}
-                              </span>
-                              <span className="block break-all text-xs text-muted">
-                                {m.path}
-                              </span>
-                            </span>
-                          </label>
-                        ))}
-                      </div>
-                    )}
-                  </fieldset>
-                );
-              })}
-              <div className="flex flex-wrap items-center gap-3">
-                <SubmitButton title="Check the model on this computer and use it for transcripts" icon={<Check />} pending="Checking the model…">
-                  Use this model
-                </SubmitButton>
-                <span className="text-xs text-muted">
-                  Choosing an option changes nothing until you press this button.
-                </span>
-              </div>
-            </form>
-          </div>
-          <div className="flex min-w-0 flex-col gap-5">
-            <Card id="uses" title="Model for each use" icon={<ListChecks />}>
-              {usesSaved ? (
-                <Banner tone="ok">Saved. Each use runs its own model from the next recording on.</Banner>
-              ) : null}
-              <p className="mb-4 text-sm text-text">
-                Use a different model where it does better, for example a fast
-                Parakeet for practice answers and a larger, slower model for whole
-                recorded interviews. &quot;Same as above&quot; follows the model
-                picked at the top of this page ({mainLabel}). Only one model stays
-                loaded, so switching between uses reloads it, which can take a few
-                seconds.
-              </p>
-              <form action={pickSpeechUsesAction} className="space-y-3">
-                {SPEECH_USES.map((use) => {
-                  const own = useModels[use];
-                  const ownMissing = own !== undefined && !choices.some((c) => c.path === own);
-                  return (
-                    <div key={use} className="grid gap-2 border-t border-line pt-3 first:border-t-0 first:pt-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center">
-                      <label htmlFor={`use-${use}`} className="text-sm">
-                        <span className="font-bold text-ink">{SPEECH_USE_LABELS[use]}</span>
-                        <span className="block text-xs text-muted">{SPEECH_USE_NOTES[use]}</span>
-                        {ownMissing ? (
-                          <span className="block text-xs font-bold text-danger">
-                            The model picked here is no longer found, so it follows the model above.
-                          </span>
-                        ) : null}
-                      </label>
-                      <select
-                        id={`use-${use}`}
-                        name={`use:${use}`}
-                        defaultValue={own && !ownMissing ? own : "same"}
-                        className={`${selectClass} w-full`}
-                      >
-                        <option value="same">Same as above ({mainLabel})</option>
-                        {choices.map((c) => (
-                          <option key={c.path} value={c.path}>
-                            {c.label} · {c.familyLabel}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  );
-                })}
-                <div className="pt-2">
-                  <SubmitButton title="Check each picked model and use it for that kind of recording" icon={<Check />} pending="Checking the models…">
-                    Save models for each use
-                  </SubmitButton>
+                  <div className="text-xs text-muted">{own ? "Its own pick" : "Follows the default"}</div>
                 </div>
-              </form>
-            </Card>
-            <SpeechTest />
+              );
+            })}
           </div>
-        </div>
-        <SpeechRunsCard db={ctx.database.db} filter={runFilter} page={Number(runsPage) || 1} size={parsePageSize(runsSize)} thisMonth={thisMonth} />
-        <Card id="compare" title="Compare models" icon={<GitCompareArrows />}>
-          <p className="mb-4 text-sm text-text">
-            Not sure which model hears you best? Run the same clip of one of
-            your recordings through up to {MAX_COMPARE_MODELS} models and see
-            their transcripts side by side, with how long each took. Paste what
-            was actually said to get each model&apos;s word error rate. The
-            clip is decoded in the vault&apos;s private temp folder and deleted
-            when the run ends; only each model&apos;s line in Speech runs is
-            kept.
+          <p className="mb-3 text-sm text-text">
+            Pick the default in the first column. Each use follows it unless you pick its own model in that use&apos;s
+            column, for example a fast Parakeet for practice and a larger, slower model for whole recorded interviews.
+            Only one model stays loaded, so moving between uses with different models reloads it, which takes a few
+            seconds. Nothing changes until you press Save choices.
           </p>
-          <SpeechCompare
-            choices={choices}
-            maxModels={MAX_COMPARE_MODELS}
-            clipOptions={COMPARE_CLIP_SECONDS}
-            defaultClip={DEFAULT_COMPARE_CLIP}
-          />
+          {!status.ready ? (
+            <Banner tone="info">
+              No speech model on this computer yet, so practice uses Chrome&apos;s live captions, which Chrome sends
+              to Google. Download Parakeet Unified English (recommended) below, or a Parakeet model in Handy, and
+              reload this page.
+            </Banner>
+          ) : null}
+
+          {/* Row actions (download, cancel, delete) submit these forms, since they sit inside the save form. */}
+          {SPEECH_DOWNLOADS.map((d) => (
+            <form key={d.id} id={`dl-${d.id}`} className="hidden">
+              <input type="hidden" name="download" value={d.id} />
+            </form>
+          ))}
+
+          <form action={saveSpeechChoicesAction}>
+            <div className={`${tableWrapClass} relative`}>
+              <table className={tableClass}>
+                <caption className="sr-only">Speech models, the default and the model each use runs</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className={`${thClass} w-2/5 min-w-72 px-3`}>Model</th>
+                    <th scope="col" className={`${thClass} px-3 text-center`}>Default</th>
+                    {SPEECH_USES.map((use) => (
+                      <th key={use} scope="col" className={`${thClass} px-3 text-center`} title={SPEECH_USE_NOTES[use]}>
+                        {SPEECH_USE_LABELS[use]}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="bg-surface-2">
+                    <td className={`${tdClass} px-3`}>
+                      <span className="font-bold text-ink">Same as default</span>
+                      <span className="block text-xs text-muted">The use runs whatever the Default column picks ({status.ready ? mainLabel : "browser captions"}).</span>
+                    </td>
+                    <td className={cellCenter}><span className="text-muted">—</span></td>
+                    {SPEECH_USES.map((use) => (
+                      <td key={use} className={cellCenter}>
+                        <input
+                          type="radio"
+                          name={`use:${use}`}
+                          value="same"
+                          defaultChecked={!ownPick(use).own}
+                          aria-label={`${SPEECH_USE_LABELS[use]}: same as default`}
+                          className={radio}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className={`${tdClass} px-3`}>
+                      <span className="font-bold text-ink">Automatic</span>
+                      <span className="block text-xs text-muted">
+                        {config.speech.whisperModel
+                          ? "WHISPER_MODEL from .env.local, run by whisper.cpp."
+                          : fallback
+                            ? `Uses ${fallback.label}. Picks from the models found: ${AUTOMATIC_ORDER_TEXT}.`
+                            : `Nothing found yet. Once a model is downloaded it picks ${AUTOMATIC_ORDER_TEXT}.`}
+                      </span>
+                    </td>
+                    <td className={cellCenter}>
+                      <input type="radio" name="model" value="auto" defaultChecked={selected === "auto"} aria-label="Default: automatic" className={radio} />
+                    </td>
+                    {SPEECH_USES.map((use) => (
+                      <td key={use} className={cellCenter}><span className="text-muted">—</span></td>
+                    ))}
+                  </tr>
+                  {config.speech.whisperModel ? (
+                    <ModelRow
+                      path={config.speech.whisperModel}
+                      label="WHISPER_MODEL (whisper.cpp)"
+                      detail={`${config.speech.whisperModel} · ${TIMING_TEXT.word}`}
+                      inUse={current === config.speech.whisperModel}
+                      selected={selected}
+                      ownPick={ownPick}
+                      radio={radio}
+                      cellCenter={cellCenter}
+                    />
+                  ) : null}
+                  {SPEECH_FAMILIES.map((family) => {
+                    const inFamily = models.filter((m) => m.family === family);
+                    const toGet = SPEECH_DOWNLOADS.filter((d) => d.family === family && (downloads.get(d.id)?.kind ?? "missing") === "missing");
+                    if (inFamily.length === 0 && toGet.length === 0 && family === "other") return null;
+                    return (
+                      <Fragment key={family}>
+                        <tr>
+                          <th scope="rowgroup" colSpan={useCols + 2} className="border-t border-line bg-surface-2 px-3 py-2 text-left text-xs font-normal text-muted">
+                            <span className="mr-2 font-bold uppercase tracking-wide text-ink">{FAMILY_LABELS[family]}</span>
+                            {FAMILY_NOTES[family]} Measures: {TIMING_TEXT[FAMILY_TIMING[family]]}.
+                          </th>
+                        </tr>
+                        {inFamily.map((m) => {
+                          const downloadId = downloadByPath.get(m.path);
+                          const d = downloadId ? findSpeechDownload(downloadId) : undefined;
+                          return (
+                            <ModelRow
+                              key={m.path}
+                              path={m.path}
+                              label={m.label}
+                              detail={`${mb(m.sizeBytes)} · ${SOURCE_LABELS[m.source]}`}
+                              title={m.path}
+                              inUse={m.path === current}
+                              selected={selected}
+                              ownPick={ownPick}
+                              radio={radio}
+                              cellCenter={cellCenter}
+                              action={
+                                d ? (
+                                  <SubmitButton form={`dl-${d.id}`} formAction={removeSpeechModelAction} variant="danger" iconOnly icon={<Trash2 />} title={`Delete ${d.label} from the CallbackIQ models folder`}>
+                                    Delete
+                                  </SubmitButton>
+                                ) : null
+                              }
+                            />
+                          );
+                        })}
+                        {toGet.map((d) => {
+                          const running = isSpeechDownloadRunning(d.id);
+                          return (
+                            <tr key={d.id}>
+                              <td className={`${tdClass} px-3`}>
+                                <div className="flex items-start justify-between gap-3">
+                                  <div className="min-w-0">
+                                    <span className="font-bold text-muted">{d.label}</span>{" "}
+                                    {d.recommended ? <Chip tone="people">Recommended</Chip> : null}
+                                    <span className="block text-xs text-muted">Not on this computer · {mb(d.bytes)}, {d.license} license</span>
+                                  </div>
+                                  <div className="shrink-0">
+                                    {running ? (
+                                      <SubmitButton form={`dl-${d.id}`} formAction={cancelSpeechDownloadAction} variant="secondary" icon={<X />} title={`Stop downloading ${d.label}; the partial file is deleted`}>
+                                        Cancel
+                                      </SubmitButton>
+                                    ) : (
+                                      <SubmitButton form={`dl-${d.id}`} formAction={downloadSpeechModelAction} variant="secondary" icon={<Download />} title={`Download ${d.label} (${mb(d.bytes)}) into the CallbackIQ models folder, checking its checksum`}>
+                                        Download
+                                      </SubmitButton>
+                                    )}
+                                  </div>
+                                </div>
+                                {running ? <div className="mt-2"><DownloadProgress id={d.id} total={d.bytes} /></div> : null}
+                              </td>
+                              <td colSpan={useCols + 1} className={`${tdClass} px-3 text-xs text-muted`}>
+                                {d.note} Download it to pick it.
+                              </td>
+                            </tr>
+                          );
+                        })}
+                        {inFamily.length === 0 && toGet.length === 0 ? (
+                          <tr>
+                            <td colSpan={useCols + 2} className={`${tdClass} px-3 text-xs text-muted`}>
+                              None on this computer.
+                              {family === "whisper" ? (
+                                <>
+                                  {" "}Newer Handy versions may not offer Whisper. To add one anyway, download{" "}
+                                  <a className="font-semibold text-accent-text underline" href="https://huggingface.co/ggerganov/whisper.cpp/tree/main" target="_blank" rel="noreferrer">
+                                    ggml-small.en.bin
+                                  </a>{" "}
+                                  into <code className="break-all">{modelsDir}</code> and reload this page.
+                                </>
+                              ) : null}
+                            </td>
+                          </tr>
+                        ) : null}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {SPEECH_USES.some((u) => ownPick(u).missing) ? (
+              <p className="mt-2 text-xs font-bold text-danger">
+                A model picked for{" "}
+                {SPEECH_USES.filter((u) => ownPick(u).missing).map((u) => SPEECH_USE_LABELS[u]).join(", ")} is no longer
+                found, so it follows the default. Pick again and save.
+              </p>
+            ) : null}
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <SubmitButton title="Check the picked models and use them: the default, and each use's own model" icon={<Check />} pending="Checking the models…">
+                Save choices
+              </SubmitButton>
+              <span className="text-xs text-muted">Choosing an option changes nothing until you press this button.</span>
+            </div>
+          </form>
+          {removedModel ? <div className="mt-4"><Banner tone="ok">{removedModel.label} deleted from the CallbackIQ models folder.</Banner></div> : null}
+          <p className="mt-4 border-t border-line pt-3 text-xs text-muted">
+            Downloads go into <code className="break-all">{modelsDir}</code>, from the handy-computer models on Hugging
+            Face (or Handy&apos;s own mirror) at a pinned version, and each file&apos;s checksum is checked before it is
+            used. Only the model file is requested: nothing about you or your recordings is sent. CallbackIQ also finds
+            models in Handy&apos;s folder (<code className="break-all">{handyDir}</code>) and in the shared Hugging Face
+            cache, and never downloads a model twice. Add more folders with SPEECH_MODEL_DIRS in .env.local.
+          </p>
         </Card>
+
         <div className="grid items-start gap-5 xl:grid-cols-2">
+          <SpeechTest />
           <Card id="voices" title="Voice separation" icon={<AudioLines />}>
             {voicesRemoved ? <Banner tone="ok">Voice models deleted. Voices already separated stay on their transcripts.</Banner> : null}
             <p className="text-sm text-text">
@@ -446,81 +446,85 @@ export default async function SpeechSettingsPage({
               )}
             </div>
           </Card>
-          <Card id="download" title="Download a model" icon={<Download />}>
-            {removedModel ? <Banner tone="ok">{removedModel.label} deleted from the CallbackIQ models folder.</Banner> : null}
-            <p className="text-sm text-text">
-              Download a speech model straight into{" "}
-              <code className="break-all">{modelsDir}</code>. Files come from the
-              handy-computer models on Hugging Face (or Handy&apos;s own mirror),
-              at a pinned version, and each one&apos;s checksum is checked before
-              it is used. Only the model file is requested: nothing about you or
-              your recordings is sent. A model Handy already has is used where it
-              is, so nothing is downloaded twice.
-            </p>
-            <ul className="mt-4 divide-y divide-line">
-              {SPEECH_DOWNLOADS.map((d) => {
-                const state = downloads.get(d.id) ?? { kind: "missing" as const };
-                const running = isSpeechDownloadRunning(d.id);
-                return (
-                  <li key={d.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-ink">{d.label}</span>
-                      {d.recommended ? <Chip tone="people">Recommended</Chip> : null}
-                      <span className="text-xs text-muted">
-                        {mb(d.bytes)}, {d.license} license
-                      </span>
-                    </div>
-                    <p className="text-sm text-muted">{d.note}</p>
-                    <div className="flex flex-wrap items-center gap-3">
-                      {running ? (
-                        <>
-                          <DownloadProgress id={d.id} total={d.bytes} />
-                          <form action={cancelSpeechDownloadAction}>
-                            <input type="hidden" name="download" value={d.id} />
-                            <SubmitButton variant="secondary" title={`Stop downloading ${d.label}; the partial file is deleted`} icon={<X />} pending="Cancelling…">
-                              Cancel
-                            </SubmitButton>
-                          </form>
-                        </>
-                      ) : state.kind === "downloaded" ? (
-                        <>
-                          <Chip tone="people">Downloaded</Chip>
-                          <form action={removeSpeechModelAction}>
-                            <input type="hidden" name="download" value={d.id} />
-                            <SubmitButton variant="danger" title={`Delete ${d.label} from the CallbackIQ models folder`} icon={<Trash2 />} pending="Deleting…">
-                              Delete
-                            </SubmitButton>
-                          </form>
-                        </>
-                      ) : state.kind === "elsewhere" ? (
-                        <Chip>Already on this computer ({SOURCE_LABELS[state.source]})</Chip>
-                      ) : (
-                        <form action={downloadSpeechModelAction}>
-                          <input type="hidden" name="download" value={d.id} />
-                          <SubmitButton title={`Download ${d.label} (${mb(d.bytes)}) into the CallbackIQ models folder, checking its checksum`} icon={<Download />} pending="Starting…">
-                            Download ({mb(d.bytes)})
-                          </SubmitButton>
-                        </form>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="mt-4 border-t border-line pt-3 text-xs text-muted">
-              CallbackIQ also finds models in Handy&apos;s folder (
-              <code className="break-all">{handyDir}</code>) and in the shared
-              Hugging Face cache where newer Handy versions save them. Add more
-              folders with SPEECH_MODEL_DIRS in .env.local.
-            </p>
-            <p className="pt-3">
-              <ButtonLink title="Return to Practice out loud" href="/practice" variant="secondary" icon={<Mic />}>
-                Back to practice
-              </ButtonLink>
-            </p>
-          </Card>
         </div>
+        <Card id="compare" title="Compare models" icon={<GitCompareArrows />}>
+          <p className="mb-4 text-sm text-text">
+            Not sure which model hears you best? Run the same clip of one of
+            your recordings through up to {MAX_COMPARE_MODELS} models and see
+            their transcripts side by side, with how long each took. Paste what
+            was actually said to get each model&apos;s word error rate. The
+            clip is decoded in the vault&apos;s private temp folder and deleted
+            when the run ends; only each model&apos;s line in Speech runs is
+            kept.
+          </p>
+          <SpeechCompare
+            choices={choices}
+            maxModels={MAX_COMPARE_MODELS}
+            clipOptions={COMPARE_CLIP_SECONDS}
+            defaultClip={DEFAULT_COMPARE_CLIP}
+          />
+        </Card>
+        <SpeechRunsCard db={ctx.database.db} filter={runFilter} page={Number(runsPage) || 1} size={parsePageSize(runsSize)} thisMonth={thisMonth} />
+        <p>
+          <ButtonLink title="Return to Practice out loud" href="/practice" variant="secondary" icon={<Mic />}>
+            Back to practice
+          </ButtonLink>
+        </p>
       </SettingsShell>
     </>
+  );
+}
+
+/** One model on this computer: its name, a radio in the Default column and in each use's column, and a row action. */
+function ModelRow({
+  path,
+  label,
+  detail,
+  title,
+  inUse,
+  selected,
+  ownPick,
+  radio,
+  cellCenter,
+  action,
+}: {
+  path: string;
+  label: string;
+  detail: string;
+  title?: string;
+  inUse: boolean;
+  selected: string;
+  ownPick: (use: SpeechUse) => { own: string | undefined; missing: boolean };
+  radio: string;
+  cellCenter: string;
+  action?: ReactNode;
+}) {
+  return (
+    <tr>
+      <td className={`${tdClass} px-3`} title={title}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <span className="font-bold text-ink">{label}</span> {inUse ? <Chip tone="people">Default now</Chip> : null}
+            <span className="block break-all text-xs text-muted">{detail}</span>
+          </div>
+          {action ? <div className="shrink-0">{action}</div> : null}
+        </div>
+      </td>
+      <td className={cellCenter}>
+        <input type="radio" name="model" value={path} defaultChecked={selected === path} aria-label={`Default: ${label}`} className={radio} />
+      </td>
+      {SPEECH_USES.map((use) => (
+        <td key={use} className={cellCenter}>
+          <input
+            type="radio"
+            name={`use:${use}`}
+            value={path}
+            defaultChecked={ownPick(use).own === path}
+            aria-label={`${SPEECH_USE_LABELS[use]}: ${label}`}
+            className={radio}
+          />
+        </td>
+      ))}
+    </tr>
   );
 }

@@ -267,7 +267,7 @@ export function SpeechCompare({
           </div>
           {phase.kind === "done" ? (
             <p className="text-sm text-muted">
-              Found the one you like? Pick it above for the uses it suits, under <a href="#uses" className="font-semibold text-accent-text underline">Model for each use</a>.
+              Found the one you like? Pick it above for the uses it suits, in its column under <a href="#uses" className="font-semibold text-accent-text underline">Models and where each is used</a>.
             </p>
           ) : null}
         </>

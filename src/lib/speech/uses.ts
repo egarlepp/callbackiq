@@ -1,6 +1,6 @@
 /*
  * The things CallbackIQ turns speech into text for. Each can have its own
- * model (Settings > Speech > Model for each use); a use with no model of its
+ * model (Settings > Speech > Models and where each is used); a use with no model of its
  * own follows the model picked at the top of that page.
  */
 

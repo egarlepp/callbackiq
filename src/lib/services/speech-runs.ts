@@ -172,3 +172,15 @@ export function listSpeechRuns(
     size,
   };
 }
+
+/** The newest run of one kind (for example the last speech self-test), or null if there is none. */
+export function latestSpeechRun(db: AppDatabase, kind: SpeechRunKind): { createdAt: Date; status: string; model: string } | null {
+  const row = db
+    .select({ createdAt: speechRuns.createdAt, status: speechRuns.status, model: speechRuns.model })
+    .from(speechRuns)
+    .where(eq(speechRuns.kind, kind))
+    .orderBy(desc(speechRuns.createdAt), desc(speechRuns.id))
+    .limit(1)
+    .get();
+  return row ?? null;
+}

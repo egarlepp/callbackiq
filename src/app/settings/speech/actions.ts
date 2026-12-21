@@ -10,37 +10,30 @@ import { startBackgroundRun } from "@/lib/app/background-runs";
 import { downloadVoiceModels, removeVoiceModels } from "@/lib/speech/voices";
 import { cancelSpeechDownload, downloadSpeechModel, findSpeechDownload, removeSpeechModel } from "@/lib/speech/downloads";
 
-export async function pickSpeechModelAction(form: FormData): Promise<void> {
+/**
+ * Settings > Speech > Models and where each is used: one save for the Default
+ * column (name "model") and each use's column (name "use:<use>", "same"
+ * follows the default). The default is checked first, so a bad pick there
+ * leaves the uses as they were.
+ */
+export async function saveSpeechChoicesAction(form: FormData): Promise<void> {
   const ctx = await requireUnlocked();
   const raw = form.get("model");
-  const choice =
-    typeof raw === "string" && raw !== "" && raw !== "auto" ? raw : null;
-  try {
-    await pickSpeechModel(ctx.database.db, appConfig().speech, choice);
-  } catch (err) {
-    redirect(
-      `/settings/speech?error=${encodeURIComponent(friendlyError(err))}`,
-    );
-  }
-  revalidatePath("/practice", "layout");
-  redirect("/settings/speech?saved=1");
-}
-
-/** Settings > Speech > Model for each use: one select per use, blank follows the main pick. */
-export async function pickSpeechUsesAction(form: FormData): Promise<void> {
-  const ctx = await requireUnlocked();
+  const choice = typeof raw === "string" && raw !== "" && raw !== "auto" ? raw : null;
   const picks: SpeechUseModels = {};
   for (const use of SPEECH_USES) {
-    const raw = form.get(`use:${use}`);
-    if (typeof raw === "string" && raw !== "" && raw !== "same") picks[use] = raw;
+    const v = form.get(`use:${use}`);
+    if (typeof v === "string" && v !== "" && v !== "same") picks[use] = v;
   }
   try {
-    await pickSpeechUseModels(ctx.database.db, appConfig().speech, picks);
+    const config = appConfig().speech;
+    await pickSpeechModel(ctx.database.db, config, choice);
+    await pickSpeechUseModels(ctx.database.db, config, picks);
   } catch (err) {
     redirect(`/settings/speech?error=${encodeURIComponent(friendlyError(err))}#uses`);
   }
   revalidatePath("/", "layout");
-  redirect("/settings/speech?usesSaved=1#uses");
+  redirect("/settings/speech?saved=1#uses");
 }
 
 /** Settings > Speech > Test: checks ffmpeg, the model, loading it and transcribing one second of silence. */
@@ -95,7 +88,7 @@ export async function downloadSpeechModelAction(form: FormData): Promise<void> {
     { feature: "speech-model", key: `speech-model:${d.id}`, label: `Downloading ${d.label}`, href: "/settings/speech#download" },
     async () => {
       await downloadSpeechModel(dataDir, d.id);
-      return { message: `${d.label} downloaded and checked. It is listed under Model in use.`, href: "/settings/speech#download" };
+      return { message: `${d.label} downloaded and checked. Pick it under Models and where each is used.`, href: "/settings/speech#download" };
     },
   );
   redirect("/settings/speech#download");

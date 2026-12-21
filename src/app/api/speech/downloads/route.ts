@@ -3,7 +3,7 @@ import { sameOrigin } from "@/lib/app/same-origin";
 import { speechDownloadProgress } from "@/lib/speech/downloads";
 
 /*
- * Settings > Speech > Download a model polls this for the bytes received so
+ * Settings > Speech > the models table polls this for the bytes received so
  * far. Reading uses peek(), so polling never counts as activity and the vault
  * still auto-locks. Only model ids and byte counts are returned.
  */

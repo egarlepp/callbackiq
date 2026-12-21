@@ -6,6 +6,7 @@ import { loggedTranscriber, SPEECH_RUN_KINDS, speechRunKindLabel, type SpeechRun
 import { SPEECH_USES } from "@/lib/speech/uses";
 import { monthKey } from "@/lib/services/claude-usage";
 import {
+  latestSpeechRun,
   listSpeechRuns,
   parseSpeechRunFilter,
   recordSpeechRun,
@@ -140,6 +141,16 @@ describe("speech run log", () => {
     expect(byModel[1]!.kinds).toEqual(["Recorded interviews (Import)"]);
 
     expect(speechRunTotals(db, { month: null, kind: "recording-import" }).runs).toBe(1);
+  });
+
+  it("finds the newest run of one kind, for the Check it works step", () => {
+    const db = runtime.require().database.db;
+    expect(latestSpeechRun(db, "self-test")).toBeNull();
+    const now = Date.now();
+    recordSpeechRun(db, run({ kind: "self-test", startedAt: new Date(now - 60_000), status: "failed", error: "Error: no ffmpeg" }));
+    recordSpeechRun(db, run({ kind: "self-test", startedAt: new Date(now - 1_000) }));
+    recordSpeechRun(db, run({ kind: "practice", startedAt: new Date(now), status: "failed" }));
+    expect(latestSpeechRun(db, "self-test")).toMatchObject({ status: "ok", model: "Parakeet TDT 0.6B v2" });
   });
 
   it("lists runs newest first, a page at a time, within the month", () => {
