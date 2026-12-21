@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { SheetProfile } from "../cheatsheet/role-profile";
+import type { CleanKeyPoint, CleanSentence } from "../ai/clean-answer";
 import type { BriefDigests, BriefSettings } from "../jobs/brief";
 import type { PlaybookList, RoundPlaybook } from "../jobs/round-playbooks";
 import { blob, index, integer, real, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
@@ -1631,6 +1632,29 @@ export const scoreReviews = sqliteTable(
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex("score_reviews_attempt_method_uq").on(t.attemptId, t.methodology)],
+);
+
+/**
+ * "Clean up with AI" on an answer: Claude's rebuild of what you said into the
+ * shape of a methodology, with every sentence's source checked in code. One per
+ * answer and methodology; running it again replaces it. The answer itself and
+ * its score never change.
+ */
+export const answerCleanups = sqliteTable(
+  "answer_cleanups",
+  {
+    id: id(),
+    attemptId: text("attempt_id")
+      .notNull()
+      .references(() => attempts.id, { onDelete: "cascade" }),
+    methodology: text("methodology", { enum: METHODOLOGIES }).notNull().default("classic"),
+    sentences: text("sentences", { mode: "json" }).$type<CleanSentence[]>().notNull(),
+    keyPoints: text("key_points", { mode: "json" }).$type<CleanKeyPoint[]>().notNull(),
+    changes: text("changes", { mode: "json" }).$type<string[]>().notNull(),
+    model: text("model"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("answer_cleanups_attempt_method_uq").on(t.attemptId, t.methodology)],
 );
 
 /**

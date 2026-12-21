@@ -16,6 +16,7 @@ import { extractOptionsFromForm } from "@/lib/ingest/extract-options";
 import { logSourceActivity } from "@/lib/services/job-activity";
 import { listGradable, nextToGrade, runCalibration, saveHumanGrade } from "@/lib/services/grading";
 import { createUserRubric, deleteUserRubric, rubricEditSchema } from "@/lib/services/user-rubrics";
+import { runCleanup, saveCleanupToLibrary } from "@/lib/services/answer-cleanup";
 import { deleteScoreReview, listReviewable, listUnscored, nextToReview, saveScoreReview, scoreAllUnscored } from "@/lib/services/score-review";
 import { saveReview, suggestReviewCategories, type ReviewDecision } from "@/lib/services/review";
 import { extractDocumentText } from "@/lib/ingest/parse";
@@ -345,6 +346,41 @@ export async function clearScoreReviewAction(attemptId: string, methodologyInput
   const methodology = methodologyOf(methodologyInput);
   deleteScoreReview(ctx.database.db, attemptId, methodology);
   redirect(withQuery(`/grading/review/${attemptId}`, methodQuery(methodology)));
+}
+
+/** Starts "Clean up with AI" on a scored answer, in the methodology picked on the page. */
+export async function cleanUpAnswerAction(attemptId: string, reviewMethodInput: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const reviewMethod = methodologyOf(reviewMethodInput);
+  const cleanMethod = methodologyOf(form.get("clean"));
+  const query = [methodQuery(reviewMethod), `clean=${cleanMethod}`];
+  const href = withQuery(`/grading/review/${attemptId}`, ...query);
+  const client = await claudeClient();
+  if (!client) redirect(withQuery(`/grading/review/${attemptId}`, ...query, "error=NO_API_KEY"));
+  startBackgroundRun(
+    ctx,
+    { feature: "clean-answer", key: `clean-answer:${attemptId}:${cleanMethod}`, label: "Clean up an answer", href },
+    async () => {
+      const cleanup = await runCleanup(ctx.database.db, client, rubrics(), attemptId, cleanMethod);
+      const gaps = cleanup.sentences.filter((s) => s.source === "gap").length;
+      return { message: `Your cleaned-up answer is ready${gaps ? `, with ${gaps} ${gaps === 1 ? "gap" : "gaps"} for you to fill` : ""}.`, href: `${href}#cleanup` };
+    },
+  );
+  redirect(`${href}#cleanup`);
+}
+
+/** Saves a cleaned-up answer as the draft best answer for its question and methodology. */
+export async function saveCleanupAction(attemptId: string, reviewMethodInput: string, cleanMethodInput: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const reviewMethod = methodologyOf(reviewMethodInput);
+  const cleanMethod = methodologyOf(cleanMethodInput);
+  let entryId: string;
+  try {
+    entryId = saveCleanupToLibrary(ctx.database.db, attemptId, cleanMethod, { replace: form.get("replace") === "on" });
+  } catch (err) {
+    redirect(withQuery(`/grading/review/${attemptId}`, methodQuery(reviewMethod), `clean=${cleanMethod}`, `error=${encodeURIComponent(friendlyError(err))}`));
+  }
+  redirect(`/library/${entryId}?saved=1`);
 }
 
 // ── Rubrics ─────────────────────────────────────────────────────────────────

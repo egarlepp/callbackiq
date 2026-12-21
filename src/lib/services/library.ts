@@ -405,6 +405,12 @@ export function listVerifiedFacts(db: DbExecutor): { id: string; type: string; t
 }
 
 /** The library slot an attempt would be saved into, for the save button's label. */
+/** The best answer a question has for one methodology, if any. */
+export function slotFor(db: DbExecutor, questionId: string, methodology: Methodology): { id: string; status: LibraryStatus } | null {
+  const slot = findSlot(db, questionId, methodology);
+  return slot ? { id: slot.id, status: slot.status } : null;
+}
+
 export function slotForAttempt(db: AppDatabase, attemptId: string): { id: string; status: LibraryStatus; fromThisAttempt: boolean } | null {
   const attempt = db.select({ questionId: attempts.questionId, methodology: attempts.methodology }).from(attempts).where(eq(attempts.id, attemptId)).get();
   if (!attempt) return null;

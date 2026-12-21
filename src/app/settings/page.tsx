@@ -137,6 +137,11 @@ const SENT = [
     "After each score, or Draft best answers on an interview",
   ],
   [
+    "Clean up an answer",
+    "The question, the answer, what the interviewer said just before, the scorer's weak points, verified facts only, and the job's brief",
+    "When you press Clean up with AI on a scored answer",
+  ],
+  [
     "Analyze a job description",
     "The job description and your bank's question wording, not your answers",
     "When you click Analyze",

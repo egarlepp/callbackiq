@@ -14,6 +14,7 @@ export const AI_FEATURES = {
   "similar-facts": "Similar facts check",
   "score-answer": "Answer scoring",
   "suggest-answer": "Suggested answer",
+  "clean-answer": "Clean up an answer",
   "analyze-job": "Job targeting",
   "research-company": "Company research",
   "research-more": "Company research, added topics",

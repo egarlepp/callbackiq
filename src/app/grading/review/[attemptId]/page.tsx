@@ -3,6 +3,7 @@ import { ArrowLeft, CheckCheck, RotateCcw, Save, SkipForward } from "lucide-reac
 import { notFound, redirect } from "next/navigation";
 import { clearScoreReviewAction, saveScoreReviewAction } from "../../../actions";
 import { ReviewKeys } from "./review-keys";
+import { CleanupCard } from "./cleanup-card";
 import { DeliveryFactsPanel, HighlightedAnswer } from "@/components/delivery-facts";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, ButtonLink, buttonClass, CATEGORY_LABELS, CATEGORY_TONES, Chip, METHODOLOGY_LABELS, PageHeader } from "@/components/ui";
@@ -28,10 +29,10 @@ export default async function ReviewScorePage({
   searchParams,
 }: {
   params: Promise<{ attemptId: string }>;
-  searchParams: Promise<{ error?: string; method?: string }>;
+  searchParams: Promise<{ error?: string; method?: string; clean?: string }>;
 }) {
   const { attemptId } = await params;
-  const { error, method } = await searchParams;
+  const { error, method, clean } = await searchParams;
   const methodology = METHODOLOGIES.find((m) => m === method) ?? DEFAULT_METHODOLOGY;
   const q = methodology === DEFAULT_METHODOLOGY ? "" : `?method=${methodology}`;
   const ctx = await requireUnlocked();
@@ -78,6 +79,7 @@ export default async function ReviewScorePage({
       ) : null}
       <HighlightedAnswer segments={facts.facts.segments} />
       <DeliveryFactsPanel view={facts} />
+      <CleanupCard db={db} attemptId={attemptId} answer={item.answer} reviewMethodology={methodology} clean={clean} />
 
       <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface p-4">
         <span className="text-sm text-muted">Claude&apos;s overall score</span>
