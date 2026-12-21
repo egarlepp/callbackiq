@@ -279,7 +279,7 @@ export function FitQuestionsCard({
                       panelKey={bestPanelKey(m)}
                       title={`Show or hide your ${METHODOLOGY_LABELS[m]} best answer under this question`}
                     >
-                      <span className="text-xs font-normal text-muted">{m === "classic" ? "Classic" : "Demo"}</span>
+                      <span className="text-xs font-normal text-muted">{m === "classic" ? "Classic" : "Outcome first"}</span>
                       <LibraryStatusChip status={entry.status} stale={entry.stale} />
                     </RowPanelToggle>
                   ) : null;

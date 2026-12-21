@@ -244,7 +244,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     what: "Calibrate, Scoring has three tabs, in order. Rubrics shows how each answer type is scored. On Review scores, press Score all so Claude scores your imported answers, then agree with each score or change it. Keep a few answers aside: on Check the scorer, grade at least 10 blind (before seeing Claude's score), 5 per question type, and run the agreement check. Only blind grades count; until a type's check passes, its scores are labeled Uncalibrated.",
     tips: [
       "Reviewed answers drop out of the blind list, so leave about 5 per type unreviewed.",
-      "Classic and Demo are graded and checked separately.",
+      "Classic and Outcome first are graded and checked separately.",
       "Changing the model means running the check again.",
       "Calibrate, Scoring opens on the rubrics; Make my version lets you reword or reweight one, and it starts uncalibrated.",
       "With few answers the result is rough: the page shows the likely range.",
@@ -260,7 +260,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     needs: "An AI model",
     href: "/practice",
     action: "Start practicing",
-    what: "Answer aloud under Classic (STAR) or Demo of you. You get a 0 to 100 score, delivery figures, Good, Bad and Ugly feedback, and a suggested answer.",
+    what: "Answer aloud under Classic (STAR) or Outcome first. You get a 0 to 100 score, delivery figures, Good, Bad and Ugly feedback, and a suggested answer.",
     tips: ["Space starts and stops recording.", "Fix the transcript before scoring if the model misheard you."],
   },
   {

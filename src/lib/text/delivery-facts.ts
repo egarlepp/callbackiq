@@ -338,6 +338,11 @@ export interface FactsSummary {
   withNumberShare: number | null;
   hedgesPerAnswer: number | null;
   withinLengthShare: number | null;
+  /** Mean length in seconds, measured where it was, estimated from the words otherwise. */
+  averageSeconds: number | null;
+  longest: { seconds: number; measured: boolean } | null;
+  /** True when every length was measured, so the average needs no "≈". */
+  allLengthsMeasured: boolean;
 }
 
 const median = (xs: number[]) => {
@@ -364,6 +369,7 @@ export function summarizeFacts(items: readonly { view: FactsView; category: stri
   const selfAll = behavioral.reduce((a, i) => a + i.view.facts.self, 0);
   const teamAll = behavioral.reduce((a, i) => a + i.view.facts.team, 0);
   const withTarget = items.filter((i) => i.view.target);
+  const longest = items.reduce<(typeof items)[number] | null>((best, i) => (!best || i.view.length.seconds > best.view.length.seconds ? i : best), null);
   return {
     answers: n,
     fillersPerMinute: fillerMinutes > 0 ? fillerTotal / fillerMinutes : null,
@@ -376,6 +382,9 @@ export function summarizeFacts(items: readonly { view: FactsView; category: stri
     withNumberShare: n ? items.filter((i) => i.view.facts.numbers > 0).length / n : null,
     hedgesPerAnswer: n ? items.reduce((a, i) => a + i.view.facts.hedges.total, 0) / n : null,
     withinLengthShare: withTarget.length ? withTarget.filter((i) => i.view.flags.length === null).length / withTarget.length : null,
+    averageSeconds: n ? items.reduce((a, i) => a + i.view.length.seconds, 0) / n : null,
+    longest: longest ? { seconds: longest.view.length.seconds, measured: longest.view.length.measured } : null,
+    allLengthsMeasured: n > 0 && items.every((i) => i.view.length.measured),
   };
 }
 

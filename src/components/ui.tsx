@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Info } from "lucide-react";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { Breadcrumbs, type Crumb } from "./breadcrumbs";
 
@@ -378,32 +378,84 @@ export const CATEGORY_TONES: Record<string, "people" | "process" | "product"> = 
 
 export const METHODOLOGY_LABELS: Record<string, string> = {
   classic: "Classic (STAR)",
-  demo: "Demo of you",
+  demo: "Outcome first",
 };
 
 export const METHODOLOGY_HINTS: Record<string, string> = {
   classic: "Situation, Task, Action, Result.",
-  demo: "Headline first, then how, one proof point, and at most one check-in when an answer runs long.",
+  demo: "Result and a number first, then how, one proof point, at most one check-in, and a close.",
 };
 
-/** Links that switch a page between methodologies, keeping the current one highlighted. */
-export function MethodologyToggle({ current, hrefFor }: { current: string; hrefFor: (m: string) => string }) {
+/** What each methodology asks for, in full: shown in the hover box beside the switch. */
+export const METHODOLOGY_DESCRIPTIONS: Record<string, string> = {
+  classic:
+    "Situation, Task, Action, Result, with the Action carrying most of it. The result comes last. Answers from imported interviews are scored this way.",
+  demo:
+    "Start with the result and a number, then back it up: (1) headline, what you achieved in one sentence with a figure; (2) how, the two or three moves you made; (3) proof, one concrete example or number; (4) at most one short check-in; (5) a close tied to their role. It treats the interview as a demo of what working with you is like. Only answers you practiced in this mode have an Outcome first score.",
+};
+
+/** Hover text on a word or icon: a dark box that opens on hover or keyboard focus. */
+export function HoverInfo({
+  children,
+  text,
+  align = "left",
+  className = "",
+  focusable = true,
+}: {
+  children: ReactNode;
+  text: ReactNode;
+  align?: "left" | "right";
+  className?: string;
+  /** Set false when the trigger already sits inside a button or link, which gives it focus. */
+  focusable?: boolean;
+}) {
   return (
-    <nav aria-label="Answer methodology" className="mb-6 inline-flex rounded-full border border-line bg-surface p-1 text-sm">
-      {Object.entries(METHODOLOGY_LABELS).map(([key, label]) => (
-        <Link
-          key={key}
-          href={hrefFor(key)}
-          aria-current={key === current ? "page" : undefined}
-          className={
-            key === current
-              ? "rounded-full bg-navy-2 px-4 py-1.5 font-bold text-white dark:bg-accent dark:text-on-accent"
-              : "rounded-full px-4 py-1.5 font-semibold text-muted hover:text-ink"
-          }
-        >
-          {label}
-        </Link>
-      ))}
-    </nav>
+    <span className={`group/info relative inline-flex ${className}`} tabIndex={focusable ? 0 : undefined}>
+      {children}
+      <span
+        role="tooltip"
+        className={`pointer-events-none invisible absolute top-full z-30 mt-2 w-80 rounded-lg bg-navy px-3 py-2.5 text-left text-xs leading-relaxed font-normal whitespace-pre-line normal-case text-on-brand opacity-0 shadow-lg transition-opacity group-hover/info:visible group-hover/info:opacity-100 group-focus-within/info:visible group-focus-within/info:opacity-100 [button:focus-visible_&]:visible [button:focus-visible_&]:opacity-100 ${align === "right" ? "right-0" : "left-0"}`}
+      >
+        {text}
+      </span>
+    </span>
+  );
+}
+
+/** Links that switch a page between methodologies, keeping the current one highlighted, with an i that explains both. */
+export function MethodologyToggle({ current, hrefFor, className = "mb-6" }: { current: string; hrefFor: (m: string) => string; className?: string }) {
+  return (
+    <div className={`flex items-center gap-2 ${className}`}>
+      <nav aria-label="Answer methodology" className="inline-flex rounded-full border border-line bg-surface p-1 text-sm">
+        {Object.entries(METHODOLOGY_LABELS).map(([key, label]) => (
+          <Link
+            key={key}
+            href={hrefFor(key)}
+            aria-current={key === current ? "page" : undefined}
+            className={
+              key === current
+                ? "rounded-full bg-navy-2 px-4 py-1.5 font-bold text-white dark:bg-accent dark:text-on-accent"
+                : "rounded-full px-4 py-1.5 font-semibold text-muted hover:text-ink"
+            }
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <HoverInfo
+        text={
+          <>
+            <strong className="text-teal">Two ways to shape and score an answer.</strong>
+            {Object.entries(METHODOLOGY_LABELS).map(([key, label]) => (
+              <span key={key} className="mt-1.5 block">
+                <strong className="text-teal">{label}:</strong> {METHODOLOGY_DESCRIPTIONS[key]}
+              </span>
+            ))}
+          </>
+        }
+      >
+        <Info className="size-4 text-muted" aria-label="What the two methodologies mean" />
+      </HoverInfo>
+    </div>
   );
 }

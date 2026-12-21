@@ -27,6 +27,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.60.0",
+    date: "2026-12-21",
+    summary: "Review scores is easier to read: smaller combined cards, hover text on every column, and Demo of you is now called Outcome first.",
+    groups: [
+      {
+        area: "Review scores",
+        items: [
+          "Review the next answer now sits on the same row as the Classic STAR / Outcome first switch.",
+          "The cards are smaller and fit on one row: Scored · waiting, Agreed · changed, a new Average score (Claude against you, over the answers you reviewed), Fillers per minute with your most used filler, a new Answer length card with the average and the longest, \"I\" share and With a number. The median lead-in card is gone; the Lead-in column still shows it per answer.",
+          "Hover over a column header, such as I : we, to see what it shows, an example and what it measures.",
+        ],
+      },
+      {
+        area: "Methods",
+        items: [
+          "Demo of you is now called Outcome first, a name that says what it asks for: lead with the result and a number, then how you did it, one proof point, at most one check-in, and a close. Hover the i next to the switch for the full description of both methods. Your scores and answers are unchanged.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.59.0",
     date: "2026-12-21",
     summary: "The menus follow the order you work in: Questions, then Calibrate, then Practice last.",

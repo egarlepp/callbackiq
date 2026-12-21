@@ -1,6 +1,6 @@
 import { ScoringTabs } from "@/components/scoring-tabs";
 import Link from "next/link";
-import { Bot, CheckCheck, ClipboardCheck, Filter, Hash, Hourglass, ListChecks, MessageCircleWarning, PencilLine, Sparkles, Timer, UserRound } from "lucide-react";
+import { Bot, CheckCheck, ClipboardCheck, Filter, Hash, ListChecks, MessageCircleWarning, Scale, Sparkles, Timer, UserRound } from "lucide-react";
 import { scoreAllAction } from "../../actions";
 import { SortableTable } from "@/components/sortable-table";
 import { SubmitButton } from "@/components/submit-button";
@@ -12,7 +12,6 @@ import {
   CATEGORY_TONES,
   Chip,
   METHODOLOGY_HINTS,
-  METHODOLOGY_LABELS,
   MetricCard,
   MethodologyToggle,
   PageHeader,
@@ -23,12 +22,27 @@ import { MIN_ANSWERS_PER_RUBRIC } from "@/lib/services/grading";
 import { isCalibrated } from "@/lib/services/practice";
 import { getWordLists } from "@/lib/services/settings";
 import { clock, FACT_FILTERS, FACTS_SOURCE_LABELS, factsView, summarizeFacts, type FactFilter } from "@/lib/text/delivery-facts";
-import { getRubricById } from "@/lib/rubrics";
-import { changedKeys, estimateScoreCost, listReviewable, listUnscored, nextToReview, reviewState, reviewSummary } from "@/lib/services/score-review";
+import { getRubricById, overallScore } from "@/lib/rubrics";
+import { averageScores, changedKeys, estimateScoreCost, listReviewable, listUnscored, nextToReview, reviewState, reviewSummary } from "@/lib/services/score-review";
 
 const usd = (n: number) => (n < 0.01 ? "under $0.01" : `about $${n.toFixed(2)}`);
 const SECONDS_PER_ANSWER = 25;
 const SCORE_ALL_CONCURRENCY = 3;
+
+/** Hover text for the table's column headers: what each shows, an example where it helps, and what it measures. */
+const COLUMN_HINTS = {
+  score:
+    "Claude's overall score, 0 to 100, against the rubric for this question type.\nUncalibrated means the scorer check has not passed yet for that rubric, so treat the number as a first opinion.",
+  fillers:
+    "Filler words such as um, uh, like and you know (Settings, Words counted), with the count per minute.\nImported transcripts often drop um and uh, so those count as written. Highlighted means over the target.",
+  length: "How long the answer runs. ≈ means estimated from the word count at 150 words a minute, when there is no recording.\nHighlighted means outside the target for this question type.",
+  leadIn: "Words before the real answer starts, such as \"So, that's a great question…\".\nLower is better: the rubric wants the answer within the first 15 seconds.",
+  hedges: "Softeners such as I think, maybe, kind of and sort of.\nA few are fine; 4 or more makes the answer sound unsure.",
+  iwe:
+    "How often you say I, me or my against we, us or our.\nExample: \"I led the rollout and we cut costs 30%\" is 1\u00a0:\u00a01.\nIt measures ownership: behavioral answers should lean on I, so the interviewer hears what you did.",
+  numbers: "Figures, amounts and counts in the answer, such as 30%, $2M or 12 people.\nHighlighted at 0: a number makes the result concrete.",
+  status: "Waiting: you have not looked at Claude's score yet.\nAgreed: you kept every score.\nChanged N: you changed N of the rubric's dimensions.",
+} as const;
 
 export default async function ReviewScoresPage({ searchParams }: { searchParams: Promise<{ error?: string; method?: string; done?: string; f?: string }> }) {
   const { error, method, done, f } = await searchParams;
@@ -41,13 +55,24 @@ export default async function ReviewScoresPage({ searchParams }: { searchParams:
   const summary = reviewSummary(all);
   const lists = getWordLists(db);
   const installed = rubrics();
-  const targetOf = (id: string, version: number) => {
+  const rubricOf = (id: string, version: number) => {
     try {
-      return getRubricById(installed, id, version).target;
+      return getRubricById(installed, id, version);
     } catch {
       return null;
     }
   };
+  const targetOf = (id: string, version: number) => rubricOf(id, version)?.target ?? null;
+  const yourScore = (a: (typeof all)[number]) => {
+    const rubric = rubricOf(a.rubric.id, a.rubric.version);
+    if (!a.review || !rubric) return null;
+    try {
+      return overallScore(rubric, a.review.scores);
+    } catch {
+      return null;
+    }
+  };
+  const averages = averageScores(all.filter((a) => a.review).map((a) => ({ claude: a.overallScore, you: yourScore(a) })));
   const views = new Map(all.map((a) => [a.attemptId, factsView(a.answer, a, targetOf(a.rubric.id, a.rubric.version), lists)]));
   const viewOf = (a: (typeof all)[number]) =>
     views.get(a.attemptId) ?? factsView(a.answer, a, targetOf(a.rubric.id, a.rubric.version), lists);
@@ -57,6 +82,8 @@ export default async function ReviewScoresPage({ searchParams }: { searchParams:
     const parts = [methodology === DEFAULT_METHODOLOGY ? "" : `method=${methodology}`, k ? `f=${k}` : ""].filter(Boolean);
     return parts.length ? `/grading/review?${parts.join("&")}` : "/grading/review";
   };
+  /** A detail as an element, so the card shows it under the value instead of squeezing beside it. */
+  const below = (d: string | undefined) => (d ? <span>{d}</span> : undefined);
   const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 100)}%`);
   const next = nextToReview(list);
   const unscored = listUnscored(db);
@@ -72,38 +99,66 @@ export default async function ReviewScoresPage({ searchParams }: { searchParams:
         grading from scratch, and your changes show where a rubric needs work.
       </PageHeader>
       <ScoringTabs active="review" />
-      <MethodologyToggle current={methodology} hrefFor={(m) => (m === DEFAULT_METHODOLOGY ? "/grading/review" : `/grading/review?method=${m}`)} />
-      <p className="mb-4 text-sm text-muted">
-        {METHODOLOGY_LABELS[methodology]}: {METHODOLOGY_HINTS[methodology]}
-      </p>
+      <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <MethodologyToggle
+          className=""
+          current={methodology}
+          hrefFor={(m) => (m === DEFAULT_METHODOLOGY ? "/grading/review" : `/grading/review?method=${m}`)}
+        />
+        <p className="text-sm text-muted">{METHODOLOGY_HINTS[methodology]}</p>
+        {next ? (
+          <ButtonLink className="ml-auto" title="Open the next answer waiting for your review" href={`/grading/review/${next.attemptId}${q}`} icon={<ListChecks />}>
+            Review the next answer
+          </ButtonLink>
+        ) : null}
+      </div>
       {error ? <Banner tone="error">{friendlyError(error)}</Banner> : null}
       {done ? <Banner tone="ok">Nothing left to review under this method.</Banner> : null}
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard icon={<Bot />} label="Scored by Claude" value={summary.scored} />
-        <MetricCard icon={<Hourglass />} label="Waiting for you" value={summary.waiting} tone={summary.waiting ? "warn" : undefined} />
-        <MetricCard icon={<CheckCheck />} label="You agreed" value={summary.agreed} />
-        <MetricCard icon={<PencilLine />} label="You changed" value={summary.changed} detail={summary.changed ? "Rubric hints" : undefined} />
+      <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+        <MetricCard
+          icon={<Bot />}
+          label="Scored · waiting"
+          value={`${summary.scored} · ${summary.waiting}`}
+          tone={summary.waiting ? "warn" : undefined}
+          title="Answers Claude scored, and how many of them still wait for your review"
+        />
+        <MetricCard
+          icon={<CheckCheck />}
+          label="Agreed · changed"
+          value={`${summary.agreed} · ${summary.changed}`}
+          detail={below(summary.changed ? "Changes are rubric hints" : undefined)}
+          title="Of the answers you reviewed: how many you left as Claude scored them, and how many you changed"
+        />
+        <MetricCard
+          icon={<Scale />}
+          label="Average score"
+          value={averages ? `${Math.round(averages.claude)} · ${Math.round(averages.you)}` : "—"}
+          detail={below(averages ? `Claude · you, ${averages.count} reviewed` : "Review an answer to compare")}
+          title="Average 0-100 score, Claude's against yours, over the answers you reviewed. Answers you agreed with count the same for both."
+        />
+        <MetricCard
+          icon={<MessageCircleWarning />}
+          label="Fillers per minute"
+          value={facts.fillersPerMinute !== null ? facts.fillersPerMinute.toFixed(1) : facts.writtenFillersPerMinute !== null ? `≈ ${facts.writtenFillersPerMinute.toFixed(1)}` : "—"}
+          detail={below(facts.topFiller ? `Most used "${facts.topFiller.word}", ${pct(facts.topFiller.share)}` : undefined)}
+          title={facts.fillersPerMinute !== null ? `Measured over ${facts.measuredAnswers} practice answers` : "As written in transcripts, over an estimated length"}
+        />
+        <MetricCard
+          icon={<Timer />}
+          label="Answer length"
+          value={facts.averageSeconds === null ? "—" : `${facts.allLengthsMeasured ? "" : "≈ "}${clock(facts.averageSeconds)}`}
+          detail={below(facts.longest ? `Longest ${facts.longest.measured ? "" : "≈ "}${clock(facts.longest.seconds)}` : undefined)}
+          title={`Average and longest answer. ≈ means some lengths are estimated from the words at 150 a minute.${facts.withinLengthShare === null ? "" : ` ${pct(facts.withinLengthShare)} are within their question type's target.`}`}
+        />
+        <MetricCard
+          icon={<UserRound />}
+          label={`"I" share, behavioral`}
+          value={pct(facts.behavioralSelfShare)}
+          title={`"I", "me" and "my" as a share of I plus we, over answers to behavioral questions`}
+        />
+        <MetricCard icon={<Hash />} label="With a number" value={pct(facts.withNumberShare)} title="Answers that use at least one figure, amount or count" />
       </div>
-      {all.length ? (
-        <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <MetricCard
-            icon={<MessageCircleWarning />}
-            label="Fillers per minute"
-            value={facts.fillersPerMinute !== null ? facts.fillersPerMinute.toFixed(1) : facts.writtenFillersPerMinute !== null ? `≈ ${facts.writtenFillersPerMinute.toFixed(1)}` : "—"}
-            detail={facts.fillersPerMinute !== null ? `Measured, ${facts.measuredAnswers} practice answers` : "As written in transcripts, estimated length"}
-          />
-          <MetricCard
-            icon={<MessageCircleWarning />}
-            label="Your most used filler"
-            value={facts.topFiller ? `"${facts.topFiller.word}"` : "—"}
-            detail={facts.topFiller ? `${pct(facts.topFiller.share)} of all fillers` : undefined}
-          />
-          <MetricCard icon={<Timer />} label="Median lead-in" value={facts.medianLeadInWords === null ? "—" : `${Math.round(facts.medianLeadInWords)} words`} detail="Before the answer starts" />
-          <MetricCard icon={<UserRound />} label={`"I" share, behavioral`} value={pct(facts.behavioralSelfShare)} detail="I against we" />
-          <MetricCard icon={<Hash />} label="Answers with a number" value={pct(facts.withNumberShare)} />
-        </div>
-      ) : null}
 
       <div className="mb-6 grid gap-4 lg:grid-cols-2">
         <Card title="Score all" icon={<Sparkles />}>
@@ -169,14 +224,6 @@ export default async function ReviewScoresPage({ searchParams }: { searchParams:
         </Card>
       </div>
 
-      {next ? (
-        <div className="mb-4">
-          <ButtonLink title="Open the next answer waiting for your review" href={`/grading/review/${next.attemptId}${q}`} icon={<ListChecks />}>
-            Review the next answer
-          </ButtonLink>
-        </div>
-      ) : null}
-
       {all.length ? (
         <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
           <Filter className="size-4 text-muted" aria-hidden />
@@ -201,14 +248,14 @@ export default async function ReviewScoresPage({ searchParams }: { searchParams:
             { key: "question", label: "Answer to" },
             { key: "type", label: "Type" },
             { key: "from", label: "From", tdClassName: "text-muted" },
-            { key: "score", label: "Claude" },
-            { key: "fillers", label: "Fillers" },
-            { key: "length", label: "Length" },
-            { key: "leadIn", label: "Lead-in" },
-            { key: "hedges", label: "Hedges" },
-            { key: "iwe", label: "I : we" },
-            { key: "numbers", label: "Numbers" },
-            { key: "status", label: "Your review" },
+            { key: "score", label: "Claude", hint: COLUMN_HINTS.score },
+            { key: "fillers", label: "Fillers", hint: COLUMN_HINTS.fillers },
+            { key: "length", label: "Length", hint: COLUMN_HINTS.length },
+            { key: "leadIn", label: "Lead-in", hint: COLUMN_HINTS.leadIn },
+            { key: "hedges", label: "Hedges", hint: COLUMN_HINTS.hedges, hintAlign: "right" },
+            { key: "iwe", label: "I : we", hint: COLUMN_HINTS.iwe, hintAlign: "right" },
+            { key: "numbers", label: "Numbers", hint: COLUMN_HINTS.numbers, hintAlign: "right" },
+            { key: "status", label: "Your review", hint: COLUMN_HINTS.status, hintAlign: "right" },
           ]}
           rows={list.map((a) => {
             const state = reviewState(a);

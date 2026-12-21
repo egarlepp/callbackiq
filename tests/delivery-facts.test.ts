@@ -115,6 +115,9 @@ describe("summarizeFacts", () => {
     expect(s.fillersPerMinute).toBe(2);
     expect(s.withNumberShare).toBe(0.5);
     expect(s.fillerShares.map((f) => f.word).sort()).toEqual(["like", "um"]);
+    expect(s.longest).toEqual({ seconds: 30, measured: true });
+    expect(s.averageSeconds).toBeCloseTo((30 + b.length.seconds) / 2);
+    expect(s.allLengthsMeasured).toBe(false);
     expect(s.behavioralSelfShare).toBe(0.5);
   });
 });
@@ -124,5 +127,14 @@ describe("scorerCountsLine", () => {
     const line = scorerCountsLine("Um, we cut costs by 30%.");
     expect(line).toContain("1 filler word");
     expect(line).toMatch(/may leave out um and uh/);
+  });
+});
+
+describe("summarizeFacts with no answers", () => {
+  it("has no length figures", () => {
+    const s = summarizeFacts([]);
+    expect(s.averageSeconds).toBeNull();
+    expect(s.longest).toBeNull();
+    expect(s.allLengthsMeasured).toBe(false);
   });
 });

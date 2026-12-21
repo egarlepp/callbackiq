@@ -136,7 +136,7 @@ export function QuestionCards({ cards, after, initial }: { cards: CardView[]; af
                 <span className="mt-auto text-xs text-muted">
                   {back
                     ? c.best
-                      ? `${c.best.verified ? "Verified" : "Draft"} best answer · ${c.best.methodology === "demo" ? "Demo" : "Classic (STAR)"}${c.best.stale ? " · facts changed" : ""}`
+                      ? `${c.best.verified ? "Verified" : "Draft"} best answer · ${c.best.methodology === "demo" ? "Outcome first" : "Classic (STAR)"}${c.best.stale ? " · facts changed" : ""}`
                       : c.sheetText
                         ? "From the cheat sheet"
                         : ""
