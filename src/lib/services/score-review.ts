@@ -32,6 +32,12 @@ export interface ReviewableAnswer {
   askedBy: string | null;
   context: string | null;
   overallScore: number | null;
+  /** How the answer's text was made: "imported", "typed", "whisper" or "captions". */
+  transcriptSource: string | null;
+  /** Measured on spoken practice only. */
+  durationSeconds: number | null;
+  wordsPerMinute: number | null;
+  longPauses: number | null;
   rubric: { id: string; version: number };
   model: string | null;
   dimensions: DimensionScore[];
@@ -65,6 +71,9 @@ export function listReviewable(db: AppDatabase, methodology: Methodology = DEFAU
       category: questions.category,
       answer: attempts.transcript,
       transcriptSource: attempts.transcriptSource,
+      durationSeconds: attempts.durationSeconds,
+      wordsPerMinute: attempts.wordsPerMinute,
+      longPauses: attempts.longPauses,
       overallScore: attempts.overallScore,
       rubricId: attempts.rubricId,
       rubricVersion: attempts.rubricVersion,
@@ -98,6 +107,10 @@ export function listReviewable(db: AppDatabase, methodology: Methodology = DEFAU
       askedBy: o?.askedBy ?? null,
       context: o?.context ?? null,
       overallScore: r.overallScore,
+      transcriptSource: r.transcriptSource,
+      durationSeconds: r.durationSeconds,
+      wordsPerMinute: r.wordsPerMinute,
+      longPauses: r.longPauses,
       rubric: { id: r.rubricId, version: r.rubricVersion },
       model: r.model,
       dimensions: r.dimensions,

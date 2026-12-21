@@ -1,4 +1,4 @@
-import { AudioLines, CalendarDays, DatabaseBackup, KeyRound, LockKeyhole, Palette, SpellCheck, Timer } from "lucide-react";
+import { AudioLines, CalendarDays, DatabaseBackup, KeyRound, LockKeyhole, Palette, Ruler, SpellCheck, Timer } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -17,6 +17,11 @@ const SECTIONS = [
     href: "/settings/words",
     label: "Word fixes",
     icon: <SpellCheck className="size-4" aria-hidden />,
+  },
+  {
+    href: "/settings/counted",
+    label: "Words counted",
+    icon: <Ruler className="size-4" aria-hidden />,
   },
   {
     href: "/settings/practice",

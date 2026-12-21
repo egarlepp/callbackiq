@@ -123,7 +123,7 @@ const SENT = [
   ],
   [
     "Score an answer",
-    "The question, your answer's transcript, delivery numbers (practice only)",
+    "The question, your answer's transcript, delivery numbers (practice only), word counts made on this computer",
     "After each practice answer, or when you press Score all on Review scores",
   ],
   [

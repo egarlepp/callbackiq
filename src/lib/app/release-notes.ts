@@ -27,6 +27,37 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.58.0",
+    date: "2026-12-21",
+    summary: "Delivery facts: filler words, hedges, lead-in, numbers and more, counted on every answer.",
+    groups: [
+      {
+        area: "Delivery facts",
+        items: [
+          "Every answer now shows Delivery facts, counted on this computer from its words: filler words with a count per word, length, pace, lead-in before the answer starts, hedges, I vs we, numbers and long pauses. Nothing is sent to Claude to count them.",
+          "Highlight counted words marks fillers, hedges, I and we, numbers and the lead-in in the answer text, on Practice feedback and on each answer in Review scores.",
+          "Answers from imported interviews are counted as written: Teams, Zoom and Otter often leave out um and uh, so their filler count is labeled that way and their length is estimated.",
+        ],
+      },
+      {
+        area: "Review scores and Progress",
+        items: [
+          "Review scores has columns for fillers, length, lead-in, hedges, I vs we and numbers, five new metric cards and filters such as Fillers over target and No numbers.",
+          "Progress shows fillers per minute by week for practice and for interviews, your most used fillers, and how your answer habits changed from your first answers to your latest.",
+        ],
+      },
+      {
+        area: "Scoring",
+        items: [
+          "Claude's scorer now gets the counts with every answer, so its delivery scores rest on the same numbers you see.",
+          "\"Kind of\" and \"sort of\" count as hedges now, not as fillers, in practice too.",
+          "Settings, Words counted lets you change the filler and hedge lists. Scoring always uses the default lists, so editing yours never moves a score.",
+          "Fix: on a single answer in Review scores, the Classic / Demo of you switch led to a page not found. It is gone; the page says which methodology the answer was scored in, and old links open that one.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.57.0",
     date: "2026-12-21",
     summary: "See every scoring rubric in the app, and make your own version of one.",
