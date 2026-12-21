@@ -13,6 +13,7 @@ import {
   MessagesSquare,
   Mic,
   ScanSearch,
+  ScrollText,
   Settings,
   Star,
   Tags,
@@ -121,6 +122,7 @@ export const NAV: readonly NavEntry[] = [
         title: "What you answer",
         items: [
           { p: "prepare", href: "/library", label: "My best answers", hint: "Your verified answer to each question", icon: Star },
+          { p: "prepare", href: "/stories/library", label: "Stories", hint: "The events your answers tell, as STAR", icon: ScrollText },
         ],
       },
     ],

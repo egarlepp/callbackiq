@@ -198,6 +198,7 @@ export const BACKUP_ONLY_TABLES: Record<string, string> = {
   job_file_people: "job documents",
   person_details: "personal details interviewers shared: kept out of plain files",
   word_fixes: "speech-to-text settings",
+  story_drafts: "stories Claude proposed that you have not saved yet",
   facts: "your private career facts: kept out of plain files",
   user_profile: "your profile and photo: kept out of plain files",
   practice_sessions: "session records; the answers are in attempts",

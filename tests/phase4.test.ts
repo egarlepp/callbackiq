@@ -43,7 +43,7 @@ import { attachRecording, getAttemptView } from "@/lib/services/practice";
 import { addFact } from "@/lib/services/profile";
 import { importRecording, paragraphsFromWords, RecordingImportError } from "@/lib/services/recording-import";
 import { addCompany, getCompanyResearch, listResearchCompanies, writeBrief } from "@/lib/services/research";
-import { groupStories, storyMap } from "@/lib/services/stories";
+import { linkAnswerToStory, createStory, storyMap } from "@/lib/services/stories";
 import type { SpeechTranscriber } from "@/lib/speech/adapter";
 import { tempDir } from "@/lib/vault/temp";
 import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
@@ -74,7 +74,7 @@ describe("grouped navigation", () => {
       ["Before the call", ["Questions to ask", "Cheat sheets"]],
       ["After the call", ["Imports", "Thank-you notes", "Lessons learned"]],
     ]);
-    expect(menu("Questions")).toEqual([["What they ask", ["Question bank", "Categories", "Patterns"]], ["What you answer", ["My best answers"]]]);
+    expect(menu("Questions")).toEqual([["What they ask", ["Question bank", "Categories", "Patterns"]], ["What you answer", ["My best answers", "Stories"]]]);
     expect(menu("Calibrate")).toEqual([["Where you stand", ["Story map"]], ["Trust the scores", ["Scoring"]]]);
     expect(menu("Practice")).toEqual([["Easiest first", ["Drill", "Practice out loud", "Mock interview"]], ["How it's going", ["Progress"]]]);
   });
@@ -519,16 +519,6 @@ describe("recorded interview import", () => {
 // ── Story map ───────────────────────────────────────────────────────────────
 
 describe("story map", () => {
-  it("groups answers that share a fact, transitively", () => {
-    const groups = groupStories([
-      { entryId: "a", factIds: ["f1"] },
-      { entryId: "b", factIds: ["f2", "f1"] },
-      { entryId: "c", factIds: ["f2"] },
-      { entryId: "d", factIds: [] },
-    ]);
-    expect(groups.map((g) => g.map((e) => e.entryId).sort())).toEqual([["a", "b", "c"], ["d"]]);
-  });
-
   let cleanup: () => void;
   let runtime: AppRuntime;
   let ctx: UnlockedContext;
@@ -544,26 +534,26 @@ describe("story map", () => {
     cleanup();
   });
 
-  it("maps competencies to stories and finds gaps and single points of failure", () => {
+  it("maps competencies to stories only, and finds gaps and single points of failure", () => {
     const { db } = ctx.database;
     const roleId = db
       .insert(roles)
       .values({
         title: "SE Manager",
-        competencies: ["Coaching", "Forecasting", "Hiring"],
+        competencies: ["Coaching", "Forecasting", "Hiring", "Pricing"],
         jdAnalysis: {
           summary: "",
           competencies: [
             { name: "Coaching", weight: 3, evidence: "" },
             { name: "Forecasting", weight: 2, evidence: "" },
             { name: "Hiring", weight: 3, evidence: "" },
+            { name: "Pricing", weight: 1, evidence: "" },
           ],
         },
       })
       .returning({ id: roles.id })
       .get().id;
     const metric = addFact(db, { type: "metric", text: "Raised technical win rate from 41% to 58% at Halcyon." });
-    const title = addFact(db, { type: "role", text: "SE Director at Halcyon." });
     const q = (text: string, competencies: string[]) => {
       const id = db.insert(questions).values({ text, category: "behavioral" }).returning({ id: questions.id }).get().id;
       db.insert(roleQuestionTargets).values({ roleId, questionId: id, relevance: 3, competencies }).run();
@@ -574,18 +564,27 @@ describe("story map", () => {
     const other = q("Tell me about a failure.", []);
     q("How do you hire?", ["Hiring"]);
     const sentence = (factIds: string[]): CitedSentence[] => [{ text: "x", factIds, gap: null, framing: false }];
-    db.insert(answerLibrary).values({ questionId: coach, answer: sentence([metric, title]), status: "verified" }).run();
-    db.insert(answerLibrary).values({ questionId: fc, answer: sentence([metric]), methodology: "demo" }).run();
-    // Shares only the job-title fact: a separate story, and it tests none of the role's competencies.
-    db.insert(answerLibrary).values({ questionId: other, answer: sentence([title]) }).run();
+    const a1 = db.insert(answerLibrary).values({ questionId: coach, answer: sentence([metric]), status: "verified" }).returning({ id: answerLibrary.id }).get().id;
+    const a2 = db.insert(answerLibrary).values({ questionId: fc, answer: sentence([metric]), methodology: "demo" }).returning({ id: answerLibrary.id }).get().id;
+    // Cites the same fact but tells no story: it is not on the map.
+    db.insert(answerLibrary).values({ questionId: other, answer: sentence([metric]) }).run();
+
+    const win = createStory(db, { title: "Raised technical win rate", situation: "s", task: "t", action: "a", result: "41% to 58%", factIds: [metric] });
+    linkAnswerToStory(db, a1, win);
+    linkAnswerToStory(db, a2, win);
+    // Tagged by hand with a competency, told to no question yet.
+    createStory(db, { title: "Pricing pilot with finance", competencies: ["pricing"] });
+    createStory(db, { title: "Something unrelated" });
 
     const map = storyMap(db, roleId)!;
-    expect(map.stories).toHaveLength(1);
-    expect(map.stories[0]).toMatchObject({ label: "Raised technical win rate from 41% to 58% at Halcyon.", competencies: ["Coaching", "Forecasting"], ready: true });
+    expect(map.stories.map((s) => s.title)).toEqual(["Raised technical win rate", "Pricing pilot with finance"]);
+    expect(map.stories[0]).toMatchObject({ competencies: ["Coaching", "Forecasting"], health: { health: "complete" } });
+    expect(map.stories[1]).toMatchObject({ competencies: ["Pricing"], health: { health: "thin" }, answers: [] });
     expect(map.unmatched).toBe(1);
+    expect(map.answersWithoutStory).toBe(1);
     expect(map.gaps).toEqual(["Hiring"]);
     expect(map.competencies.find((c) => c.name === "Hiring")?.suggestedQuestions.map((s) => s.text)).toEqual(["How do you hire?"]);
-    expect(map.singlePoints).toEqual([{ storyId: map.stories[0]?.id, competencies: ["Coaching", "Forecasting"] }]);
+    expect(map.singlePoints).toEqual([{ storyId: win, competencies: ["Coaching", "Forecasting"] }]);
     expect(storyMap(db, crypto.randomUUID())).toBeNull();
   });
 });
