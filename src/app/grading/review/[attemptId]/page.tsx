@@ -121,7 +121,7 @@ export default async function ReviewScorePage({
 
       <div className="mb-6 grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div className="flex flex-col gap-6 lg:sticky lg:top-28">
-        <CollapsibleCard open icon={<MessageSquareText />} title="Your answer" summary={`${facts.facts.words} words`}>
+        <CollapsibleCard icon={<MessageSquareText />} title="Your answer" summary={`${facts.facts.words} words`}>
           {item.context ? (
             <p className="mb-3 rounded-lg bg-surface-2 px-3 py-2 text-sm text-muted">
               <span className="font-bold text-ink">Just before the question:</span> {item.context}
@@ -133,7 +133,7 @@ export default async function ReviewScorePage({
         </CollapsibleCard>
         <CleanupStart db={db} attemptId={attemptId} answer={item.answer} reviewMethodology={methodology} clean={clean} />
         </div>
-        <CollapsibleCard open icon={<SlidersHorizontal />} title="Your scores" summary={item.review ? (changed.size ? `You changed ${changed.size}` : "You agreed") : "Waiting for your review"}>
+        <CollapsibleCard icon={<SlidersHorizontal />} title="Your scores" summary={item.review ? (changed.size ? `You changed ${changed.size}` : "You agreed") : "Waiting for your review"}>
       <form action={save} className="space-y-2.5">
         <p className="text-sm text-muted">
           Each score starts on Claude&apos;s. Change any you disagree with and, if you like, say why: notes show where a rubric

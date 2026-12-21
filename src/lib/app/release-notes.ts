@@ -37,7 +37,7 @@ export const RELEASES: readonly Release[] = [
           "Review Claude's score: Claude's overall score sits in a navy panel with a bar per dimension, beside the Delivery facts, in one Score and delivery card.",
           "Your answer sits beside Your scores and stays in view as you scroll, with Clean up this answer right under it. The cleaned-up answer shows full width below.",
           "Each dimension is one compact row: its name, Claude's score and your 1 to 5. Hover the name to see what a 1, 3 and 5 look like; Add a note opens the note box.",
-          "Every card on the page folds open and closed.",
+          "Every card on the page folds. The page opens with only Score and delivery unfolded; after a clean-up, the clean-up cards open too.",
         ],
       },
     ],

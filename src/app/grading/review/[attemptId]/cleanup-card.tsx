@@ -63,7 +63,8 @@ function methodsFor(clean: string | undefined, reviewMethodology: Methodology) {
 }
 
 /**
- * "Clean up this answer": the button. It sits under your answer, so the page has no
+ * "Clean up this answer": the button. Like every card but Score and delivery it
+ * starts folded, unless you just came from a clean-up (the link carries ?clean=). It sits under your answer, so the page has no
  * empty column beside it; the result shows full width below the scores.
  */
 export async function CleanupStart({ db, attemptId, answer, reviewMethodology, clean }: CleanupProps) {
@@ -78,7 +79,7 @@ export async function CleanupStart({ db, attemptId, answer, reviewMethodology, c
 
   return (
     <CollapsibleCard
-      open
+      open={Boolean(clean)}
       id={cleanup ? "cleanup-start" : "cleanup"}
       title="Clean up this answer"
       icon={<Wand2 />}
@@ -154,7 +155,7 @@ export async function CleanupResult({ db, attemptId, answer, reviewMethodology, 
   const otherHref = `/grading/review/${attemptId}?${[reviewMethodology === DEFAULT_METHODOLOGY ? "" : `method=${reviewMethodology}`, `clean=${other}`].filter(Boolean).join("&")}#cleanup`;
 
   return (
-    <CollapsibleCard open id="cleanup" className="mb-6" title={`Cleaned-up answer · ${METHODOLOGY_LABELS[method]}`} icon={<Sparkles />} summary={`${stats.wordsAfter} words · ${stats.added} added · ${stats.gaps} ${stats.gaps === 1 ? "gap" : "gaps"}`}>
+    <CollapsibleCard open={Boolean(clean)} id="cleanup" className="mb-6" title={`Cleaned-up answer · ${METHODOLOGY_LABELS[method]}`} icon={<Sparkles />} summary={`${stats.wordsAfter} words · ${stats.added} added · ${stats.gaps} ${stats.gaps === 1 ? "gap" : "gaps"}`}>
         <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3">
           <MetricCard
             icon={<Ruler />}
