@@ -98,7 +98,7 @@ export function AiAnswersPanel({ info, checkedIds, allIds, onClose }: { info: Ai
         </label>
         <label className={radio}>
           <input type="radio" name="aiMethod" value="demo" checked={method === "demo"} onChange={() => setMethod("demo")} />
-          Demo
+          Outcome first
         </label>
       </fieldset>
       <label className={radio}>

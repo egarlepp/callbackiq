@@ -293,3 +293,15 @@ export async function scoreAllUnscored(ctx: UnlockedContext, client: ClaudeClien
   await Promise.all(Array.from({ length: Math.min(SCORE_ALL_CONCURRENCY, todo.length) }, worker));
   return { scored, failed };
 }
+
+/**
+ * Average 0-100 score, Claude's against yours, over the answers you reviewed.
+ * An answer you agreed with counts the same on both sides. Pairs where either
+ * score is missing are left out, so both averages cover the same answers.
+ */
+export function averageScores(pairs: readonly { claude: number | null; you: number | null }[]): { claude: number; you: number; count: number } | null {
+  const both = pairs.filter((p): p is { claude: number; you: number } => p.claude !== null && p.you !== null);
+  if (!both.length) return null;
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  return { claude: mean(both.map((p) => p.claude)), you: mean(both.map((p) => p.you)), count: both.length };
+}

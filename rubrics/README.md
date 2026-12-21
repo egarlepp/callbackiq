@@ -6,11 +6,11 @@ question under one methodology. The app loads every `*.json` file in this folder
 
 ## The twelve rubrics
 
-Six question types, each under two methodologies: **Classic (STAR)**, the default, and **Demo of
-you**. The file name is `<id>.v<version>.json`, and the id is the question type, with `_demo`
-added for the Demo methodology.
+Six question types, each under two methodologies: **Classic (STAR)**, the default, and **Outcome
+first** (shown as "Demo of you" before v1.60.0). The file name is `<id>.v<version>.json`, and the id is the question type, with `_demo`
+added for the Outcome first methodology (its key stays `demo`).
 
-| Question type | Classic | Demo of you |
+| Question type | Classic | Outcome first |
 | --- | --- | --- |
 | Behavioral ("Tell me about a time…") | `behavioral.v1.json` | `behavioral_demo.v1.json` |
 | Situational ("What would you do if…") | `situational.v1.json` | `situational_demo.v1.json` |
@@ -79,8 +79,8 @@ Scores carry an **Uncalibrated** label until the scorer is shown to agree with y
   answer you already reviewed) is kept but left out of the check. Your reviews of Claude's scores
   are stored separately (`score_reviews`) and never count as grades.
 - An answer agrees when every **gate dimension** you graded is within one point of Claude's score.
-  Classic rubrics gate on every dimension. Demo rubrics list theirs in `gateDimensions`; the dimensions
-  not listed (delivery on every Demo rubric) still count towards the score but not towards
+  Classic rubrics gate on every dimension. Outcome first rubrics list theirs in `gateDimensions`; the dimensions
+  not listed (delivery on every Outcome first rubric) still count towards the score but not towards
   agreement.
 - **Each question type is calibrated on its own.** A type passes when it has at least **5 graded
   answers** of its own and agrees on at least **80%** of them. A pass on behavioral answers says

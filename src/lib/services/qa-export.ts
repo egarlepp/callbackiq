@@ -220,7 +220,7 @@ export const BACKUP_ONLY_TABLES: Record<string, string> = {
   __drizzle_migrations: "database version",
 };
 
-const METHOD_LABEL: Record<Methodology, string> = { classic: "Classic (STAR)", demo: "Demo" };
+const METHOD_LABEL: Record<Methodology, string> = { classic: "Classic (STAR)", demo: "Outcome first" };
 
 export function answerText(sentences: readonly CitedSentence[]): string {
   return sentences

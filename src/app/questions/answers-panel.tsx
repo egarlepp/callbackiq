@@ -8,7 +8,7 @@ import type { MyAnswer, MyAnswerKind, QuestionAnswers } from "@/lib/services/ban
 import { deleteAiAnswerAction, saveAiAnswerAction } from "./actions";
 
 const KIND_LABELS: Record<MyAnswerKind, string> = { interview: "Interview", practice: "Practice", mock: "Mock interview", flashcard: "Flashcard drill", written: "Written" };
-const METHOD_LABELS = { classic: "Classic STAR", demo: "Demo" } as const;
+const METHOD_LABELS = { classic: "Classic STAR", demo: "Outcome first" } as const;
 /** Own answers listed per question before "and N more". */
 const SHOW_MINE = 4;
 

@@ -779,7 +779,7 @@ whether Claude wrote an AI answer, with its gap count. **Answers** under a quest
 **Show answers** at the top opens them for every question on the page.
 
 **AI answers.** Tick questions (or none, to use the whole list) and press **AI answers**. Pick the
-ticked questions or every question in the list, Classic STAR or Demo, and whether to skip questions
+ticked questions or every question in the list, Classic STAR or Outcome first, and whether to skip questions
 that already have an AI answer. The panel shows how many answers it will write, the expected cost
 at list price (from your recent answer runs once there are some, otherwise a typical answer) and
 roughly how long it takes, before anything is sent. Claude writes each answer in your voice from
@@ -1077,7 +1077,7 @@ library as a draft (one per question per methodology).
 - A playbook saved as a single **.html page** (sections of questions, each with a model answer and,
   optionally, an outcome-first version) is read on this computer instead, with no Claude call. Each
   question keeps its theme, the rounds it came up in and its coaching notes. The answer becomes a
-  Classic draft and the outcome-first version a Demo draft. Nothing is linked to a fact yet, so every
+  Classic draft and the outcome-first version an Outcome first draft. Nothing is linked to a fact yet, so every
   claim is a gap until you link one. Importing a newer copy matches the questions you already have.
   A question worded like one in your bank, but not the same, lists the look-alikes: file the answer
   under one of them or add it as a new question.
@@ -1152,12 +1152,12 @@ are described in [rubrics/README.md](../rubrics/README.md).
 1. Leave about 5 answers of each question type you care about unreviewed: once you have seen
    Claude's score you can't judge it fairly, so reviewed answers drop out of this list.
 2. Grade those answers from 1 to 5 on each rubric dimension (at least 2 dimensions per answer),
-   without seeing Claude's score. Classic and Demo are graded separately (switch at the top of the
+   without seeing Claude's score. Classic and Outcome first are graded separately (switch at the top of the
    page). **Grade the next answer** picks from the type with the fewest blind grades. After you
    save, the page shows your grade beside Claude's; a regrade made after that no longer counts.
 3. **Run the agreement check** once you have at least 10 blind grades. The app scores the same
    answers and counts an answer as agreeing when every gated dimension you graded is within one
-   point of you. Classic rubrics gate on every dimension; Demo rubrics leave delivery (and a few
+   point of you. Classic rubrics gate on every dimension; Outcome first rubrics leave delivery (and a few
    other dimensions) out of the gate.
 4. **Each question type passes on its own**: it needs at least 5 graded answers of that type and
    agreement on at least 80% of them. A pass on behavioral answers says nothing about technical
@@ -1171,7 +1171,7 @@ are described in [rubrics/README.md](../rubrics/README.md).
 
 **Rubrics (change how a type is scored)**
 
-1. The **Rubrics** tab lists the twelve rubrics (six question types, Classic and Demo). Open one
+1. The **Rubrics** tab lists the twelve rubrics (six question types, Classic and Outcome first). Open one
    to see its weights, the 1/3/5 anchors, the targets, which dimensions are in the check and
    whether it is calibrated. The last column shows how often you changed Claude's score on each
    dimension, with your notes: a dimension you keep changing is the one to reword.
@@ -1200,7 +1200,7 @@ or interviewer.
 | Methodology | A strong answer | Use it for |
 | --- | --- | --- |
 | Classic (STAR, default) | Situation, Task, Action, Result, with the Action carrying most of it | Structured behavioral rounds |
-| Demo of you | Headline first (outcome with a number), how you got there, one proof point, at most one check-in, a strong close | Showing what working with you is like |
+| Outcome first (was "Demo of you") | The result with a number first, how you got there, one proof point, at most one check-in, a close tied to their role. Built on the idea that an interview is a demo of working with you; unlike STAR, the result comes first | Showing what working with you is like |
 
 - The app reads each question aloud. Press **Space** (or **Record answer**) to start and again to
   stop; after two minutes it tells you to start wrapping up. You can also upload a recording.

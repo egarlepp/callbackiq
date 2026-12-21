@@ -10,6 +10,7 @@ import { runExtraction } from "@/lib/services/extraction";
 import { listGradable, MIN_GRADED_ANSWERS, nextToGrade, runCalibration, saveHumanGrade, gradingCoverage } from "@/lib/services/grading";
 import { prepareReview, saveReview } from "@/lib/services/review";
 import {
+  averageScores,
   changedKeys,
   deleteScoreReview,
   estimateScoreCost,
@@ -209,5 +210,22 @@ describe("Score all and reviewing Claude's scores", () => {
     saveHumanGrade(db, rubrics, rest[MIN_GRADED_ANSWERS - 1]!.attemptId, { relevance: 4, specificity: 4 });
     const run = await runCalibration(ctx, scorer, rubrics);
     expect(run.answerCount).toBe(MIN_GRADED_ANSWERS);
+  });
+});
+
+describe("averageScores", () => {
+  it("averages both sides over the same answers", () => {
+    expect(
+      averageScores([
+        { claude: 80, you: 70 },
+        { claude: 60, you: 60 },
+        { claude: 90, you: null },
+      ]),
+    ).toEqual({ claude: 70, you: 65, count: 2 });
+  });
+
+  it("is null when nothing was reviewed", () => {
+    expect(averageScores([])).toBeNull();
+    expect(averageScores([{ claude: null, you: 50 }])).toBeNull();
   });
 });

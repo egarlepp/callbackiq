@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useCallback, useMemo, useState, type ReactNode } from "react";
 import { RowPanelsContext, rowPanelId } from "@/components/row-panels";
-import { tableClass, tableWrapClass, tdClass, thClass } from "@/components/ui";
+import { HoverInfo, tableClass, tableWrapClass, tdClass, thClass } from "@/components/ui";
 import { nextSort, parseTableSort, sortParamNames, sortRows, type SortDir, type SortValue } from "@/lib/table/sort";
 
 export interface TableColumn {
@@ -16,6 +16,10 @@ export interface TableColumn {
   sortable?: boolean;
   thClassName?: string;
   tdClassName?: string;
+  /** Hover text that explains the column, shown under the header (and on keyboard focus). */
+  hint?: ReactNode;
+  /** Which edge the hint lines up with; use "right" for columns near the right of the table. */
+  hintAlign?: "left" | "right";
 }
 
 export interface TableRow {
@@ -153,7 +157,14 @@ export function SortableTable({
             {columns.map((c) => {
               const canSort = c.sortable !== false;
               const active = sort?.key === c.key;
-              const label = c.label || (c.srLabel ? <span className="sr-only">{c.srLabel}</span> : null);
+              const plain = c.label || (c.srLabel ? <span className="sr-only">{c.srLabel}</span> : null);
+              const label = c.hint ? (
+                <HoverInfo text={c.hint} align={c.hintAlign} focusable={!canSort}>
+                  <span className="underline decoration-dotted decoration-1 underline-offset-4">{plain}</span>
+                </HoverInfo>
+              ) : (
+                plain
+              );
               return (
                 <th key={c.key} scope="col" className={`${thClassName} ${c.thClassName ?? ""}`} aria-sort={canSort ? ariaSort(c.key, sort?.dir) : undefined}>
                   {canSort ? (
