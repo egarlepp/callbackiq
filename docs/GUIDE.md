@@ -378,8 +378,10 @@ you added from it.
 
 The header groups pages in the order you work: **Jobs** (companies, jobs, job descriptions,
 calendar invites), **Interviews** (before the call: cheat sheets and questions to ask; after it:
-import a transcript, thank-you notes, lessons learned), **Questions**, **Practice** (including
-**My best answers**), then **Insights** (see how it is going). Your photo at the top right opens a
+import a transcript, thank-you notes, lessons learned), **Questions** (the bank, categories,
+patterns and **My best answers**), **Calibrate** (the story map, and **Scoring**: rubrics, review
+scores and the scorer check, as three tabs), then **Practice** (drill, practice out loud, mock
+interviews and **Progress**). Your photo at the top right opens a
 menu with **Profile**, **Settings** and **Guide**. The **Setup** card on Home and the **Guide**
 page show what is still missing.
 
@@ -789,6 +791,13 @@ app stops it, and running it again with Skip ticked finishes the rest. **Save to
 copies an AI answer into the library as a draft to edit and verify there; it never replaces a
 verified best answer.
 
+**Questions, Patterns** groups the questions from your real interviews by the interviewer's part
+  in the process (Recruiter, Hiring manager...) or by the kind of round, and shows each group's
+  question types, categories and most-asked questions. Each group says how much it rests on:
+  **One interview**, **One company**, **Early signal**, or **Pattern** once it has 4 interviews at
+  two or more companies. **Asked at more than one company** lists the questions two or more
+  companies asked, with who asked them and in which rounds. Worked out on this PC; nothing is sent.
+
 **Sorting.** Click any column header in a list table, here or elsewhere in the app, to sort by
 it; click again to reverse and a third time to go back to the page's own order. The sort is kept
 in the page address, so a reload or the Filter button keeps it. On the Question bank the sort
@@ -1054,28 +1063,7 @@ Star an answer as **Useful** (in What they said) to mark one worth reusing in yo
   page, tagged with the company, the interview and the interviewers' roles.
 - Everything here runs on this computer; nothing is sent to Claude.
 
-### Step 7. Practice out loud
-
-**Practice, Practice out loud.** Choose a methodology and, optionally, a category, company, role
-or interviewer.
-
-| Methodology | A strong answer | Use it for |
-| --- | --- | --- |
-| Classic (STAR, default) | Situation, Task, Action, Result, with the Action carrying most of it | Structured behavioral rounds |
-| Demo of you | Headline first (outcome with a number), how you got there, one proof point, at most one check-in, a strong close | Showing what working with you is like |
-
-- The app reads each question aloud. Press **Space** (or **Record answer**) to start and again to
-  stop; after two minutes it tells you to start wrapping up. You can also upload a recording.
-- The recording is encrypted, transcribed on this PC, and shown for you to fix before scoring.
-- You get a 0 to 100 score against the rubric, **Delivery facts** (fillers with a count per word,
-  length, pace, lead-in, hedges, I vs we, numbers, long pauses, counted on this PC), Good, Bad and
-  Ugly feedback, and a suggested answer built only from your verified facts. **Highlight counted
-  words** marks them in your answer. "Kind of" and "sort of" count as hedges, not fillers; change
-  either list in **Settings, Words counted**.
-- Retry, skip, or move on. Questions you have not practiced, scored low on, or that are due for
-  review come up more often.
-
-### Step 8. Save your best answers and drill them
+### Step 7. Write your best answers
 
 **Library.** On a scored answer, **Save as my best answer** puts the suggested answer in your
 library as a draft (one per question per methodology).
@@ -1131,94 +1119,17 @@ library as a draft (one per question per methodology).
 rate yourself. Misses come back in ten minutes; answers you know are spaced further apart. It can be
 limited to one targeted role.
 
-### Step 9. Run a mock interview
+### Step 8. Check your story coverage
 
-**Practice, Mock interview.** A full interview of 5 to 8 questions (6 by default) in a realistic
-order: a motivation opener, core questions across the role's competencies, a curveball, and a
-closing question.
-
-- After an answer, Claude may ask one short follow-up, up to 3 per interview.
-- Scoring happens once, at the end, followed by a debrief: how it would land, three fixes, what to
-  keep doing, and which competencies the interview showed.
-- It needs at least three questions in your bank (for the chosen role, if you pick one).
-
-**Rehearse one round.** A full mock of one round of a job, from **Run a full mock of this round**
-in the round's drawer (Questions to expect) or the **Rehearse one round** table on Mock interview.
-
-- It follows the round's agenda in order. Each part asks its questions to expect, with the part's
-  minutes shared out as the clock for each answer. A part with no questions (a case presentation,
-  the introductions) is one spoken turn on its own clock. Questions in no part go to the main part.
-- It always ends on your questions for them. The opening of a part and your questions are read by
-  the debrief but not scored against a question rubric.
-- The debrief judges the round's **What they judge** lines instead of the job's competencies, and
-  shows the time you spoke in each part against its minutes.
-- The round needs questions to expect or an agenda. Its questions are added to your question bank
-  first, marked as expected, as the drill does.
-
-### The interview page: before, during and after the call
-
-Each interview has its own page: **Interview page** in the job's Interviews table, on its cheat
-sheet, or click the interview on Home. It has three tabs.
-
-- **Before the call**: your prep steps on a timeline with the call in its place; a **run of show**
-  that splits the call into parts with what to land in each (suggested from the interview's name,
-  **Edit the plan** to change it); likely questions as cards (from earlier interviews for this job,
-  the cheat sheet and the job description) that turn over to your best answer; who you're meeting
-  and your questions to ask. Questions from your **Questions to ask** library that fit this
-  interview are suggested, ranked by company, interview, who you are meeting and the job, each
-  with the reason it fits; tick them to add them to the interview's list.
-- **Live**: a timer that follows the run of show, your 20-second intro, proof points, knockout
-  risks, a story finder over the likely questions, questions to tick off, and notes that save as
-  you type. **Open live view** opens it in its own window for a second screen. Keys: Space starts or
-  pauses the timer, / finds a story, N jumps to notes.
-- **After the call**: your live notes, the debrief and thank-you notes, and the transcript. Tick
-  the questions you asked and note what they said; the answers show in the Questions to ask
-  library, and a question already asked at this job is marked when you prepare the next round.
-- **Read as dossier** shows the same interview as one long read, interviewer first, ready to print.
-  The one-page cheat sheet is still the thing to print for the call itself.
-
-### Step 10. Debrief after each interview
-
-**Jobs, Jobs**, then the job. Once an interview's date arrives, **Write your debrief** opens
-under it: how it went, what they asked and what you discussed, what went well, what to do better,
-and next steps.
-
-- **Fill in from the transcript** (once a transcript or notes are attached) has Claude write what
-  they asked grouped by topic, a heading with a few points under it, plus what went well and what
-  to do better, each tied to a moment in the call. Empty boxes take Claude's text as a draft; a box
-  you already wrote keeps your words and shows Claude's version beside it to use, add below yours,
-  or dismiss. Nothing is kept until you **Save debrief**.
-- Tick **Also import what they asked as interview notes** to send the topics to Sources, tagged
-  with the company, role and interviewers, ready to extract questions into your bank.
-- **Thank-you notes** sit under each interview. **Draft with Claude** writes one short note per
-  interviewer from your debrief and the job's brief; **Write my own** adds blank ones. Claude only
-  refers to topics in your notes and leaves [placeholders] for anything it does not know. Copy each
-  into your own mail and **Mark as sent**; the app sends nothing. Drafting again rewrites only notes
-  not yet marked sent.
-- **Interviews, Thank-you notes** lists every note in one sortable table: company, job, interview
-  number and date, who it is for with their title, subject and status.
-- Debriefs feed the job's brief, so the next round's suggested answers and mock interviews take
-  them into account.
-
-### Step 11. Check coverage and progress
-
-- **Insights, Story map** lays your verified best answers against a role's competencies. Answers
+- **Calibrate, Story map** lays your verified best answers against a role's competencies. Answers
   that cite the same achievement count as one story. It shows competencies with no story and stories
   carrying too much on their own. Worked out on this PC; nothing is sent.
-- **Insights, Progress** shows weekly score, pace, fillers, long pauses and answer length, with the
-  rubric's targets shaded. Below them, **Delivery facts** shows fillers per minute by week for
-  practice (measured) and interviews (as written), your most used fillers, and your answer habits
-  in your first answers against your latest.
-- **Insights, Patterns** groups the questions from your real interviews by the interviewer's part
-  in the process (Recruiter, Hiring manager...) or by the kind of round, and shows each group's
-  question types, categories and most-asked questions. Each group says how much it rests on:
-  **One interview**, **One company**, **Early signal**, or **Pattern** once it has 4 interviews at
-  two or more companies. **Asked at more than one company** lists the questions two or more
-  companies asked, with who asked them and in which rounds. Worked out on this PC; nothing is sent.
+- Fill the gaps here before you practice: a competency with no story is the one to write next.
 
-### Step 12. Review Claude's scores and check the scorer
+### Step 9. Calibrate the scorer
 
-**Insights, Review scores** and **Insights, Check the scorer.** Scores read **Uncalibrated** until
+**Calibrate, Scoring** has three tabs in order: **Rubrics**, **Review scores** and **Check the
+scorer**. Scores read **Uncalibrated** until
 the check passes. Nothing is blocked by it. The rubrics themselves (dimensions, weights, targets)
 are described in [rubrics/README.md](../rubrics/README.md).
 
@@ -1260,7 +1171,7 @@ are described in [rubrics/README.md](../rubrics/README.md).
 
 **Rubrics (change how a type is scored)**
 
-1. **Insights, Rubrics** lists the twelve rubrics (six question types, Classic and Demo). Open one
+1. The **Rubrics** tab lists the twelve rubrics (six question types, Classic and Demo). Open one
    to see its weights, the 1/3/5 anchors, the targets, which dimensions are in the check and
    whether it is calibrated. The last column shows how often you changed Claude's score on each
    dimension, with your notes: a dimension you keep changing is the one to reword.
@@ -1280,6 +1191,103 @@ are described in [rubrics/README.md](../rubrics/README.md).
 - [ ] Before the interview: one mock interview, then fix the weakest story on the Story map
 
 ---
+
+### Step 10. Practice out loud
+
+**Practice, Practice out loud.** Choose a methodology and, optionally, a category, company, role
+or interviewer.
+
+| Methodology | A strong answer | Use it for |
+| --- | --- | --- |
+| Classic (STAR, default) | Situation, Task, Action, Result, with the Action carrying most of it | Structured behavioral rounds |
+| Demo of you | Headline first (outcome with a number), how you got there, one proof point, at most one check-in, a strong close | Showing what working with you is like |
+
+- The app reads each question aloud. Press **Space** (or **Record answer**) to start and again to
+  stop; after two minutes it tells you to start wrapping up. You can also upload a recording.
+- The recording is encrypted, transcribed on this PC, and shown for you to fix before scoring.
+- You get a 0 to 100 score against the rubric, **Delivery facts** (fillers with a count per word,
+  length, pace, lead-in, hedges, I vs we, numbers, long pauses, counted on this PC), Good, Bad and
+  Ugly feedback, and a suggested answer built only from your verified facts. **Highlight counted
+  words** marks them in your answer. "Kind of" and "sort of" count as hedges, not fillers; change
+  either list in **Settings, Words counted**.
+- Retry, skip, or move on. Questions you have not practiced, scored low on, or that are due for
+  review come up more often.
+
+### Step 11. Run a mock interview
+
+**Practice, Mock interview.** A full interview of 5 to 8 questions (6 by default) in a realistic
+order: a motivation opener, core questions across the role's competencies, a curveball, and a
+closing question.
+
+- After an answer, Claude may ask one short follow-up, up to 3 per interview.
+- Scoring happens once, at the end, followed by a debrief: how it would land, three fixes, what to
+  keep doing, and which competencies the interview showed.
+- It needs at least three questions in your bank (for the chosen role, if you pick one).
+
+**Rehearse one round.** A full mock of one round of a job, from **Run a full mock of this round**
+in the round's drawer (Questions to expect) or the **Rehearse one round** table on Mock interview.
+
+- It follows the round's agenda in order. Each part asks its questions to expect, with the part's
+  minutes shared out as the clock for each answer. A part with no questions (a case presentation,
+  the introductions) is one spoken turn on its own clock. Questions in no part go to the main part.
+- It always ends on your questions for them. The opening of a part and your questions are read by
+  the debrief but not scored against a question rubric.
+- The debrief judges the round's **What they judge** lines instead of the job's competencies, and
+  shows the time you spoke in each part against its minutes.
+- The round needs questions to expect or an agenda. Its questions are added to your question bank
+  first, marked as expected, as the drill does.
+
+### Step 12. Watch your progress
+
+- **Practice, Progress** shows weekly score, pace, fillers, long pauses and answer length, with the
+  rubric's targets shaded. Below them, **Delivery facts** shows fillers per minute by week for
+  practice (measured) and interviews (as written), your most used fillers, and your answer habits
+  in your first answers against your latest.
+
+### The interview page: before, during and after the call
+
+Each interview has its own page: **Interview page** in the job's Interviews table, on its cheat
+sheet, or click the interview on Home. It has three tabs.
+
+- **Before the call**: your prep steps on a timeline with the call in its place; a **run of show**
+  that splits the call into parts with what to land in each (suggested from the interview's name,
+  **Edit the plan** to change it); likely questions as cards (from earlier interviews for this job,
+  the cheat sheet and the job description) that turn over to your best answer; who you're meeting
+  and your questions to ask. Questions from your **Questions to ask** library that fit this
+  interview are suggested, ranked by company, interview, who you are meeting and the job, each
+  with the reason it fits; tick them to add them to the interview's list.
+- **Live**: a timer that follows the run of show, your 20-second intro, proof points, knockout
+  risks, a story finder over the likely questions, questions to tick off, and notes that save as
+  you type. **Open live view** opens it in its own window for a second screen. Keys: Space starts or
+  pauses the timer, / finds a story, N jumps to notes.
+- **After the call**: your live notes, the debrief and thank-you notes, and the transcript. Tick
+  the questions you asked and note what they said; the answers show in the Questions to ask
+  library, and a question already asked at this job is marked when you prepare the next round.
+- **Read as dossier** shows the same interview as one long read, interviewer first, ready to print.
+  The one-page cheat sheet is still the thing to print for the call itself.
+
+### Step 13. Debrief after each interview
+
+**Jobs, Jobs**, then the job. Once an interview's date arrives, **Write your debrief** opens
+under it: how it went, what they asked and what you discussed, what went well, what to do better,
+and next steps.
+
+- **Fill in from the transcript** (once a transcript or notes are attached) has Claude write what
+  they asked grouped by topic, a heading with a few points under it, plus what went well and what
+  to do better, each tied to a moment in the call. Empty boxes take Claude's text as a draft; a box
+  you already wrote keeps your words and shows Claude's version beside it to use, add below yours,
+  or dismiss. Nothing is kept until you **Save debrief**.
+- Tick **Also import what they asked as interview notes** to send the topics to Sources, tagged
+  with the company, role and interviewers, ready to extract questions into your bank.
+- **Thank-you notes** sit under each interview. **Draft with Claude** writes one short note per
+  interviewer from your debrief and the job's brief; **Write my own** adds blank ones. Claude only
+  refers to topics in your notes and leaves [placeholders] for anything it does not know. Copy each
+  into your own mail and **Mark as sent**; the app sends nothing. Drafting again rewrites only notes
+  not yet marked sent.
+- **Interviews, Thank-you notes** lists every note in one sortable table: company, job, interview
+  number and date, who it is for with their title, subject and status.
+- Debriefs feed the job's brief, so the next round's suggested answers and mock interviews take
+  them into account.
 
 ## Part 4. Keeping it running
 
@@ -1432,4 +1440,4 @@ See [SECURITY.md](../SECURITY.md) for the encryption design and its known limits
 | Mock interview will not start | Fewer than three questions for that choice | Import more, or pick "Any role" |
 | Calendar shows "refused the link" or "does not exist" | The link was reset or unpublished, or your organization blocks publishing | Copy the link again (Settings, Calendars has the steps), remove the old calendar and connect the new link |
 | Calendar connected but no interviews listed | Outlook published with busy times only, the invite has not reached the feed yet, or it does not look like an interview | Republish with **Can view all details**; wait and click Refresh; or click **Show other events** |
-| Scores say Uncalibrated | No agreement check has passed for this question type under this methodology, rubric version and model (a type needs 5 blind grades of its own) | Optional: see Step 12 |
+| Scores say Uncalibrated | No agreement check has passed for this question type under this methodology, rubric version and model (a type needs 5 blind grades of its own) | Optional: see Step 9 |

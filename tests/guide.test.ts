@@ -82,7 +82,7 @@ describe("in-app guide", () => {
       finishedMocks: 1,
       calibrationPassed: true,
     });
-    expect(Object.entries(finished).filter(([, s]) => s !== "done").map(([id]) => id)).toEqual(["insights"]);
+    expect(Object.entries(finished).filter(([, s]) => s !== "done").map(([id]) => id)).toEqual(["insights", "progress"]);
   });
 
   it("asks for a debrief after each past interview", () => {
@@ -127,7 +127,7 @@ describe("guide progress helpers", () => {
 
   it("counts only required steps toward done", () => {
     const counts = guideCounts(steps);
-    expect(counts.required).toBe(GUIDE_STEPS.length - 3);
+    expect(counts.required).toBe(GUIDE_STEPS.length - 4);
     expect(counts.done).toBe(2);
     expect(counts.warn).toBe(3);
     expect(counts.optional).toBe(2);
@@ -153,6 +153,8 @@ describe("guide progress helpers", () => {
       verifiedFacts: 2,
       analyzedRoles: 1,
       briefs: 1,
+      libraryAnswers: 1,
+      verifiedLibraryAnswers: 1,
     });
     expect(nextSteps(prepared).length).toBeGreaterThan(0);
     expect(homeSetupCardShown(prepared)).toBe(false);

@@ -59,10 +59,11 @@ describe("grouped navigation", () => {
     expect(NAV).toHaveLength(6);
     const hrefs = headerLinks().map((l) => l.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
-    for (const href of ["/guide", "/import", "/profile", "/companies", "/questions", "/practice", "/mock", "/library", "/library/drill", "/progress", "/stories", "/grading", "/rubrics", "/settings", "/cheat-sheets", "/questions-to-ask", "/thank-you-notes", "/lessons", "/jobs", "/jobs/calendar"]) {
+    for (const href of ["/guide", "/import", "/profile", "/companies", "/questions", "/practice", "/mock", "/library", "/library/drill", "/progress", "/stories", "/patterns", "/rubrics", "/settings", "/cheat-sheets", "/questions-to-ask", "/thank-you-notes", "/lessons", "/jobs", "/jobs/calendar"]) {
       expect(hrefs).toContain(href);
     }
-    expect(NAV.filter(isGroup).map((g) => g.label)).toEqual(["Jobs", "Interviews", "Questions", "Practice", "Insights"]);
+    expect(NAV.filter(isGroup).map((g) => g.label)).toEqual(["Jobs", "Interviews", "Questions", "Calibrate", "Practice"]);
+    for (const path of ["/grading", "/grading/review", "/rubrics/edit"]) expect(activeHref(path)).toBe("/rubrics");
     expect(USER_MENU.map((l) => l.href)).toEqual(["/profile", "/settings", "/guide"]);
   });
 
@@ -73,8 +74,9 @@ describe("grouped navigation", () => {
       ["Before the call", ["Questions to ask", "Cheat sheets"]],
       ["After the call", ["Imports", "Thank-you notes", "Lessons learned"]],
     ]);
-    expect(menu("Questions")).toEqual([["What they ask", ["Question bank", "Categories"]], ["What you answer", ["My best answers"]]]);
-    expect(menu("Practice")).toEqual([["Easiest first", ["Drill", "Practice out loud", "Mock interview"]]]);
+    expect(menu("Questions")).toEqual([["What they ask", ["Question bank", "Categories", "Patterns"]], ["What you answer", ["My best answers"]]]);
+    expect(menu("Calibrate")).toEqual([["Where you stand", ["Story map"]], ["Trust the scores", ["Scoring"]]]);
+    expect(menu("Practice")).toEqual([["Easiest first", ["Drill", "Practice out loud", "Mock interview"]], ["How it's going", ["Progress"]]]);
   });
 
   it("keeps every menu hint short enough for one line", () => {
