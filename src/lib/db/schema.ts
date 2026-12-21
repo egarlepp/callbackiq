@@ -1160,6 +1160,31 @@ export const stories = sqliteTable("stories", {
   updatedAt: updatedAt(),
 });
 
+/**
+ * A story Claude proposed from the user's best answers, waiting for the user
+ * to save, edit or discard it. Nothing here counts anywhere until it is saved
+ * as a story. With fitsStoryId set it is not a new story: Claude thinks the
+ * answers tell a story the user already has.
+ */
+export const storyDrafts = sqliteTable("story_drafts", {
+  id: id(),
+  title: text("title").notNull(),
+  headline: text("headline"),
+  situation: text("situation").notNull().default(""),
+  task: text("task").notNull().default(""),
+  action: text("action").notNull().default(""),
+  result: text("result").notNull().default(""),
+  /** Facts already on the Profile that the story proves. */
+  factIds: text("fact_ids", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+  /** An achievement the answers state that is not on the Profile yet; saved as an unverified fact. */
+  newAchievement: text("new_achievement"),
+  competencies: text("competencies", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+  /** Best answers (answer_library ids) the story was pulled from. */
+  answerIds: text("answer_ids", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+  fitsStoryId: text("fits_story_id").references(() => stories.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
+});
+
 // ── Questions ───────────────────────────────────────────────────────────────
 
 export const questions = sqliteTable(
@@ -1455,6 +1480,8 @@ export const answerLibrary = sqliteTable(
     drillEase: real("drill_ease").notNull().default(2.5),
     drillDueAt: integer("drill_due_at", { mode: "timestamp_ms" }),
     drillCount: integer("drill_count").notNull().default(0),
+    /** The story this answer tells, if any. Only answers that tell a story show on the Story map. */
+    storyId: text("story_id").references(() => stories.id, { onDelete: "set null" }),
     updatedAt: updatedAt(),
   },
   (t) => [uniqueIndex("answer_library_question_method_uq").on(t.questionId, t.methodology)],
