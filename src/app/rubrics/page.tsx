@@ -1,3 +1,4 @@
+import { ScoringTabs } from "@/components/scoring-tabs";
 import Link from "next/link";
 import { BookOpen, Copy, Lightbulb, Ruler, Trash2 } from "lucide-react";
 import { deleteUserRubricAction } from "../actions";
@@ -35,10 +36,11 @@ export default async function RubricsPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Rubrics">
+      <PageHeader title="Scoring">
         How Claude scores each type of answer. The built-in rubrics are read only; <strong>Make my version</strong> copies
         one into your vault so you can change it. New scores use the newest version of each.
       </PageHeader>
+      <ScoringTabs active="rubrics" />
       {sp.error ? <Banner tone="error">{friendlyError(sp.error)}</Banner> : null}
       {sp.saved ? <Banner tone="ok">Saved as your version. New scores for this type use it, and it starts uncalibrated.</Banner> : null}
       {sp.deleted ? <Banner tone="ok">Your version was deleted. New scores go back to the version before it.</Banner> : null}

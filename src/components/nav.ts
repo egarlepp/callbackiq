@@ -4,11 +4,9 @@ import {
   Briefcase,
   Building2,
   CalendarPlus,
-  ClipboardCheck,
   FileText,
   Layers,
   Lightbulb,
-  ListChecks,
   Mail,
   Map as MapIcon,
   MessageCircleQuestion,
@@ -28,7 +26,8 @@ import {
 /*
  * The main navigation, left to right, in the order you work: run the search
  * (Jobs), get through each round (Interviews), build up the questions you are
- * asked and your answers to them, practice, then see how it is going. Inside
+ * asked and your answers to them, calibrate (are your stories covered, are the
+ * scores fair), then practice and watch how it is going. Inside
  * each menu the items follow the same working order, and each hint fits on
  * one line of the menu. Your Profile, Settings and the Guide live in the photo
  * menu at the right of the header (USER_MENU). Plain links sit on the bar;
@@ -115,12 +114,30 @@ export const NAV: readonly NavEntry[] = [
         items: [
           { p: "prepare", href: "/questions", label: "Question bank", hint: "Every question asked, by company", icon: MessageCircleQuestion },
           { p: "prepare", href: "/questions/categories", label: "Categories", hint: "What each question tests", icon: Tags },
+          { p: "prepare", href: "/patterns", label: "Patterns", hint: "What each interviewer and round asks", icon: ScanSearch },
         ],
       },
       {
         title: "What you answer",
         items: [
           { p: "prepare", href: "/library", label: "My best answers", hint: "Your verified answer to each question", icon: Star },
+        ],
+      },
+    ],
+  },
+  {
+    label: "Calibrate",
+    sections: [
+      {
+        title: "Where you stand",
+        items: [
+          { p: "prepare", href: "/stories", label: "Story map", hint: "Which stories cover which competency", icon: MapIcon },
+        ],
+      },
+      {
+        title: "Trust the scores",
+        items: [
+          { p: "prepare", href: "/rubrics", label: "Scoring", hint: "Rubrics, then review, then check Claude", icon: Ruler, also: ["/grading"] },
         ],
       },
     ],
@@ -136,19 +153,10 @@ export const NAV: readonly NavEntry[] = [
           { p: "practice", href: "/mock", label: "Mock interview", hint: "A full interview with follow-ups", icon: Users },
         ],
       },
-    ],
-  },
-  {
-    label: "Insights",
-    sections: [
       {
+        title: "How it's going",
         items: [
-          { p: "prove", href: "/progress", label: "Progress", hint: "Score and delivery over time", icon: BarChart3 },
-          { p: "prove", href: "/patterns", label: "Patterns", hint: "What each interviewer and round asks", icon: ScanSearch },
-          { p: "prove", href: "/stories", label: "Story map", hint: "Which stories cover which competency", icon: MapIcon },
-          { p: "prove", href: "/grading/review", label: "Review scores", hint: "Agree with or change Claude's scores", icon: ListChecks },
-          { p: "prove", href: "/grading", label: "Check the scorer", hint: "Grade a few answers blind to check Claude", icon: ClipboardCheck },
-          { p: "prove", href: "/rubrics", label: "Rubrics", hint: "How each answer type is scored", icon: Ruler },
+          { p: "practice", href: "/progress", label: "Progress", hint: "Score and delivery over time", icon: BarChart3 },
         ],
       },
     ],

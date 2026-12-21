@@ -47,7 +47,7 @@ added for the Demo methodology.
 | curveball / _demo | 30–120 s / 30–90 s | 120–170 | 4 |
 | closing / _demo | 20–90 s / 20–60 s | 130–170 | 3 |
 
-The targets are shown beside your figures on a practice attempt and shaded on Insights, Progress. Pace, fillers and length are measured on this
+The targets are shown beside your figures on a practice attempt and shaded on Practice, Progress. Pace, fillers and length are measured on this
 computer from the transcript and the recording.
 
 With every answer the scorer also gets one line of **Delivery facts** counted in code
@@ -70,7 +70,7 @@ agreement check) uses the version it was first scored under, so old and new scor
 ## Calibration: the agreement check
 
 Scores carry an **Uncalibrated** label until the scorer is shown to agree with you
-(**Insights, Check the scorer**). The rules (`src/lib/services/grading.ts`):
+(**Calibrate, Scoring, Check the scorer**). The rules (`src/lib/services/grading.ts`):
 
 - You grade your own answers 1–5 on at least 2 dimensions each, **blind**: before you see
   Claude's score. The check needs **10 blind grades** of the methodology to run at all.
@@ -99,7 +99,7 @@ The same check can run from the terminal on a JSON file of grades with `npm run 
 
 ### In the app: Make my version
 
-**Insights, Rubrics** shows all twelve rubrics with their weights, anchors, targets, which
+**Calibrate, Scoring, Rubrics** shows all twelve rubrics with their weights, anchors, targets, which
 dimensions are in the agreement check, whether each is calibrated, and, per dimension, how often
 you changed Claude's score on Review scores (with your latest notes). The files here stay read
 only; **Make my version** copies one into your vault (the `user_rubrics` table, encrypted with the

@@ -1,3 +1,4 @@
+import { ScoringTabs } from "@/components/scoring-tabs";
 import { SortableTable } from "@/components/sortable-table";
 import Link from "next/link";
 import { ClipboardCheck, Scale } from "lucide-react";
@@ -48,7 +49,7 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Check the scorer">
+      <PageHeader title="Scoring">
         Grade a few answers blind, before you see Claude&apos;s score. The app then scores the same answers and checks it
         lands within one point of you on at least {pct(CALIBRATION_GATE)} of them. Each method is graded and checked
         separately. To go through Claude&apos;s scores quickly instead, use{" "}
@@ -57,6 +58,7 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
         </Link>
         .
       </PageHeader>
+      <ScoringTabs active="check" />
       <MethodologyToggle current={methodology} hrefFor={(m) => (m === DEFAULT_METHODOLOGY ? "/grading" : `/grading?method=${m}`)} />
       <p className="mb-4 text-sm text-muted">
         {METHODOLOGY_LABELS[methodology]}: {METHODOLOGY_HINTS[methodology]}

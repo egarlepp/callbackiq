@@ -27,6 +27,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.59.0",
+    date: "2026-12-21",
+    summary: "The menus follow the order you work in: Questions, then Calibrate, then Practice last.",
+    groups: [
+      {
+        area: "Menus",
+        items: [
+          "Insights is now Calibrate and sits before Practice, which moves to the end of the bar: learn what they ask and write your answers, check your stories and the scorer, then practice.",
+          "Calibrate holds the Story map and Scoring. Scoring is one page with three tabs in order: Rubrics, Review scores and Check the scorer. Old links still open the right tab.",
+          "Patterns moves to Questions, next to the Question bank it reads from. Progress moves to the end of Practice, under How it's going.",
+        ],
+      },
+      {
+        area: "Guide",
+        items: [
+          "The Guide follows the same order: Write your best answers, Check your story coverage and Calibrate the scorer now come before practice, and a new Watch your progress step follows the mock interview.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.58.0",
     date: "2026-12-21",
     summary: "Delivery facts: filler words, hedges, lead-in, numbers and more, counted on every answer.",

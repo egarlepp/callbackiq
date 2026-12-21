@@ -40,16 +40,16 @@ More screens: [Job Pipeline](docs/screenshots/08-job-pipeline.png) with open and
 | **Imports** | One page with **Import new** and **Imported** tabs, each import listing the steps left on it. Transcripts and notes (.txt, .md, .docx, .pdf or pasted) and whole recorded interviews. Claude extracts each question, who asked it and your answer; you review before anything joins your bank. An interview playbook saved as one HTML page is read locally, with its themes, rounds, proof points, answer upgrades and lessons learned |
 | **Transcripts** | **Who said what** for every transcript: speakers told apart by the recording itself (your microphone is louder) and named by Claude, times from the recording, a queue of lines the recording couldn't settle that you check by ear, fixes to misheard words, find and replace, and copy or export. Word fixes you make are remembered, so the next recording spells those names your way |
 | **Profile** | Your home in the app, opened from your photo at the top right: name, headline, regions, an optional photo (encrypted, never sent to Claude), proof points from your playbook, career and imports. Facts from your CV and LinkedIn (data export ZIP read locally, or the profile PDF). Everything arrives unverified; you verify each fact. Look-alikes of facts you have are flagged for you to decide, with an optional **Ask Claude too** check for repeats worded differently |
-| **Question bank** | Your own categories (Hiring, Coaching, Demo capability…) suggested by Claude on import; filters by type, category, company, role, interviewer, theme and round; Company, Job and Round columns; bulk tagging; sortable tables across the app |
-| **Practice** | Spoken practice under two methodologies, **Classic (STAR)** and **Demo of you**. Local transcription, a 0-100 rubric score, delivery figures (pace, fillers, pauses), Good/Bad/Ugly feedback and a suggested answer that cites only verified facts. Adjustable timer, random question, mock interviews with follow-ups and a debrief, a full mock of one round (its agenda in order, a clock per part, a debrief on what that round judges), and a flashcard drill |
+| **Question bank** | Your own categories (Hiring, Coaching, Demo capability…) suggested by Claude on import; filters by type, category, company, role, interviewer, theme and round; Company, Job and Round columns; bulk tagging; sortable tables across the app; **Patterns** (what each kind of interviewer and each kind of round asks across every company, worked out locally) |
+| **Practice** | Spoken practice under two methodologies, **Classic (STAR)** and **Demo of you**. Local transcription, a 0-100 rubric score, delivery figures (pace, fillers, pauses), Good/Bad/Ugly feedback and a suggested answer that cites only verified facts. Adjustable timer, random question, mock interviews with follow-ups and a debrief, a full mock of one round (its agenda in order, a clock per part, a debrief on what that round judges), a flashcard drill, and weekly progress trends |
 | **Library** | Your verified best answers, one per question per methodology, each claim tied to a fact. Answers citing a changed fact are flagged for a re-check |
 | **After the call** | Debrief fill-in from the transcript, thank-you note drafts (you send them from your own mail; the app sends nothing), and a **Questions to ask** library that records what they said back |
 | **Lessons learned** | Lessons from your playbook and debriefs, each with a check Claude can score a real call against: kept, partly kept or missed, with your own words quoted |
-| **Insights** | A story coverage map, weekly progress trends, **Patterns** (what each kind of interviewer and each kind of round asks across every company, worked out locally), and an optional scorer agreement check that calibrates each question type on its own |
+| **Calibrate** | A story coverage map, and **Scoring**: the rubrics, reviewing Claude's scores, and an optional scorer agreement check that calibrates each question type on its own, as three tabs in order |
 | **Settings** | Your Claude key, passphrase and recovery key changes, **AI models and usage** (a model per task, other services or local models, estimated cost per run), speech models (download one in a click, or use Handy's) with a log of every run, calendar feeds, theme colors, and backup |
 | **Your data** | Encrypted backup and restore that carries your theme too, and a plain questions-and-answers export |
 
-The header groups pages in the order you work: Jobs, Interviews, Questions, Practice and Insights,
+The header groups pages in the order you work: Jobs, Interviews, Questions, Calibrate and Practice,
 with Profile, Settings and Guide under your photo. The bar under the header always shows the menu
 a page is in, then its own steps.
 
@@ -76,19 +76,19 @@ written anchors; the 0-100 score is the weighted sum, and each dimension lands i
 and calibration runs record which methodology and rubric version produced them, so they are never
 mixed.
 
-Answers from imported interviews wait unscored until you press **Score all** on **Insights,
-Review scores**: Claude scores each with the newest Classic rubric for its type, in the background,
+Answers from imported interviews wait unscored until you press **Score all** on **Calibrate,
+Scoring, Review scores**: Claude scores each with the newest Classic rubric for its type, in the background,
 and shows the estimated cost first. You then go through the scores and agree, or change a score
 and say why; your changes are kept beside Claude's and point at rubric dimensions that need work.
 
-Scores read **Uncalibrated** until the optional agreement check (Insights, Check the scorer) passes
+Scores read **Uncalibrated** until the optional agreement check (Calibrate, Scoring, Check the scorer) passes
 for that question type: at least 5 answers of the type that you graded **blind** (before seeing
 Claude's score), with Claude within one point of you on at least 80% of them (10 blind grades to
 run the check at all). Answers you reviewed, and grades made after seeing Claude's score, are
 left out of the check. A pass holds for
 that methodology, rubric version and model.
 
-**Insights, Rubrics** shows every rubric in the app, with where you changed Claude's scores most.
+**Calibrate, Scoring, Rubrics** shows every rubric in the app, with where you changed Claude's scores most.
 **Make my version** copies a rubric into your vault so you can change its weights, anchors,
 targets and which dimensions count in the check; your version (v101 and up) scores new answers
 from then on and starts uncalibrated. The weights, targets, gate rules and how to change a rubric
@@ -283,7 +283,7 @@ only and write nothing to disk; transcript and answer text is sent to the Claude
 | Scorer agreement | `npm run spike:score -- --graded <graded-answers.json> --repeat 2 [--methodology demo]` | Within ±1 of your grades on at least 80% of answers (the in-app check also asks this of each question type, with at least 5 answers each) |
 | Transcription | `npm run spike:whisper -- --audio <answer.m4a> --model <ggml-small.en.bin>` | Faster than real time (needs the whisper.cpp CLI) |
 
-Formats are in `fixtures/spike/`. The in-app agreement check (Insights, Check the scorer) does the same as
+Formats are in `fixtures/spike/`. The in-app agreement check (Calibrate, Scoring, Check the scorer) does the same as
 the scorer script with your saved grades.
 
 ## Not built yet

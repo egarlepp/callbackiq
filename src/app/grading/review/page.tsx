@@ -1,3 +1,4 @@
+import { ScoringTabs } from "@/components/scoring-tabs";
 import Link from "next/link";
 import { Bot, CheckCheck, ClipboardCheck, Filter, Hash, Hourglass, ListChecks, MessageCircleWarning, PencilLine, Sparkles, Timer, UserRound } from "lucide-react";
 import { scoreAllAction } from "../../actions";
@@ -66,10 +67,11 @@ export default async function ReviewScoresPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader title="Review Claude's scores">
+      <PageHeader title="Scoring">
         Claude scores your answers first. Go through them and agree, or change a score and say why. It is quicker than
         grading from scratch, and your changes show where a rubric needs work.
       </PageHeader>
+      <ScoringTabs active="review" />
       <MethodologyToggle current={methodology} hrefFor={(m) => (m === DEFAULT_METHODOLOGY ? "/grading/review" : `/grading/review?method=${m}`)} />
       <p className="mb-4 text-sm text-muted">
         {METHODOLOGY_LABELS[methodology]}: {METHODOLOGY_HINTS[methodology]}

@@ -1,4 +1,4 @@
-import {
+import { Map as MapIcon,
   AudioLines,
   BookMarked,
   Briefcase,
@@ -44,7 +44,8 @@ export const STEP_ICON: Record<string, LucideIcon> = {
   library: BookMarked,
   mock: Users,
   debrief: NotebookPen,
-  insights: ChartLine,
+  insights: MapIcon,
+  progress: ChartLine,
   calibrate: Gauge,
 };
 
