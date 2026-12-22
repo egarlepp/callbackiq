@@ -221,8 +221,8 @@ export async function checkPort(port: number = APP_PORT, isFree: typeof portIsFr
 }
 
 export function checkClaudeKey(config: AppConfig): CheckResult {
-  if (config.hasAnthropicKey) return { name: "Claude key", status: "ok", detail: "ANTHROPIC_API_KEY is set in the environment or .env.local" };
-  return { name: "Claude key", status: "ok", detail: "add it in the app under Settings, where it is stored encrypted" };
+  if (config.hasAnthropicKey) return { name: "AI service", status: "ok", detail: "ANTHROPIC_API_KEY is set in the environment or .env.local" };
+  return { name: "AI service", status: "ok", detail: "connect one in the app under Settings: Claude, another online service or a model on this computer" };
 }
 
 /** Every check, in the order they are printed. */

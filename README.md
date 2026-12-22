@@ -13,7 +13,7 @@ free, it runs on your own computer, and what you put in it is encrypted.
 | Good to know | |
 | --- | --- |
 | **Who it is for** | One person looking for a job, on a desktop or laptop computer. There is no account and nothing to sign up for |
-| **What it costs** | The app is free. The AI features use an AI service you connect: usually [Claude](https://console.anthropic.com/settings/keys), billed to you by use, and the app shows an estimated cost for each run. You can also connect [other services or a model on your own computer](#choosing-the-ai) |
+| **What it costs** | The app is free. For the AI features you [connect the AI you want](#choosing-the-ai): Claude, another online service such as OpenAI or Google Gemini, or a model on your own computer. Online services bill you by use; a model on your computer costs nothing per use. The app estimates the cost of each Claude run |
 | **Which computers** | Windows, Mac and Linux. It has been tested on **Windows and Linux**. The Mac steps are here too, but nobody has tested them on a Mac yet; see [Setup](#setup) |
 | **What you need to install it** | You copy a few commands into a terminal once. The [guide](docs/GUIDE.md#part-1-install) goes step by step and assumes no coding |
 | **Language** | English only for now: the screens, the scoring and the speech-to-text |
@@ -66,7 +66,7 @@ More screens: [Job Pipeline](docs/screenshots/08-job-pipeline.png) with open and
 | **Lessons learned** | Lessons from your playbook and debriefs, each with a check a real call is scored against, judged by Claude with your own words quoted or simply counted by the app. **Possible lessons** suggests new ones from patterns across your calls, scores and debriefs, with an optional deeper look by AI |
 | **Stories** | One real event each, written as STAR by hand or drafted by Claude from your answers, and used in any number of answers. **Story map** (under Calibrate) shows which stories cover each competency of a job |
 | **Calibrate** | The story map, and **Scoring**: the rubrics, reviewing Claude's scores, and an optional scorer agreement check that calibrates each question type on its own, as three tabs in order |
-| **Settings** | Your Claude key and other AI services, passphrase and recovery key changes, **AI models and usage** (a model per task, other services or local models, estimated cost per run), speech models (download one in a click, or use Handy's) with a log of every run, calendar feeds, theme colors, and backup |
+| **Settings** | Your AI services (Claude, other online services, models on your computer), passphrase and recovery key changes, **AI models and usage** (a model per task, other services or local models, estimated cost per run), speech models (download one in a click, or use Handy's) with a log of every run, calendar feeds, theme colors, and backup |
 | **Your data** | Encrypted backup and restore that carries your theme too, and a plain questions-and-answers export |
 
 The header groups pages in the order you work: Jobs, Interviews, Questions, Calibrate and Practice,
@@ -136,12 +136,12 @@ or a cited verified fact. Saving it makes a Draft best answer; your answer and s
 
 ### Choosing the AI
 
-Claude is the default, and the app was designed and its prompts written around it. Under **Settings, AI models and usage** you can add
-other services and pick one for every task or for a single task:
+You need one of these three, and you can mix them: under **Settings, AI models and usage**, pick one for
+every task or for a single task. Claude is the default, and the prompts were written around it.
 
 | Option | Examples | Good to know |
 | --- | --- | --- |
-| **Claude** | Opus, Sonnet, Haiku and Fable models | The default, and what the prompts were written for. Searches the web for company research, **Fill details** and cheat sheets made with Generate |
+| **Claude** | Opus, Sonnet, Haiku and Fable models, with a key from the [Claude Console](https://console.anthropic.com/settings/keys) | The default, and what the prompts were written for. Searches the web for company research, **Fill details** and cheat sheets made with Generate |
 | **A model on your computer** | [Ollama](https://ollama.com/), [LM Studio](https://lmstudio.ai/) | No cost per use, and the text for those tasks stays on your computer. Needs a capable computer; smaller models score and write less reliably. Can't search the web, so company research needs one of the other two |
 | **Another online service** | OpenAI, Google Gemini, xAI Grok, Groq, OpenRouter, or any service with an OpenAI-style API | The text for those tasks goes to that service, under its terms. Can also run company research with the service's own web search (on Groq, only the `openai/gpt-oss` models have one; a server of your own needs an OpenAI-style web search) |
 
@@ -164,8 +164,8 @@ the known limits.
 ## Setup
 
 Requirements: Node 22+, Git, [ffmpeg](https://ffmpeg.org/) for local transcription, and Chrome or
-Edge. For the AI features, a Claude API key from the
-[Claude Console](https://console.anthropic.com/settings/keys) or [another AI service](#choosing-the-ai).
+Edge. For the AI features, one AI service [of your choice](#choosing-the-ai): Claude, another online
+service, or a model on your computer.
 New to this? The [guide](docs/GUIDE.md#part-1-install) goes through it one step at a time.
 
 | System | Status |
@@ -221,8 +221,8 @@ folder, speech models and port 3000. Each problem comes with the command that fi
 `[FAIL]` lines stop setup. Without `--start` it stops after the checks; start the app later with
 `npm run dev` (reachable from this computer only). `npm run setup:check` runs the checks alone.
 
-`.env.local` is optional (copy `.env.example`; every line is optional). The Claude key is easier
-to add in the app under **Settings**, where it is stored encrypted.
+`.env.local` is optional (copy `.env.example`; every line is optional). AI keys are easier
+to add in the app under **Settings**, where they are stored encrypted.
 
 **Updating.** Stop the app (`Ctrl+C`), then:
 
@@ -242,9 +242,9 @@ and export) if you are several versions behind.
    it shows once, somewhere off this computer. The app locks after 30 minutes idle
    (`CALLBACKIQ_IDLE_LOCK_MINUTES`) and on every restart. On a new computer you can choose
    **Restore from a backup** here instead.
-2. **Connect an AI service** under Settings, AI models and usage: your Claude API key, another
-   service, or a model on your computer. With Claude, set a monthly spend limit in the Claude
-   Console too.
+2. **Connect an AI service** under Settings, AI models and usage: Claude, another online
+   service, or a model on your computer. With an online service, set a monthly spend limit on its
+   own website too.
 3. **Pick a speech model** under Settings, Speech (Automatic is fine; see below).
 4. **Add a job**, then follow **Guide** (the book icon in the header), which ticks off each step from your own data.
 5. **Run the [first live check](docs/GUIDE.md#25-first-live-check)** before relying on scores.

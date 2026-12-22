@@ -60,12 +60,17 @@ On another distribution, use its own package manager, and check that `node -v` s
 
 Close and reopen the terminal after installing, so it finds the new programs.
 
-For the AI features you also need one AI service: a Claude API key from the
-[Claude Console](https://console.anthropic.com/settings/keys) (recommended), a key for another
-service, or a model running on this computer (see [2.2](#22-add-your-claude-api-key)). Company
-research and generated cheat sheets search the web, so they need Claude or another online service;
-a model on this computer can't run them.
-A Claude Pro or Max chat subscription is not an API key, but some plans include monthly API credits
+For the AI features you also need one AI service. Any of these works, and [2.2](#22-connect-an-ai-service)
+connects it:
+
+- **Claude**, with an API key from the [Claude Console](https://console.anthropic.com/settings/keys).
+- **Another online service**, such as OpenAI, Google Gemini, xAI Grok, Groq or OpenRouter, with an API
+  key from its website.
+- **A model on this computer**, with [Ollama](https://ollama.com/) or [LM Studio](https://lmstudio.ai/):
+  no key and no cost per use, but it needs a capable computer and can't run company research or
+  generated cheat sheets, which search the web.
+
+A chat subscription is usually not an API key. A Claude Pro or Max subscription isn't one either, but some plans include monthly API credits
 you can claim into a Console organization; check claude.ai, Settings, Billing.
 
 ### 1.2 Download and install
@@ -176,22 +181,31 @@ key** on the same page replaces the recovery key and shows the new one once. Bac
 either change still open with the passphrase and recovery key they were made with, so download a
 fresh backup afterwards.
 
-### 2.2 Add your Claude API key
+### 2.2 Connect an AI service
 
-Open the menu under your photo at the top right, then **Settings**, **AI models and usage**.
+Open the menu under your photo at the top right, then **Settings**, **AI models and usage**. Then set up
+the AI you chose. You can add more than one.
 
-1. Paste your key and choose a model. **Claude Fable 5.2** is the most capable and costs the most;
+**Claude**
+
+1. Under **Claude connection**, paste your Claude API key and choose a model. **Claude Fable 5.2** is the most capable and costs the most;
    **Claude Opus 5.5** gives the best feedback for the price; **Sonnet 5.5** is faster and cheaper;
    **Haiku 5.5** is for quick drafts.
 2. Save. The app checks the key with Claude before storing it (the check costs nothing), then keeps
    it encrypted in the vault.
-3. The page also lists exactly what is sent to Claude, and when.
+
+**Another online service, or a model on this computer**
+
+1. For a model on this computer, start Ollama or LM Studio first and download a model there.
+2. Under **Other AI services**, open **Add a connection** and add it (details below).
+3. Under **Model for each task**, pick it as the default. Until you do, tasks still go to Claude.
 
 The page has two tabs, **Models** and **Usage**. Every card folds from its title bar, and the app
-remembers which ones you closed. On **Models**, beside the Claude connection you can:
+remembers which ones you closed. **What is sent, and when** lists exactly what each task sends. More
+about the other cards on **Models**:
 
-- **Add other AI services.** Under **Other AI services**, open **Add a connection** and pick a
-  service: Ollama or LM Studio on this computer, OpenAI, OpenRouter, Groq, Google Gemini, xAI, or any
+- **Other AI services.** **Add a connection** offers these
+  services: Ollama or LM Studio on this computer, OpenAI, OpenRouter, Groq, Google Gemini, xAI, or any
   other server with an OpenAI-style API. Paste its key if it needs one and press **Add connection**.
   The app asks the service for its model list (free) and only saves a connection that answers. Each
   service then shows folded to its name and the models it offers; open it to tick the models to
@@ -209,8 +223,8 @@ For a local model, give it a large context window: Ollama's default is small, an
 would be cut off. Set `OLLAMA_CONTEXT_LENGTH=32768` (or more) before starting Ollama. If a model
 answers in the wrong shape twice, the task shows an error; pick a larger model for that task.
 
-In the [Claude Console](https://console.anthropic.com/settings/limits), set a monthly spend limit
-before you start, so a mistake cannot run up a bill.
+With an online service, set a monthly spend limit on its website before you start, so a mistake
+cannot run up a bill. For Claude that is in the [Claude Console](https://console.anthropic.com/settings/limits).
 
 ### 2.3 Choose a speech model
 
@@ -294,8 +308,8 @@ CALLBACKIQ_DATA_DIR=./data-sample npm run dev -- -p 3001
 
 Open <http://127.0.0.1:3001>, create a throwaway vault, and import
 `fixtures/transcripts/fernbrook-hiring-manager.md`, `fixtures/cv.md`,
-`fixtures/job-description.md` and `fixtures/answers-playbook.md`. These calls use your Claude API
-key, so they cost a little. Delete the `data-sample` folder when you are done; it is git-ignored.
+`fixtures/job-description.md` and `fixtures/answers-playbook.md`. These calls use your AI
+service, so with an online one they cost a little. Delete the `data-sample` folder when you are done; it is git-ignored.
 
 ### 2.5 First live check
 
@@ -1504,8 +1518,6 @@ downloads as a ZIP of CSV files. That file is not encrypted, so keep it somewher
 - [ ] Download a backup weekly while you are interviewing
 - [ ] Keep the recovery key somewhere you will still have if this computer dies
 
----
-
 ### How much space it uses, and where it is
 
 Open **Settings > Storage**. It shows the total size of your data folder, split into the database,
@@ -1514,6 +1526,8 @@ left on the drive. **Where it is** gives the full path of the app folder and of 
 use (the one set with `CALLBACKIQ_DATA_DIR`, or `data` in the app folder), with a **Copy path**
 button for each. Speech models kept in other folders, such as Handy's, are listed separately and
 not counted. **The app itself** is the size of the installed packages, build cache and code.
+
+---
 
 ## Part 5. Costs and privacy
 
@@ -1610,8 +1624,8 @@ See [SECURITY.md](../SECURITY.md) for the encryption design and its known limits
 | `npm run setup` shows `[FAIL] Native packages` | A download was cut off, or antivirus held a file | Run `npm run setup` again; if it still fails, delete `node_modules` and retry |
 | `npm run setup:update` says the app is running | Port 3000 is in use | Stop the app with `Ctrl+C`, then run it again |
 | Back at the unlock screen | Auto-lock after idle time, or the server restarted | Unlock again; adjust `CALLBACKIQ_IDLE_LOCK_MINUTES` |
-| "Claude API key missing" on Home | No key in Settings or `.env.local` | Add it under Settings, AI models and usage |
-| Key check fails | Key revoked, no credits, or a typo | Check the key and billing in the Claude Console |
+| A page asks for a Claude API key | No AI service is connected, or none is picked for your tasks | Under Settings, AI models and usage, add a Claude key, or add another service and pick it under **Model for each task** |
+| Key check fails | Key revoked, no credits, or a typo | Check the key and billing on the AI service's website (for Claude, the Claude Console) |
 | Speech page finds no models | Handy has not downloaded one, or a custom folder | Settings, Speech model, Download beside Parakeet Unified English, or download Parakeet in Handy |
 | Transcription fails with an ffmpeg error | ffmpeg not on PATH | Install ffmpeg (see [1.1](#11-prerequisites)) and reopen the terminal, or set `FFMPEG_PATH` |
 | "Microphone access was refused" | Browser permission | Click the lock icon in the address bar, allow the microphone, reload. On a Mac, also turn on your browser under System Settings, Privacy & Security, Microphone |

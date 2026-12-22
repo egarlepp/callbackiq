@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.75.1",
+    date: "2026-12-22",
+    summary: "The Guide page matches the app as it is today.",
+    groups: [
+      {
+        area: "Guide",
+        items: [
+          "Connect an AI service replaces Add your Claude API key, here and on Home. Claude, other online services and models on your computer are offered side by side, and the README and written guide do the same.",
+          "The speech step says how to download a model in the app, with no Handy needed.",
+          "New tips cover the prep steps board, pausing a round or a job, a company's interview pack and a full mock of one round.",
+          "It also points to Settings, Storage, and to the install steps for Windows, Mac and Linux.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.75.0",
     date: "2026-12-22",
     summary: "See how much space the app uses, and where it is on your computer.",

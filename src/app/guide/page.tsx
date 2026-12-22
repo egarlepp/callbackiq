@@ -258,19 +258,19 @@ function Reference() {
         </p>
         <p>
           Database updates apply when you next unlock. Download a backup first under Settings, Backup and export: the file stays encrypted, so any drive
-          will do.
+          will do. Settings, Storage shows where your data is and how much space it uses.
         </p>
       </FoldNote>
       <FoldNote icon={<Wallet />} title="What it costs">
         <p>
-          The app is free. Claude API usage is billed to your Console account: mainly scoring practice answers, plus extraction, job analysis, mock
-          debriefs, company briefs and cheat sheets.
+          The app is free. Your AI service bills what you use: mainly scoring practice answers, plus extraction, job analysis, mock debriefs, company
+          briefs and cheat sheets. A model on this computer costs nothing per use.
         </p>
-        <p>The Usage tab of Settings, AI models and usage shows the estimated cost of every run. Sonnet 5.5 is the cheaper choice for everyday practice.</p>
+        <p>The Usage tab of Settings, AI models and usage shows the estimated cost of every Claude run. Sonnet 5.5 is the cheaper Claude choice for everyday practice.</p>
       </FoldNote>
       <FoldNote icon={<Shield />} title="What leaves this computer">
-        <p>Only text, and only when you press the button for it. Settings lists every kind of request and what it sends.</p>
-        <p>Audio stays here when a speech model is set up. Company briefs send the company name and role title only.</p>
+        <p>Only text, only when you press the button for it, and only to the AI service you picked for that task. Settings lists every kind of request and what it sends.</p>
+        <p>Audio stays here when a speech model is set up. Company briefs send only the company name, role title and the topics you pick.</p>
       </FoldNote>
     </section>
   );
@@ -394,7 +394,7 @@ export default async function GuidePage({ searchParams }: { searchParams: Promis
 
       <p className="mt-6 flex items-center gap-2 text-sm">
         <BookOpen className="size-4 text-accent-text" aria-hidden />
-        Install steps, Windows prerequisites and troubleshooting are in the{" "}
+        Install steps for Windows, Mac and Linux, and troubleshooting, are in the{" "}
         <a href={FULL_GUIDE_URL} target="_blank" rel="noreferrer" className="font-bold text-accent-text underline">
           full guide
         </a>{" "}
