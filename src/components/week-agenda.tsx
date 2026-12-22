@@ -71,7 +71,7 @@ function UpcomingRow({ event: e, today }: { event: CalendarEvent; today: string 
         <span className="block font-bold text-white">{relativeWeek(today, e.date)}</span>
         <span className="block text-on-brand-muted">{rangeLabel(week.from, week.to)}</span>
       </span>
-      <span className="w-22 shrink-0" title={e.paused ? "This round is on hold. Open it to resume" : "This round is going ahead"}>
+      <span className="w-22 shrink-0" title={e.paused ? "On hold: this round, or its whole job, is paused" : "This round is going ahead"}>
         <StatusPill look={e.paused ? PAUSED_LOOK : ACTIVE_LOOK} />
       </span>
       <Link

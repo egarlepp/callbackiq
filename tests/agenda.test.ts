@@ -8,7 +8,7 @@ import { calendarWeek, relativeWeek } from "@/lib/jobs/calendar";
 import { hasHappened, homeAgenda, pickedWeekAgenda } from "@/lib/services/agenda";
 import { listProcess, pauseStep } from "@/lib/services/hiring-process";
 import { saveDebrief, setPrepDone } from "@/lib/services/job-prep";
-import { addRound, calendarEvents, createJob, getJob, listJobs, setCompanyLook, updateJobStatus } from "@/lib/services/jobs";
+import { addRound, calendarEvents, createJob, getJob, listJobs, setCompanyLook, setJobPaused, updateJobStatus } from "@/lib/services/jobs";
 import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
 
 // Synthetic companies and people only.
@@ -111,6 +111,13 @@ describe("home agenda", () => {
     expect(homeAgenda(db, NOW).upcoming.map((e) => [e.name, e.paused])).toEqual([
       ["Case study", true],
       ["Final", false],
+    ]);
+
+    // Pausing the whole job puts all of its interviews on hold, still listed.
+    setJobPaused(db, a, true, NOW);
+    expect(homeAgenda(db, NOW).upcoming.map((e) => [e.name, e.paused])).toEqual([
+      ["Case study", true],
+      ["Final", true],
     ]);
   });
 
