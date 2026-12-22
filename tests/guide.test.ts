@@ -5,7 +5,7 @@ import { GUIDE_STEPS, guideCounts, guideProgress, homeSetupShown, nextSteps, pha
 
 const EMPTY: GuideSnapshot = {
   unlocked: true,
-  claudeKey: false,
+  ai: "none",
   speechModel: null,
   calendars: 0,
   jobs: 0,
@@ -37,7 +37,7 @@ describe("in-app guide", () => {
   });
 
   it("knows nothing but the vault while locked", () => {
-    const steps = guideProgress({ ...EMPTY, unlocked: false, claudeKey: true, sources: 3 });
+    const steps = guideProgress({ ...EMPTY, unlocked: false, ai: "claude", sources: 3 });
     expect(steps.every((s) => s.state === "todo")).toBe(true);
     expect(steps.filter((s) => s.status !== null).map((s) => s.id)).toEqual(["vault"]);
   });
@@ -49,6 +49,13 @@ describe("in-app guide", () => {
     expect(states.speech).toBe("warn");
     expect(states.calibrate).toBe("optional");
     expect(states.insights).toBe("anytime");
+  });
+
+  it("counts any AI service, not only a Claude key", () => {
+    const ai = (value: GuideSnapshot["ai"]) => guideProgress({ ...EMPTY, ai: value }).find((s) => s.id === "claude");
+    expect(ai("none")).toMatchObject({ state: "todo", status: "No AI service yet" });
+    expect(ai("claude")).toMatchObject({ state: "done", status: "Claude key set" });
+    expect(ai("other")).toMatchObject({ state: "done", status: "Using another AI service" });
   });
 
   it("flags half-finished steps and completes finished ones", () => {
@@ -63,7 +70,7 @@ describe("in-app guide", () => {
 
     const finished = stateOf({
       ...EMPTY,
-      claudeKey: true,
+      ai: "claude",
       speechModel: "Parakeet unified-en-0.6b",
       calendars: 1,
       jobs: 1,
@@ -106,7 +113,7 @@ describe("in-app guide", () => {
 });
 
 describe("guide progress helpers", () => {
-  const steps = guideProgress({ ...EMPTY, claudeKey: true, sources: 2, sourcesWaiting: 1, questions: 4, facts: 10, verifiedFacts: 4 });
+  const steps = guideProgress({ ...EMPTY, ai: "claude", sources: 2, sourcesWaiting: 1, questions: 4, facts: 10, verifiedFacts: 4 });
 
   it("gives every step a short label and what it unlocks", () => {
     for (const step of GUIDE_STEPS) {
@@ -144,7 +151,7 @@ describe("guide progress helpers", () => {
     expect(homeSetupShown(steps)).toBe(true);
     const prepared = guideProgress({
       ...EMPTY,
-      claudeKey: true,
+      ai: "claude",
       speechModel: "Parakeet",
       jobs: 1,
       sources: 1,

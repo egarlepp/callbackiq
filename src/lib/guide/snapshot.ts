@@ -17,7 +17,7 @@ import { transcriberStatus } from "@/lib/speech/adapter";
 
 const LOCKED: GuideSnapshot = {
   unlocked: false,
-  claudeKey: false,
+  ai: "none",
   speechModel: null,
   calendars: 0,
   jobs: 0,
@@ -53,7 +53,7 @@ export async function guideSnapshot(): Promise<GuideSnapshot> {
   const past = calendarEvents(db, "0000-01-01", today).filter((r) => r.date < today || r.debrief !== null);
   return {
     unlocked: true,
-    claudeKey: claude.ready,
+    ai: claude.keySource ? "claude" : claude.ready ? "other" : "none",
     speechModel: speech.ready ? speech.name : null,
     calendars: (await ctx.calendars.list()).length,
     jobs: listJobs(db, today).length,

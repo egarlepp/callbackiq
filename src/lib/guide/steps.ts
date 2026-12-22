@@ -10,7 +10,8 @@ import { z } from "zod";
 /** Counts the guide needs. Anything unknown (vault locked) is null. */
 export const guideSnapshotSchema = z.object({
   unlocked: z.boolean(),
-  claudeKey: z.boolean(),
+  /** What answers the AI tasks: a Claude key, only other services or local models, or nothing yet. */
+  ai: z.enum(["none", "claude", "other"]),
   speechModel: z.string().nullable(),
   calendars: z.number().int().nonnegative(),
   jobs: z.number().int().nonnegative(),
@@ -78,16 +79,18 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   {
     id: "claude",
     section: "setup",
-    title: "Add your Claude API key",
+    title: "Connect an AI service",
     short: "AI model",
     unlocks: "Scoring, question extraction, job analysis, briefs and cheat sheets.",
     href: "/settings",
     action: "Open AI models",
-    what: "Paste a key from the Claude Console and pick a model. The key is checked, then stored encrypted in the vault.",
+    what: "Pick one: a Claude API key, a key for another online service (OpenAI, Google Gemini, xAI Grok, Groq, OpenRouter), or a free model on this computer with Ollama or LM Studio. Keys are checked, then stored encrypted in the vault.",
     tips: [
-      "Fable 5.2 is the most capable and costs most; Opus 5.5 gives the best feedback for the price; Sonnet 5.5 is faster and cheaper for everyday practice.",
-      "You can also add other services (OpenAI, OpenRouter, Groq, Gemini) or a model on this computer (Ollama, LM Studio), and pick a model for each task.",
-      "Set a monthly spend limit in the Claude Console before you start.",
+      "Claude is the default. For any other service or a model on this computer, add it under Other AI services, then pick it under Model for each task.",
+      "You can mix them: one service as the default and another for a single task.",
+      "Company research and cheat sheet research search the web, so they need an online service that can search, not a model on this computer.",
+      "Within Claude: Opus 5.5 gives the best feedback for the price, Sonnet 5.5 is cheaper for everyday practice, and Fable 5.2 is the most capable and costs most.",
+      "Set a monthly spend limit with your AI service before you start.",
     ],
   },
   {
@@ -98,7 +101,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     unlocks: "Answers transcribed on this computer, so no audio goes to Google.",
     href: "/settings/speech",
     action: "Open speech settings",
-    what: "Leave it on Automatic: it reuses models Handy downloaded and prefers Parakeet. Answers are then transcribed on this computer.",
+    what: "Press Download beside Parakeet Unified English (recommended, about 700 MB), then leave the choice on Automatic. If you use the Handy dictation app, its models are found and reused.",
     tips: [
       "Check it once from the app folder: npm run speech:smoke -- --audio <a recording of you>.",
       "Without a model, the browser's live captions are used, and Chrome sends that audio to Google.",
@@ -115,7 +118,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     what: "Paste the private link (ICS) of the Google or Outlook calendar your interview invites land in. CallbackIQ lists the events that look like interviews, and you choose the job each one belongs to.",
     tips: [
       "Google: Settings, your calendar, Integrate calendar, Secret address in iCal format. Outlook on the web: Settings, Calendar, Shared calendars, Publish a calendar with Can view all details, then the ICS link.",
-      "The link works like a password: it is stored encrypted, and nothing from your calendar is sent to Claude.",
+      "The link works like a password: it is stored encrypted, and nothing from your calendar is sent to an AI service.",
       "Feeds can lag by hours, so a just-booked interview may need adding by hand.",
     ],
   },
@@ -125,16 +128,17 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     p: "prepare",
     title: "Add the job, then its interviews",
     short: "Job",
-    unlocks: "The job page, its prep checklist and the What Claude sees brief.",
+    unlocks: "The job page, its prep steps and the What Claude sees brief.",
     href: "/jobs/new",
     action: "Add a job",
     what: "Add each job first: company, role title, links to the company and the posting, onsite, remote or hybrid, pay, what the job is about and what is in it for you, plus the job description and the cover letter you sent. Then add its interviews on the job's page (or the Add an interview button at the top of Home). Everything you import or create for that job collects on its page.",
     tips: [
       "Wherever you add something (a transcript, notes, a recording, a job description, research), pick the job it is for, or use Add job beside the picker without losing what you entered.",
-      "The job's page shows a prep checklist under Status for the next interview; some steps tick themselves as you do them.",
+      "Under Prep by round, a booked round shows its prep steps on a board with a column per day and a Do now line. Edit steps changes them, for one round or every round of that kind.",
+      "When a process stalls, pause the round or the whole job. It keeps everything and stops asking for prep until you resume.",
       "Give each interviewer a role (Recruiter, Hiring manager, Peer…); a role you type is offered on every job after that.",
       "Add each later round (hiring manager, panel, onsite) to the same job.",
-      "Read and edit What Claude sees on the job's page: the short brief sent with that job's Claude calls.",
+      "Read and edit What Claude sees on the job's page: the short brief sent with that job's AI requests.",
     ],
   },
   {
@@ -181,7 +185,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     what: "Analyze a job description to get the competencies it tests, how relevant each question is, and up to ten predicted questions.",
     tips: [
       "Jobs › Job Fit lists every job with its readiness. Click a job's readiness on Job Pipeline to open it there.",
-      "Switch between Readiness, Side by side (the posting with Claude's evidence marked) and Matrix; the app remembers your pick.",
+      "Switch between Readiness, Side by side (the posting with the AI's evidence marked) and Matrix; the app remembers your pick.",
       "Start targeted practice from the job in Job Fit to drill only what that job asks about.",
     ],
   },
@@ -195,11 +199,12 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     needs: "An AI model",
     href: "/companies",
     action: "Write a brief",
-    what: "Claude, or another online AI service you picked, writes a brief with up to 5 web searches, lists every source and fills the empty About details. Only the company name, role title and any topics or phrase you pick are sent.",
+    what: "The online AI service you picked writes a brief with up to 5 web searches, lists every source and fills the empty About details. Only the company name, role title and any topics or phrase you pick are sent.",
     tips: [
       "Check anything important against its sources.",
       "Fill details looks up only the About card's details. Hover over any AI button to see when it last ran.",
       "Use Dig deeper to research topics such as competitors or layoffs, or a phrase of your own, and Search this brief to find a word.",
+      "Got a candidate guide from the company? Add it to the Interview pack on its company page; AI Assessment pulls out the stages, what they look for and how to prepare.",
       "Your own notes on the company stay encrypted and are never sent.",
       "Build a one-page cheat sheet for each interview from the job's page, or attach one you already have. All sheets are under Interviews, Cheat sheets.",
       "Keep the questions you ask them back under Interviews, Questions to ask; the interview page suggests the ones that fit.",
@@ -228,7 +233,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     needs: "Best answers",
     href: "/stories",
     action: "Open the story map",
-    what: "Questions, Stories keeps your stories: one real event each, as Situation, Task, Action and Result. Link the best answers that tell each one, or have Claude draft stories from your longer answers. Calibrate, Story map then shows which competencies your stories cover. Fill the gaps before you practice.",
+    what: "Questions, Stories keeps your stories: one real event each, as Situation, Task, Action and Result. Link the best answers that tell each one, or have the AI draft stories from your longer answers. Calibrate, Story map then shows which competencies your stories cover. Fill the gaps before you practice.",
     tips: ["Short or opinion answers stay answers; only stories show on the map.", "Fix the weakest story before a real interview."],
   },
   {
@@ -241,7 +246,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     needs: "10 answers you graded blind",
     href: "/grading/review",
     action: "Open Scoring",
-    what: "Calibrate, Scoring has three tabs, in order. Rubrics shows how each answer type is scored. On Review scores, press Score all so Claude scores your imported answers, then agree with each score or change it. Keep a few answers aside: on Check the scorer, grade at least 10 blind (before seeing Claude's score), 5 per question type, and run the agreement check. Only blind grades count; until a type's check passes, its scores are labeled Uncalibrated.",
+    what: "Calibrate, Scoring has three tabs, in order. Rubrics shows how each answer type is scored. On Review scores, press Score all so the AI scores your imported answers, then agree with each score or change it. Keep a few answers aside: on Check the scorer, grade at least 10 blind (before seeing the AI's score), 5 per question type, and run the agreement check. Only blind grades count; until a type's check passes, its scores are labeled Uncalibrated.",
     tips: [
       "Reviewed answers drop out of the blind list, so leave about 5 per type unreviewed.",
       "Classic and Outcome first are graded and checked separately.",
@@ -274,7 +279,10 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     href: "/mock",
     action: "Start a mock interview",
     what: "Five to eight questions in a realistic order, up to three follow-ups, then one score and a debrief.",
-    tips: ["Needs at least three questions in your bank for the role you pick."],
+    tips: [
+      "Needs at least three questions in your bank for the role you pick.",
+      "To rehearse one coming round, press Run a full mock of this round under Prep by round: its parts run in order, each with a clock.",
+    ],
   },
   {
     id: "progress",
@@ -299,7 +307,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     needs: "An interview that has happened",
     href: "/jobs",
     action: "Open your jobs",
-    what: "On the job's page, write what they asked, what went well and what to do better. Claude can then draft a thank-you note per interviewer for you to edit and send yourself.",
+    what: "On the job's page, write what they asked, what went well and what to do better. The AI can then draft a thank-you note per interviewer for you to edit and send yourself.",
     tips: [
       "Tick the box to import what they asked as notes, then extract the questions into your bank.",
       "Debriefs feed the job's brief, so the next round's feedback and mock interviews build on them.",
@@ -321,7 +329,8 @@ export function guideProgress(input: GuideSnapshot): GuideStepView[] {
       case "vault":
         return { state: "done", status: "Unlocked" };
       case "claude":
-        return s.claudeKey ? { state: "done", status: "Key set" } : { state: "todo", status: "No key yet" };
+        if (s.ai === "none") return { state: "todo", status: "No AI service yet" };
+        return { state: "done", status: s.ai === "claude" ? "Claude key set" : "Using another AI service" };
       case "speech":
         return s.speechModel ? { state: "done", status: `Using ${s.speechModel}` } : { state: "warn", status: "Browser captions only" };
       case "calendar":
