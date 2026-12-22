@@ -123,6 +123,7 @@ import { CompanyBadge } from "@/components/company-badge";
 import { CompanyLookPicker } from "@/components/company-look-picker";
 import { companyIconSchema, companyColorSchema } from "@/lib/jobs/company-look";
 import { getJobBrief, roundPrep } from "@/lib/services/job-prep";
+import { roundPrepPlan } from "@/lib/services/prep-steps";
 import {
   invitesForJob,
   roundCalendarInfo,
@@ -756,6 +757,7 @@ export default async function JobPage({
       tie?: string;
       /** The round Prep by round opens: an interview id, or a hiring step id for a round not booked yet. */
       prep?: string;
+      prepEdit?: string;
       /** The tab to open: overview, prep, interviews, artifacts, lessons or about. */
       tab?: string;
     } & BestAnswerParams
@@ -967,9 +969,7 @@ export default async function JobPage({
       const isPast = s.state === "done" || Boolean(round && round.date < today);
       const prep =
         round && !isPast
-          ? round.id === nextRound?.id
-            ? nextSteps
-            : roundPrep(ctx.database.db, round.id, today, now)
+          ? roundPrepPlan(ctx.database.db, round.id, today, now)
           : null;
       // A round with its own questions to expect drills those, in its Questions to expect box.
       const drilled =
@@ -989,6 +989,7 @@ export default async function JobPage({
             round={round}
             past={isPast}
             prep={prep}
+            editingPrep={sp.prepEdit === "1" && sp.prep === round?.id}
             drill={
               drilled && loop
                 ? {

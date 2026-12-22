@@ -34,6 +34,7 @@ import {
   setPrepDone,
   updateBriefSettings,
 } from "@/lib/services/job-prep";
+import { setPrepStepHidden } from "@/lib/services/prep-steps";
 import { saveThankYouEdits, writeThankYou } from "@/lib/services/thank-you-notes";
 import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
 
@@ -379,6 +380,9 @@ describe("job prep services", () => {
     const stepRow = db.select({ id: hiringSteps.id }).from(hiringSteps).where(eq(hiringSteps.interviewRoundId, roundId)).get();
     expect(stepRow).toBeDefined();
     const sheet = { roleId, mode: "attached" as const, content: { headline: "", pills: [], sections: {} }, sources: [] };
+    // Booked as a recruiter screen, the round starts without the cheat sheet step; bring it back.
+    expect(roundPrep(db, roundId, "2026-12-16").some((s) => s.id === "sheet")).toBe(false);
+    setPrepStepHidden(db, roundId, "sheet", false);
     const attached = db.insert(cheatSheets).values({ ...sheet, hiringStepId: stepRow!.id }).returning({ id: cheatSheets.id }).get();
     expect(step("sheet")).toMatchObject({ done: true, autoDone: true });
     db.delete(cheatSheets).where(eq(cheatSheets.id, attached.id)).run();
@@ -386,10 +390,10 @@ describe("job prep services", () => {
     db.insert(cheatSheets).values({ ...sheet, roundId, mode: "prompt_pack" }).run();
     expect(step("sheet")).toMatchObject({ done: true, autoDone: true });
 
-    expect(setPrepDone(db, roundId, "ask", true)).toBe(roleId);
-    expect(step("ask").done).toBe(true);
-    setPrepDone(db, roundId, "ask", false);
-    expect(step("ask").done).toBe(false);
+    expect(setPrepDone(db, roundId, "logistics", true)).toBe(roleId);
+    expect(step("logistics").done).toBe(true);
+    setPrepDone(db, roundId, "logistics", false);
+    expect(step("logistics").done).toBe(false);
 
     const custom = addPrepStep(db, roundId, { title: "Print the org chart", offsetDays: 2 });
     setPrepDone(db, roundId, custom, true);
@@ -397,7 +401,7 @@ describe("job prep services", () => {
     deletePrepStep(db, roundId, custom);
     expect(roundPrep(db, roundId, "2026-12-16").some((s) => s.id === custom)).toBe(false);
     // Built-in ticks cannot be deleted as if they were custom steps.
-    deletePrepStep(db, roundId, "ask");
+    deletePrepStep(db, roundId, "logistics");
 
     expect(() => addPrepStep(db, roundId, { title: " ", offsetDays: 1 })).toThrow();
     await saveDebrief(ctx, roundId, { rating: null, topics: "", wentWell: "", improve: "", nextSteps: "" });

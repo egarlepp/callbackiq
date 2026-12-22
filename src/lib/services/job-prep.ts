@@ -4,25 +4,19 @@ import { z } from "zod";
 import type { UnlockedContext } from "../app/runtime";
 import type { AppDatabase } from "../db/client";
 import {
-  cheatSheets,
   companies,
-  hiringSteps,
   interviewRounds,
   interviewers,
-  practiceSessions,
-  prepItems,
   questionSources,
   questions,
-  researchBriefs,
   roles,
   roundInterviewers,
   sourceDocuments,
   type RoundDebrief,
 } from "../db/schema";
-import { daysBetween, localIsoDate } from "../jobs/calendar";
+import { localIsoDate } from "../jobs/calendar";
 import { ARRANGEMENT_LABELS } from "../jobs/labels";
 import { BRIEF_MODES, BRIEF_WEIGHTS, buildJobBrief, MAX_NOTES_CHARS, OPTIONAL_BRIEF_SECTIONS, type BriefSettings, type JobBrief, type JobBriefInput, type JobBriefSection } from "../jobs/brief";
-import { interviewIsClose, PREP_TEMPLATE, prepSteps, type AutoCheck, type PrepStepView } from "../jobs/prep";
 import { cleanOff, pickedMarkdown } from "../research/brief-picks";
 import { JobError } from "./jobs";
 import { latestBrief, latestBriefSections } from "./research";
@@ -198,93 +192,13 @@ export function setBriefSectionUse(db: AppDatabase, roleId: string, use: BriefUs
 
 // ── Prep countdown ──────────────────────────────────────────────────────────
 
-/** Practice or a mock counts towards an interview if it happened in the 30 days up to it. */
-const PREP_WINDOW_DAYS = 30;
+// The prep steps of a round: see ./prep-steps.ts.
+export { addPrepStep, customStepSchema, deletePrepStep, roundPrep, setPrepDone } from "./prep-steps";
 
 function roundRow(db: AppDatabase, roundId: string) {
   const round = db.select().from(interviewRounds).where(eq(interviewRounds.id, roundId)).get();
   if (!round) throw new JobError("ROUND_NOT_FOUND");
   return round;
-}
-
-/**
- * The prep checklist for one interview. `now` makes the 24-hour overdue rule
- * exact to the hour; without it (or when `today` is not now's date, as in a
- * test), "today or tomorrow" counts as under 24 hours.
- */
-export function roundPrep(db: AppDatabase, roundId: string, today: string = localIsoDate(new Date()), now?: Date): PrepStepView[] {
-  const round = roundRow(db, roundId);
-  const role = db.select({ analyzedAt: roles.analyzedAt, companyId: roles.companyId, cvDocId: roles.cvDocId }).from(roles).where(eq(roles.id, round.roleId)).get();
-  const auto = new Set<AutoCheck>();
-  if (role?.analyzedAt) auto.add("analyzed");
-  if (role?.cvDocId) auto.add("cv");
-  if (role?.companyId && db.select({ id: researchBriefs.id }).from(researchBriefs).where(eq(researchBriefs.companyId, role.companyId)).get()) {
-    auto.add("research");
-  }
-  const inWindow = (d: Date) => {
-    const n = daysBetween(localIsoDate(d), round.date);
-    return n >= 0 && n <= PREP_WINDOW_DAYS;
-  };
-  for (const s of db
-    .select({ mode: practiceSessions.mode, startedAt: practiceSessions.startedAt, endedAt: practiceSessions.endedAt })
-    .from(practiceSessions)
-    .where(eq(practiceSessions.roleId, round.roleId))
-    .all()) {
-    if (!inWindow(s.startedAt)) continue;
-    if (s.mode === "practice") auto.add("practiced");
-    if (s.mode === "mock" && s.endedAt) auto.add("mock");
-  }
-  if (round.debriefedAt) auto.add("debriefed");
-  // A cheat sheet for this interview, or one attached to the round it was booked as.
-  const step = db.select({ id: hiringSteps.id }).from(hiringSteps).where(eq(hiringSteps.interviewRoundId, roundId)).get();
-  const sheet = db
-    .select({ id: cheatSheets.id })
-    .from(cheatSheets)
-    .where(step ? or(eq(cheatSheets.roundId, roundId), eq(cheatSheets.hiringStepId, step.id)) : eq(cheatSheets.roundId, roundId))
-    .get();
-  if (sheet) auto.add("sheet");
-  const stored = db.select().from(prepItems).where(eq(prepItems.roundId, roundId)).all();
-  const clock = now ?? (today === localIsoDate(new Date()) ? new Date() : undefined);
-  return prepSteps(round.date, today, stored, auto, interviewIsClose(round.date, round.time, today, clock));
-}
-
-const TEMPLATE_KEYS = new Set(PREP_TEMPLATE.map((t) => t.key));
-
-/** Ticks or unticks a built-in step (by key) or a custom one (by id). Returns the job's id. */
-export function setPrepDone(db: AppDatabase, roundId: string, stepId: string, done: boolean, now: Date = new Date()): string {
-  const round = roundRow(db, roundId);
-  const doneAt = done ? now : null;
-  if (TEMPLATE_KEYS.has(stepId)) {
-    db.insert(prepItems)
-      .values({ roundId, key: stepId, doneAt })
-      .onConflictDoUpdate({ target: [prepItems.roundId, prepItems.key], set: { doneAt } })
-      .run();
-  } else {
-    const res = db
-      .update(prepItems)
-      .set({ doneAt })
-      .where(and(eq(prepItems.id, stepId), eq(prepItems.roundId, roundId)))
-      .run();
-    if (res.changes === 0) throw new JobError("ROUND_NOT_FOUND");
-  }
-  return round.roleId;
-}
-
-export const customStepSchema = z.object({
-  title: z.string().trim().min(1, "Describe the step").max(200),
-  offsetDays: z.number().int().min(-30).max(60),
-});
-
-export function addPrepStep(db: AppDatabase, roundId: string, input: z.input<typeof customStepSchema>): string {
-  const { title, offsetDays } = customStepSchema.parse(input);
-  roundRow(db, roundId);
-  return db.insert(prepItems).values({ roundId, title, offsetDays }).returning({ id: prepItems.id }).get().id;
-}
-
-export function deletePrepStep(db: AppDatabase, roundId: string, stepId: string): void {
-  db.delete(prepItems)
-    .where(and(eq(prepItems.id, stepId), eq(prepItems.roundId, roundId), isNotNull(prepItems.title)))
-    .run();
 }
 
 // ── Debrief and thank-you ───────────────────────────────────────────────────
