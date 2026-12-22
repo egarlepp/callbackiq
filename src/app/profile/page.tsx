@@ -146,7 +146,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       {sp.cv_uploaded ? <Banner tone="ok">CV uploaded and encrypted. Extract facts from it below, then pick it on the jobs you sent it for.</Banner> : null}
       {!hasKey ? (
         <Banner tone="warn">
-          Fact extraction needs your Claude API key. <Link href="/settings" className="font-bold underline">Add it in Settings</Link>.
+          Fact extraction needs an AI service. <Link href="/settings" className="font-bold underline">Connect one in Settings</Link>.
         </Banner>
       ) : null}
 
@@ -163,7 +163,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <SectionLabel className="mb-0">Profile</SectionLabel>
             <p className="flex items-center gap-1.5 rounded-full bg-surface/85 px-2 py-0.5 text-xs text-muted">
               <ShieldCheck className="size-3.5 shrink-0 text-people" aria-hidden />
-              Encrypted in your vault. Never sent to Claude.
+              Encrypted in your vault. Never sent to the AI.
             </p>
           </div>
           <h1 className="text-4xl font-extrabold tracking-tight text-ink">
@@ -254,7 +254,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                   <SubmitButton title="Save your profile card" icon={<CheckCheck />} pending="Saving…">
                     Save profile
                   </SubmitButton>
-                  <span className="text-xs text-muted">Kept in your encrypted vault. None of this card is sent to Claude.</span>
+                  <span className="text-xs text-muted">Kept in your encrypted vault. None of this card is sent to the AI.</span>
                 </div>
               </form>
             }
@@ -295,9 +295,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           {checked !== null ? (
             <Banner tone="ok">
               {checked
-                ? `${sp.by === "claude" ? "Claude found" : "Found"} ${facts(checked)} like an older one. Decide on each below.`
+                ? `${sp.by === "claude" ? "The AI found" : "Found"} ${facts(checked)} like an older one. Decide on each below.`
                 : sp.by === "claude"
-                  ? "Claude found no other repeats."
+                  ? "The AI found no other repeats."
                   : "No new similar facts found."}
             </Banner>
           ) : null}
@@ -317,8 +317,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 Imported {facts(liAdded)} from LinkedIn, unverified
                 {liSkipped ? `; skipped ${facts(liSkipped)} already in your profile word for word` : ""}. Read them below, then verify or delete them.
                 {liSimilar ? ` ${facts(liSimilar)} look like ones you have: decide on them under Similar facts.` : ""}
-                {li_claude === "failed" ? " Claude could not be reached, so job descriptions were split line by line." : ""}
-                {li_claude === "nokey" ? " No Claude API key is set, so job descriptions were split line by line." : ""}
+                {li_claude === "failed" ? " The AI could not be reached, so job descriptions were split line by line." : ""}
+                {li_claude === "nokey" ? " No AI service is connected, so job descriptions were split line by line." : ""}
               </Banner>
             ) : null}
             {cvAdded !== null ? (
@@ -403,7 +403,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             ) : (
               <ProfileUploadForm hasCvs={false} />
             )}
-            <p className="mt-3 text-xs text-muted">Files are read and encrypted on this computer. Extract facts sends the CV&apos;s text to Claude. The CV you pick for a job is never sent to Claude.</p>
+            <p className="mt-3 text-xs text-muted">Files are read and encrypted on this computer. Extract facts sends the CV&apos;s text to the AI. The CV you pick for a job is never sent to the AI.</p>
           </FoldCard>
           <FoldCard storageKey="profile-linkedin" id="linkedin" title="Import from LinkedIn" icon={<ContactRound />} defaultOpen={false}>
             <LinkedInImport hasKey={hasKey} />
@@ -422,7 +422,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <li>Cheat sheets and the job brief draw on your verified facts</li>
               <li>Scoring checks your claims against verified facts</li>
             </ul>
-            <p className="mt-3 text-xs text-on-brand-muted">Never sent to Claude: your photo, name, headline, location, regions and About me.</p>
+            <p className="mt-3 text-xs text-on-brand-muted">Never sent to the AI: your photo, name, headline, location, regions and About me.</p>
           </section>
         </aside>
       </div>
@@ -464,7 +464,7 @@ function ImportRow({ doc, hasKey }: { doc: ProfileImport; hasKey: boolean }) {
         <form action={extractFactsAction.bind(null, doc.id)}>
           <SubmitButton
             lastRun={aiLastRun(`extract-facts:${doc.id}`)}
-            title="Claude pulls facts out of this document for you to verify (uses your API key)"
+            title="The AI pulls facts out of this document for you to verify (uses your AI service)"
             variant="secondary"
             disabled={!hasKey}
             icon={<Sparkles />}

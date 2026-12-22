@@ -16,7 +16,7 @@ export function WebLinksImport({ githubUrl, portfolioUrl, hasKey }: { githubUrl:
       url: githubUrl,
       reads: "Your public profile, the repositories you own (not forks) and the READMEs of the top four by stars.",
       button: "Read GitHub",
-      title: "Read your public GitHub profile and repositories; Claude pulls out facts for you to verify (uses your API key)",
+      title: "Read your public GitHub profile and repositories; the AI pulls out facts for you to verify (uses your AI service)",
     },
     {
       source: "portfolio" as const,
@@ -25,7 +25,7 @@ export function WebLinksImport({ githubUrl, portfolioUrl, hasKey }: { githubUrl:
       url: portfolioUrl,
       reads: "The one page at that address. Links on it are not followed.",
       button: "Read portfolio",
-      title: "Read your portfolio page; Claude pulls out facts for you to verify (uses your API key)",
+      title: "Read your portfolio page; the AI pulls out facts for you to verify (uses your AI service)",
     },
   ];
   return (
@@ -66,10 +66,10 @@ export function WebLinksImport({ githubUrl, portfolioUrl, hasKey }: { githubUrl:
           </form>
         </div>
       ))}
-      {!hasKey ? <p className="text-danger">Reading these needs your Claude API key, set in Settings.</p> : null}
+      {!hasKey ? <p className="text-danger">Reading these needs an AI service, set up in Settings.</p> : null}
       <p className="text-xs text-muted">
         Only public pages are read, straight from this computer, when you press a button; private addresses are refused. The text is saved
-        under Imports, encrypted, and sent to Claude, which is told to treat it as data. Every fact lands unverified, with look-alikes flagged.
+        under Imports, encrypted, and sent to the AI, which is told to treat it as data. Every fact lands unverified, with look-alikes flagged.
       </p>
     </div>
   );

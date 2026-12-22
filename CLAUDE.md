@@ -47,8 +47,9 @@ Zod, Tailwind v4 and Vitest. Claude calls go through `src/lib/ai/`. The reposito
 - **US spelling** in the UI ("Practice", not "Practise").
 - **Server actions** import `redirect` from `src/lib/app/fresh-redirect.ts`, so other open pages
   refresh after a save.
-- **New Claude calls** get a feature id in `src/lib/ai/features.ts`, a row in SECURITY.md's
-  "What is sent to Claude" table and a row in the Settings list of what is sent
+- **AI wording**: say "the AI" or "AI service" in the UI and docs. Name Claude only where only Claude is meant (its key, models, prices).
+- **New AI calls** get a feature id in `src/lib/ai/features.ts`, a row in SECURITY.md's
+  "What is sent to the AI" table and a row in the Settings list of what is sent
   (`src/app/settings/page.tsx`). Suggested answers cite verified facts only, or mark a gap.
 - **Voice separation** (`src/lib/speech/voices.ts`) loads the native `sherpa-onnx-node` package
   only through `createRequire` and runs it in a worker thread; keep it out of the bundle (it is in

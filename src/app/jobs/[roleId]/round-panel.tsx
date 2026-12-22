@@ -80,7 +80,7 @@ export function RoundPanel({
       ) : (
         <p className="text-muted">
           {isPast
-            ? "Attach the transcript or your notes. Claude then pulls out each question, who asked it and your answer, for you to review."
+            ? "Attach the transcript or your notes. The AI then pulls out each question, who asked it and your answer, for you to review."
             : "After the interview, attach its transcript or your notes here."}
         </p>
       )}
@@ -113,7 +113,7 @@ export function RoundPanel({
             <span>I may use this transcript: the conversation was recorded with consent, or these are my own notes.</span>
           </label>
           <p className="text-xs text-muted">
-            It is encrypted on this computer and filed with this interview, its date and interviewers. Nothing is sent to Claude
+            It is encrypted on this computer and filed with this interview, its date and interviewers. Nothing is sent to the AI
             until you press Extract questions on the next page.
           </p>
           <SubmitButton title="Encrypt the sheet, attach it to this interview and open it" icon={<FileUp />} variant="secondary" pending="Encrypting…">
@@ -237,7 +237,7 @@ export function RoundPanel({
           <form action={draftBestAnswersAction.bind(null, roleId, roundId)}>
             <SubmitButton
               lastRun={aiLastRun(`best-answers:${roundId}`)}
-              title="Claude drafts a best answer for each question that has none (uses your API key)"
+              title="The AI drafts a best answer for each question that has none (uses your AI service)"
               icon={<BookOpen />}
               variant="secondary"
               disabled={!hasKey || missingBest === 0}
@@ -249,7 +249,7 @@ export function RoundPanel({
           <form action={prepQuestionsAction.bind(null, roleId, roundId)}>
             <SubmitButton
               lastRun={aiLastRun(`prep-questions:${roundId}`)}
-              title="Claude suggests questions to prepare for this interview (uses your API key)"
+              title="The AI suggests questions to prepare for this interview (uses your AI service)"
               icon={<Lightbulb />}
               variant="secondary"
               disabled={!hasKey}
@@ -259,7 +259,7 @@ export function RoundPanel({
             </SubmitButton>
           </form>
           <span className="text-xs text-muted">
-            {hasKey ? "Best answers use only your verified facts and are saved as drafts in the Library." : "Add your Claude API key in Settings to use these."}
+            {hasKey ? "Best answers use only your verified facts and are saved as drafts in the Library." : "Connect an AI service in Settings to use these."}
           </span>
         </div>
       ) : null}

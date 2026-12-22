@@ -85,12 +85,12 @@ const SENT = [
   [
     "Speaker labels",
     "The transcript text in numbered sentences, the company, job and round, and the panel's names, interview roles and job titles",
-    "When you click Label speakers with Claude or Label again with Claude",
+    "When you click Label speakers with AI or Label again with AI",
   ],
   [
     "Run of show from a transcript",
     "The labeled transcript in numbered parts with each part's start time and speaker name, the round's name, and the run of show you planned for it",
-    "When you click Split into sections with Claude or Compare the call with your plan",
+    "When you click Split into sections with AI or Compare the call with your plan",
   ],
   [
     "Stories drafted from your answers",
@@ -105,7 +105,7 @@ const SENT = [
   [
     "What interviewers shared",
     "The transcript or notes in numbered parts with each part's start time and speaker name, the round's and company's names, and the names of the panel and the company's people",
-    "When you click Find personal details with Claude on a transcript",
+    "When you click Find personal details with AI on a transcript",
   ],
   [
     "Lessons followed in a call",
@@ -130,7 +130,7 @@ const SENT = [
   [
     "LinkedIn ZIP",
     "Only your job descriptions and About section; the rest is read on this computer",
-    "Only if you tick the Claude box",
+    "Only if you tick the AI box",
   ],
   [
     "Score an answer",
@@ -158,9 +158,9 @@ const SENT = [
     "When you click Analyze",
   ],
   [
-    "Digests for What Claude sees",
+    "Digests for What the AI sees",
     "One long source of one job (a debrief, the questions asked in its interviews, or its company research brief with what Dig deeper added, less the sections you switched off for that job), with the job title, company and round; never pay, the cover letter or What's in it for me",
-    "In the background when you save a debrief or What Claude sees with a section set to Digest, or click Write digests",
+    "In the background when you save a debrief or What the AI sees with a section set to Digest, or click Write digests",
   ],
   [
     "Company research",
@@ -200,7 +200,7 @@ const SENT = [
   [
     "Debrief and follow-ups",
     "The interview's transcript or notes, the questions you prepared to ask and the call's booked length (fill-in and Read my questions from the transcript); the questions asked (prep questions); your debrief notes and the interviewer lines you marked In thank-you notes (thank-you drafts)",
-    "When you click Fill in from the transcript, Read my questions from the transcript, Suggest prep questions or Draft with Claude",
+    "When you click Fill in from the transcript, Read my questions from the transcript, Suggest prep questions or Draft with AI",
   ],
   [
     "Seed or link the library",
@@ -208,7 +208,7 @@ const SENT = [
     "When you seed the library or click Link my facts",
   ],
   [
-    "Ask Claude too",
+    "Ask AI too",
     "The type and text of your profile facts",
     "When you click it under Similar facts",
   ],
@@ -280,8 +280,8 @@ export default async function SettingsPage({
   return (
     <>
       <PageHeader title="AI models and usage">
-        Which AI runs each task, and what it has used and cost. Claude runs with your own Anthropic API key; other services you add,
-        including models on this computer, can take over any task.
+        Which AI runs each task, and what it has used and cost. Connect Claude with your own Anthropic API key, another online
+        service, or a model on this computer, then pick which one does each task.
       </PageHeader>
       {sp.removed ? <Banner tone="ok">The saved key was removed from your vault.</Banner> : null}
       <SettingsShell current="/settings">
@@ -305,10 +305,10 @@ export default async function SettingsPage({
                 >
                   <dl className="grid gap-4 text-sm sm:grid-cols-3">
                     <div>
-                      <dt className="text-[13px] text-muted">Key in use</dt>
+                      <dt className="text-[13px] text-muted">Claude key</dt>
                       <dd className="mt-1 font-mono font-bold text-ink">{status.maskedKey ?? "None"}</dd>
                       <dd className="text-[12px] text-muted">
-                        {status.keySource === "vault" ? "Saved in your vault" : status.keySource === "env" ? "From ANTHROPIC_API_KEY in .env.local" : "Add one below"}
+                        {status.keySource === "vault" ? "Saved in your vault" : status.keySource === "env" ? "From ANTHROPIC_API_KEY in .env.local" : "Only Claude models need one"}
                       </dd>
                     </div>
                     <div>
@@ -446,8 +446,7 @@ export default async function SettingsPage({
             >
               <div className="flex flex-col gap-2.5 p-5 text-sm">
                 <p>
-                  A task you send to another service sends that service the same content instead of Claude. A connection on this computer keeps
-                  it on this computer. Web searches run on the side of the service that does the task; a model on this computer can&apos;t search.
+                  Each task sends this only to the service picked for it. A model on this computer keeps it on this computer. Web searches run on the side of the service that does the task; a model on this computer can&apos;t search.
                 </p>
                 <p className="text-[13px] text-muted">
                   Audio is transcribed on this computer, and nothing from a connected calendar is ever sent. <Chip>Local only</Chip>

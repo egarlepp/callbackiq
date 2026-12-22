@@ -217,7 +217,7 @@ export function UsageTab({ sp, db }: { sp: UsageSearch; db: AppDatabase }) {
         >
           <div className="flex flex-col gap-4">
             <p className="text-sm">
-              Every time the app asks Claude, or another AI service you added, for something it logs the model, the tokens used and an
+              Every time the app asks an AI service for something it logs the model, the tokens used and an
               estimated cost. Models on this computer cost $0; online services other than Claude have no price table, so their cost shows as
               unknown. Nothing you wrote is stored here, only counts.
             </p>
@@ -329,9 +329,9 @@ export function UsageTab({ sp, db }: { sp: UsageSearch; db: AppDatabase }) {
             id="f"
             columns={featureColumns}
             rows={featureRows}
-            caption="Claude use by feature"
+            caption="AI use by feature"
             wrapClassName={tableBleedClass}
-            empty={<p className="px-4 py-6 text-sm text-muted">No Claude runs in this period.</p>}
+            empty={<p className="px-4 py-6 text-sm text-muted">No AI runs in this period.</p>}
           />
         </FoldCard>
 
@@ -349,7 +349,7 @@ export function UsageTab({ sp, db }: { sp: UsageSearch; db: AppDatabase }) {
         >
           <div className={tableBleedClass}>
             <table className={tableClass}>
-              <caption className="sr-only">Claude runs, {page.size} a page</caption>
+              <caption className="sr-only">AI runs, {page.size} a page</caption>
               <thead>
                 <tr>
                   {RUN_COLUMNS.map((c) => {
@@ -390,7 +390,7 @@ export function UsageTab({ sp, db }: { sp: UsageSearch; db: AppDatabase }) {
                 {page.rows.length === 0 ? (
                   <tr>
                     <td colSpan={RUN_COLUMNS.length} className="px-4 py-6 text-sm text-muted">
-                      No Claude runs match. Runs are logged from version 0.38.0 on; earlier ones were not recorded.
+                      No AI runs match. Runs are logged from version 0.38.0 on; earlier ones were not recorded.
                     </td>
                   </tr>
                 ) : null}

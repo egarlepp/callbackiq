@@ -125,7 +125,7 @@ export default async function PatternsPage({ searchParams }: { searchParams: Pro
     <>
       <PageHeader title="Patterns across interviews">
         What each kind of interviewer and each kind of round asks, across every company and job. Read from the questions already in
-        your vault; nothing is sent to Claude. Practice and job-description questions are left out: only questions asked in a real
+        your vault; nothing is sent to the AI. Practice and job-description questions are left out: only questions asked in a real
         interview count.
       </PageHeader>
 

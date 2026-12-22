@@ -358,7 +358,7 @@ export function BulkTagBar({
           : null}
         <div className="ml-auto flex items-center gap-2">
           <button
-            title="Have Claude write answers for the ticked questions, or every question in this list, from your verified facts"
+            title="Have the AI write answers for the ticked questions, or every question in this list, from your verified facts"
             type="button"
             onClick={() => {
               keepPlace();
@@ -373,7 +373,7 @@ export function BulkTagBar({
             AI answers
           </button>
           <button
-            title="Have Claude set the categories of the ticked questions, the ones with no category, or every question in this list"
+            title="Have the AI set the categories of the ticked questions, the ones with no category, or every question in this list"
             type="button"
             onClick={() => {
               keepPlace();

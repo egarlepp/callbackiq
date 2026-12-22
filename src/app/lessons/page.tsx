@@ -65,7 +65,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
       {sp.added ? <Banner tone="ok">{sp.added === "counted" ? "Lesson added. It is counted on every labeled call, the ones you already have included." : "Lesson added."}</Banner> : null}
       {sp.saved ? <Banner tone="ok">Lesson saved.</Banner> : null}
       {sp.deleted ? <Banner tone="ok">Lesson deleted.</Banner> : null}
-      {sp.check ? <Banner tone="ok">Check saved. A counted lesson shows on every labeled call at once. One Claude judges is used from the next check on; check an earlier call again to rescore it.</Banner> : null}
+      {sp.check ? <Banner tone="ok">Check saved. A counted lesson shows on every labeled call at once. One the AI judges is used from the next check on; check an earlier call again to rescore it.</Banner> : null}
       {sp.looking ? <Banner tone="info">Reading your calls in the background. What it finds joins Possible lessons.</Banner> : null}
       {sp.drafting ? <Banner tone="info">Drafting checks in the background. They arrive switched off: read each one, then turn scoring on.</Banner> : null}
 
@@ -85,8 +85,8 @@ export default async function LessonsPage({ searchParams }: { searchParams: Prom
                       disabled={!hasKey}
                       title={
                         hasKey
-                          ? `Drafts a check for the ${noCheck} ${noCheck === 1 ? "lesson" : "lessons"} without one (sends only their headlines and details; uses your API key). Drafts are saved with scoring off`
-                          : "Add your Claude API key in Settings first"
+                          ? `Drafts a check for the ${noCheck} ${noCheck === 1 ? "lesson" : "lessons"} without one (sends only their headlines and details; uses your AI service). Drafts are saved with scoring off`
+                          : "Connect an AI service in Settings first"
                       }
                       icon={<WandSparkles />}
                       pending="Starting…"

@@ -23,7 +23,7 @@ export function JobDescriptionForm({ jobs, defaultJob, fixedJob }: { jobs: reado
       </Field>
       <p className="text-xs text-muted">
         The job description is encrypted on this computer and filed with the job, replacing any it had before (the earlier one stays
-        under Sources). Questions already tagged with the job count towards it. Nothing is sent to Claude until you choose to analyze it.
+        under Sources). Questions already tagged with the job count towards it. Nothing is sent to the AI until you choose to analyze it.
       </p>
       <SubmitButton title="Encrypt the job description and add it" icon={<FilePlus2 />} pending="Encrypting…">Add job description</SubmitButton>
     </form>

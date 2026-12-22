@@ -27,7 +27,7 @@ export type LessonScoreErrorCode = "NOT_FOUND" | "NOT_LABELLED" | "NO_LESSONS" |
 const MESSAGES: Record<LessonScoreErrorCode, string> = {
   NOT_FOUND: "That transcript no longer exists.",
   NOT_LABELLED: "Label who said what first: your answers are found from the labeled transcript.",
-  NO_LESSONS: "Turn scoring on for at least one lesson Claude judges on the Lessons learned page first.",
+  NO_LESSONS: "Turn scoring on for at least one lesson the AI judges on the Lessons learned page first.",
   NO_ANSWERS: "No answers of yours were found in the transcript. Check that your own parts are labeled You.",
   NO_TRANSCRIPT: "Attach this interview's transcript and label who said what first.",
   CHANGED: "The transcript changed while it was being checked. Run it again.",

@@ -20,17 +20,17 @@ export default async function DraftStoriesPage({ searchParams }: { searchParams:
   return (
     <>
       <PageHeader title="Draft stories from my answers" crumbs={[{ label: "Stories", href: "/stories/library" }]}>
-        Claude reads your best answers that tell no story yet and are at least {MIN_STORY_WORDS} words long, and proposes stories from
+        The AI reads your best answers that tell no story yet and are at least {MIN_STORY_WORDS} words long, and proposes stories from
         the real events in them. Nothing is saved until you press Save, and your answers don&apos;t change.
       </PageHeader>
       {sp.error ? <Banner tone="error">{sp.error}</Banner> : null}
-      {sp.started ? <Banner tone="info">Claude is reading your answers. This page fills in when it is done; the pill in the header shows progress.</Banner> : null}
+      {sp.started ? <Banner tone="info">The AI is reading your answers. This page fills in when it is done; the pill in the header shows progress.</Banner> : null}
       {sp.running ? <Banner tone="info">A draft run is already going. Its stories show here when it finishes.</Banner> : null}
       {sp.saved ? <Banner tone="ok">Story saved. Its answers now point at it.</Banner> : null}
       {sp.linked ? <Banner tone="ok">The answer now points at your story.</Banner> : null}
 
       <section className="mb-6 grid gap-3 md:grid-cols-4">
-        <MetricCard label="Answers Claude would read" icon={<FileText />} value={pool.sendable.length} detail={pool.sendable.length > MAX_DRAFT_ANSWERS ? `the newest ${MAX_DRAFT_ANSWERS} per run` : "no story yet, long enough to hold one"} />
+        <MetricCard label="Answers the AI would read" icon={<FileText />} value={pool.sendable.length} detail={pool.sendable.length > MAX_DRAFT_ANSWERS ? `the newest ${MAX_DRAFT_ANSWERS} per run` : "no story yet, long enough to hold one"} />
         <MetricCard label="Too short to hold a story" icon={<X />} value={pool.tooShort} detail={`under ${MIN_STORY_WORDS} words; never sent, they stay in My best answers`} />
         <MetricCard label="New stories proposed" icon={<BookOpen />} value={proposals.length} />
         <MetricCard label="Answers that fit a story you have" icon={<Link2 />} value={fits.length} />
@@ -41,8 +41,8 @@ export default async function DraftStoriesPage({ searchParams }: { searchParams:
         icon={<Sparkles />}
         actions={
           <form action={draftStoriesAction} className="flex flex-wrap items-center gap-3">
-            <span className="text-xs text-muted">Sends those answers, your story titles and your achievements to Claude</span>
-            <SubmitButton title="Have Claude read your longer answers and propose stories; replaces the proposals below" icon={<Sparkles />} pending="Starting…" disabled={!pool.sendable.length}>
+            <span className="text-xs text-muted">Sends those answers, your story titles and your achievements to the AI</span>
+            <SubmitButton title="Have the AI read your longer answers and propose stories; replaces the proposals below" icon={<Sparkles />} pending="Starting…" disabled={!pool.sendable.length}>
               {drafts.length ? "Draft again" : "Draft stories"}
             </SubmitButton>
           </form>
@@ -51,7 +51,7 @@ export default async function DraftStoriesPage({ searchParams }: { searchParams:
         {drafts.length === 0 ? (
           <p className="text-sm text-muted">
             {pool.sendable.length
-              ? "No proposals yet. Press Draft stories to have Claude read your answers."
+              ? "No proposals yet. Press Draft stories to have the AI read your answers."
               : `Every best answer either tells a story already or is under ${MIN_STORY_WORDS} words. Write a story yourself on the Stories page.`}
           </p>
         ) : (

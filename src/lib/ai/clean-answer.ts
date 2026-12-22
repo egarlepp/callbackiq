@@ -80,8 +80,8 @@ const MAX_CHANGES = 6;
 /** Shortest quote that counts as taken from the answer; shorter ones match by chance. */
 const MIN_QUOTE_WORDS = 3;
 export const UNSOURCED_NUMBER_NOTE = "This number is not in your answer or your verified facts. Put in the real figure, or leave the number out.";
-export const UNQUOTED_NOTE = "Claude said this came from your answer, but the words are not there. Treat it as added.";
-const DEFAULT_GAP = "Supply this yourself; Claude will not guess it.";
+export const UNQUOTED_NOTE = "The AI said this came from your answer, but the words are not there. Treat it as added.";
+const DEFAULT_GAP = "Supply this yourself; the AI will not guess it.";
 
 const modelSentenceSchema = z.object({
   text: z.string(),

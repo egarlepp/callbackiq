@@ -243,7 +243,7 @@ export function BackgroundRuns() {
               <div className="min-w-0 text-sm">
                 <p className="font-bold text-ink">{r.label}</p>
                 <p className="text-muted">
-                  {r.feature && r.feature in LOCAL_RUN_FEATURES ? "Working on this computer" : "Claude is working"}, started {agoLabel(r.startedAt, now)}. You can leave this page: the pill in the header shows when it is done and
+                  {r.feature && r.feature in LOCAL_RUN_FEATURES ? "Working on this computer" : "The AI is working"}, started {agoLabel(r.startedAt, now)}. You can leave this page: the pill in the header shows when it is done and
                   takes you to the result.
                 </p>
               </div>

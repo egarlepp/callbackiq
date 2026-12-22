@@ -54,7 +54,7 @@ npm run db:generate   # after editing src/lib/db/schema.ts
   `src/components/nav.ts`.
 - **Buttons** need hover text (`title`; a test checks it), and delete buttons use the `danger`
   variant.
-- **Claude calls:** a new call also needs a row in SECURITY.md's "What is sent to Claude" table
+- **AI calls:** a new call also needs a row in SECURITY.md's "What is sent to the AI" table
   and in the Settings list of what is sent. Suggested answers must cite verified facts or mark a gap.
 - **Tests** use fictional data and the Claude API stand-in. Nothing in CI calls a real API.
 

@@ -44,7 +44,7 @@ export function SheetExtrasPicker({ chosen, search }: { chosen: SheetExtras; sea
           />
         </label>
         <p className="text-xs text-muted">
-          Leave the request empty for no section of your own. Your words go to Claude with the rest of the prompt, so keep pay and contact details out. Its
+          Leave the request empty for no section of your own. Your words go to the AI with the rest of the prompt, so keep pay and contact details out. Its
           lines follow the same rules as company sections (a figure needs a source) but have no checks of their own.
         </p>
       </div>

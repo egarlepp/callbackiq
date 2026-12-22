@@ -36,7 +36,7 @@ import {
 } from "./actions";
 import { LevelPicker } from "./level-picker";
 
-const SOURCE_LABELS: Record<LineSource, string> = { role: "role", industry: "industry", level: "level", claude: "Claude", you: "you" };
+const SOURCE_LABELS: Record<LineSource, string> = { role: "role", industry: "industry", level: "level", claude: "AI", you: "you" };
 
 /** One step of the builder: a numbered row that is closed until opened, showing its answer on one line. */
 function Step({ n, title, optional, value, done, open, children }: { n: number; title: string; optional?: boolean; value: string; done: boolean; open: boolean; children: ReactNode }) {
@@ -61,7 +61,7 @@ function Step({ n, title, optional, value, done, open, children }: { n: number; 
 
 /** The two updates, always shown together: one keeps the user's edits and ticks, one replaces everything. */
 function UpdateButtons({ roleId, hasKey }: { roleId: string; hasKey: boolean }) {
-  const how = hasKey ? "Claude proposes the structure from your role, industry, level and specification" : "Claude is not set up, so the app's own list for this role is used";
+  const how = hasKey ? "The AI proposes the structure from your role, industry, level and specification" : "The AI is not set up, so the app's own list for this role is used";
   return (
     <>
       <SubmitButton
@@ -99,7 +99,7 @@ function StaleNotice({ roleId, profile, hasKey }: { roleId: string; profile: She
       </p>
       {preview.length ? (
         <>
-          <p className="mt-2 text-muted">What the app&apos;s own list would change{hasKey ? " (Claude's proposal goes further, from your specification)" : ""}:</p>
+          <p className="mt-2 text-muted">What the app&apos;s own list would change{hasKey ? " (the AI's proposal goes further, from your specification)" : ""}:</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {preview.slice(0, 8).map((line) => (
               <li key={line}>{line}</li>
@@ -319,7 +319,7 @@ export function ProfileBuilder({ target, kind, header, profile, saved, hasKey, s
         open={step === 4}
       >
         <p className="text-sm text-muted">
-          Needed for a role you added, useful to steer a listed one. These lines, with the role, industry, level{forJob ? ", this job's title and its competencies," : " and the role's name,"} are what Claude is given to
+          Needed for a role you added, useful to steer a listed one. These lines, with the role, industry, level{forJob ? ", this job's title and its competencies," : " and the role's name,"} are what the AI is given to
           build the structure. Keep pay, names and contact details out.
         </p>
         <form action={specAction.bind(null, roleId)} className="space-y-4">
@@ -338,7 +338,7 @@ export function ProfileBuilder({ target, kind, header, profile, saved, hasKey, s
             {profile ? <UpdateButtons roleId={roleId} hasKey={hasKey} /> : null}
           </div>
           <p className="text-xs text-muted">
-            {hasKey ? "An update runs in the background and lands in step 5 for you to check." : "Add a Claude API key in Settings to have Claude build the structure from these lines. Without one, an update uses the app's own list for the role."}{" "}
+            {hasKey ? "An update runs in the background and lands in step 5 for you to check." : "Connect an AI service in Settings to have the AI build the structure from these lines. Without one, an update uses the app's own list for the role."}{" "}
             No sheet follows it until you save in step 6.
           </p>
         </form>

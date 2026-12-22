@@ -139,7 +139,7 @@ export const NAV: readonly NavEntry[] = [
       {
         title: "Trust the scores",
         items: [
-          { p: "prepare", href: "/rubrics", label: "Scoring", hint: "Rubrics, then review, then check Claude", icon: Ruler, also: ["/grading"] },
+          { p: "prepare", href: "/rubrics", label: "Scoring", hint: "Rubrics, then review, then check the AI", icon: Ruler, also: ["/grading"] },
         ],
       },
     ],
@@ -168,7 +168,7 @@ export const NAV: readonly NavEntry[] = [
 /** The menu under your photo at the right of the header. Lock sits at its foot. */
 export const USER_MENU: readonly NavLink[] = [
   { href: "/profile", label: "Profile", hint: "Your photo, facts, proof points and imports", icon: UserRound },
-  { href: "/settings", label: "Settings", hint: "Claude key, speech, calendar feeds, backup", icon: Settings },
+  { href: "/settings", label: "Settings", hint: "AI services, speech, calendar feeds, backup", icon: Settings },
   { href: "/guide", label: "Guide", hint: "Setup, and the order to work in", icon: BookOpen },
 ];
 

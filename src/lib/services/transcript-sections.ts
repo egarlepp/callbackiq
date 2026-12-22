@@ -20,7 +20,7 @@ export type SectionsErrorCode = "NOT_FOUND" | "NOT_LABELED" | "CHANGED";
 const MESSAGES: Record<SectionsErrorCode, string> = {
   NOT_FOUND: "That transcript no longer exists.",
   NOT_LABELED: "Label who said what first: the sections are made from the labeled transcript.",
-  CHANGED: "The transcript changed while Claude was reading it. Run it again.",
+  CHANGED: "The transcript changed while the AI was reading it. Run it again.",
 };
 
 export class SectionsError extends Error {

@@ -33,7 +33,7 @@ export const BRIEF_SECTION_LABELS: Record<JobBriefSection, string> = {
   jd: "Job description analysis",
   research: "Company research",
   about: "About the job, in your words",
-  notes: "Your notes for Claude",
+  notes: "Your notes for the AI",
 };
 
 /** Where a section came from, shown next to it and sent with it. */

@@ -110,7 +110,7 @@ function DigestCard({ roleId, d }: { roleId: string; d: DigestView }) {
           />
         </label>
         <div className="flex justify-end">
-          <SubmitButton title="Save your wording of this digest; Claude won't rewrite it until the source changes" icon={<Save />} variant="secondary" pending="Saving…">
+          <SubmitButton title="Save your wording of this digest; the AI won't rewrite it until the source changes" icon={<Save />} variant="secondary" pending="Saving…">
             Save digest
           </SubmitButton>
         </div>
@@ -137,7 +137,7 @@ function ResearchParts({ formId, parts }: { formId: string; parts: NonNullable<B
       <ul className="divide-y divide-line border-t border-line">
         {parts.map((p) => (
           <li key={p.key}>
-            <label className="flex cursor-pointer items-center gap-2 px-2.5 py-1.5 hover:bg-surface" title={`Tick to send "${p.title}" to Claude with this job; untick to leave it out`}>
+            <label className="flex cursor-pointer items-center gap-2 px-2.5 py-1.5 hover:bg-surface" title={`Tick to send "${p.title}" to the AI with this job; untick to leave it out`}>
               <input type="hidden" form={formId} name="research-key" value={p.key} />
               <input type="checkbox" form={formId} name="research-on" value={p.key} defaultChecked={p.on} className="size-3.5 accent-[var(--accent)]" />
               <span className="min-w-0 flex-1 truncate text-ink">{p.title}</span>
@@ -181,7 +181,7 @@ function SectionRow({ roleId, formId, s, notes }: { roleId: string; formId: stri
                 label={`${s.label}: digest or full`}
                 value={s.mode}
                 options={[
-                  { value: "digest", label: "Digest", hint: "Send a short Claude digest, written when the source is saved" },
+                  { value: "digest", label: "Digest", hint: "Send a short AI digest, written when the source is saved" },
                   { value: "full", label: "Full", hint: "Send the full text, laid out as Markdown, no AI" },
                 ]}
               />
@@ -204,7 +204,7 @@ function SectionRow({ roleId, formId, s, notes }: { roleId: string; formId: stri
           maxLength={MAX_NOTES_CHARS}
           defaultValue={notes ?? ""}
           className={`${inputClass} mt-2`}
-          placeholder="What Claude should keep in mind for this job, such as: they care most about forecasting; the panel is all engineers."
+          placeholder="What the AI should keep in mind for this job, such as: they care most about forecasting; the panel is all engineers."
         />
       ) : hasContent ? (
         <ul className="mt-1.5 space-y-1 text-[13px]">
@@ -279,14 +279,14 @@ export function BriefPanel({ roleId, brief, notes, open = false }: { roleId: str
   const pct = Math.min(100, Math.round((size / brief.limit) * 100));
   const cut = brief.cutChars > 0;
   const formId = `brief-settings-${roleId}`;
-  const meterTitle = `${n(size)} of ${n(brief.limit)} characters sent to Claude${cut ? `; ${n(brief.cutChars)} characters trimmed to fit` : ""}`;
+  const meterTitle = `${n(size)} of ${n(brief.limit)} characters sent to the AI${cut ? `; ${n(brief.cutChars)} characters trimmed to fit` : ""}`;
   return (
     <details id="brief" open={open} className="card group scroll-mt-4 overflow-hidden rounded-xl border border-line bg-surface">
       <summary className="card-bar flex cursor-pointer list-none items-center gap-2 px-5 py-4 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
         <div className="min-w-0 flex-1">
           <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
             <Eye className="size-5 text-accent-text" aria-hidden />
-            What Claude sees
+            What the AI sees
           </h2>
           {size ? (
             <span title={meterTitle} className="mt-1.5 flex items-center gap-2 pl-7">
@@ -314,7 +314,7 @@ export function BriefPanel({ roleId, brief, notes, open = false }: { roleId: str
           <Info className={`mt-px size-3.5 shrink-0 ${cut ? "text-product" : "text-muted"}`} aria-hidden />
           <span>
             <b className="text-ink">Weights decide what gives way.</b> Over the limit, Low sections are trimmed first, then Normal; High
-            is trimmed last. Digest sends a short summary Claude writes when you save the source; Full sends everything, tidied, no AI.
+            is trimmed last. Digest sends a short summary the AI writes when you save the source; Full sends everything, tidied, no AI.
             {cut ? ` Right now ${n(brief.cutChars)} characters are trimmed.` : ""}
           </span>
         </div>
@@ -324,7 +324,7 @@ export function BriefPanel({ roleId, brief, notes, open = false }: { roleId: str
               {brief.digestsDue} {brief.digestsDue === 1 ? "digest is" : "digests are"} missing or out of date, so the full text is sent instead.
             </span>
             <SubmitButton
-              title="Have Claude write the missing digests now (uses your Claude API key; only each source and the job title are sent)"
+              title="Have the AI write the missing digests now (uses your AI service; only each source and the job title are sent)"
               icon={<Sparkles />}
               variant="secondary"
               pending="Starting…"

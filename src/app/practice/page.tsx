@@ -43,9 +43,9 @@ export default async function PracticePage({ searchParams }: { searchParams: Pro
       {error ? <Banner tone="error">{friendlyError(error)}</Banner> : null}
       {!hasKey ? (
         <Banner tone="warn">
-          Scoring needs a Claude API key.{" "}
+          Scoring needs an AI service.{" "}
           <Link href="/settings" className="font-bold underline">
-            Add it in Settings
+            Connect one in Settings
           </Link>
           .
         </Banner>

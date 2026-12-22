@@ -49,8 +49,8 @@ function UseSwitches({ uses, sectionKey, title }: { uses: BriefUses; sectionKey:
   return (
     <span className="ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
       <UseSwitch
-        label="Claude sees"
-        hint={claude ? `"${title}" is sent to Claude with this job. Click to leave it out.` : `"${title}" is left out of what Claude sees for this job. Click to send it.`}
+        label="The AI sees"
+        hint={claude ? `"${title}" is sent to the AI with this job. Click to leave it out.` : `"${title}" is left out of what the AI sees for this job. Click to send it.`}
         icon={<Eye />}
         on={claude}
         onChange={(on) => {

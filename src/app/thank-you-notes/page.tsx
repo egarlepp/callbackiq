@@ -45,7 +45,7 @@ export default async function ThankYouNotesPage({
         <Card title="No thank-you notes yet" icon={<Mail />}>
           <p className="text-sm text-muted">
             After an interview, open it on its job page, write or fill in the
-            debrief, then draft the notes with Claude or write your own. They
+            debrief, then draft the notes with AI or write your own. They
             show here once they exist.
           </p>
           <div className="mt-4">

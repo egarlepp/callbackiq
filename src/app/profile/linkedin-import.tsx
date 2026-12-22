@@ -64,7 +64,7 @@ export function LinkedInImport({ hasKey, startOpen = false }: { hasKey: boolean;
             <li>Choose the downloaded PDF below.</li>
           </ol>
           <p className="mt-2 text-xs text-muted">
-            Quicker to get, but it has no recommendations and its text goes to Claude to be split into facts. Email
+            Quicker to get, but it has no recommendations and its text goes to the AI to be split into facts. Email
             addresses, phone numbers and links are removed first.
           </p>
         </div>
@@ -90,12 +90,12 @@ export function LinkedInImport({ hasKey, startOpen = false }: { hasKey: boolean;
             <span>
               <span className="inline-flex items-center gap-1 font-semibold text-ink">
                 <Sparkles className="size-4 text-accent-text" aria-hidden />
-                Use Claude to split job descriptions into facts
+                Use the AI to split job descriptions into facts
               </span>
               <span className="block text-xs text-muted">
                 {hasKey
-                  ? "Sends your job descriptions and About section to the Claude API. Untick to split them line by line on this computer."
-                  : "Needs your Claude API key. Without it, descriptions are split line by line."}
+                  ? "Sends your job descriptions and About section to the AI. Untick to split them line by line on this computer."
+                  : "Needs an AI service. Without it, descriptions are split line by line."}
               </span>
             </span>
           </label>
@@ -110,7 +110,7 @@ export function LinkedInImport({ hasKey, startOpen = false }: { hasKey: boolean;
           </button>
         </div>
       </form>
-      {kind === "pdf" && !hasKey ? <p className="text-sm text-danger">Reading the PDF needs your Claude API key. The ZIP works without it.</p> : null}
+      {kind === "pdf" && !hasKey ? <p className="text-sm text-danger">Reading the PDF needs an AI service. The ZIP works without it.</p> : null}
     </div>
   );
 }

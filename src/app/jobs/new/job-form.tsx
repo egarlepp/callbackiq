@@ -108,10 +108,10 @@ export function NewJobForm({
       <fieldset className="space-y-5 rounded-xl border border-line bg-surface p-6">
         <legend className={legendClass}>2 · About it (optional)</legend>
         <div className="grid gap-5 md:grid-cols-2">
-          <Field label="About the job" hint="your summary; Claude can see it">
+          <Field label="About the job" hint="your summary; the AI can see it">
             <textarea name="about" rows={5} maxLength={4000} className={inputClass} placeholder="Leads a team of 8 SEs across EMEA; reports to the CRO." />
           </Field>
-          <Field label="What's in it for me" hint="private; never sent to Claude">
+          <Field label="What's in it for me" hint="private; never sent to the AI">
             <textarea name="whatsInItForMe" rows={5} maxLength={4000} className={inputClass} placeholder="Bigger team, a path to VP, a product I believe in." />
           </Field>
         </div>
@@ -140,7 +140,7 @@ export function NewJobForm({
       </fieldset>
 
       <p className="text-xs text-muted">
-        Everything here is encrypted on this computer. Pay, the cover letter and what&apos;s in it for you are never sent to Claude.
+        Everything here is encrypted on this computer. Pay, the cover letter and what&apos;s in it for you are never sent to the AI.
         If you already have this role at this company (from an import or a job description), the details are added to it.
       </p>
       <SubmitButton title="Encrypt and save the new job" icon={<BriefcaseBusiness />} pending="Encrypting…">

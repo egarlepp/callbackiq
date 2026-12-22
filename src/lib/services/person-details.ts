@@ -32,7 +32,7 @@ const MESSAGES: Record<PersonDetailsErrorCode, string> = {
   NOT_FOUND: "That transcript no longer exists.",
   NO_TEXT: "That import has no text to read.",
   NO_PERSON: "Pick who said it from the company's people.",
-  CHANGED: "The transcript changed while Claude was reading it. Run it again.",
+  CHANGED: "The transcript changed while the AI was reading it. Run it again.",
 };
 
 export class PersonDetailsError extends Error {

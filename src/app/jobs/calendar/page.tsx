@@ -352,7 +352,7 @@ export default async function CalendarInvitesPage({ searchParams }: { searchPara
               </p>
             )}
             <p className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3 text-sm text-muted">
-              {otherEventsLink} Events you don&apos;t add are not saved, and nothing from your calendar is sent to Claude.
+              {otherEventsLink} Events you don&apos;t add are not saved, and nothing from your calendar is sent to the AI.
             </p>
           </Card>
           <div className="lg:col-span-2 xl:col-span-1">{detail}</div>

@@ -123,7 +123,7 @@ function CallBars({ item }: { item: PossibleLesson }) {
         ))}
       </ul>
       {item.check?.kind === "count" && at !== null ? <p className="mt-2 text-xs text-muted">The line marks {item.check.target} {item.check.unit}.</p> : null}
-      {item.source === "scores" ? <p className="mt-2 text-xs text-muted">The line marks 3 of 5. Your own score counts where you changed Claude&apos;s.</p> : null}
+      {item.source === "scores" ? <p className="mt-2 text-xs text-muted">The line marks 3 of 5. Your own score counts where you changed the AI&apos;s.</p> : null}
     </div>
   );
 }
@@ -179,7 +179,7 @@ function CheckPreview({ item, formId }: { item: PossibleLesson; formId: string }
           <b className="text-ink">Missed when:</b> {c.missedWhen}
         </p>
       ) : null}
-      <p className="mt-2 text-xs text-muted">Judged by Claude, {c.kind === "call" ? "across the whole call" : "in each answer"}. Saved with scoring off: read it, then turn it on.</p>
+      <p className="mt-2 text-xs text-muted">Judged by the AI, {c.kind === "call" ? "across the whole call" : "in each answer"}. Saved with scoring off: read it, then turn it on.</p>
     </div>
   );
 }
@@ -275,9 +275,9 @@ export function PossibleLessonsCard({ view, lessons, readable, hasKey, lastRun }
         <SubmitButton
           title={
             !hasKey
-              ? "Add your Claude API key in Settings first"
+              ? "Connect an AI service in Settings first"
               : readable
-                ? `Sends your own answers from your newest ${readable === 1 ? "labeled call" : `${readable} labeled calls`}, and the headlines of your lessons, so they aren't repeated; uses your API key`
+                ? `Sends your own answers from your newest ${readable === 1 ? "labeled call" : `${readable} labeled calls`}, and the headlines of your lessons, so they aren't repeated; uses your AI service`
                 : "Label who said what on a call's transcript first"
           }
           variant="secondary"

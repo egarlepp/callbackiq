@@ -50,9 +50,9 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader title="Scoring">
-        Grade a few answers blind, before you see Claude&apos;s score. The app then scores the same answers and checks it
+        Grade a few answers blind, before you see the AI&apos;s score. The app then scores the same answers and checks it
         lands within one point of you on at least {pct(CALIBRATION_GATE)} of them. Each method is graded and checked
-        separately. To go through Claude&apos;s scores quickly instead, use{" "}
+        separately. To go through the AI&apos;s scores quickly instead, use{" "}
         <Link href={`/grading/review${q}`} className="font-semibold text-accent-text underline">
           Review scores
         </Link>
@@ -71,9 +71,9 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
       {error ? <Banner tone="error">{friendlyError(error)}</Banner> : null}
       {!hasKey ? (
         <Banner tone="warn">
-          The agreement check needs a Claude API key.{" "}
+          The agreement check needs an AI service.{" "}
           <Link href="/settings" className="font-bold underline">
-            Add it in Settings
+            Connect one in Settings
           </Link>
           .
         </Banner>
@@ -93,7 +93,7 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
         <form action={calibrateAction.bind(null, methodology)}>
           <SubmitButton
             lastRun={aiLastRun(`calibrate:${methodology}`)}
-            title="Scores your graded answers with Claude and compares them with your grades (uses your API key)"
+            title="Scores your graded answers with the AI and compares them with your grades (uses your AI service)"
             variant="secondary"
             icon={<Scale />}
             disabled={graded.length < MIN_GRADED_ANSWERS || !hasKey}
@@ -223,7 +223,7 @@ export default async function GradingPage({ searchParams }: { searchParams: Prom
               type: <Chip tone={CATEGORY_TONES[a.category]}>{CATEGORY_LABELS[a.category]}</Chip>,
               askedBy: a.askedBy ?? "—",
               status: a.grades ? (
-                a.blind ? <Chip tone="people">Graded blind</Chip> : <Chip tone="product">Graded after seeing Claude</Chip>
+                a.blind ? <Chip tone="people">Graded blind</Chip> : <Chip tone="product">Graded after seeing the AI</Chip>
               ) : a.reviewed ? (
                 <Chip>Reviewed, not blind</Chip>
               ) : (

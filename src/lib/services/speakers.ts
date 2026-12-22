@@ -57,7 +57,7 @@ const MESSAGES: Record<SpeakerErrorCode, string> = {
   BAD_ASSIGNMENT:
     "Those speaker changes could not be saved. Reload the page and try again.",
   NO_LABELER:
-    "Labeling speakers needs your Claude API key (Settings), or a recording where your voice and the other side's can be told apart by loudness. Without either, import a transcript that already names who said what (\"Name: words\" lines, as meeting tools export), or name the speakers yourself.",
+    "Labeling speakers needs an AI service (Settings), or a recording where your voice and the other side's can be told apart by loudness. Without either, import a transcript that already names who said what (\"Name: words\" lines, as meeting tools export), or name the speakers yourself.",
   NO_NAMES:
     "This transcript doesn't name who said what on its own lines (\"Name: words\", or a time and a name above each turn), so there are no names to use.",
 };

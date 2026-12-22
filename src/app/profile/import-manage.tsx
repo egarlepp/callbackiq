@@ -172,7 +172,7 @@ export function CvRow({ doc, hasKey }: { doc: ProfileImport; hasKey: boolean }) 
               <span>
                 <span className="text-ink">Extract facts from the new CV now</span>
                 <span className="block text-xs text-muted">
-                  {hasKey ? "Sends the CV's text to Claude. New facts arrive unverified; look-alikes are flagged for you to decide." : "Needs your Claude API key. You can extract later."}
+                  {hasKey ? "Sends the CV's text to the AI. New facts arrive unverified; look-alikes are flagged for you to decide." : "Needs an AI service. You can extract later."}
                 </span>
               </span>
             </label>

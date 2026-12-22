@@ -57,7 +57,7 @@ export default async function ReviewScorePage({
   return (
     <>
       <ReviewKeys agreeId="review-agree" saveId="review-save" />
-      <PageHeader title={item.question} eyebrow="Review Claude's score">
+      <PageHeader title={item.question} eyebrow="Review the AI's score">
         <span className="flex flex-wrap items-center gap-2">
           <Chip tone={CATEGORY_TONES[item.category]}>{CATEGORY_LABELS[item.category]}</Chip>
           {item.origin === "interview" ? [item.askedBy, item.source].filter(Boolean).join(" · ") || "From an interview" : "From practice"}
@@ -65,12 +65,12 @@ export default async function ReviewScorePage({
       </PageHeader>
       <p className="mb-4 text-sm text-muted">
         Scored with <span className="font-semibold text-ink">{METHODOLOGY_LABELS[methodology]}</span>. Each answer is reviewed in the
-        methodology Claude scored it in; Score all uses Classic.
+        methodology the AI scored it in; Score all uses Classic.
       </p>
       {error ? <Banner tone="error">{friendlyError(error)}</Banner> : null}
       {item.review ? (
         <Banner tone="ok">
-          You reviewed this answer{changed.size ? ` and changed ${changed.size} ${changed.size === 1 ? "score" : "scores"}` : " and agreed with Claude"}. Saving again replaces your review.
+          You reviewed this answer{changed.size ? ` and changed ${changed.size} ${changed.size === 1 ? "score" : "scores"}` : " and agreed with the AI"}. Saving again replaces your review.
         </Banner>
       ) : null}
       <CollapsibleCard
@@ -78,11 +78,11 @@ export default async function ReviewScorePage({
         className="mb-6"
         icon={<Gauge />}
         title="Score and delivery"
-        summary={`Claude ${item.overallScore === null ? "—" : `${Math.round(item.overallScore)}/100`} · ${calibrated ? "calibrated" : "uncalibrated"} · ${Object.values(facts.flags).filter(Boolean).length} delivery ${Object.values(facts.flags).filter(Boolean).length === 1 ? "flag" : "flags"}`}
+        summary={`The AI ${item.overallScore === null ? "—" : `${Math.round(item.overallScore)}/100`} · ${calibrated ? "calibrated" : "uncalibrated"} · ${Object.values(facts.flags).filter(Boolean).length} delivery ${Object.values(facts.flags).filter(Boolean).length === 1 ? "flag" : "flags"}`}
       >
         <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
           <div className="relative flex flex-col gap-3 rounded-xl bg-navy p-5 text-on-brand">
-            <span className="text-xs font-bold tracking-wide text-on-brand-muted uppercase">Claude&apos;s overall score</span>
+            <span className="text-xs font-bold tracking-wide text-on-brand-muted uppercase">The AI&apos;s overall score</span>
             <span className="text-5xl font-extrabold leading-none">
               {item.overallScore === null ? "—" : Math.round(item.overallScore)}
               <span className="text-xl font-bold text-on-brand-muted">/100</span>
@@ -136,7 +136,7 @@ export default async function ReviewScorePage({
         <CollapsibleCard icon={<SlidersHorizontal />} title="Your scores" summary={item.review ? (changed.size ? `You changed ${changed.size}` : "You agreed") : "Waiting for your review"}>
       <form action={save} className="space-y-2.5">
         <p className="text-sm text-muted">
-          Each score starts on Claude&apos;s. Change any you disagree with and, if you like, say why: notes show where a rubric
+          Each score starts on the AI&apos;s. Change any you disagree with and, if you like, say why: notes show where a rubric
           needs work. Hover a dimension's name to see what a 1, 3 and 5 look like. Press <kbd className="rounded border border-line-2 px-1">A</kbd> to agree with everything and move on,{" "}
           <kbd className="rounded border border-line-2 px-1">S</kbd> to save.
         </p>
@@ -157,8 +157,8 @@ export default async function ReviewScorePage({
                   )}
                   {changed.has(d.key) ? <Chip tone="product">You changed this</Chip> : null}
                 </span>
-                <span className="rounded-md border border-dashed border-line-2 px-2 py-1 text-xs font-bold text-ink" title="Claude's score for this dimension">
-                  Claude {d.score}
+                <span className="rounded-md border border-dashed border-line-2 px-2 py-1 text-xs font-bold text-ink" title="The AI's score for this dimension">
+                  AI {d.score}
                 </span>
                 <span className="flex gap-1" role="radiogroup" aria-label={`Your score for ${dim?.name ?? d.key}`}>
                   {[1, 2, 3, 4, 5].map((n) => (
@@ -209,7 +209,7 @@ export default async function ReviewScorePage({
 
       <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
         <form action={save}>
-          <SubmitButton id="review-agree" variant="secondary" title="Keep Claude's score on every dimension and open the next answer waiting" icon={<CheckCheck />} pending="Saving…">
+          <SubmitButton id="review-agree" variant="secondary" title="Keep the AI's score on every dimension and open the next answer waiting" icon={<CheckCheck />} pending="Saving…">
             Agree with all and next
           </SubmitButton>
         </form>

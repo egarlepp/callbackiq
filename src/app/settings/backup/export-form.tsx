@@ -11,7 +11,7 @@ const FORMATS = [
 ] as const;
 
 const SECTIONS = [
-  { name: "includeAi", label: "AI draft answers", hint: "Claude's drafts, marked unverified" },
+  { name: "includeAi", label: "AI draft answers", hint: "The AI's drafts, marked unverified" },
   { name: "includeAskQuestions", label: "Questions to ask", hint: "your library, with what interviewers said back" },
   { name: "includeLessons", label: "Lessons learned", hint: "" },
   { name: "includeStories", label: "Stories", hint: "situation, task, action and result" },
