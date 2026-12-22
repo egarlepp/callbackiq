@@ -179,13 +179,22 @@ export function RoundExtras({
   asked: readonly RecapQuestion[];
 }) {
   const boxes: ReactNode[] = [];
-  if (!past && round && prep) boxes.push(<PrepChecklist key="prep" roleId={roleId} companyId={companyId} interviewId={round.id} plan={prep} editing={editingPrep} />);
+  // The prep steps are a board with a column per day, so they take the panel's full width.
+  const board = !past && round && prep ? <PrepChecklist roleId={roleId} companyId={companyId} interviewId={round.id} plan={prep} editing={editingPrep} /> : null;
   if (!past && drill && drill.questions.length) boxes.push(<Drill key="drill" questions={drill.questions} next={drill.next} />);
   if (past && round) {
     boxes.push(<Debrief key="debrief" round={round} roleId={roleId} />);
     boxes.push(<Asked key="asked" questions={asked} roleId={roleId} roundId={round.id} />);
     boxes.push(<Thanks key="thanks" round={round} />);
   }
-  if (!boxes.length) return null;
-  return <div className={`grid items-start gap-4 ${boxes.length >= 3 ? "xl:grid-cols-3" : "lg:grid-cols-2"}`}>{boxes}</div>;
+  if (!boxes.length) return board;
+  const grid = <div className={`grid items-start gap-4 ${boxes.length >= 3 ? "xl:grid-cols-3" : "lg:grid-cols-2"}`}>{boxes}</div>;
+  return board ? (
+    <div className="space-y-4">
+      {board}
+      {grid}
+    </div>
+  ) : (
+    grid
+  );
 }
