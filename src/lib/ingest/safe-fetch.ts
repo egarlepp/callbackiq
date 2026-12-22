@@ -101,7 +101,7 @@ function once(url: URL, opts: SafeFetchOptions, deadline: number): Promise<{ res
   });
 }
 
-function readBody(res: http.IncomingMessage, maxBytes: number): Promise<string> {
+function readBody(res: http.IncomingMessage, maxBytes: number): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
@@ -116,13 +116,15 @@ function readBody(res: http.IncomingMessage, maxBytes: number): Promise<string> 
       }
       chunks.push(chunk);
     });
-    stream.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    stream.on("end", () => resolve(Buffer.concat(chunks)));
     stream.on("error", () => reject(new SafeFetchError("NETWORK", "The page could not be read")));
   });
 }
 
-/** GET a public text page (HTML, JSON or plain text), following up to 3 checked redirects. */
-export async function safeGet(raw: string, opts: SafeFetchOptions = {}): Promise<SafeResponse> {
+const TEXT_TYPES = /^(text\/|application\/(json|xhtml\+xml|vnd\.github))/;
+
+/** GET a public address, following up to 3 checked redirects. `accepts` refuses a content type before its body is read. */
+async function get(raw: string, opts: SafeFetchOptions, accepts: (contentType: string) => boolean): Promise<SafeDownload> {
   const deadline = Date.now() + (opts.timeoutMs ?? 15_000);
   let url = checkUrl(raw);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
@@ -139,8 +141,8 @@ export async function safeGet(raw: string, opts: SafeFetchOptions = {}): Promise
       throw new SafeFetchError("HTTP_STATUS", `${url.hostname} answered ${status}`, status);
     }
     const contentType = String(res.headers["content-type"] ?? "").toLowerCase();
-    if (contentType && !/^(text\/|application\/(json|xhtml\+xml|vnd\.github))/.test(contentType)) {
-      res.resume();
+    if (contentType && !accepts(contentType)) {
+      res.destroy();
       throw new SafeFetchError("NOT_TEXT", "That address is not a web page");
     }
     const max = opts.maxBytes ?? 2 * 1024 * 1024;
@@ -148,9 +150,45 @@ export async function safeGet(raw: string, opts: SafeFetchOptions = {}): Promise
       res.destroy();
       throw new SafeFetchError("TOO_LARGE", "That page is too large to read");
     }
-    return { url: url.toString(), status, contentType, body: await readBody(res, max) };
+    return { url: url.toString(), status, contentType, frameable: allowsFraming(res.headers), body: await readBody(res, max) };
   }
   throw new SafeFetchError("TOO_MANY_REDIRECTS", "The site redirected too many times");
+}
+
+/**
+ * Whether a page's headers let this app show it in a frame. The app runs on
+ * http://127.0.0.1, so only a frame-ancestors that allows every site (or every
+ * http site) lets it in, and any X-Frame-Options keeps it out.
+ */
+export function allowsFraming(headers: http.IncomingHttpHeaders): boolean {
+  const policies = String(headers["content-security-policy"] ?? "")
+    .toLowerCase()
+    .split(/[;,]/)
+    .map((d) => d.trim().split(/\s+/))
+    .filter((d) => d[0] === "frame-ancestors");
+  // When a page sends both, browsers follow frame-ancestors.
+  if (policies.length) return policies.every((d) => d.slice(1).some((s) => s === "*" || s === "http:"));
+  return !headers["x-frame-options"];
+}
+
+/** GET a public text page (HTML, JSON or plain text), following up to 3 checked redirects. */
+export async function safeGet(raw: string, opts: SafeFetchOptions = {}): Promise<SafeResponse> {
+  const { url, status, contentType, body } = await get(raw, opts, (t) => TEXT_TYPES.test(t));
+  return { url, status, contentType, body: body.toString("utf8") };
+}
+
+export interface SafeDownload {
+  url: string;
+  status: number;
+  contentType: string;
+  /** Whether the site lets this app show the page in a frame. */
+  frameable: boolean;
+  body: Buffer;
+}
+
+/** GET a public page or document (a PDF, a picture) as bytes, checked the same way. */
+export async function safeDownload(raw: string, opts: SafeFetchOptions = {}): Promise<SafeDownload> {
+  return get(raw, opts, (t) => TEXT_TYPES.test(t) || /^(application\/(pdf|octet-stream)|image\/(png|jpeg|webp|gif))/.test(t));
 }
 
 /** What the importers use to fetch; tests pass their own. */

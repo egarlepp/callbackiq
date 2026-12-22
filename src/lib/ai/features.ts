@@ -43,6 +43,7 @@ export const AI_FEATURES = {
   "person-details": "What interviewers shared",
   "brief-digest": "Digests for What Claude sees",
   "round-adapt": "Round requirements from documents",
+  "pack-highlights": "Interview pack highlights",
   "draft-stories": "Stories drafted from your answers",
 } as const satisfies Record<string, string>;
 

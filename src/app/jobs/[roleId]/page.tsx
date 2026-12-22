@@ -17,6 +17,7 @@ import { JobRegionCell } from "@/components/job-region-cell";
 import { JobRegionFields } from "@/components/job-region-fields";
 import { RegionChips } from "@/components/region-chips";
 import {
+  BookOpenCheck,
   Route,
   UserRound,
   ArrowDown,
@@ -81,7 +82,7 @@ import {
   PageHeader,
   selectClass,
 } from "@/components/ui";
-import { interviewHref, jobCrumbs, jobFitHref, personHref } from "@/lib/links";
+import { companyHref, interviewHref, jobCrumbs, jobFitHref, personHref } from "@/lib/links";
 import {
   InterviewerRows,
   type KnownPerson,
@@ -165,6 +166,8 @@ import {
 } from "@/lib/services/cheat-sheets";
 import { profileLabel } from "@/lib/cheatsheet/role-profile";
 import { getJobProfile } from "@/lib/services/role-profiles";
+import { PackViewer } from "@/components/pack-viewer";
+import { companyPack } from "@/lib/services/company-pack";
 import { FoldCard } from "@/components/fold-card";
 import { jobLessons } from "@/lib/services/job-lessons";
 import { LessonsTab } from "./lessons-tab";
@@ -1073,10 +1076,12 @@ export default async function JobPage({
       },
     ],
   };
+  const pack = job.companyId ? companyPack(ctx.database.db, job.companyId) : { items: [], assessment: null };
   const artifactCount =
     (job.cv ? 1 : 0) +
     (job.jobDescription ? 1 : 0) +
     job.files.length +
+    pack.items.length +
     job.sources.length +
     sheetRows.filter((r) => r.sheet).length;
   const fitSummary = job.jobDescription?.analyzedAt
@@ -1778,6 +1783,7 @@ export default async function JobPage({
                   others.length
                     ? `${others.length} other ${others.length === 1 ? "file" : "files"}`
                     : null,
+                  pack.items.length ? "interview pack" : null,
                   job.sources.length
                     ? `${job.sources.length} ${job.sources.length === 1 ? "import" : "imports"}`
                     : null,
@@ -1943,6 +1949,34 @@ export default async function JobPage({
                       />
                     ) : null}
                   </li>
+                  {pack.items.length && job.companyId ? (
+                    <li id="interview-pack" className="px-5 py-4">
+                      <div className="mb-3 flex flex-wrap items-start gap-3">
+                        <BookOpenCheck
+                          className="mt-0.5 size-4 text-accent-text"
+                          aria-hidden
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="font-bold text-ink">
+                            Interview pack from {job.company}
+                          </div>
+                          <div className="text-muted">
+                            The same for every job there. Click an item to open
+                            it here.
+                          </div>
+                        </div>
+                        <Link
+                          href={`${companyHref(job.companyId)}#pack`}
+                          className="font-bold text-accent-text hover:underline"
+                        >
+                          {pack.assessment
+                            ? "Highlights and editing"
+                            : "Edit on the company page"}
+                        </Link>
+                      </div>
+                      <PackViewer items={pack.items} />
+                    </li>
+                  ) : null}
                   {[...letters, ...others].map((f) => (
                     <li
                       key={f.id}

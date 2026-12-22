@@ -167,6 +167,11 @@ const SENT = [
     "When you ask for a brief, press Add to this brief, or press Fill details on the About card",
   ],
   [
+    "Interview pack highlights",
+    "The company's name and the title and text of each document, link and note in its interview pack",
+    "When you press AI Assessment on a company's Interview pack",
+  ],
+  [
     "Cheat sheet",
     "With Generate, the company name, role title, round name, each interviewer's name and public role, and any sections you added (with your own section's title and request) for web searches (with Research on file first, the company's research brief stands in for the company search); then the job's brief, the interview, interviewer summaries, verified facts, best answers and what you said in this job's earlier interviews (pay talk removed); then the finished lines for a short check. Importing a PDF sheet sends its text",
     "When you build or import one. The prompt pack sends nothing: you paste it into claude.ai yourself",

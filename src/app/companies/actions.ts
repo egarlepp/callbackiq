@@ -10,7 +10,6 @@ import { cleanPhrase, cleanTopics } from "@/lib/research/brief-topics";
 import {
   addPerson,
   applyFoundDetails,
-  deleteCompany,
   deletePerson,
   findOrCreateCompany,
   importPersonProfile,
@@ -21,6 +20,7 @@ import {
   type CompanyInput,
   type PersonInput,
 } from "@/lib/services/companies";
+import { addToPack, assessPack, deleteCompanyAndPack, deletePackItem, readPackLinkAgain } from "@/lib/services/company-pack";
 import { MAX_PROFILE_PDF_BYTES } from "@/lib/services/cheat-sheets";
 import { addToBrief, deleteBrief, deleteBriefAddition, fillCompanyDetails, writeBrief } from "@/lib/services/research";
 import { addDetailSchema, addPersonDetail, deletePersonDetail, setDetailInNotes } from "@/lib/services/person-details";
@@ -101,7 +101,7 @@ export async function applyResearchDetailsAction(companyId: string, form: FormDa
 export async function deleteCompanyAction(companyId: string): Promise<void> {
   const ctx = await requireUnlocked();
   try {
-    deleteCompany(ctx.database.db, companyId);
+    await deleteCompanyAndPack(ctx, companyId);
   } catch (err) {
     redirect(withError(companyPath(companyId), err));
   }
@@ -305,4 +305,62 @@ export async function deleteBriefAction(companyId: string, briefId: string): Pro
   const ctx = await requireUnlocked();
   deleteBrief(ctx.database.db, briefId);
   redirect(`${companyPath(companyId)}#research`);
+}
+
+// ── Interview pack ──────────────────────────────────────────────────────────
+
+/** Adds files, links and pasted text to the company's interview pack. Links are read from this computer. */
+export async function addToPackAction(companyId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  let result: { added: number; skipped: number };
+  try {
+    const uploads = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
+    result = await addToPack(ctx, companyId, {
+      title: str(form, "title"),
+      files: await Promise.all(uploads.map(async (f) => ({ name: f.name, data: Buffer.from(await f.arrayBuffer()) }))),
+      links: str(form, "links").split(/\s+/),
+      text: str(form, "text"),
+    });
+  } catch (err) {
+    redirect(withError(`${companyPath(companyId)}?add=pack#pack`, err));
+  }
+  redirect(`${companyPath(companyId)}?pack=${result.added}&skipped=${result.skipped}#pack`);
+}
+
+export async function readPackLinkAgainAction(companyId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    await readPackLinkAgain(ctx, companyId, str(form, "itemId"));
+  } catch (err) {
+    redirect(withError(`${companyPath(companyId)}#pack`, err));
+  }
+  redirect(`${companyPath(companyId)}?pack=read#pack`);
+}
+
+export async function deletePackItemAction(companyId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    await deletePackItem(ctx, companyId, str(form, "itemId"));
+  } catch (err) {
+    redirect(withError(`${companyPath(companyId)}#pack`, err));
+  }
+  redirect(`${companyPath(companyId)}?pack=deleted#pack`);
+}
+
+/** Has Claude read the pack and pull out what matters before an interview. */
+export async function assessPackAction(companyId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  const client = await claudeClient({ roleId: null });
+  if (!client) redirect(`${companyPath(companyId)}?error=NO_API_KEY#pack`);
+  const db = ctx.database.db;
+  const href = `${companyPath(companyId)}#pack`;
+  startBackgroundRun(
+    ctx,
+    { feature: "pack-highlights", key: `pack-highlights:${companyId}`, label: `Interview pack: ${companyLabel(db, companyId)}`, href },
+    async () => {
+      await assessPack(db, client, companyId);
+      return { message: "The highlights are on the company page, under Interview pack.", href: `${companyPath(companyId)}?pack=assessed#pack` };
+    },
+  );
+  redirect(href);
 }

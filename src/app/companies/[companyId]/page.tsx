@@ -1,4 +1,5 @@
 import {
+  BookOpenCheck,
   BriefcaseBusiness,
   Building2,
   CalendarCheck,
@@ -27,6 +28,10 @@ import { notFound } from "next/navigation";
 import {
   addPersonAction,
   addToBriefAction,
+  addToPackAction,
+  assessPackAction,
+  deletePackItemAction,
+  readPackLinkAgainAction,
   fillDetailsAction,
   applyResearchDetailsAction,
   deleteBriefAdditionAction,
@@ -49,6 +54,9 @@ import { jobsRoundProgress } from "@/lib/services/hiring-process";
 import { CompanyLookPicker, type CompanyLookValue } from "@/components/company-look-picker";
 import { BriefSections } from "@/components/brief-sections";
 import { DigDeeper } from "@/components/dig-deeper";
+import { FoldCard } from "@/components/fold-card";
+import { PackHighlightsView } from "@/components/pack-highlights-view";
+import { PackViewer } from "@/components/pack-viewer";
 import { SortableTable } from "@/components/sortable-table";
 import { SubmitButton } from "@/components/submit-button";
 import {
@@ -75,6 +83,7 @@ import { COMPANY_COLOR_KEYS, COMPANY_ICON_KEYS, COMPANY_ICONS, type CompanyColor
 import { STAGE_LABELS } from "@/lib/jobs/labels";
 import { lastRunTitle } from "@/lib/services/ai-runs";
 import { companyKpis, foundDetailsFor, getCompanyPage, groupPeopleByRole, type PersonView } from "@/lib/services/companies";
+import { companyPack } from "@/lib/services/company-pack";
 import { interviewerRoleOptions, listJobs } from "@/lib/services/jobs";
 import { getCompanyResearch } from "@/lib/services/research";
 
@@ -113,6 +122,8 @@ export default async function CompanyPage({
     edit?: string;
     "added-research"?: string;
     filled?: string;
+    pack?: string;
+    skipped?: string;
   }>;
 }) {
   const { companyId } = await params;
@@ -128,6 +139,7 @@ export default async function CompanyPage({
   const people = groupPeopleByRole(c.people).flatMap((g) => g.people);
   const selected = sp.person ? (c.people.find((p) => p.id === sp.person) ?? null) : null;
   const addOpen = sp.add === "person";
+  const addPack = sp.add === "pack";
   const editAbout = sp.edit === "about";
   const today = localIsoDate(new Date());
   const jobs = listJobs(db, today).filter((j) => j.companyId === c.id);
@@ -138,6 +150,8 @@ export default async function CompanyPage({
   const differences = found ? detailDifferences(c, found.details, (icon) => (icon in COMPANY_ICONS ? COMPANY_ICONS[icon as CompanyIcon].label : icon)) : [];
   const researchRun = lastRunTitle(db, `research-company:${c.id}`);
   const detailsRun = lastRunTitle(db, `company-details:${c.id}`);
+  const pack = companyPack(db, c.id);
+  const packReadable = pack.items.some((i) => i.hasText);
   const roleOptions = interviewerRoleOptions(db);
   const initialLook: CompanyLookValue = { icon: asIcon(c.icon), color: asColor(c.color) };
 
@@ -183,6 +197,7 @@ export default async function CompanyPage({
         </Banner>
       ) : null}
       {sp["added-research"] ? <Banner tone="ok">Added to the brief. The new sections are marked Added.</Banner> : null}
+      {sp.pack !== undefined ? <PackBanner result={sp.pack} skipped={Number(sp.skipped) || 0} /> : null}
       {sp.saved && !sp.person ? <Banner tone="ok">Company saved.</Banner> : null}
       {sp.saved && sp.person ? <Banner tone="ok">Person saved.</Banner> : null}
       {sp.removed ? <Banner tone="ok">Person removed.</Banner> : null}
@@ -236,8 +251,10 @@ export default async function CompanyPage({
 
       <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
         <div className="min-w-0 space-y-6">
-          <Card
+          <FoldCard
             id="jobs"
+            storageKey="company-jobs"
+            summary={`${kpi.openJobs} open of ${kpi.totalJobs}`}
             title="Jobs"
             icon={<BriefcaseBusiness />}
             actions={
@@ -252,10 +269,12 @@ export default async function CompanyPage({
             ) : (
               <p className="p-5 text-sm text-muted">No jobs here yet. A company can have several: add each role you are in the running for.</p>
             )}
-          </Card>
+          </FoldCard>
 
-          <Card
+          <FoldCard
             id="people"
+            storageKey="company-people"
+            summary={people.map((p) => p.name).join(", ") || "No people yet"}
             title={`People${c.people.length ? ` (${c.people.length})` : ""}`}
             icon={<Users />}
             padded={false}
@@ -341,13 +360,14 @@ export default async function CompanyPage({
               }))}
             />
             {selected ? <PersonPanel companyId={c.id} person={selected} others={c.people.filter((o) => o.id !== selected.id)} closeHref={`${base}#people`} /> : null}
-          </Card>
+          </FoldCard>
 
         </div>
 
         <aside className="space-y-6">
-          <Card
+          <FoldCard
             id="about"
+            storageKey="company-about"
             title={`About ${c.name}`}
             icon={<Building2 />}
             actions={
@@ -525,11 +545,11 @@ export default async function CompanyPage({
                 </div>
               </form>
             ) : null}
-          </Card>
+          </FoldCard>
 
           {c.jobs.length === 0 ? (
             <CollapsibleCard title="Delete this company" icon={<Trash2 />}>
-              <p className="mb-3 text-sm text-muted">Deletes the company, its people, notes and research briefs. Questions that named it keep their text.</p>
+              <p className="mb-3 text-sm text-muted">Deletes the company, its people, notes, interview pack and research briefs. Questions that named it keep their text.</p>
               <form action={deleteCompanyAction.bind(null, c.id)}>
                 <SubmitButton title="Delete this company; its jobs stay, without a company" variant="danger" icon={<Trash2 />} pending="Deleting…">
                   Delete {c.name}
@@ -540,7 +560,85 @@ export default async function CompanyPage({
         </aside>
       </div>
 
-      <Card id="research" title="Research brief" icon={<Newspaper />} className="mt-6">
+      <FoldCard
+        id="pack"
+        storageKey={`company-pack:${c.id}`}
+        defaultOpen={false}
+        title={`Interview pack${pack.items.length ? ` (${pack.items.length})` : ""}`}
+        icon={<BookOpenCheck />}
+        className="mt-6"
+        summary={
+          pack.items.length
+            ? pack.items.map((i) => i.title).join(", ")
+            : "The guide the company gives every candidate: add a PDF, links or text"
+        }
+        actions={
+          <span className="flex flex-wrap items-center gap-2">
+            {pack.items.length ? (
+              <form action={assessPackAction.bind(null, c.id)}>
+                <SubmitButton
+                  title={
+                    packReadable
+                      ? "Claude reads the text of this pack and pulls out the interview stages, what they look for, how to prepare and practical details (uses your API key)"
+                      : "Nothing in this pack has text to read yet: add a readable file or link, or paste the text"
+                  }
+                  lastRun={lastRunTitle(db, `pack-highlights:${c.id}`)}
+                  variant="secondary"
+                  icon={<Sparkles />}
+                  disabled={!hasKey || !packReadable}
+                  pending="Reading…"
+                >
+                  AI Assessment
+                </SubmitButton>
+              </form>
+            ) : null}
+            {addPack ? (
+              <ButtonLink title="Close the add content form" href={`${base}#pack`} variant="secondary" icon={<X className="size-4" />}>
+                Close
+              </ButtonLink>
+            ) : (
+              <ButtonLink title="Add documents, links or pasted text to this company's interview pack" href={`${base}?add=pack#pack`} variant="secondary" icon={<Plus className="size-4" />}>
+                Add content
+              </ButtonLink>
+            )}
+          </span>
+        }
+      >
+        <div className="space-y-6">
+          {addPack ? <AddToPackForm action={addToPackAction.bind(null, c.id)} /> : null}
+          {pack.assessment ? <PackHighlightsView assessment={pack.assessment} /> : null}
+          {pack.items.length ? (
+            <div>
+              <SectionLabel>Documents and links</SectionLabel>
+              <PackViewer items={pack.items} readAgain={readPackLinkAgainAction.bind(null, c.id)} remove={deletePackItemAction.bind(null, c.id)} />
+              {!hasKey ? (
+                <p className="mt-3 text-xs text-muted">
+                  AI Assessment needs a Claude API key: add one in{" "}
+                  <Link href="/settings" className="underline">
+                    Settings
+                  </Link>
+                  .
+                </p>
+              ) : null}
+            </div>
+          ) : addPack ? null : (
+            <p className="text-sm text-muted">
+              Nothing here yet. Many companies send every candidate a general guide to the company and its interviews. Add it once with{" "}
+              <strong className="text-ink">Add content</strong> and it also shows in the Documents of every job here.
+            </p>
+          )}
+        </div>
+      </FoldCard>
+
+      <FoldCard
+        id="research"
+        storageKey={`company-research:${c.id}`}
+        defaultOpen={false}
+        title="Research brief"
+        icon={<Newspaper />}
+        className="mt-6"
+        summary={latest ? `Written ${dayFmt.format(latest.fetchedAt)}${latest.roleTitle ? ` for ${latest.roleTitle}` : ""}` : "No brief yet"}
+      >
         <form action={writeBriefAction.bind(null, c.id)} className="mb-5 space-y-4">
           <DigDeeper
             controls={
@@ -724,8 +822,49 @@ export default async function CompanyPage({
             </div>
           </details>
         ) : null}
-      </Card>
+      </FoldCard>
     </>
+  );
+}
+
+function PackBanner({ result, skipped }: { result: string; skipped: number }) {
+  const already = skipped ? ` ${skipped === 1 ? "1 was" : `${skipped} were`} already in the pack.` : "";
+  if (result === "assessed") return <Banner tone="ok">Highlights ready under Interview pack.</Banner>;
+  if (result === "read") return <Banner tone="ok">Link read again.</Banner>;
+  if (result === "deleted") return <Banner tone="ok">Removed from the interview pack.</Banner>;
+  const n = Number(result);
+  if (!Number.isInteger(n) || n < 0) return null;
+  if (n === 0) return <Banner tone="info">Nothing new to add.{already}</Banner>;
+  return (
+    <Banner tone="ok">
+      Added {n === 1 ? "1 item" : `${n} items`} to the interview pack.{already} It also shows in the Documents of each job here.
+    </Banner>
+  );
+}
+
+function AddToPackForm({ action }: { action: (form: FormData) => Promise<void> }) {
+  return (
+    <form action={action} className="grid gap-4 rounded-lg border border-line bg-surface-2 p-4 lg:grid-cols-3">
+      <Field label="Documents" hint="20 MB in all">
+        <input name="files" type="file" multiple className="w-full text-sm" />
+        <span className="mt-1.5 block text-xs text-muted">PDFs and pictures open here. Word, HTML and text files show as text. Any other file is kept to download.</span>
+      </Field>
+      <Field label="Links" hint="one per line">
+        <textarea name="links" rows={4} className={inputClass} placeholder="https://northwind.example/interviewing" autoComplete="off" />
+        <span className="mt-1.5 block text-xs text-muted">Each page is read from this computer when you add it.</span>
+      </Field>
+      <Field label="Or paste text" hint="such as a recruiter's email">
+        <textarea name="text" rows={4} className={inputClass} />
+      </Field>
+      <Field label="Title" hint="optional, used when you add one thing" className="lg:col-span-2">
+        <input name="title" maxLength={200} className={inputClass} placeholder="Candidate guide" autoComplete="off" />
+      </Field>
+      <div className="flex items-end">
+        <SubmitButton title="Encrypt the files and save everything in this company's interview pack" icon={<Plus />} pending="Adding…">
+          Add to pack
+        </SubmitButton>
+      </div>
+    </form>
   );
 }
 

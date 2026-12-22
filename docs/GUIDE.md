@@ -478,7 +478,7 @@ job also sets its company.
   - **Interviews**: a table, one row per interview, newest first, with its transcript, debrief and
     thank-you notes. Give each interviewer a role (Recruiter, Hiring manager, Cross-functional
     leader, Peer, Direct report, or type your own, which is then offered on every job).
-  - **Artifacts**: the job's documents and cheat sheets.
+  - **Artifacts**: the job's documents, its company's interview pack and cheat sheets.
   - **Lessons**: how your lessons learned went in this job's own rounds (see
     [Lessons on a job](#step-8-save-your-best-answers-and-drill-them)).
   - **About**: three tabs. **Job Fit** shows the job description laid out in Markdown, with **Your
@@ -866,10 +866,32 @@ date of its last research brief. Click a company to open its page:
   the brief gathered them); **Edit** changes any of them. When research finds a value that differs
   from yours, the card lists it: tick the ones to use and press **Use ticked details**. Yours are
   never replaced otherwise.
+- **Interview pack**: the general guide a company gives every candidate. See below.
 - **Research brief**: ask Claude for a brief (and optionally pick the role it is for).
+
+Click a card's title to open or close it; each stays how you left it. Interview pack and Research
+brief start closed.
 
 Adding a company or a person you already have under a similar name (case, punctuation and endings
 such as Inc. are ignored) points to the existing one first, so nothing is added twice.
+
+For the interview pack:
+
+- **Add content** takes documents (several at once), links (one per line) and pasted text, such as a
+  recruiter's email. Files are encrypted in the vault.
+- Click an item to open it in the section. PDFs, pictures and web pages show as they are; Word, HTML
+  and text files show as text. Any other file is kept to download.
+- Links are read from your computer when you add them, and a link to a PDF is saved as a copy. Some
+  sites do not let other apps show their pages: you then see the text saved from the page, and
+  **Open in a new tab** shows the page itself. **Read again** fetches a link afresh. A page behind a
+  sign-in cannot be read; paste its text instead.
+- **AI Assessment** sends the pack's text to Claude and lists the interview stages, what they look
+  for, how to prepare, practical details, company facts and questions you could ask. Tick **Show the
+  words each line comes from** to see the source; a line whose words are not in the pack is marked
+  **Check this**. Scanned PDFs and pictures have no text, so they are skipped. **Out of date** means
+  the pack changed since.
+- The pack also shows in the Documents of every job at the company, and the **Interview pack** column
+  on the Companies table opens it.
 
 For the research brief:
 
@@ -1407,6 +1429,7 @@ organization at [Anthropic's API prices](https://www.anthropic.com/pricing#api).
 | Ask Claude too (Similar facts on Profile) | The type and text of your profile facts | Small, one request |
 | Mock interview | Each answer to decide on a follow-up, then everything for the debrief | Larger, per interview |
 | Company brief | Company name and role title; up to 5 web searches | About $0.05 for searches plus tokens |
+| Interview pack, AI Assessment | The company's name and the pack's text | Small to medium, once per pack |
 | Cheat sheet, Generate | Company name, role title, round name, each interviewer's name, title and current public role and any sections you added (with your own section's title and request) for up to 12 web searches, up to 6 more for added sections; then the job's brief, the interview and its stage, interviewer profiles, verified facts, verified best answers, what you said in this job's earlier interviews (pay talk removed) and the research; then the finished lines about you for a small check | About $1.20 to $1.70 the first time, about $0.40 when research is reused, about $0.60 when only a new interviewer is searched |
 | Cheat sheet structure, Update (job or role page) | The role, industry, level and hands-on share you chose, your specification, the current structure lines, the job's title and competencies (on a role, its name) | Small, one request |
 | Cheat sheet, From what's in the app | The same, without web searches | About $0.35 to $0.45 |

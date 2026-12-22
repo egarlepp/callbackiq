@@ -1620,6 +1620,86 @@ export const researchBriefAdditions = sqliteTable(
   (t) => [index("research_brief_additions_brief_idx").on(t.briefId)],
 );
 
+// ── Company interview pack ──────────────────────────────────────────────────
+
+export const PACK_ITEM_KINDS = ["file", "link", "text"] as const;
+export type PackItemKind = (typeof PACK_ITEM_KINDS)[number];
+
+/**
+ * What a company hands every candidate about itself and its interviews: a
+ * guide as a PDF, web pages, pasted emails. It belongs to the company, so
+ * every job there shows it. Files, and PDFs behind links, are encrypted in the
+ * vault; the readable text is kept here.
+ */
+export const companyPackItems = sqliteTable(
+  "company_pack_items",
+  {
+    id: id(),
+    companyId: text("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: PACK_ITEM_KINDS }).notNull(),
+    title: text("title").notNull(),
+    /** The uploaded file, or the saved copy of a PDF or picture a link led to. */
+    fileId: text("file_id").references(() => encryptedFiles.id, { onDelete: "set null" }),
+    /** For a link: its address, http or https. */
+    url: text("url"),
+    text: text("text"),
+    /** For a link: whether the site lets other pages show it in a frame; null when it could not be reached. */
+    frameable: integer("frameable", { mode: "boolean" }),
+    /** Why there is no text to read, in words for the user. */
+    readNote: text("read_note"),
+    /** When the text was last read: when added, or when a link was read again. */
+    readAt: integer("read_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("company_pack_items_company_idx").on(t.companyId)],
+);
+
+/** One line pulled out of the pack, with the words it rests on. */
+export interface PackLine {
+  text: string;
+  /** Copied from the pack; empty when it was not found there. */
+  quote: string;
+  /** The title of the item the quote is in, or empty. */
+  from: string;
+}
+
+export interface PackStage extends PackLine {
+  name: string;
+  /** What to bring or have ready, or empty. */
+  bring: string;
+}
+
+export interface PackHighlights {
+  summary: string;
+  stages: PackStage[];
+  lookFor: PackLine[];
+  prepare: PackLine[];
+  practical: PackLine[];
+  company: PackLine[];
+  /** Claude's own suggestions, so they carry no quote. */
+  questions: string[];
+}
+
+/** An item the assessment read; `cut` when only its first part fit. */
+export interface PackRead {
+  id: string;
+  title: string;
+  cut: boolean;
+}
+
+/** The latest AI assessment of a company's pack; a new one replaces it. */
+export const companyPackAssessments = sqliteTable("company_pack_assessments", {
+  companyId: text("company_id")
+    .primaryKey()
+    .references(() => companies.id, { onDelete: "cascade" }),
+  highlights: text("highlights", { mode: "json" }).$type<PackHighlights>().notNull(),
+  read: text("read", { mode: "json" }).$type<PackRead[]>().notNull(),
+  model: text("model"),
+  createdAt: createdAt(),
+});
+
 // ── Grading and scorer calibration ──────────────────────────────────────────
 
 /** The user's own 1-5 grades for an answer, used to check the scorer agrees with them. */

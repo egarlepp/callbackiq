@@ -1,13 +1,14 @@
-import { Building2, ExternalLink, MapPin, Plus } from "lucide-react";
+import { BookOpenCheck, Building2, ExternalLink, MapPin, Plus } from "lucide-react";
 import { RegionChips } from "@/components/region-chips";
 import Link from "next/link";
 import { AddCompanyForm } from "./add-company-form";
 import { CompanyBadge } from "@/components/company-badge";
 import { SortableTable } from "@/components/sortable-table";
-import { Banner, Chip, CollapsibleCard, PageHeader } from "@/components/ui";
+import { Banner, ButtonLink, Chip, CollapsibleCard, PageHeader } from "@/components/ui";
 import { friendlyError, requireUnlocked } from "@/lib/app/server";
 import { STAGE_LABELS } from "@/lib/jobs/labels";
 import { companyOptions, listCompanies } from "@/lib/services/companies";
+import { packCounts } from "@/lib/services/company-pack";
 
 export const dynamic = "force-dynamic";
 
@@ -19,12 +20,14 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
   const ctx = await requireUnlocked();
   const { db } = ctx.database;
   const companies = listCompanies(db);
+  const packs = packCounts(db);
 
   return (
     <>
       <PageHeader title="Companies">
         Every company you are talking to. Each one has its own page with its jobs, the people you meet there (so you can pick
-        them for interviews and questions), your notes, and a research brief.
+        them for interviews and questions), your notes, the interview pack it
+        gives candidates, and a research brief.
       </PageHeader>
       {sp.error ? <Banner tone="error">{friendlyError(sp.error)}</Banner> : null}
       {sp.deleted ? <Banner tone="ok">Company deleted.</Banner> : null}
@@ -42,6 +45,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
           { key: "hq", label: "HQ" },
           { key: "jobs", label: "Jobs" },
           { key: "people", label: "People", thClassName: "text-right", tdClassName: "text-right" },
+          { key: "pack", label: "Interview pack" },
           { key: "brief", label: "Research brief" },
           { key: "website", label: "Website", sortable: false },
         ]}
@@ -52,6 +56,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
             hq: c.hq,
             jobs: c.jobs.length ? c.activeJobs * 1000 + c.jobs.length : null,
             people: c.people,
+            pack: packs.get(c.id) ?? null,
             brief: c.lastBriefAt ? c.lastBriefAt.getTime() : null,
           },
           cells: {
@@ -92,6 +97,19 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
               </Link>
             ) : (
               <span className="text-muted">0</span>
+            ),
+            pack: packs.has(c.id) ? (
+              <ButtonLink
+                title={`Open ${c.name}'s interview pack`}
+                href={`/companies/${c.id}#pack`}
+                variant="secondary"
+                className="!min-h-8 !px-3"
+                icon={<BookOpenCheck className="size-4" />}
+              >
+                Pack ({packs.get(c.id)})
+              </ButtonLink>
+            ) : (
+              <span className="text-muted">–</span>
             ),
             brief: c.lastBriefAt ? (
               <Link href={`/companies/${c.id}#research`} className="hover:underline">
