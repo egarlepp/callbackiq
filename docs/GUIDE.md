@@ -1026,11 +1026,12 @@ have (an earlier meeting, or one you built), use **Attach a sheet you already ha
 tie it to the job, the company, one of the job's rounds (even one with no interview booked yet) or one of
 its interviews (an interview's sheet shows under that interview's round too; a sheet tied to a job can be
 moved onto one of its interviews later). Under a job's Artifacts, an interview with no sheet yet offers
-**Attach** beside **Build**, which opens the form with that interview picked. Picking a round or an
+**Attach** beside **Build**, which opens the form with that interview picked. A sheet attached to a
+round counts for that round's interview too. Picking a round or an
 interview fills in a name and, when it has one, the meeting date; what you typed yourself stays. An
 interview's own sheet always uses the interview's date. Click a round in **Rounds** to see its artifacts: cheat sheets
 and the transcripts from its interview; the file itself is kept, encrypted,
-under Original file (HTML with scripts switched off). One page per interview: your
+under Original file (HTML with scripts switched off there; **Open in a browser tab** runs them). One page per interview: your
 20-second intro, company snapshot and news, what they sell, terms, who you're meeting and how to
 read them, knockout risks, a check of what you said in earlier rounds, expected questions,
 questions to ask, industry basics and a first-90-days plan. It prints on one landscape page (Print or save as PDF).
@@ -1629,6 +1630,7 @@ See [SECURITY.md](../SECURITY.md) for the encryption design and its known limits
 | `npm ci` fails with EPERM or EBUSY | The app (or an editor) still has files open | Stop the app with `Ctrl+C`, close other terminals in the folder, run `npm ci` again |
 | Errors right after `git pull` | Dependencies not updated | Stop the app, run `npm ci`, start it again |
 | Port 3000 is in use | Another copy is running | Stop it, or run `npm run dev -- -p 3001` |
+| The browser shows "Only requests addressed to this computer are served." | The app was opened by another name or a network address | Open <http://127.0.0.1:3000> on the computer that runs the app |
 | `npm run setup` shows `[FAIL] Native packages` | A download was cut off, or antivirus held a file | Run `npm run setup` again; if it still fails, delete `node_modules` and retry |
 | `npm run setup:update` says the app is running | Port 3000 is in use | Stop the app with `Ctrl+C`, then run it again |
 | Back at the unlock screen | Auto-lock after idle time, or the server restarted | Unlock again; adjust `CALLBACKIQ_IDLE_LOCK_MINUTES` |

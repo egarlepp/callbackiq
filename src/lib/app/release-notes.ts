@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.77.7",
+    date: "2026-12-22",
+    summary: "The guide and security page cover long cheat sheets and the latest protections.",
+    groups: [
+      {
+        area: "Docs",
+        items: [
+          "The Guide page and README explain what to do with a cheat sheet too long for one page",
+          "SECURITY.md lists the protections against other websites and the limit on restored backups",
+          "Troubleshooting covers the message you see when the app is opened by any address other than this computer's",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.77.6",
     date: "2026-12-22",
     summary: "Uploads over 10 MB work again.",

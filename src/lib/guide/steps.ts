@@ -207,6 +207,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
       "Got a candidate guide from the company? Add it to the Interview pack on its company page; AI Assessment pulls out the stages, what they look for and how to prepare.",
       "Your own notes on the company stay encrypted and are never sent.",
       "Build a one-page cheat sheet for each interview from the job's page, or attach one you already have. All sheets are under Interviews, Cheat sheets.",
+      "A sheet too long for one page opens as your file. Open it in a browser tab to use its buttons and quizzes, or press Shorten to one page to have the AI make a version you can edit and print.",
       "Keep the questions you ask them back under Interviews, Questions to ask; the interview page suggests the ones that fit.",
     ],
   },
