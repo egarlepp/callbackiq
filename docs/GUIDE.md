@@ -1491,7 +1491,7 @@ files in the folder). By hand it is `git pull`, `npm ci`, `npm run dev`; run `np
 it reinstalls exactly what the new version needs. Database changes
 (migrations) apply automatically the next time you unlock. If you are several versions behind,
 download a backup first (below). The version badge next to the app name in the header opens
-**What's new**, which lists what each version added.
+**What's new**, which lists what each of the last 10 versions added.
 
 ### Backing up
 

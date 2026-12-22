@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { APP_VERSION, formatReleaseDate, nextVersion, RELEASES, releaseProblems, type Release } from "@/lib/app/release-notes";
+import { APP_VERSION, formatReleaseDate, nextVersion, recentReleases, RELEASES, releaseProblems, type Release } from "@/lib/app/release-notes";
 
 const root = path.resolve(import.meta.dirname, "..");
 const readJson = (file: string) => JSON.parse(readFileSync(path.join(root, file), "utf8")) as { version: string };
@@ -26,6 +26,12 @@ describe("release notes", () => {
 
   it("has a valid, newest-first release list", () => {
     expect(releaseProblems(RELEASES)).toEqual([]);
+  });
+
+  it("lists only the last 10 versions in What's new, newest first", () => {
+    expect(recentReleases()).toHaveLength(10);
+    expect(recentReleases()).toEqual(RELEASES.slice(0, 10));
+    expect(recentReleases([release("0.16.0"), release("0.15.0")])).toHaveLength(2);
   });
 
   it("catches releases out of order, duplicated, or badly formatted", () => {

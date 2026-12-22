@@ -1,6 +1,6 @@
 /*
  * The app's version and what each version added. The header badge shows the
- * newest version and opens this list. package.json "version" must match the
+ * newest version and opens the last 10 entries (WHATS_NEW_LIMIT). package.json "version" must match the
  * newest entry (a test checks it).
  *
  * To ship a new version: add an entry at the top, newest first, and bump
@@ -26,6 +26,19 @@ export interface Release {
 }
 
 export const RELEASES: readonly Release[] = [
+  {
+    version: "1.77.5",
+    date: "2026-12-22",
+    summary: "What's new is shorter: it lists the last 10 versions.",
+    groups: [
+      {
+        area: "What's new",
+        items: [
+          "The What's new card shows the last 10 versions instead of every version ever released, and says so under its title.",
+        ],
+      },
+    ],
+  },
   {
     version: "1.77.4",
     date: "2026-12-22",
@@ -3875,6 +3888,14 @@ export function releaseProblems(releases: readonly Release[]): string[] {
 
 /** The version the app is running, from the newest release entry. */
 export const APP_VERSION: string = RELEASES[0]?.version ?? "0.0.0";
+
+/** How many versions the "What's new" card lists. */
+export const WHATS_NEW_LIMIT = 10;
+
+/** The newest releases, for the "What's new" card. RELEASES itself keeps the full history. */
+export function recentReleases(releases: readonly Release[] = RELEASES): readonly Release[] {
+  return releases.slice(0, WHATS_NEW_LIMIT);
+}
 
 /** "Dec 11, 2026" for a YYYY-MM-DD date, fixed to UTC so server and browser agree. */
 export function formatReleaseDate(date: string): string {

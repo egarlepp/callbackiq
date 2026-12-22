@@ -2,11 +2,13 @@
 
 import { Sparkles, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { APP_VERSION, formatReleaseDate, RELEASES } from "@/lib/app/release-notes";
+import { APP_VERSION, formatReleaseDate, recentReleases } from "@/lib/app/release-notes";
+
+const RECENT = recentReleases();
 
 /**
  * The version, in small text at the wordmark's bottom right. Clicking it opens "What's new": the
- * features each version added, newest first. It sits outside the home link so
+ * features the last 10 versions added, newest first. It sits outside the home link so
  * a click opens the list instead of navigating.
  */
 export function VersionBadge() {
@@ -52,10 +54,13 @@ export function VersionBadge() {
           className="absolute left-0 z-30 mt-2 flex max-h-[min(70vh,560px)] w-[min(26rem,calc(100vw-2rem))] flex-col rounded-lg border border-navy-trace bg-navy-2 text-white shadow-xl"
         >
           <div className="flex items-center justify-between gap-3 border-b border-navy-line px-4 py-3">
-            <h2 id={titleId} className="flex items-center gap-2 text-sm font-extrabold text-white">
-              <Sparkles className="size-4 text-teal" aria-hidden />
-              What&apos;s new in CallbackIQ
-            </h2>
+            <div>
+              <h2 id={titleId} className="flex items-center gap-2 text-sm font-extrabold text-white">
+                <Sparkles className="size-4 text-teal" aria-hidden />
+                What&apos;s new in CallbackIQ
+              </h2>
+              <p className="mt-0.5 pl-6 text-xs text-on-brand-muted">Showing the last {RECENT.length} versions</p>
+            </div>
             <button title="Close what's new"
               type="button"
               onClick={close}
@@ -66,7 +71,7 @@ export function VersionBadge() {
             </button>
           </div>
           <div className="overflow-y-auto px-4 py-3">
-            {RELEASES.map((release, i) => (
+            {RECENT.map((release, i) => (
               <article key={release.version} className={i > 0 ? "mt-5 border-t border-navy-line pt-4" : undefined}>
                 <header className="flex items-baseline justify-between gap-3">
                   <h3 className="text-base font-extrabold text-white">
