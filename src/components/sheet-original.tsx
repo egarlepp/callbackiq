@@ -1,5 +1,7 @@
 import { Download, ExternalLink, FileText } from "lucide-react";
+import Link from "next/link";
 import { Banner, buttonClass, CollapsibleCard } from "@/components/ui";
+import { modelLabel } from "@/lib/ai/pricing";
 import { MAX_IMPORT_CHARS } from "@/lib/cheatsheet/import";
 import { opensAsFile } from "@/lib/cheatsheet/model";
 import type { CheatSheetContent } from "@/lib/db/schema";
@@ -28,11 +30,22 @@ export function OpenInTab({ sheetId, name, variant = "secondary" }: { sheetId: s
 /**
  * What to know about a sheet brought in from a file: why it is shown as the
  * file and not in the one-page layout, and that its scripts are off here with
- * what that stops. Nothing for a sheet that fits and has no scripts.
+ * what that stops. Nothing for a sheet that fits and has no scripts. One the
+ * AI shortened says so instead. `shortenHref` is where that choice is offered.
  */
-export function ImportNotice({ content, hasFile }: { content: CheatSheetContent; hasFile: boolean }) {
+export function ImportNotice({ content, hasFile, shortenHref }: { content: CheatSheetContent; hasFile: boolean; shortenHref?: string }) {
   const from = content.imported;
   if (!from) return null;
+  if (from.shortened) {
+    return (
+      <Banner tone="info">
+        <p>
+          <b className="text-ink">Shortened by AI ({modelLabel(from.shortened)}).</b> {num(from.lines)} lines of your file became {num(from.kept)} here, so most of it is left out. Check
+          a line against the file before you rely on it.{hasFile ? " The full file is kept with this sheet: Open in a browser tab shows it." : ""}
+        </p>
+      </Banner>
+    );
+  }
   const lost = from.lines - from.kept;
   if (lost <= 0 && !from.scripts && !from.fileOnly) return null;
   const [head, detail] = whyFile(content, hasFile);
@@ -55,6 +68,15 @@ export function ImportNotice({ content, hasFile }: { content: CheatSheetContent;
                 data, with internet requests blocked. Scores or progress saved by the page are not kept when you close or reload the tab.
               </>
             ) : null}
+          </p>
+        ) : null}
+        {shortenHref && opensAsFile(content) && from.fileOnly !== "no_text" ? (
+          <p>
+            <b className="text-ink">Want one page instead?</b>{" "}
+            <Link href={shortenHref} className="font-bold text-accent-text hover:underline">
+              Have the AI shorten it
+            </Link>
+            . It says what is left out, what is sent and the cost before it runs, and your file is kept.
           </p>
         ) : null}
       </div>

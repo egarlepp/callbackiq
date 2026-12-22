@@ -287,6 +287,7 @@ export function SheetView({
       ) : null}
 
       <footer className="cs-foot">
+        {content.imported?.shortened ? "Shortened by AI from a longer file. " : ""}
         {asOf ? `${asOf}. ` : ""}
         {sources.length ? (
           <>

@@ -398,10 +398,11 @@ export const MODE_SHORT: Record<CheatSheetMode, string> = { generate: "Generated
 /**
  * Whether an imported sheet reads best as its original file: more than a
  * tenth of its lines did not fit the one-page layout, as in a study guide.
+ * One the AI shortened reads as the short version.
  */
 export function opensAsFile(content: { imported?: CheatSheetContent["imported"] }): boolean {
   const from = content.imported;
-  return Boolean(from && (from.fileOnly || from.kept < from.lines * 0.9));
+  return Boolean(from && !from.shortened && (from.fileOnly || from.kept < from.lines * 0.9));
 }
 
 /** "62 of 321 lines", for a sheet that opens as its file. */

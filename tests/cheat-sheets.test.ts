@@ -26,6 +26,7 @@ import {
 import { ClaudeClient } from "@/lib/ai/client";
 import { namesMatch, resolveProfile, roleLine } from "@/lib/ai/interviewer-profile";
 import { CUSTOM_DEFAULT_TITLE, emptyExtras, EXTRA_KEYS, extrasLabel, normalizeExtras, researchTopics } from "@/lib/cheatsheet/extras";
+import { shortenCostNote } from "@/lib/cheatsheet/shorten";
 import { factAlias, htmlToLines, parseSheetText, readMarkers, sectionForHeading, stripPage } from "@/lib/cheatsheet/import";
 import { codeChecks, mergeProblems, problemPlace } from "@/lib/cheatsheet/checks";
 import { sheetColumns } from "@/lib/cheatsheet/layout";
@@ -75,6 +76,8 @@ import {
   retieSheet,
   undoAttachedSheet,
   undoSheet,
+  shortenSheet,
+  shortenSize,
 } from "@/lib/services/cheat-sheets";
 import { createJob, getJob, updateJobPay, updateJobStatus } from "@/lib/services/jobs";
 import { groupSheets, parseSheetView } from "@/lib/cheatsheet/index-groups";
@@ -1436,6 +1439,89 @@ describe("cheat sheets for an interview", () => {
     expect(getSheetById(db, huge.id)?.content.imported).toMatchObject({ fileOnly: "long", kept: 0 });
 
     await expect(attachSheet(ctx, { roleId }, { file: { fileName: "big.html", data: Buffer.alloc(6 * 1024 * 1024) } }, null)).rejects.toThrow(/6\.0 MB, and the limit is 5\.0 MB/);
+  });
+
+  it("shortens a long sheet to one page from its text, keeps the file, and undoes", async () => {
+    const { db } = ctx.database;
+    const guide = `<h1>Study guide</h1><p>Northwind Ledger has 1,200 customers. <a href="https://example.com/a">Annual report</a></p>${Array.from({ length: 12 }, (_, i) => `<h2>Topic ${i}</h2>${"<p>A made-up line about freight ledgers.</p>".repeat(8)}`).join("")}<img src="data:image/png;base64,PIXELS"><script>quizSecret()</script>`;
+    const { id } = await attachSheet(ctx, { roleId }, { file: { fileName: "guide.html", data: Buffer.from(guide) } }, null);
+    const before = getSheetById(db, id)!;
+    const size = await shortenSize(ctx, before);
+    expect(size).toEqual({ chars: before.content.imported?.chars, tooLong: false });
+
+    const { client, parse } = fakeClient({
+      parsed: [
+        {
+          headline: "Northwind Ledger",
+          sections: [
+            {
+              key: "snapshot",
+              lines: [
+                { label: "Customers", text: "1,200 customers", links: [1, 9] },
+                { label: "Revenue", text: "$45M a year", links: [] },
+              ],
+            },
+            { key: "ask", lines: Array.from({ length: 12 }, () => ({ label: "", text: "How do you hire?", links: [] })) },
+            { key: "nonsense", lines: [{ label: "", text: "Freight ledgers", links: [] }] },
+          ],
+        },
+      ],
+    });
+    const out = await shortenSheet(ctx, id, client);
+    expect(out).toMatchObject({ lines: before.content.imported?.lines, dropped: 1, kept: 10 });
+    const sent = JSON.stringify(parse.mock.calls[0]);
+    expect(sent).toContain("https://example.com/a");
+    expect(sent).not.toContain("quizSecret");
+    expect(sent).not.toContain("PIXELS");
+
+    const short = getSheetById(db, id)!;
+    expect(opensAsFile(short.content)).toBe(false);
+    expect(short.content.imported?.shortened).toBe("claude-opus-5-5");
+    // The figure the file does not have is gone; the one it has cites its link.
+    expect(short.content.sections.snapshot).toMatchObject([{ label: "Customers", sources: [0], flag: null }]);
+    expect(short.sources.map((s) => s.url)).toEqual(["https://example.com/a"]);
+    expect(short.content.sections.ask).toHaveLength(8);
+    expect((await readOriginal(ctx, id))?.data.toString("utf8")).toBe(guide);
+    expect(sheetIndex(db, { roleId }).find((r) => r.sheetId === id)?.sheet?.shortened).toBe(true);
+    expect(await shortenSize(ctx, short)).toBeNull();
+    // Editing keeps the label.
+    editAttachedSheet(db, id, { headline: "Edited", pills: "", sections: {} });
+    expect(getSheetById(db, id)?.content.imported?.shortened).toBe("claude-opus-5-5");
+
+    const { client: again } = fakeClient({ parsed: [{ headline: "", sections: [] }] });
+    await expect(shortenSheet(ctx, id, again)).rejects.toThrow(/left as it was/);
+    undoAttachedSheet(db, id);
+    expect(getSheetById(db, id)?.content.headline).toBe("Northwind Ledger");
+  });
+
+  it("goes back to the file view when a shortened sheet is undone, for an interview's own sheet too", async () => {
+    const { db } = ctx.database;
+    const text = Array.from({ length: 80 }, (_, i) => `- note ${i}`).join("\n");
+    const out = await importSheet(db, { roleId, roundId }, { text }, null);
+    if (out.original) await keepOriginal(ctx, out.id, out.original);
+    const { client } = fakeClient({ parsed: [{ headline: "", sections: [{ key: "other", lines: [{ label: "", text: "note 3", links: [] }] }] }] });
+    await shortenSheet(ctx, out.id, client);
+    expect(opensAsFile(getSheetById(db, out.id)!.content)).toBe(false);
+    undoSheet(db, { roleId, roundId });
+    expect(opensAsFile(getSheetById(db, out.id)!.content)).toBe(true);
+  });
+
+  it("sends nothing when there is too much text to shorten, or none", async () => {
+    const { client, parse } = fakeClient();
+    const huge = await attachSheet(ctx, { roleId }, { text: "word ".repeat(50_000) }, null);
+    expect((await shortenSize(ctx, getSheetById(ctx.database.db, huge.id)!))?.tooLong).toBe(true);
+    await expect(shortenSheet(ctx, huge.id, client)).rejects.toThrow(/Nothing was sent/);
+    const drawn = await attachSheet(ctx, { roleId }, { file: { fileName: "app.html", data: Buffer.from(`<div>Loading</div><script>${"x();".repeat(1_000)}</script>`) } }, null);
+    expect(await shortenSize(ctx, getSheetById(ctx.database.db, drawn.id)!)).toBeNull();
+    await expect(shortenSheet(ctx, drawn.id, client)).rejects.toThrow(/Nothing was sent/);
+    expect(parse).not.toHaveBeenCalled();
+  });
+
+  it("says roughly what shortening costs", () => {
+    expect(shortenCostNote({ name: "Claude", model: "claude-opus-5-5", runs: "claude" }, 70_000)).toBe("roughly $0.25 on Claude Opus 5.5, at list prices.");
+    expect(shortenCostNote({ name: "Claude", model: "claude-haiku-5-5", runs: "claude" }, 70_000)).toContain("under 5 cents");
+    expect(shortenCostNote({ name: "Ollama", model: "llama", runs: "local" }, 70_000)).toContain("nothing");
+    expect(shortenCostNote({ name: "Groq", model: "x", runs: "service" }, 70_000)).toContain("does not know its price");
   });
 
   it("attaches a sheet to a job or a company, keeps the original file, and lists it", async () => {

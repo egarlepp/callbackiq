@@ -174,8 +174,8 @@ const SENT = [
   ],
   [
     "Cheat sheet",
-    "With Generate, the company name, role title, round name, each interviewer's name and public role, and any sections you added (with your own section's title and request) for web searches (with Research on file first, the company's research brief stands in for the company search); then the job's brief, the interview, interviewer summaries, verified facts, best answers and what you said in this job's earlier interviews (pay talk removed); then the finished lines for a short check. Importing a PDF sheet sends its text",
-    "When you build or import one. The prompt pack sends nothing: you paste it into claude.ai yourself",
+    "With Generate, the company name, role title, round name, each interviewer's name and public role, and any sections you added (with your own section's title and request) for web searches (with Research on file first, the company's research brief stands in for the company search); then the job's brief, the interview, interviewer summaries, verified facts, best answers and what you said in this job's earlier interviews (pay talk removed); then the finished lines for a short check. Importing a PDF sheet sends its text. Shortening a long sheet to one page sends the file's text and the addresses of its links, never its scripts or pictures",
+    "When you build, import or shorten one. The prompt pack sends nothing: you paste it into claude.ai yourself",
   ],
   [
     "Cheat sheet structure",

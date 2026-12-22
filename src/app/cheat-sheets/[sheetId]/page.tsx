@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { JobPicker } from "@/components/job-picker";
 import { SheetEditor } from "@/components/sheet-editor";
 import { ImportNotice, SheetOriginal } from "@/components/sheet-original";
+import { ShortenSheet } from "@/components/sheet-shorten";
 import { PrintButton } from "@/components/sheet-print-button";
 import { SHEET_CSS, SheetView } from "@/components/sheet-view";
 import { SubmitButton } from "@/components/submit-button";
@@ -12,7 +13,7 @@ import { requireUnlocked } from "@/lib/app/server";
 import { backToJobLabel, companyHref, jobCrumbs } from "@/lib/links";
 import { FLAG_LABELS, layoutFit, markedLines, MODE_LABELS, opensAsFile } from "@/lib/cheatsheet/model";
 import { formatDate } from "@/lib/jobs/calendar";
-import { getSheetById, sheetIndex, stepLabel, stepRefs } from "@/lib/services/cheat-sheets";
+import { getSheetById, sheetIndex, shortenSize, stepLabel, stepRefs } from "@/lib/services/cheat-sheets";
 import { jobOptions } from "@/lib/services/jobs";
 import { deleteAttachedAction, editAttachedAction, moveToRoundAction, retieSheetAction, undoAttachedAction } from "../actions";
 
@@ -42,6 +43,7 @@ export default async function AttachedSheetPage({
     (sheet.step ? `, ${stepLabel(sheet.step)}` : "");
   const flags = markedLines(sheet.content);
   const asFile = Boolean(sheet.original) && opensAsFile(sheet.content);
+  const shorten = asFile ? await shortenSize(ctx, sheet) : null;
   const logistics = [sheet.title, sheet.meetingDate ? formatDate(sheet.meetingDate, true) : null, sheet.roleId ? sheet.jobTitle : null].filter(Boolean).join(" · ");
 
   const view = <SheetView title={sheet.company ?? sheet.jobTitle ?? sheet.title} logistics={logistics} content={sheet.content} sources={sheet.sources} asOf={null} />;
@@ -81,7 +83,7 @@ export default async function AttachedSheetPage({
 
       <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
         <span>
-          {MODE_LABELS[sheet.mode]}, saved {formatDate(sheet.updatedAt.toISOString().slice(0, 10), true)}.
+          {MODE_LABELS[sheet.mode]}{sheet.content.imported?.shortened ? ", shortened by AI" : ""}, saved {formatDate(sheet.updatedAt.toISOString().slice(0, 10), true)}.
         </span>
         {flags ? <span className="font-bold text-product">{flags} marked {flags === 1 ? "line" : "lines"} to check.</span> : null}
         {asFile ? null : (
@@ -92,7 +94,8 @@ export default async function AttachedSheetPage({
         )}
       </div>
 
-      <ImportNotice content={sheet.content} hasFile={Boolean(sheet.original)} />
+      <ImportNotice content={sheet.content} hasFile={Boolean(sheet.original)} shortenHref={shorten ? "#shorten" : undefined} />
+      {shorten ? <ShortenSheet sheetId={sheet.id} size={shorten} lines={sheet.content.imported?.lines ?? 0} /> : null}
       {asFile ? null : view}
       {sheet.original ? <SheetOriginal sheetId={sheet.id} name={sheet.original.name} mimeType={sheet.original.mimeType} open /> : null}
       {asFile && sheet.content.imported?.kept ? (

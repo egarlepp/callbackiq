@@ -237,6 +237,7 @@ the GitHub and portfolio links themselves) are never sent. (A CV's text goes to 
 | Cheat sheet role structure | The role, industry, level and hands-on share you chose for the job (or the role on the Roles page), the specification you typed for the role, the current structure lines, and the job's title and competencies (on a role: the role's name instead). Not pay, your facts, transcripts, interviewers, the cover letter or anything from another job. The answer is a proposal you review; no sheet follows it until you save it | Yes |
 | Cheat sheet check | The finished sheet's lines about you and about the interviewers, with the verified facts each line cites | Yes |
 | Cheat sheet import | The text of a sheet that is not already structured (a PDF, for example) | Yes |
+| Cheat sheet shortened to one page | The readable text of the sheet's file (up to 200,000 characters) and the titles and addresses of its first 60 links. Its scripts, styles and pictures are removed on your computer first. Not the job, your facts or anything else in the app. The AI answers with a short version; a line with a figure the file does not have is dropped, the result is labeled as shortened by AI, and the file is kept | Yes, only when you press Shorten to one page on a sheet that does not fit the layout |
 
 Not sent at all: questions-to-ask suggestions, the Stories page and story map, progress, look-alike
 checks (other than Ask AI too), playbook HTML import, LinkedIn ZIP reading,

@@ -643,18 +643,19 @@ function sheetRow(r: SheetIndexRow, { job, steps, sheets, today }: ArtifactsTabP
       Edit or print
     </ButtonLink>
   );
-  const meta = line(when, who, place, MODE_SHORT[r.sheet.mode], r.sheet.marked > 0 && `${r.sheet.marked} to check`);
+  const meta = line(when, who, place, MODE_SHORT[r.sheet.mode], r.sheet.shortened && "shortened by AI", r.sheet.marked > 0 && `${r.sheet.marked} to check`);
   const original = sheet.original;
   const view = original ? inlineFile(original.name)?.view : undefined;
   // Pasted or plain text too long for the layout reads as text.
   const asText = original && !view && opensAsFile(sheet.content);
   const href = `/api/cheat-sheets/${sheet.id}/original`;
-  if (original && (view === "html" || view === "pdf" || asText))
+  // One the AI shortened shows its short version; the file is a click away.
+  if (original && !r.sheet.shortened && (view === "html" || view === "pdf" || asText))
     return {
       ...base,
       meta,
       type: fileTypeOf(original.name, original.mimeType),
-      lead: <ImportNotice content={sheet.content} hasFile />,
+      lead: <ImportNotice content={sheet.content} hasFile shortenHref={`${r.href}#shorten`} />,
       doc: {
         title: base.title,
         view: view === "html" || view === "pdf" ? view : "text",
@@ -672,7 +673,15 @@ function sheetRow(r: SheetIndexRow, { job, steps, sheets, today }: ArtifactsTabP
     ...base,
     meta,
     type: original ? fileTypeOf(original.name, original.mimeType) : SHEET_TYPE,
-    actions: open,
+    actions:
+      original && r.sheet.shortened ? (
+        <>
+          <OpenInTab sheetId={sheet.id} name={original.name} />
+          {open}
+        </>
+      ) : (
+        open
+      ),
     lead: <ImportNotice content={sheet.content} hasFile={Boolean(original)} />,
     body: (
       <div className="relative max-h-[80vh] overflow-auto">

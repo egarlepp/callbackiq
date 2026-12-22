@@ -1,9 +1,10 @@
 "use server";
 
 import { startBackgroundRun } from "@/lib/app/background-runs";
-import { jobLabel } from "@/lib/app/run-labels";
+import { jobLabel, roundLabel } from "@/lib/app/run-labels";
 import { redirect } from "@/lib/app/fresh-redirect";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
+import { shortenRunKey } from "@/lib/cheatsheet/shorten";
 import { OTHER_SECTION, SECTIONS } from "@/lib/cheatsheet/model";
 import {
   attachSheet,
@@ -14,6 +15,8 @@ import {
   moveSheetToRound,
   discardOriginal,
   retieSheet,
+  getSheetById,
+  shortenSheet,
   undoAttachedSheet,
 } from "@/lib/services/cheat-sheets";
 import { logRoundActivity } from "@/lib/services/job-activity";
@@ -171,6 +174,27 @@ export async function moveToRoundAction(sheetId: string, form: FormData): Promis
     redirect(withParam(sheetPath(sheetId), "error", friendlyError(err)));
   }
   redirect(withParam(target, "ok", "The sheet is now this interview's sheet."));
+}
+
+/** Has the AI cut a long sheet to one page, for an attached sheet or an interview's own. */
+export async function shortenSheetAction(sheetId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  const { db } = ctx.database;
+  const sheet = getSheetById(db, sheetId);
+  if (!sheet) redirect(withParam("/cheat-sheets", "error", "That cheat sheet no longer exists."));
+  const { roleId, roundId } = sheet;
+  const path = roleId && roundId ? `/jobs/${encodeURIComponent(roleId)}/sheet/${encodeURIComponent(roundId)}` : sheetPath(sheetId);
+  const client = await claudeClient({ roleId });
+  if (!client) redirect(withParam(path, "error", "Connect an AI service in Settings to shorten a sheet."));
+  const label = roundId ? roundLabel(db, roundId) : sheet.title;
+  startBackgroundRun(ctx, { feature: "sheet-shorten", key: shortenRunKey(sheetId), label: `Shorten to one page: ${label}`, href: path }, async () => {
+    const out = await shortenSheet(ctx, sheetId, client);
+    if (roundId) logRoundActivity(db, roundId, "Shortened the cheat sheet with AI");
+    const left = out.dropped ? ` ${out.dropped} ${out.dropped === 1 ? "line was" : "lines were"} dropped for a figure your file does not have.` : "";
+    const message = `Shortened from ${out.lines} lines to ${out.kept}. Your file is kept.${left}`;
+    return { message, href: withParam(path, "ok", message) };
+  });
+  redirect(path);
 }
 
 export async function undoAttachedAction(sheetId: string): Promise<void> {

@@ -146,7 +146,7 @@ export const FEATURE_GROUPS: readonly { title: string; features: readonly AiFeat
   { title: "Profile and facts", features: ["extract-facts", "web-profile-facts", "link-facts", "similar-facts"] },
   { title: "Practice and answers", features: ["score-answer", "suggest-answer", "clean-answer", "bank-answer", "draft-stories", "mock-follow-up", "mock-debrief"] },
   { title: "Jobs and companies", features: ["analyze-job", "research-company", "research-more", "company-details", "interviewer-profile", "prep-questions", "brief-digest", "round-adapt", "pack-highlights"] },
-  { title: "Cheat sheets", features: ["sheet-research", "sheet-compose", "sheet-check", "sheet-sort", "role-structure"] },
+  { title: "Cheat sheets", features: ["sheet-research", "sheet-compose", "sheet-check", "sheet-sort", "sheet-shorten", "role-structure"] },
   { title: "After the interview", features: ["debrief-synopsis", "own-questions", "person-details", "thank-you", "lesson-score", "lesson-checks", "lesson-suggestions"] },
 ];
 
