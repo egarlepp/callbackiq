@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.75.2",
+    date: "2026-12-22",
+    summary: "Long cheat sheets attach, and any sheet's file can open in its own browser tab.",
+    groups: [
+      {
+        area: "Cheat sheets",
+        items: [
+          "A sheet is no longer refused for being long. One that does not fit the one-page layout opens as the file you attached, with nothing left out, and says why.",
+          "Open in a browser tab shows a sheet's file in its own tab. The file stays in the app; an HTML file's buttons, filters, flash cards and quizzes work there, cut off from your data and the internet. Saved scores are not kept.",
+          "Inside the app, a sheet with scripts says they are switched off, why, and what won't work.",
+          "A file over 5 MB is still refused, and the message now says its size, the limit and what to do instead.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.75.1",
     date: "2026-12-22",
     summary: "The Guide page matches the app as it is today.",

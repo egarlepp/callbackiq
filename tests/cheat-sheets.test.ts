@@ -26,10 +26,10 @@ import {
 import { ClaudeClient } from "@/lib/ai/client";
 import { namesMatch, resolveProfile, roleLine } from "@/lib/ai/interviewer-profile";
 import { CUSTOM_DEFAULT_TITLE, emptyExtras, EXTRA_KEYS, extrasLabel, normalizeExtras, researchTopics } from "@/lib/cheatsheet/extras";
-import { factAlias, htmlToLines, parseSheetText, readMarkers, sectionForHeading } from "@/lib/cheatsheet/import";
+import { factAlias, htmlToLines, parseSheetText, readMarkers, sectionForHeading, stripPage } from "@/lib/cheatsheet/import";
 import { codeChecks, mergeProblems, problemPlace } from "@/lib/cheatsheet/checks";
 import { sheetColumns } from "@/lib/cheatsheet/layout";
-import { enforceRules, item, normalizeContent, normalizeSources, capIntro, INTRO_MAX_WORDS, introWords, pruneSources, sectionByKey, sheetToText } from "@/lib/cheatsheet/model";
+import { enforceRules, item, normalizeContent, normalizeSources, opensAsFile, capIntro, INTRO_MAX_WORDS, introWords, pruneSources, sectionByKey, sheetToText } from "@/lib/cheatsheet/model";
 import { contextBlock, promptPackText, sectionGuide, SHEET_RULES, type SheetContext } from "@/lib/cheatsheet/prompt";
 import { earlierClaims, mentionsPay, numbersIn } from "@/lib/cheatsheet/said";
 import { applyFocus, PAGE_WORDS, planFor, PLAN_TITLES, stageLines, stageOf } from "@/lib/cheatsheet/stage";
@@ -170,9 +170,35 @@ describe("cheat sheet import", () => {
     expect(checked.dropped).toBe(0);
   });
 
-  it("rejects empty and oversized imports", () => {
+  it("rejects empty imports, and keeps text over the limit as its file only", () => {
     expect(() => parseSheetText("   ", [])).toThrow(/nothing to import/);
-    expect(() => parseSheetText("x".repeat(200_001), [])).toThrow(/too long/);
+    const long = parseSheetText("x".repeat(200_001), []);
+    expect(long).toMatchObject({ fileOnly: "long", scripts: false });
+    expect(long.content.sections).toEqual({});
+  });
+
+  it("does not count scripts, styles and embedded images as text", () => {
+    const page = `<style>${"a{}".repeat(50_000)}</style><h2>Questions to ask</h2><ul><li>How do you hire?</li></ul><img src="data:image/png;base64,${"A".repeat(150_000)}"><script>${"x();".repeat(50_000)}</script>`;
+    const parsed = parseSheetText(page, []);
+    expect(parsed).toMatchObject({ fileOnly: null, scripts: true, lines: 1 });
+    expect(parsed.readable.length).toBeLessThan(100);
+    expect(parsed.content.sections.ask?.[0]?.text).toBe("How do you hire?");
+  });
+
+  it("knows a page whose scripts write its text", () => {
+    expect(parseSheetText(`<div id="root">Loading</div><script>${"x();".repeat(1_000)}</script>`, [])).toMatchObject({ fileOnly: "no_text", scripts: true });
+  });
+
+  it("strips unclosed and repeated blocks quickly", () => {
+    const { markup, scriptChars } = stripPage(`<p>a</p><!-- c --><SCRIPT>1</SCRIPT ><p>b</p>${"<svg><style>".repeat(100_000)}`);
+    expect(markup).toContain("<p>a</p>");
+    expect(markup).toContain("<p>b</p>");
+    expect(markup).not.toContain("c -->");
+    expect(scriptChars).toBeGreaterThan(0);
+  });
+
+  it("counts a script in the page's head", () => {
+    expect(parseSheetText("<html><head><script>1</script></head><body><h2>Questions to ask</h2><p>Why?</p></body></html>", []).scripts).toBe(true);
   });
 });
 
@@ -1381,6 +1407,30 @@ describe("cheat sheets for an interview", () => {
     const all = sheetIndex(db);
     expect(all.map((r) => r.company)).toEqual(["Fernbrook Logistics", "Northwind Ledger"]);
     expect(all.find((r) => r.roleId === other)?.sheet).toBeNull();
+  });
+
+  it("attaches a long study guide as its file, unmarked, and never sends it to be sorted", async () => {
+    const { db } = ctx.database;
+    const guide = `<h1>Study guide</h1>${Array.from({ length: 30 }, (_, i) => `<h2>Topic ${i}</h2>${`<p>${"A made-up line about freight ledgers. ".repeat(12)}</p>`.repeat(8)}`).join("")}<script>quiz()</script>`;
+    const never = { generateStructured: () => Promise.reject(new Error("sent")) } as unknown as Parameters<typeof attachSheet>[3];
+    const out = await attachSheet(ctx, { roleId }, { file: { fileName: "guide.html", data: Buffer.from(guide) } }, never);
+    const sheet = getSheetById(db, out.id);
+    expect(out.flagged).toBe(0);
+    expect(sheet?.content.imported?.scripts).toBe(true);
+    expect(opensAsFile(sheet!.content)).toBe(true);
+    expect(sheetIndex(db, { roleId }).find((r) => r.sheetId === out.id)?.sheet?.marked).toBe(0);
+    expect((await readOriginal(ctx, out.id))?.data.toString("utf8")).toBe(guide);
+    // Editing the short version keeps the sheet opening as its file.
+    editAttachedSheet(db, out.id, { headline: "Edited", pills: "", sections: {} });
+    expect(opensAsFile(getSheetById(db, out.id)!.content)).toBe(true);
+
+    // Pasted text the layout cannot hold is kept as a file too; a sheet that fits is not.
+    const pasted = await attachSheet(ctx, { roleId }, { text: Array.from({ length: 80 }, (_, i) => `- note ${i}`).join("\n") }, null);
+    expect(getSheetById(db, pasted.id)?.original?.name).toBe("Pasted sheet.txt");
+    const huge = await attachSheet(ctx, { roleId }, { text: "word ".repeat(50_000) }, null);
+    expect(getSheetById(db, huge.id)?.content.imported).toMatchObject({ fileOnly: "long", kept: 0 });
+
+    await expect(attachSheet(ctx, { roleId }, { file: { fileName: "big.html", data: Buffer.alloc(6 * 1024 * 1024) } }, null)).rejects.toThrow(/6\.0 MB, and the limit is 5\.0 MB/);
   });
 
   it("attaches a sheet to a job or a company, keeps the original file, and lists it", async () => {

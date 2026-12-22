@@ -171,8 +171,15 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   capped and the PDF itself is never stored. A PDF whose name does not match
   the interviewer is refused, and a profile can be removed at any time.
 - **Imported HTML.** Playbooks and cheat sheets saved as HTML are parsed for
-  their text. The original, like an HTML file added to a job, is shown only in
-  a sandboxed frame with scripts switched off.
+  their text. The original, like an HTML file added to a job, is shown inside
+  the app only in a sandboxed frame with scripts switched off. A cheat sheet's
+  HTML file can also be opened, by your click, in a browser tab of its own,
+  where its scripts run. That tab is sandboxed without `allow-same-origin` and
+  its policy blocks network requests, forms, pop-ups and frames, so the page
+  cannot read the app, its storage or cookies, or call it. What is left: the
+  page can load Google Fonts, and it can send its own tab to another address,
+  which could carry what the file itself holds or what you typed into it. Open
+  only files you trust.
 - **Prompt packs.** The cheat sheet prompt pack contains your job details and
   verified facts. It is not sent by the app: you paste it into claude.ai, where
   your claude.ai account's terms apply.

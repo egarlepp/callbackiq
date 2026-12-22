@@ -127,7 +127,8 @@ export function AttachSheetForm({ tie, back }: { tie: Tie; back: string }) {
       </label>
       <p className="text-xs text-muted">
         It opens in the same one-page layout as your other sheets, and the file itself is kept, encrypted, so you can also view it exactly as
-        it was. HTML is shown with its scripts switched off.
+        it was. A long study guide opens as the file. Up to 5 MB. Scripts in an HTML file are switched off here; open it in a browser tab to
+        use its buttons, filters and quizzes.
       </p>
       <SubmitButton title="Encrypt the sheet and attach it" icon={<Paperclip />} pending="Attaching…">
         Attach sheet

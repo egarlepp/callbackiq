@@ -1,4 +1,5 @@
 import type { CheatSheetContent, SheetItem, SheetSource } from "../db/schema";
+import { formatBytes } from "../format-bytes";
 import { clip, emptyContent, item, OTHER_SECTION, sectionByKey, SECTION_KEYS } from "./model";
 
 /*
@@ -13,7 +14,10 @@ import { clip, emptyContent, item, OTHER_SECTION, sectionByKey, SECTION_KEYS } f
  * [S2] is the second source in the list.
  */
 
+/** The most readable text a sheet may have. A page's scripts, styles and embedded images are not text and never count. */
 export const MAX_IMPORT_CHARS = 200_000;
+
+export type FileOnly = "long" | "no_text";
 
 export interface ParsedSheet {
   content: CheatSheetContent;
@@ -22,6 +26,18 @@ export interface ParsedSheet {
   format: "json" | "html" | "markdown";
   /** Lines that matched no section and went to Other notes. */
   unsorted: number;
+  /** Lines found in the text. The sections hold fewer when some ran past their caps. */
+  lines: number;
+  /** The text as a person reads it: the input itself, or a page's words without its markup. */
+  readable: string;
+  /** Whether the page carries scripts. They never run inside the app. */
+  scripts: boolean;
+  /**
+   * Set when no sections were made and the sheet is only its file: "long" is
+   * over MAX_IMPORT_CHARS, "no_text" a page whose own scripts write its text
+   * (or one with none).
+   */
+  fileOnly: FileOnly | null;
 }
 
 export class SheetImportError extends Error {
@@ -107,11 +123,42 @@ export function decodeEntities(s: string): string {
   });
 }
 
+const BLOCK_OPEN = /<!--|<(script|style|head|noscript|template|svg)\b/gi;
+
+/**
+ * A page without the parts nobody reads: comments, scripts, styles, drawings
+ * and images embedded as data. One pass, so a page of several megabytes is
+ * quick. `scriptChars` is how much of it was script.
+ */
+export function stripPage(html: string): { markup: string; scriptChars: number } {
+  let markup = "";
+  let scriptChars = 0;
+  let at = 0;
+  const unclosed = new Set<string>();
+  const open = new RegExp(BLOCK_OPEN);
+  for (let m = open.exec(html); m; m = open.exec(html)) {
+    const tag = m[1]?.toLowerCase() ?? "";
+    if (unclosed.has(tag)) continue;
+    const close = tag ? new RegExp(`</${tag}\\s*>`, "gi") : /-->/g;
+    close.lastIndex = open.lastIndex;
+    if (!close.exec(html)) {
+      unclosed.add(tag);
+      continue;
+    }
+    if (tag === "script") scriptChars += close.lastIndex - m.index;
+    // A script kept in the head still counts as the page having scripts.
+    if (tag === "head") for (const s of html.slice(m.index, close.lastIndex).matchAll(/<script\b/gi)) scriptChars += s[0].length;
+    markup += `${html.slice(at, m.index)} `;
+    at = close.lastIndex;
+    open.lastIndex = at;
+  }
+  markup += html.slice(at);
+  return { markup: markup.replace(/data:[a-z0-9.+/-]+(?:;[a-z0-9=-]+)*,[^"'\s)>]*/gi, ""), scriptChars };
+}
+
 /** The sheet's text as Markdown-like lines: "## " headings, "- " items, "label :: text" pairs. Links are collected. */
 export function htmlToLines(html: string): { lines: string[]; links: SheetSource[] } {
-  let s = html
-    .replace(/<!--[\s\S]*?-->/g, " ")
-    .replace(/<(script|style|head|noscript|template|svg)\b[\s\S]*?<\/\1\s*>/gi, " ");
+  let s = stripPage(html).markup;
   const links: SheetSource[] = [];
   s = s.replace(/<a\b[^>]*?href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_m, href: string, inner: string) => {
     const title = decodeEntities(inner.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
@@ -119,12 +166,12 @@ export function htmlToLines(html: string): { lines: string[]; links: SheetSource
     return ` ${inner} `;
   });
   s = s
-    .replace(/<dt\b[^>]*>([\s\S]*?)<\/dt>\s*<dd\b[^>]*>([\s\S]*?)<\/dd>/gi, "\n- $1 :: $2\n")
+    .replace(/<dt\b[^>]*>((?:(?!<\/dt>)[\s\S])*)<\/dt>\s*<dd\b[^>]*>([\s\S]*?)<\/dd>/gi, "\n- $1 :: $2\n")
     .replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi, (_m, level: string, inner: string) => `\n${"#".repeat(Number(level))} ${inner.replace(/<[^>]+>/g, " ")}\n`)
     .replace(/<footer\b[^>]*>/gi, "\n## Sources\n")
     .replace(/<li\b[^>]*>\s*<(b|strong)\b[^>]*>([\s\S]*?)<\/\1>/gi, "\n- $2 :: ")
     .replace(/<li\b[^>]*>/gi, "\n- ")
-    .replace(/<(strong|b)\b[^>]*>([\s\S]*?)<\/\1>\s*<br\s*\/?>/gi, "\n- $2 :: ")
+    .replace(/<(strong|b)\b[^>]*>((?:(?!<\/\1>)[\s\S])*)<\/\1>\s*<br\s*\/?>/gi, "\n- $2 :: ")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/?(p|div|section|article|header|footer|main|ul|ol|dl|dt|dd|tr|table|blockquote|aside|nav)\b[^>]*>/gi, "\n")
     .replace(/<[^>]+>/g, " ");
@@ -148,8 +195,13 @@ function splitLabel(line: string, labeled: boolean): { label: string; text: stri
   return { label: "", text: line };
 }
 
+/** What the sections hold, before what was read is added to it. */
+type SheetSections = Omit<ParsedSheet, "readable" | "scripts" | "fileOnly">;
+
+const lineCount = (content: CheatSheetContent): number => Object.values(content.sections).reduce((n, list) => n + list.length, 0);
+
 /** Builds a sheet from heading-and-bullet lines. */
-export function linesToSheet(lines: readonly string[], factIds: readonly string[], links: readonly SheetSource[] = []): ParsedSheet {
+export function linesToSheet(lines: readonly string[], factIds: readonly string[], links: readonly SheetSource[] = []): SheetSections {
   const content = emptyContent();
   const sources: SheetSource[] = [...links];
   let current: string | null = null;
@@ -213,7 +265,7 @@ export function linesToSheet(lines: readonly string[], factIds: readonly string[
     if (current === "other") unsorted += 1;
   }
   if (!content.headline && title) content.headline = clip(title, 300);
-  return { content: spillOverflow(content), sources, format: "markdown", unsorted };
+  return { content: spillOverflow(content), sources, format: "markdown", unsorted, lines: lineCount(content) };
 }
 
 /** Lines past a section's cap move to Other notes rather than being lost. */
@@ -259,7 +311,7 @@ export function findJsonBlock(text: string): unknown | null {
 
 const str = (v: unknown): string => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
 
-export function jsonToSheet(data: unknown, factIds: readonly string[]): ParsedSheet | null {
+export function jsonToSheet(data: unknown, factIds: readonly string[]): SheetSections | null {
   if (!data || typeof data !== "object") return null;
   const obj = data as { headline?: unknown; pills?: unknown; sections?: unknown; sources?: unknown };
   if (!obj.sections || typeof obj.sections !== "object") return null;
@@ -297,7 +349,18 @@ export function jsonToSheet(data: unknown, factIds: readonly string[]): ParsedSh
         return str(o.url) ? [{ title: str(o.title) || str(o.url), url: str(o.url) }] : [];
       })
     : [];
-  return { content: spillOverflow(content), sources, format: "json", unsorted };
+  return { content: spillOverflow(content), sources, format: "json", unsorted, lines: lineCount(content) };
+}
+
+/** Refuses a file over the size limit, with its size. */
+export function fileTooBig(bytes: number, max: number): SheetImportError {
+  return new SheetImportError(
+    `This sheet was not attached because the file is too big: ${formatBytes(bytes)}, and the limit is ${formatBytes(max)}. Large pictures are the usual cause: save it without them, or paste its text here.`,
+  );
+}
+
+function onlyFile(format: ParsedSheet["format"], readable: string, scripts: boolean, fileOnly: FileOnly): ParsedSheet {
+  return { content: emptyContent(), sources: [], format, unsorted: 0, lines: readable ? readable.split("\n").length : 0, readable, scripts, fileOnly };
 }
 
 /**
@@ -307,15 +370,24 @@ export function jsonToSheet(data: unknown, factIds: readonly string[]): ParsedSh
 export function parseSheetText(input: string, factIds: readonly string[]): ParsedSheet {
   const text = input.replace(/\r\n?/g, "\n");
   if (!text.trim()) throw new SheetImportError("There is nothing to import: paste the reply or choose a file.");
-  if (text.length > MAX_IMPORT_CHARS) throw new SheetImportError("That is too long for a one-page sheet. Paste just the sheet.");
   const json = findJsonBlock(text);
   if (json) {
     const parsed = jsonToSheet(json, factIds);
-    if (parsed) return parsed;
+    if (parsed) {
+      if (text.length > MAX_IMPORT_CHARS) return onlyFile("json", text, false, "long");
+      return { ...parsed, readable: text, scripts: false, fileOnly: null };
+    }
   }
   if (/<(html|body|main|section|div|h[1-6]|dl|ul)\b/i.test(text)) {
+    const { scriptChars } = stripPage(text);
     const { lines, links } = htmlToLines(text);
-    return { ...linesToSheet(lines, factIds, links), format: "html" };
+    const readable = lines.join("\n");
+    // A page its scripts draw in the browser holds next to no text of its own.
+    if (readable.length > MAX_IMPORT_CHARS) return onlyFile("html", readable, scriptChars > 0, "long");
+    const sheet = linesToSheet(lines, factIds, links);
+    if (!readable || (sheet.lines === 0 && readable.length < 100 && scriptChars > 1_000)) return onlyFile("html", readable, scriptChars > 0, "no_text");
+    return { ...sheet, format: "html", readable, scripts: scriptChars > 0, fileOnly: null };
   }
-  return linesToSheet(text.split("\n"), factIds);
+  if (text.length > MAX_IMPORT_CHARS) return onlyFile("markdown", text, false, "long");
+  return { ...linesToSheet(text.split("\n"), factIds), readable: text, scripts: false, fileOnly: null };
 }

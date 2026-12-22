@@ -8,6 +8,7 @@ import {
   composeSheet,
   MAX_RESEARCH_ITEMS,
   MAX_RESEARCH_SOURCES,
+  MAX_SORT_INPUT_CHARS,
   mergeExtraResearch,
   mergeOrgResearch,
   orgKey,
@@ -22,8 +23,8 @@ import {
 import { CUSTOM_KEY, emptyExtras, normalizeExtras, type SheetExtras } from "../cheatsheet/extras";
 import type { ClaudeClient } from "../ai/client";
 import { namesMatch, summarizeInterviewerProfile } from "../ai/interviewer-profile";
-import { parseSheetText, SheetImportError, type ParsedSheet } from "../cheatsheet/import";
-import { clip, enforceRules, hasCompanyLines, isClipped, item, markedLines, normalizeContent, normalizeSources, pruneSources, OTHER_SECTION, SECTIONS } from "../cheatsheet/model";
+import { fileTooBig, parseSheetText, SheetImportError, type ParsedSheet } from "../cheatsheet/import";
+import { clip, enforceRules, hasCompanyLines, isClipped, item, markedLines, normalizeContent, normalizeSources, opensAsFile, pruneSources, OTHER_SECTION, SECTIONS } from "../cheatsheet/model";
 import type { SheetContext, SheetInterviewer } from "../cheatsheet/prompt";
 import { earlierClaims, numbersIn, type EarlierAnswer } from "../cheatsheet/said";
 import { profileBrief } from "../cheatsheet/role-profile";
@@ -824,6 +825,15 @@ export const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024;
 export interface ImportOutcome extends BuildOutcome {
   format: ParsedSheet["format"] | "sorted";
   unsorted: number;
+  /** The file to keep with the sheet: the upload, or long pasted text the layout could not hold. */
+  original: SheetFile | null;
+  /** Too long for the one-page layout, so it opens as the file. */
+  long: boolean;
+}
+
+interface SheetFile {
+  fileName: string;
+  data: Buffer;
 }
 
 /**
@@ -847,7 +857,7 @@ export async function importSheet(
   const saved = finishAndSave(db, ref.roundId, { mode: "prompt_pack", content, sources: read.parsed.sources, model: read.model }, "imported");
   const title = input.title?.trim();
   if (title) db.update(cheatSheets).set({ title: clip(title, 160) }).where(eq(cheatSheets.id, saved.id)).run();
-  return { ...saved, reusedResearch: false, toppedUp: false, extrasSearched: false, fromBrief: false, newsSearched: false, emptyExtras: [], warning: null, problems: 0, checkFailed: false, format: read.format, unsorted: read.parsed.content.sections.other?.length ?? 0 };
+  return { ...saved, flagged: opensAsFile(content) ? 0 : saved.flagged, reusedResearch: false, toppedUp: false, extrasSearched: false, fromBrief: false, newsSearched: false, emptyExtras: [], warning: null, problems: 0, checkFailed: false, format: read.format, unsorted: read.parsed.content.sections.other?.length ?? 0, original: read.original, long: opensAsFile(content) };
 }
 
 /** Reads pasted text or an uploaded file into sheet sections, with Claude sorting it only when asked and needed. */
@@ -855,27 +865,33 @@ async function readSheetInput(
   db: AppDatabase,
   input: { text?: string | null; file?: { fileName: string; data: Buffer } | null },
   sorter: ClaudeClient | null,
-): Promise<{ parsed: ParsedSheet; format: ImportOutcome["format"]; model: string | null }> {
+): Promise<{ parsed: Pick<ParsedSheet, "content" | "sources">; format: ImportOutcome["format"]; model: string | null; original: SheetFile | null }> {
   let text = input.text?.trim() ?? "";
   if (!text && input.file) {
     const name = input.file.fileName.toLowerCase();
     if (!IMPORT_EXTENSIONS.some((e) => name.endsWith(e))) throw new SheetImportError("Use an .html, .pdf, .md, .txt or .json file.");
-    if (input.file.data.byteLength > MAX_IMPORT_FILE_BYTES) throw new SheetImportError("That file is too large for a one-page sheet (5 MB at most).");
+    if (input.file.data.byteLength > MAX_IMPORT_FILE_BYTES) throw fileTooBig(input.file.data.byteLength, MAX_IMPORT_FILE_BYTES);
     text = name.endsWith(".pdf") ? (await extractDocumentText(input.file.data, input.file.fileName)).text : input.file.data.toString("utf8");
   }
   const factIds = [...verifiedFactIds(db)];
-  let parsed = parseSheetText(text, factIds);
-  let format: ImportOutcome["format"] = parsed.format;
+  const read = parseSheetText(text, factIds);
+  let parsed: Pick<ParsedSheet, "content" | "sources" | "lines"> = read;
+  let format: ImportOutcome["format"] = read.format;
   let model: string | null = null;
   const sectioned = Object.keys(parsed.content.sections).filter((k) => k !== "other").length;
-  if (sorter && parsed.format !== "json" && (sectioned === 0 || parsed.unsorted > 5)) {
-    const sorted = await sortSheetText(sorter, text);
+  // Text too long to send whole is not sent at all: sorting part of it would lose the rest.
+  if (sorter && !read.fileOnly && read.format !== "json" && read.readable.length <= MAX_SORT_INPUT_CHARS && (sectioned === 0 || read.unsorted > 5)) {
+    const sorted = await sortSheetText(sorter, read.readable);
     const again = parseSheetText(`\`\`\`json\n${JSON.stringify(sorted.json)}\n\`\`\``, factIds);
     parsed = { ...again, sources: again.sources.length ? again.sources : parsed.sources };
     format = "sorted";
     model = sorted.model;
   }
-  return { parsed, format, model };
+  if (read.format === "json" && !read.fileOnly) return { parsed, format, model, original: input.file ?? null };
+  const kept = Object.values(parsed.content.sections).reduce((n, list) => n + list.length, 0);
+  const content: CheatSheetContent = { ...parsed.content, imported: { lines: parsed.lines, kept, scripts: read.scripts, ...(read.fileOnly ? { fileOnly: read.fileOnly, chars: read.readable.length } : {}) } };
+  const pasted = read.fileOnly || kept < parsed.lines ? { fileName: read.format === "html" ? "Pasted sheet.html" : "Pasted sheet.txt", data: Buffer.from(text, "utf8") } : null;
+  return { parsed: { content, sources: parsed.sources }, format, model, original: input.text?.trim() ? pasted : (input.file ?? null) };
 }
 
 // ── Editing ─────────────────────────────────────────────────────────────────
@@ -934,6 +950,7 @@ function applyEdits(sheet: Pick<SheetView, "content" | "sources">, input: z.inpu
       person: sheet.content.person,
       extras: sheet.content.extras,
       custom: sheet.content.custom,
+      imported: sheet.content.imported,
     },
     sheet.sources.length,
   );
@@ -1403,8 +1420,8 @@ export async function attachSheet(
     })
     .returning({ id: cheatSheets.id })
     .get().id;
-  if (source.file) await keepOriginal(ctx, id, source.file);
-  return { id, flagged: checked.flagged, format: read.format };
+  if (read.original) await keepOriginal(ctx, id, read.original);
+  return { id, flagged: opensAsFile(checked.content) ? 0 : checked.flagged, format: read.format };
 }
 
 export interface AttachedSheetView extends SheetView {

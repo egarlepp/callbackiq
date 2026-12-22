@@ -1954,6 +1954,13 @@ export interface CheatSheetContent {
   /** The user's own section: its heading as typed, and what they asked for in it. */
   custom?: { title: string; ask: string };
   /**
+   * For a sheet read from a file or pasted text: how many lines it had, how
+   * many the sections hold, and whether the page has scripts (which never
+   * run inside the app). `fileOnly` and `chars` say why no sections were made
+   * and how much text it has. Set in code; absent on built sheets and on ones imported before.
+   */
+  imported?: { lines: number; kept: number; scripts: boolean; fileOnly?: "long" | "no_text"; chars?: number };
+  /**
    * What the check after a build found that code cannot see (see
    * lib/cheatsheet/checks.ts). Shown as warnings; nothing is rewritten.
    * Dropped when the sheet is edited, since the lines it points at may have moved.

@@ -82,10 +82,12 @@ export async function attachSheetAction(form: FormData): Promise<void> {
     meetingDate: str(form, "meetingDate") || null,
     company: str(form, "company") || null,
   };
+  let sorted = false;
   const run = async (): Promise<string> => {
     if (roundId && roleId) {
       const out = await importSheet(ctx.database.db, { roleId, roundId }, { text, file, title: details.title }, sorter);
-      if (file) await keepOriginal(ctx, out.id, file);
+      sorted = out.format === "sorted";
+      if (out.original) await keepOriginal(ctx, out.id, out.original);
       logRoundActivity(ctx.database.db, roundId, "Attached a cheat sheet");
       const note = out.flagged ? ` ${out.flagged} ${out.flagged === 1 ? "line is" : "lines are"} marked for checking.` : "";
       return withParam(`/jobs/${encodeURIComponent(roleId)}/sheet/${encodeURIComponent(roundId)}`, "ok", `Sheet attached.${note}`);
@@ -97,6 +99,7 @@ export async function attachSheetAction(form: FormData): Promise<void> {
       { text, file },
       sorter,
     );
+    sorted = out.format === "sorted";
     const note = out.flagged ? ` ${out.flagged} ${out.flagged === 1 ? "line is" : "lines are"} marked for checking.` : "";
     return withParam(sheetPath(out.id), "ok", `Sheet attached.${note}`);
   };
@@ -114,7 +117,10 @@ export async function attachSheetAction(form: FormData): Promise<void> {
   startBackgroundRun(
     ctx,
     { feature: "sheet-sort", key: `sheet-attach:${roundId ?? pick.stepId ?? roleId ?? details.company ?? "none"}`, label: `Cheat sheet import: ${label}`, href: back },
-    async () => ({ message: "Claude sorted the sheet into sections.", href: await run() }),
+    async () => {
+      const href = await run();
+      return { message: sorted ? "Claude sorted the sheet into sections." : "The sheet is attached. It did not need sorting, or was too long to sort, so nothing was sent.", href };
+    },
   );
   redirect(back);
 }
