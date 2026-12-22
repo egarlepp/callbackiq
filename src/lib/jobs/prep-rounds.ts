@@ -15,7 +15,7 @@ export interface PrepRoundSource {
   id: string;
   number: number;
   name: string;
-  state: "done" | "scheduled" | "to-schedule" | "skipped";
+  state: "done" | "scheduled" | "to-schedule" | "paused" | "skipped";
   interview: { id: string; date: string; time: string | null } | null;
 }
 
@@ -26,9 +26,9 @@ export interface PrepRound {
   number: number;
   name: string;
   interview: { id: string; date: string; time: string | null } | null;
-  /** Booked and still to come (today counts). */
+  /** Booked, not paused, and still to come (today counts). */
   upcoming: boolean;
-  state: "done" | "scheduled" | "to-schedule";
+  state: "done" | "scheduled" | "to-schedule" | "paused";
 }
 
 export interface PrepTimeline {
@@ -50,7 +50,7 @@ export function prepTimeline(
       number: s.number,
       name: s.name,
       interview: s.interview,
-      upcoming: s.interview !== null && s.interview.date >= today,
+      upcoming: s.state !== "paused" && s.interview !== null && s.interview.date >= today,
       state: s.state as PrepRound["state"],
     }));
   const seen = new Set(rounds.flatMap((r) => (r.interview ? [r.interview.id] : [])));
@@ -69,6 +69,6 @@ export function prepTimeline(
     .filter(({ r }) => r.upcoming)
     .sort((a, b) => (a.r.interview?.date ?? "").localeCompare(b.r.interview?.date ?? "") || (a.r.interview?.time ?? "").localeCompare(b.r.interview?.time ?? ""))[0];
   if (next) return { rounds, index: next.i };
-  const unbooked = rounds.findIndex((r) => r.state === "to-schedule");
+  const unbooked = rounds.findIndex((r) => r.state === "to-schedule" || r.state === "paused");
   return { rounds, index: unbooked >= 0 ? unbooked : rounds.length - 1 };
 }

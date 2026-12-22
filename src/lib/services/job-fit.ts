@@ -3,6 +3,7 @@ import type { AppDatabase } from "../db/client";
 import { interviewRounds, roles, sourceDocuments } from "../db/schema";
 import { jobReadiness, type JobReadiness } from "../jobs/fit";
 import { getRoleTargeting } from "./targeting";
+import { pausedInterviewIds } from "./paused-rounds";
 
 /*
  * Read model for the Jobs page: where each job's description stands (none,
@@ -66,12 +67,13 @@ export function jobsPageMetrics(
 ): JobsPageMetrics {
   const fits = roleIds ? [...allFits.values()].filter((f) => roleIds.has(f.roleId)) : [...allFits.values()];
   const analyzed = fits.filter((f) => f.readiness);
+  const paused = pausedInterviewIds(db);
   const interviewsThisWeek = db
     .select({ id: interviewRounds.id, roleId: interviewRounds.roleId })
     .from(interviewRounds)
     .where(and(gte(interviewRounds.date, today), lte(interviewRounds.date, weekEnd)))
     .all()
-    .filter((r) => !roleIds || roleIds.has(r.roleId)).length;
+    .filter((r) => !paused.has(r.id) && (!roleIds || roleIds.has(r.roleId))).length;
   return {
     jobs: fits.length,
     interviewsThisWeek,

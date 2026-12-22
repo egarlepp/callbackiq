@@ -12,6 +12,7 @@ import type { RoundProgress } from "@/lib/services/hiring-process";
 import { CompanyBadge } from "@/components/company-badge";
 import { JobRegionCell } from "@/components/job-region-cell";
 import { regionLabels } from "@/lib/questions/regions";
+import { PausedPill } from "@/components/status-pill";
 import { JobRings } from "@/components/job-rings";
 import type { HomeLoop } from "@/lib/services/home-loop";
 
@@ -166,6 +167,7 @@ export function JobsTable({
             stage: (
               <>
                 <Chip tone={STAGE_TONES[j.stage]}>{STAGE_LABELS[j.stage]}</Chip>
+                {j.pausedRound ? <div className="mt-1"><PausedPill name={j.pausedRound.name} href={stepHref(j.id, j.pausedRound.stepId)} /></div> : null}
                 {j.outcome ? <div className="mt-1 text-xs text-muted">{OUTCOME_LABELS[j.outcome]}</div> : null}
               </>
             ),
@@ -176,6 +178,11 @@ export function JobsTable({
                   {formatDate(j.nextRound.date)}
                   {j.nextRound.time ? ` at ${formatTime(j.nextRound.time)}` : ""} · {relativeDay(today, j.nextRound.date)}
                 </div>
+              </>
+            ) : j.pausedRound ? (
+              <>
+                <CellLink href={stepHref(j.id, j.pausedRound.stepId)}>{j.pausedRound.name}</CellLink>
+                <div className="text-[13px] text-muted">On hold</div>
               </>
             ) : (
               <span className="text-muted">None booked</span>

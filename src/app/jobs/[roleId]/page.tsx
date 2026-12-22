@@ -71,7 +71,7 @@ import {
   PageHeader,
   selectClass,
 } from "@/components/ui";
-import { interviewHref, jobCrumbs, jobFitHref, personHref } from "@/lib/links";
+import { interviewHref, jobCrumbs, jobFitHref, personHref, stepHref } from "@/lib/links";
 import {
   InterviewerRows,
   type KnownPerson,
@@ -156,6 +156,7 @@ import { profileLabel } from "@/lib/cheatsheet/role-profile";
 import { getJobProfile } from "@/lib/services/role-profiles";
 import { companyPack } from "@/lib/services/company-pack";
 import { itemFromParams } from "@/lib/jobs/artifact-item";
+import { pausedInterviewIds } from "@/lib/services/paused-rounds";
 import { listJobLinks, type JobLinkView } from "@/lib/services/job-links";
 import { ArtifactsTab, countArtifacts } from "./artifacts-tab";
 import { jobLessons } from "@/lib/services/job-lessons";
@@ -180,6 +181,8 @@ import { ProcessCard } from "./process/process-card";
 import {
   arrangementLook,
   outcomeLook,
+  PAUSED_LOOK,
+  PausedPill,
   stageLook,
   StatusPill,
 } from "@/components/status-pill";
@@ -769,7 +772,9 @@ export default async function JobPage({
   const job = getJob(ctx.database.db, roleId);
   if (!job) notFound();
   const today = localIsoDate(new Date());
-  const upcoming = job.rounds.filter((r) => r.date >= today);
+  // Interviews on hold are listed, but are neither coming up nor waiting for a debrief.
+  const pausedIds = pausedInterviewIds(ctx.database.db);
+  const upcoming = job.rounds.filter((r) => r.date >= today && !pausedIds.has(r.id));
   const cvs = listCvOptions(ctx.database.db);
   const brief = getJobBrief(ctx.database.db, job.id, today);
   const lessons = listLessons(ctx.database.db);
@@ -782,7 +787,7 @@ export default async function JobPage({
     ? roundPrep(ctx.database.db, nextRound.id, today, now)
     : [];
   const hasKey = (await claudeStatus()).ready;
-  const past = job.rounds.filter((r) => r.date <= today);
+  const past = job.rounds.filter((r) => r.date <= today && !pausedIds.has(r.id));
   const fromCalendar = roundCalendarInfo(
     ctx.database.db,
     job.rounds.map((r) => r.id),
@@ -893,6 +898,7 @@ export default async function JobPage({
   // The round the chips mark as "now" never follows what is open below; it is where the job is.
   const currentStepId = currentRoundId(process);
   const currentStep = process.find((s) => s.id === currentStepId) ?? null;
+  const pausedStep = process.find((s) => s.state === "paused");
   const openStepId =
     sp.step ??
     (sp.prep
@@ -922,7 +928,7 @@ export default async function JobPage({
   );
   const roundPast = (s: (typeof process)[number]) =>
     s.state === "done" ||
-    Boolean(s.interview && s.interview.date < today);
+    Boolean(s.state !== "paused" && s.interview && s.interview.date < today);
   const roundProps = (s: (typeof process)[number]) => ({
     roleId: job.id,
     stepId: s.id,
@@ -966,9 +972,9 @@ export default async function JobPage({
       const round = s.interview
         ? (job.rounds.find((r) => r.id === s.interview?.id) ?? null)
         : null;
-      const isPast = s.state === "done" || Boolean(round && round.date < today);
+      const isPast = roundPast(s);
       const prep =
-        round && !isPast
+        round && !isPast && round.date >= today
           ? roundPrepPlan(ctx.database.db, round.id, today, now)
           : null;
       // A round with its own questions to expect drills those, in its Questions to expect box.
@@ -1009,10 +1015,12 @@ export default async function JobPage({
     prepare: [
       {
         label: "Next interview",
-        value: nextLabel,
+        value: !nextRound && pausedStep ? "Paused" : nextLabel,
         title: nextRound
           ? `${nextRound.name}, ${formatDate(nextRound.date, true)}`
-          : "No interview booked yet",
+          : pausedStep
+            ? `${pausedStep.name} is on hold`
+            : "No interview booked yet",
         href: currentStepId ? `#step-${currentStepId}` : undefined,
       },
       {
@@ -1149,6 +1157,9 @@ export default async function JobPage({
             {job.outcome ? (
               <StatusPill look={outcomeLook(job.outcome)} />
             ) : null}
+            {pausedStep && job.stage !== "closed" ? (
+              <PausedPill name={pausedStep.name} href={stepHref(job.id, pausedStep.id)} />
+            ) : null}
             {job.workArrangement ? (
               <StatusPill look={arrangementLook(job.workArrangement)} />
             ) : null}
@@ -1254,7 +1265,7 @@ export default async function JobPage({
         </Banner>
       ) : null}
 
-      <RoundChips steps={process} currentId={currentStepId} phases={phases} />
+      <RoundChips steps={process} currentId={currentStepId} phases={phases} today={today} />
       <LoopCards loop={loop?.loop ?? null} metrics={loopMetrics} />
 
       <JobTabs
@@ -1419,7 +1430,8 @@ export default async function JobPage({
                         </tr>
                       </thead>
                       {sortedRounds.map(({ round: r, number }) => {
-                        const done = r.date <= today;
+                        const paused = pausedIds.has(r.id);
+                        const done = r.date <= today && !paused;
                         const recap = recaps.get(r.id) ?? {
                           sources: [],
                           questions: [],
@@ -1481,9 +1493,10 @@ export default async function JobPage({
                                   <PeopleList people={r.people} />
                                 </td>
                                 <td className="px-5 py-3 whitespace-nowrap">
+                                  {paused ? <StatusPill look={PAUSED_LOOK} /> : null}
                                   <div
                                     className={
-                                      r.date >= today
+                                      r.date >= today && !paused
                                         ? "font-bold text-accent-text"
                                         : "text-muted"
                                     }

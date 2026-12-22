@@ -5,11 +5,12 @@ import { aiLastRun } from "@/lib/app/server";
 import Link from "next/link";
 import { SortableTable } from "@/components/sortable-table";
 import { ButtonLink, CellLink, Chip, MetricCard, tableBleedClass } from "@/components/ui";
+import { PausedPill } from "@/components/status-pill";
 import { SubmitButton } from "@/components/submit-button";
 import { CompanyBadge } from "@/components/company-badge";
 import { JobRegionCell } from "@/components/job-region-cell";
 import { regionLabels } from "@/lib/questions/regions";
-import { companyHref, interviewHref, jobFitHref, jobHref } from "@/lib/links";
+import { companyHref, interviewHref, jobFitHref, jobHref, stepHref } from "@/lib/links";
 import { JOB_STAGES } from "@/lib/db/schema";
 import { formatDate, formatTime, relativeDay } from "@/lib/jobs/calendar";
 import { OUTCOME_LABELS, STAGE_LABELS, STAGE_TONES } from "@/lib/jobs/labels";
@@ -155,6 +156,11 @@ function JobTable({
             stage: (
               <>
                 <Chip tone={STAGE_TONES[j.stage]}>{STAGE_LABELS[j.stage]}</Chip>
+                {j.pausedRound ? (
+                  <div className="mt-1">
+                    <PausedPill name={j.pausedRound.name} href={stepHref(j.id, j.pausedRound.stepId)} />
+                  </div>
+                ) : null}
                 {j.outcome ? <span className="ml-2 text-muted">{OUTCOME_LABELS[j.outcome]}</span> : null}
               </>
             ),
@@ -167,6 +173,11 @@ function JobTable({
                 <span className="block text-muted">
                   {j.nextRound.name} · {relativeDay(today, j.nextRound.date)}
                 </span>
+              </>
+            ) : j.pausedRound ? (
+              <>
+                <CellLink href={stepHref(j.id, j.pausedRound.stepId)}>{j.pausedRound.name}</CellLink>
+                <span className="block text-muted">On hold</span>
               </>
             ) : (
               <span className="text-muted">–</span>

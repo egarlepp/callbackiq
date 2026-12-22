@@ -584,7 +584,7 @@ export const interviewRounds = sqliteTable(
 );
 
 /** "done" is a round you marked done yourself, booked or not. No CHECK constraint, so adding a value needs no migration. */
-export const HIRING_STEP_STATUSES = ["planned", "skipped", "done"] as const;
+export const HIRING_STEP_STATUSES = ["planned", "paused", "skipped", "done"] as const;
 export type HiringStepStatus = (typeof HIRING_STEP_STATUSES)[number];
 export const HIRING_STEP_SOURCES = ["mine", "claude", "interview"] as const;
 export type HiringStepSource = (typeof HIRING_STEP_SOURCES)[number];

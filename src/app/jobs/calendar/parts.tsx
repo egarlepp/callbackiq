@@ -348,9 +348,9 @@ export function gridItems(candidates: readonly CandidateEvent[], booked: readonl
       time: r.time,
       minutes: r.durationMinutes,
       title: r.name,
-      sub: `${r.company ?? r.title} · on the job`,
+      sub: `${r.company ?? r.title} · ${r.paused ? "paused" : "on the job"}`,
       href: `/jobs/${encodeURIComponent(r.roleId)}#interviews`,
-      hover: `${r.name}, ${r.company ?? r.title}. Open the job`,
+      hover: `${r.name}, ${r.company ?? r.title}${r.paused ? " (paused)" : ""}. Open the job`,
       kind: "booked",
       selected: false,
     });

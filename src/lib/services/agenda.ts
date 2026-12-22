@@ -94,13 +94,13 @@ export function homeAgenda(db: AppDatabase, now: Date = new Date()): HomeAgenda 
     if (event.date <= thisWeek.to) {
       interviews.push({ event, prepDone: steps.filter((s) => s.done).length, prepTotal: steps.length });
     }
-    if (closed.has(event.roleId) || hasHappened(event, today, nowTime)) continue;
+    if (event.paused || closed.has(event.roleId) || hasHappened(event, today, nowTime)) continue;
     const overdue = steps.filter((s) => s.overdue).map((s) => s.title);
     const dueNow = steps.filter((s) => s.dueNow).map((s) => s.title);
     if (overdue.length || dueNow.length) prepCatchUp.push({ kind: "prep", roleId: event.roleId, roundId: event.id, event, overdue, dueNow });
   }
 
-  const happened = window.filter((e) => !closed.has(e.roleId) && hasHappened(e, today, nowTime));
+  const happened = window.filter((e) => !e.paused && !closed.has(e.roleId) && hasHappened(e, today, nowTime));
   const thanked = happened.length
     ? new Set(
         db

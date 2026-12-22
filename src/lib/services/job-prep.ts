@@ -21,6 +21,7 @@ import { cleanOff, pickedMarkdown } from "../research/brief-picks";
 import { JobError } from "./jobs";
 import { latestBrief, latestBriefSections } from "./research";
 import { importSource } from "./sources";
+import { pausedInterviewIds } from "./paused-rounds";
 
 /*
  * What a job project adds on top of its record: the job brief Claude gets when
@@ -51,7 +52,8 @@ export function jobBriefInput(db: AppDatabase, roleId: string, today: string = l
   const { role } = row;
   const rounds = db.select().from(interviewRounds).where(eq(interviewRounds.roleId, roleId)).all();
   rounds.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? ""));
-  const next = rounds.find((r) => r.date >= today) ?? null;
+  const paused = pausedInterviewIds(db);
+  const next = rounds.find((r) => r.date >= today && !paused.has(r.id)) ?? null;
   const nextPeople = next
     ? db
         .select({ name: interviewers.name, title: interviewers.title, role: interviewers.interviewRole, profile: interviewers.profile, style: interviewers.styleNotes })

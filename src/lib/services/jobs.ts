@@ -42,6 +42,7 @@ import { fillJobQuestionRegions, jobRegionsSchema } from "../jobs/job-regions";
 import { linkRoundPanel } from "./interview-link";
 import { MAX_IMPORT_BYTES, upsertCompany, upsertRole } from "./sources";
 import { attachJobDescription } from "./targeting";
+import { pausedByJob, pausedInterviewIds } from "./paused-rounds";
 
 /*
  * Job projects. A job project is a role at a company: the existing `roles`
@@ -727,6 +728,8 @@ export interface CalendarEvent extends RoundView {
   company: string | null;
   /** The company's icon and color. */
   look: CompanyLook;
+  /** Its round is on hold: shown, but not counted as coming up or held. */
+  paused: boolean;
 }
 
 /** Interview rounds between two dates (inclusive), soonest first. */
@@ -739,6 +742,7 @@ export function calendarEvents(db: AppDatabase, from: string, to: string): Calen
     .where(and(gte(interviewRounds.date, from), lte(interviewRounds.date, to)))
     .all();
   const names = interviewersByRound(db, rows.map((r) => r.round.id));
+  const paused = pausedInterviewIds(db);
   return rows
     .map(({ round, title, company, icon, color }) => ({
       id: round.id,
@@ -759,13 +763,16 @@ export function calendarEvents(db: AppDatabase, from: string, to: string): Calen
       title,
       company,
       look: companyLook(company ?? title, icon, color),
+      paused: paused.has(round.id),
     }))
     .sort(byWhen);
 }
 
-/** The next interviews from `today` on, soonest first. */
+/** The next interviews from `today` on, soonest first, paused ones left out. */
 export function upcomingInterviews(db: AppDatabase, today: string, limit = 3): CalendarEvent[] {
-  return calendarEvents(db, today, "9999-12-31").slice(0, limit);
+  return calendarEvents(db, today, "9999-12-31")
+    .filter((e) => !e.paused)
+    .slice(0, limit);
 }
 
 export interface JobSummary {
@@ -785,6 +792,8 @@ export interface JobSummary {
   roundCount: RoundCount;
   nextRound: { id: string; name: string; date: string; time: string | null } | null;
   lastRound: { id: string; name: string; date: string } | null;
+  /** The first round on hold, by its hiring step; null for a closed job. */
+  pausedRound: { stepId: string; name: string } | null;
   hasJobDescription: boolean;
   hasCoverLetter: boolean;
   createdAt: Date;
@@ -816,6 +825,8 @@ export function listJobs(db: AppDatabase, today: string): JobSummary[] {
     .leftJoin(companies, eq(roles.companyId, companies.id))
     .all();
   const rounds = db.select().from(interviewRounds).all().sort(byWhen);
+  const heldIds = pausedInterviewIds(db);
+  const onHold = pausedByJob(db);
   const transcripts = db
     .select({ roleId: sourceDocuments.roleId, roundId: sourceDocuments.roundId, interviewDate: sourceDocuments.interviewDate, status: sourceDocuments.status })
     .from(sourceDocuments)
@@ -826,8 +837,10 @@ export function listJobs(db: AppDatabase, today: string): JobSummary[] {
   );
   const jobs = rows.map((r): JobSummary => {
     const mine = rounds.filter((x) => x.roleId === r.id);
-    const next = mine.find((x) => x.date >= today) ?? null;
-    const past = mine.filter((x) => x.date < today);
+    const live = mine.filter((x) => !heldIds.has(x.id));
+    const next = live.find((x) => x.date >= today) ?? null;
+    const past = live.filter((x) => x.date < today);
+    const held = onHold.get(r.id);
     const last = past[past.length - 1] ?? null;
     const roundCount = countRounds(mine, transcripts.filter((t) => t.roleId === r.id));
     return {
@@ -845,6 +858,7 @@ export function listJobs(db: AppDatabase, today: string): JobSummary[] {
       roundCount,
       nextRound: next ? { id: next.id, name: next.name, date: next.date, time: next.time } : null,
       lastRound: last ? { id: last.id, name: last.name, date: last.date } : null,
+      pausedRound: held ? { stepId: held.stepId, name: held.name } : null,
       hasJobDescription: r.jd !== null,
       hasCoverLetter: letters.has(r.id),
       createdAt: r.createdAt,

@@ -487,7 +487,7 @@ export function guessRoundName(summary: string): string {
 }
 
 /**
- * Each job's rounds with no interview yet and not skipped or marked done, in
+ * Each job's rounds with no interview yet and not skipped or marked done (a paused one counts: booking it resumes it), in
  * process order, numbered as on the job page (skipped rounds still count).
  */
 export function openStepsByJob(db: AppDatabase): Map<string, OpenStep[]> {
@@ -500,7 +500,7 @@ export function openStepsByJob(db: AppDatabase): Map<string, OpenStep[]> {
     .all()) {
     const number = (count.get(s.roleId) ?? 0) + 1;
     count.set(s.roleId, number);
-    if (s.status !== "planned" || s.roundId) continue;
+    if ((s.status !== "planned" && s.status !== "paused") || s.roundId) continue;
     out.set(s.roleId, [...(out.get(s.roleId) ?? []), { id: s.id, name: s.name, label: `Round ${number} · ${s.name}` }]);
   }
   return out;
@@ -685,7 +685,7 @@ export function assignEvent(ctx: UnlockedContext, input: AssignInput, deps: Cale
 
   if (data.stepId && data.roleId) {
     const step = db.select({ roleId: hiringSteps.roleId, roundId: hiringSteps.interviewRoundId, status: hiringSteps.status }).from(hiringSteps).where(eq(hiringSteps.id, data.stepId)).get();
-    if (!step || step.roleId !== data.roleId || step.roundId || step.status !== "planned") throw new CalendarError("STEP_NOT_FOUND");
+    if (!step || step.roleId !== data.roleId || step.roundId || (step.status !== "planned" && step.status !== "paused")) throw new CalendarError("STEP_NOT_FOUND");
     const roleId = data.roleId;
     const roundId = bookStep(db, data.stepId, { date: when.date, time: when.time, durationMinutes: eventMinutes(event), interviewers: data.interviewers, notes: null }, (tx, id) => {
       logRoundActivity(tx, id, "Added from a calendar invite", now);

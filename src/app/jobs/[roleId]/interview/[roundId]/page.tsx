@@ -54,6 +54,7 @@ import { roundLessonCheck, type RoundLessonCheck } from "@/lib/services/lesson-s
 import { transcriptTimes } from "@/lib/ingest/transcript-times";
 import { sourceDocuments } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { PAUSED_LOOK, StatusPill } from "@/components/status-pill";
 import { Banner, inputClass, MetricCard, PageHeader, selectClass } from "@/components/ui";
 import { aiLastRun, claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { backToJobLabel, jobCrumbs, jobFitHref } from "@/lib/links";
@@ -190,7 +191,7 @@ function Days({ p }: { p: InterviewPage }) {
         ))}
         <li className="-ml-2 mb-3 rounded-lg bg-accent px-3 py-2.5 text-on-accent">
           <div className="text-xs font-bold tracking-wide">
-            {whenLine(p)} · {countdown(p.today, p.round.date)}
+            {whenLine(p)} · {p.paused ? "Paused" : countdown(p.today, p.round.date)}
           </div>
           <div className="font-extrabold">{p.round.name}</div>
           {p.people.length ? <div className="text-xs">with {peopleLine(p)}</div> : null}
@@ -732,7 +733,7 @@ function After({
 }) {
   return (
     <div className="space-y-6">
-      {!p.isPast && p.round.date > p.today ? (
+      {!p.isPast && !p.paused && p.round.date > p.today ? (
         <Banner tone="info">This interview is {countdown(p.today, p.round.date).toLowerCase()}. Come back here after the call for the debrief and thank-you notes.</Banner>
       ) : null}
       {p.liveNotes ? (
@@ -752,7 +753,7 @@ function After({
       {after ? <LikelyCard p={p} after={after} view={view} /> : null}
       <AskedBackCard p={p} ask={ask} hasKey={hasKey} />
       <FoldCard storageKey="interview-transcript" title={p.recap.sources.length ? "Transcript and questions" : "Attach a transcript"} icon={<FileText />}>
-        <RoundPanel roleId={p.job.id} roundId={p.round.id} recap={p.recap} prepQuestions={p.round.prepQuestions} hasKey={hasKey} isPast={p.isPast || p.round.date <= p.today} best={best} />
+        <RoundPanel roleId={p.job.id} roundId={p.round.id} recap={p.recap} prepQuestions={p.round.prepQuestions} hasKey={hasKey} isPast={p.isPast || (!p.paused && p.round.date <= p.today)} best={best} />
       </FoldCard>
     </div>
   );
@@ -977,7 +978,7 @@ export default async function InterviewPageView({
   const ctx = await requireUnlocked();
   const p = loadInterview(ctx.database.db, roleId, roundId);
   const hasKey = (await claudeStatus()).ready;
-  const tab: Tab = sp.tab === "live" || sp.tab === "after" || sp.tab === "before" ? sp.tab : p.round.date < p.today ? "after" : "before";
+  const tab: Tab = sp.tab === "live" || sp.tab === "after" || sp.tab === "before" ? sp.tab : p.isPast ? "after" : "before";
   const base = interviewPath(p.job.id, p.round.id);
   const prepDone = p.prep.filter((s) => s.done).length;
   const withBest = p.cards.filter((c) => c.best).length;
@@ -989,7 +990,7 @@ export default async function InterviewPageView({
     askedBack: askedBackFor(db, p.round.id, p.askQuestions),
     couldHaveAsked: couldHaveAskedFor(db, p.round.id),
   };
-  const over = p.isPast || p.round.date <= p.today;
+  const over = p.isPast || (!p.paused && p.round.date <= p.today);
   const afterCall = afterCallView(db, p, tab === "after" ? "after" : "before");
   const view: LikelyView = sp.view === "compare" || sp.view === "during" ? sp.view : undefined;
   const use = liveUse(db, p.round.id);
@@ -1023,6 +1024,11 @@ export default async function InterviewPageView({
           </div>
         }
       >
+        {p.paused ? (
+          <span className="mr-2 align-middle">
+            <StatusPill look={PAUSED_LOOK} />
+          </span>
+        ) : null}
         {whenLine(p)}
         {p.people.length ? ` · with ${peopleLine(p)}` : ""}
       </PageHeader>
@@ -1034,7 +1040,7 @@ export default async function InterviewPageView({
       {sp.synopsis ? <Banner tone="ok">Debrief filled in from the transcript. Check it, then Save debrief.</Banner> : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label={p.isPast ? "Took place" : "Starts"} value={countdown(p.today, p.round.date)} detail={whenLine(p)} icon={<Clock />} />
+        <MetricCard label={p.paused ? "On hold" : p.isPast ? "Took place" : "Starts"} value={p.paused ? "Paused" : countdown(p.today, p.round.date)} detail={p.paused ? `Was ${whenLine(p)}` : whenLine(p)} icon={<Clock />} />
         <MetricCard label="Prep" value={`${prepDone} of ${p.prep.length}`} detail={p.prep.some((s) => s.overdue) ? `${p.prep.filter((s) => s.overdue).length} overdue` : "On track"} icon={<ListChecks />} />
         <MetricCard label="Likely questions" value={p.cards.length} detail={`${withBest} with a best answer`} icon={<Layers />} />
         <MetricCard

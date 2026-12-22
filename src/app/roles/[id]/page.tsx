@@ -10,7 +10,9 @@ import { requireUnlocked } from "@/lib/app/server";
 import { LINE_DEFS, levelByKey, NAME_MAX, SPEC_FIELDS } from "@/lib/cheatsheet/role-profile";
 import { companies, roles } from "@/lib/db/schema";
 import { STAGE_LABELS, STAGE_TONES } from "@/lib/jobs/labels";
+import { JobPaused } from "@/components/status-pill";
 import { jobHref } from "@/lib/links";
+import { pausedByJob } from "@/lib/services/paused-rounds";
 import { getRole, ROLE_CATEGORY_WEIGHTS, WEIGHT_LABELS, type RoleCategoryRow } from "@/lib/services/role-library";
 import { listCategories } from "@/lib/services/work-categories";
 import { randomQuestionAction } from "../../practice/actions";
@@ -47,6 +49,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
   const { id } = await params;
   const sp = await searchParams;
   const ctx = await requireUnlocked();
+  const paused = pausedByJob(ctx.database.db);
   const { db } = ctx.database;
   const role = getRole(db, id);
   if (!role) notFound();
@@ -306,6 +309,7 @@ export default async function RolePage({ params, searchParams }: { params: Promi
                         {j.title}
                       </Link>
                       <Chip tone={STAGE_TONES[j.stage]}>{STAGE_LABELS[j.stage]}</Chip>
+                      <JobPaused paused={paused.get(j.id)} />
                       {j.own ? (
                         <Link href={`/jobs/${encodeURIComponent(j.id)}/sheet-profile?step=6`} title="This job keeps its own version of the cheat sheet structure. Open it to go back to the role's." className="text-xs font-bold text-product">
                           own version

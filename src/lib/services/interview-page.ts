@@ -12,6 +12,7 @@ import { roundPrep } from "./job-prep";
 import { getJob, type JobProject, type RoundView } from "./jobs";
 import { roundRecaps, type RoundRecap } from "./round-prep";
 import { getRoleTargeting, type CompetencyCoverage } from "./targeting";
+import { pausedInterviewIds } from "./paused-rounds";
 
 /*
  * Everything for one interview on one page: before the call (prep steps with
@@ -52,6 +53,8 @@ export interface InterviewPage {
   /** Position of this interview among the job's, by date, counting from 1. */
   number: number;
   isPast: boolean;
+  /** Its round is on hold: neither coming up nor held. */
+  paused: boolean;
   today: string;
   people: RoundInterviewerView[];
   /** What each person on the panel has said about themselves in calls, by their id. */
@@ -175,6 +178,7 @@ export function interviewPage(db: AppDatabase, roleId: string, roundId: string, 
   const index = job?.rounds.findIndex((r) => r.id === roundId) ?? -1;
   if (!job || index === -1) throw new InterviewPageError("ROUND_NOT_FOUND");
   const round = job.rounds[index] as RoundView;
+  const paused = pausedInterviewIds(db).has(roundId);
   const stored = db
     .select({ runOfShow: interviewRounds.runOfShow, askQuestions: interviewRounds.askQuestions, liveNotes: interviewRounds.liveNotes, liveNotesAt: interviewRounds.liveNotesAt, liveLayout: interviewRounds.liveLayout })
     .from(interviewRounds)
@@ -190,7 +194,8 @@ export function interviewPage(db: AppDatabase, roleId: string, roundId: string, 
     job,
     round,
     number: index + 1,
-    isPast: round.date < today,
+    isPast: round.date < today && !paused,
+    paused,
     today,
     people,
     shared: Object.fromEntries(detailsForPeople(db, people.map((p) => p.id))),
