@@ -1506,6 +1506,15 @@ downloads as a ZIP of CSV files. That file is not encrypted, so keep it somewher
 
 ---
 
+### How much space it uses, and where it is
+
+Open **Settings > Storage**. It shows the total size of your data folder, split into the database,
+documents, pictures, interview recordings, practice recordings and speech models, and the space
+left on the drive. **Where it is** gives the full path of the app folder and of the data folder in
+use (the one set with `CALLBACKIQ_DATA_DIR`, or `data` in the app folder), with a **Copy path**
+button for each. Speech models kept in other folders, such as Handy's, are listed separately and
+not counted. **The app itself** is the size of the installed packages, build cache and code.
+
 ## Part 5. Costs and privacy
 
 ### What it costs

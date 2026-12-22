@@ -314,6 +314,7 @@ handles it under its own; local encryption does not change that.
 ## Your data
 
 - All app data lives in `data/` (or `CALLBACKIQ_DATA_DIR`), which is git-ignored.
+- **Settings, Storage** shows its full path and how much space the database, documents and audio use.
 - `data/keyfile.json` holds your master key, wrapped by your passphrase and by your recovery key.
 - **Settings, Backup and export** downloads one encrypted `.ciqbackup` file that restores on this
   or another install with the passphrase in use when it was made, or the recovery key.

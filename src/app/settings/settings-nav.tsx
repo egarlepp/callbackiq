@@ -1,4 +1,4 @@
-import { AudioLines, CalendarDays, DatabaseBackup, KeyRound, LockKeyhole, Palette, Ruler, SpellCheck, Timer } from "lucide-react";
+import { AudioLines, CalendarDays, DatabaseBackup, HardDrive, KeyRound, LockKeyhole, Palette, Ruler, SpellCheck, Timer } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -47,6 +47,11 @@ const SECTIONS = [
     href: "/settings/backup",
     label: "Backup and export",
     icon: <DatabaseBackup className="size-4" aria-hidden />,
+  },
+  {
+    href: "/settings/storage",
+    label: "Storage",
+    icon: <HardDrive className="size-4" aria-hidden />,
   },
 ] as const;
 
