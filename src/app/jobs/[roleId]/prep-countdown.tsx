@@ -104,7 +104,7 @@ export function PrepChecklist({
   const pct = steps.length ? Math.round((completed.length / steps.length) * 100) : 0;
   return (
     <section id={`prep-${interviewId}`} aria-label="Prep steps" className="scroll-mt-32 overflow-hidden rounded-lg border border-line">
-      <div className="flex items-center gap-3 border-b border-line bg-surface-2 px-4 py-2">
+      <div className="sub-bar flex items-center gap-3 border-b border-line bg-surface-2 px-4 py-2">
         <ListChecks className="size-4 text-accent-text" aria-hidden />
         <span className="text-xs font-bold tracking-wider text-ink uppercase">Prep steps</span>
         <span className="text-xs text-muted">

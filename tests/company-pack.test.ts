@@ -82,6 +82,7 @@ describe("company interview pack", () => {
       ["link", "How we hire", "link", true],
       ["text", "Dana from recruiting", "text", true],
     ]);
+    expect(packText(ctx.database.db, companyId, items()[1]!.id)?.match(/How we hire/g)).toHaveLength(1);
     expect(await addToPack(ctx, companyId, { ...input, text: "" }, fetcher({}))).toEqual({ added: 0, skipped: 2 });
     expect(packCounts(ctx.database.db).get(companyId)).toBe(3);
     expect(ctx.database.db.select().from(encryptedFiles).all()).toHaveLength(1);

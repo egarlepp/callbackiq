@@ -846,7 +846,7 @@ function AddToPackForm({ action }: { action: (form: FormData) => Promise<void> }
   return (
     <form action={action} className="grid gap-4 rounded-lg border border-line bg-surface-2 p-4 lg:grid-cols-3">
       <Field label="Documents" hint="20 MB in all">
-        <input name="files" type="file" multiple className="w-full text-sm" />
+        <input name="files" type="file" multiple className="w-full text-sm file:mr-3 file:min-h-11 file:rounded-md file:border file:border-line-2 file:bg-surface file:px-4 file:font-bold file:text-ink" />
         <span className="mt-1.5 block text-xs text-muted">PDFs and pictures open here. Word, HTML and text files show as text. Any other file is kept to download.</span>
       </Field>
       <Field label="Links" hint="one per line">

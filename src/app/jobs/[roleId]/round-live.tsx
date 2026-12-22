@@ -131,11 +131,11 @@ export function AgendaBar({
   const scope = `[data-round="${safe(stepId)}"]`;
   const shades = agendaShades(parts);
   return (
-    <section aria-label="Agenda" className="rounded-lg border border-line">
+    <section aria-label="Agenda" className="overflow-hidden rounded-lg border border-line">
       {on !== null ? (
         <style>{`${scope} [data-part]:not([data-part="${on}"]){display:none}`}</style>
       ) : null}
-      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface-2 px-4 py-2">
+      <div className="sub-bar flex flex-wrap items-center gap-2 border-b border-line bg-surface-2 px-4 py-2">
         <span className="text-xs font-bold tracking-wider text-ink uppercase">
           Agenda
         </span>
