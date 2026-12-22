@@ -27,6 +27,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.67.1",
+    date: "2026-12-22",
+    summary: "Add a cheat sheet you already have right from a round, and rounds still to schedule look the same everywhere.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Under Prep by round, a booked round with no cheat sheet now offers Add a cheat sheet you have beside Build a cheat sheet. It opens Artifacts with that interview already picked.",
+          "Rounds not booked yet have a dashed border under Prep by round, the same as their chip at the top of the job page.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.67.0",
     date: "2026-12-22",
     summary: "A job's Artifacts tab is now a list with a reader beside it, shows each file's type, and has a place for links.",

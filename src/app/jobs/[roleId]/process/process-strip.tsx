@@ -35,7 +35,7 @@ const PHASE_PANEL: Record<"prepare" | "practice" | "prove", string> = {
   prove: "border-product shadow-[inset_5px_0_0_var(--product)]",
 };
 
-/** Done rounds step back with gray and muted text (not opacity, which would fail text contrast). */
+/** Done rounds step back with gray and muted text (not opacity, which would fail text contrast); rounds still to schedule have a dashed border, like their chip at the top of the page. */
 const DOT: Record<StepState, string> = {
   done: "border-line-2 bg-surface-2 text-people/80",
   scheduled: "border-accent bg-accent text-on-accent",
@@ -116,7 +116,9 @@ export function ProcessStrip({
                         : "border-accent bg-surface-2 shadow-sm"
                       : s.state === "done"
                         ? "border-line bg-surface-2 hover:border-accent/60 hover:bg-accent/10"
-                        : "border-line bg-surface hover:border-accent/60 hover:bg-accent/10"
+                        : s.state === "to-schedule"
+                          ? "border-dashed border-line-2 bg-surface hover:border-accent/60 hover:bg-accent/10"
+                          : "border-line bg-surface hover:border-accent/60 hover:bg-accent/10"
                   }`}
                 >
                   <span className={`grid size-9 shrink-0 place-items-center rounded-full border-2 ${DOT[s.state]}`}>
