@@ -473,8 +473,9 @@ job also sets its company.
     Claude sees** in the middle (**Show more** opens all of it), and the **Job calendar** on the
     right.
   - **Prep by round**: one round at a time across the full width, framed green while you prepare,
-    blue on the day and amber once it is done. An upcoming round shows its prep steps, people,
-    files and the questions to drill; a finished one its debrief, what they asked and the
+    blue on the day and amber once it is done. An upcoming round shows its prep steps as a board
+    with a column per day (finished days fold to a strip, and **Do now** names the next step), its
+    people, files and the questions to drill; a finished one its debrief, what they asked and the
     thank-you notes.
   - **Interviews**: a table, one row per interview, newest first, with its transcript, debrief and
     thank-you notes. Give each interviewer a role (Recruiter, Hiring manager, Cross-functional

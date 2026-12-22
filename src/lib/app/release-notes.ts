@@ -27,6 +27,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.72.0",
+    date: "2026-12-22",
+    summary: "Prep steps are a board with a column per day.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Under Prep by round, a round's prep steps now use the full width: one column per day counting back from the interview, with today's column marked.",
+          "A Do now line above the board names the step to do first, with its button and Mark done, and the step after it.",
+          "A day with every step ticked folds into a thin strip with its name written top to bottom. Click it to open it again.",
+          "Thin filter pills pick out one kind of step (Kind, Document, Yours, Every round); the others fade.",
+          "Edit steps still opens the list where you reword, reorder, take off and add steps.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.71.0",
     date: "2026-12-22",
     summary: "Home lists your upcoming interviews, however far off.",

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, ArrowUp, CheckCircle2, ChevronDown, Circle, EyeOff, FileSearch, ListChecks, ListPlus, Mic, Pencil, RotateCcw, Save, Trash2, Undo2, Users, X } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, CalendarClock, CalendarDays, CalendarRange, Check, CheckCircle2, Circle, EyeOff, FileSearch, Flag, ListChecks, ListPlus, Mic, Pencil, RotateCcw, Save, Trash2, Undo2, Users, X } from "lucide-react";
 import Link from "next/link";
 import {
   addPrepStepAction,
@@ -15,8 +15,10 @@ import { SubmitButton } from "@/components/submit-button";
 import { inputClass, selectClass } from "@/components/ui";
 import { formatDate } from "@/lib/jobs/calendar";
 import { offsetLabel, PREP_GROUP_LABELS, PREP_GROUPS, PREP_SOURCE_LABELS, type PrepGroup, type PrepSource, type PrepStepView } from "@/lib/jobs/prep";
+import { boardFilterKey, boardFilters, BOARD_FILTER_LABELS, doNow, prepBoard, type BoardColumnKey, type BoardFilterKey } from "@/lib/jobs/prep-board";
 import { jobFitHref } from "@/lib/links";
 import type { RoundPrepPlan } from "@/lib/services/prep-steps";
+import { PrepBoard, type BoardColumnView } from "./prep-board";
 
 const OFFSET_CHOICES = [14, 10, 7, 6, 5, 4, 3, 2, 1, 0, -1, -2];
 const offsetChoices = (current: number) => (OFFSET_CHOICES.includes(current) ? OFFSET_CHOICES : [...OFFSET_CHOICES, current].sort((a, b) => b - a));
@@ -100,50 +102,108 @@ function StepGo({ s, ctx }: { s: PrepStepView; ctx: Ctx }) {
   );
 }
 
-function StepRow({ s, ctx }: { s: PrepStepView; ctx: Ctx }) {
-  const { roleId, roundId } = ctx;
+const COLUMN_ICON: Record<BoardColumnKey, typeof Flag> = { early: CalendarRange, d4: CalendarDays, d3: CalendarDays, d2: CalendarDays, d1: CalendarClock, day: Flag };
+const FILTER_TONE: Record<BoardFilterKey, string> = { ...SOURCE_CLASS, kind: "border-line text-ink", every: "border-line text-ink", job: "border-line text-ink" };
+
+function TickButton({ s, ctx }: { s: PrepStepView; ctx: Ctx }) {
   return (
-    <li className={`flex items-start gap-2 px-4 py-2.5 text-sm ${s.done ? "text-muted" : ""}`}>
-      <form action={togglePrepAction.bind(null, roleId, roundId, s.id, !s.done)}>
-        <button
-          title={s.autoDone ? `Done in the app: ${s.title}` : s.done ? `Mark "${s.title}" as not done` : `Mark "${s.title}" as done`}
-          type="submit"
-          disabled={s.autoDone}
-          aria-label={s.done ? `Mark "${s.title}" not done` : `Mark "${s.title}" done`}
-          className="grid size-8 place-items-center rounded-full hover:bg-surface-2 disabled:cursor-default disabled:hover:bg-transparent"
-        >
-          {s.done ? <CheckCircle2 className="size-5 text-people" aria-hidden /> : <Circle className="size-5 text-muted" aria-hidden />}
-        </button>
-      </form>
+    <form action={togglePrepAction.bind(null, ctx.roleId, ctx.roundId, s.id, !s.done)}>
+      <button
+        title={s.autoDone ? `Done in the app: ${s.title}` : s.done ? `Mark "${s.title}" as not done` : `Mark "${s.title}" as done`}
+        type="submit"
+        disabled={s.autoDone}
+        aria-label={s.done ? `Mark "${s.title}" not done` : `Mark "${s.title}" done`}
+        className="-m-1 grid size-7 place-items-center rounded-full hover:bg-surface-2 disabled:cursor-default disabled:hover:bg-transparent"
+      >
+        {s.done ? <CheckCircle2 className="size-5 text-people" aria-hidden /> : <Circle className="size-5 text-muted" aria-hidden />}
+      </button>
+    </form>
+  );
+}
+
+/** A pill saying what a step is: who wrote it, or the set every round or the whole job gets. */
+function KindPill({ s }: { s: PrepStepView }) {
+  if (s.source) return <SourcePill source={s.source} />;
+  if (s.group === "round") return null;
+  return (
+    <span className="rounded-full border border-line px-1.5 py-px text-[10px] font-bold tracking-wide text-muted uppercase" title={s.group === "every" ? "A step every round gets" : "A step for the whole job, done once"}>
+      {BOARD_FILTER_LABELS[s.group]}
+    </span>
+  );
+}
+
+/** One step as a card on the board. `day` is shown when its column holds more than one day. */
+function StepCard({ s, ctx, day }: { s: PrepStepView; ctx: Ctx; day: boolean }) {
+  return (
+    <div className={`flex items-start gap-2 rounded-lg border border-line bg-surface px-2.5 py-2 text-sm ${s.done ? "text-muted" : ""}`}>
+      <TickButton s={s} ctx={ctx} />
       <div className="min-w-0 flex-1">
-        <span className={`font-semibold ${s.done ? "line-through decoration-1" : "text-ink"}`}>{s.title}</span>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
-          <SourcePill source={s.source} />
+        <span className={`leading-snug font-semibold ${s.done ? "line-through decoration-1" : "text-ink"}`}>{s.title}</span>
+        <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs">
+          <KindPill s={s} />
           {s.autoDone ? <span className="rounded-full bg-people-soft px-2 py-0.5 text-[11px] font-bold text-people">Done in the app</span> : null}
-          <span
-            className={s.overdue ? "font-bold text-product" : s.dueNow ? "font-bold text-accent-text" : "text-muted"}
-            title={
-              s.overdue
-                ? `Due ${formatDate(s.dueDate, true)}. Overdue because the interview is less than 24 hours away`
-                : s.dueNow
-                  ? `Due ${formatDate(s.dueDate, true)}. Not overdue yet: that only starts 24 hours before the interview`
-                  : `Due ${formatDate(s.dueDate, true)}`
-            }
-          >
-            {s.overdue ? "Overdue · " : s.dueNow ? "Do now · " : ""}
-            {offsetLabel(s.offsetDays)}
-          </span>
+          {s.overdue || s.dueNow || day ? (
+            <span
+              className={s.overdue ? "font-bold text-product" : s.dueNow ? "font-bold text-accent-text" : "text-muted"}
+              title={
+                s.overdue
+                  ? `Due ${formatDate(s.dueDate, true)}. Overdue because the interview is less than 24 hours away`
+                  : s.dueNow
+                    ? `Due ${formatDate(s.dueDate, true)}. Not overdue yet: that only starts 24 hours before the interview`
+                    : `Due ${formatDate(s.dueDate, true)}`
+              }
+            >
+              {s.overdue ? "Overdue" : s.dueNow ? "Do now" : ""}
+              {(s.overdue || s.dueNow) && day ? " · " : ""}
+              {day ? offsetLabel(s.offsetDays) : ""}
+            </span>
+          ) : null}
           <StepGo s={s} ctx={ctx} />
         </div>
       </div>
       {s.custom ? (
-        <form action={deletePrepStepAction.bind(null, roleId, roundId, s.id)}>
-          <button title={`Delete the step "${s.title}"`} type="submit" className="grid size-7 place-items-center rounded text-muted hover:text-danger" aria-label={`Delete "${s.title}"`}>
+        <form action={deletePrepStepAction.bind(null, ctx.roleId, ctx.roundId, s.id)}>
+          <button title={`Delete the step "${s.title}"`} type="submit" className="grid size-6 place-items-center rounded text-muted hover:text-danger" aria-label={`Delete "${s.title}"`}>
             <Trash2 className="size-4" aria-hidden />
           </button>
         </form>
       ) : null}
-    </li>
+    </div>
+  );
+}
+
+/** The one step to do first, above the board, with its button and the step after it. */
+function DoNowStrip({ steps, today, ctx }: { steps: readonly PrepStepView[]; today: string; ctx: Ctx }) {
+  const next = doNow(steps, today);
+  if (!next) {
+    return (
+      <p className="flex items-center gap-2 border-b border-line px-4 py-2.5 text-sm font-semibold text-people">
+        <CheckCircle2 className="size-4" aria-hidden />
+        Every step for this round is done.
+      </p>
+    );
+  }
+  const { step, due, then } = next;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-surface-2 px-4 py-2.5 text-sm" aria-label={due ? "Do now" : "Next up"}>
+      <span className={`text-[11px] font-bold tracking-wider uppercase ${step.overdue ? "text-product" : "text-accent-text"}`} title={`Due ${formatDate(step.dueDate, true)}`}>
+        {step.overdue ? "Overdue" : due ? "Do now" : "Next up"}
+      </span>
+      <span className="font-bold text-ink">{step.title}</span>
+      <KindPill s={step} />
+      {then ? <span className="min-w-0 truncate text-xs text-muted">then: {then.title}</span> : null}
+      <span className="ml-auto flex items-center gap-3 text-xs">
+        <StepGo s={step} ctx={ctx} />
+        {step.autoDone ? null : (
+          <form action={togglePrepAction.bind(null, ctx.roleId, ctx.roundId, step.id, true)}>
+            <button type="submit" className="inline-flex items-center gap-1 rounded-md border border-line bg-surface px-2 py-1 font-bold text-ink hover:bg-surface-2" title={`Mark "${step.title}" as done`}>
+              <Check className="size-3.5" aria-hidden />
+              Mark done
+            </button>
+          </form>
+        )}
+      </span>
+    </div>
   );
 }
 
@@ -212,8 +272,9 @@ const byGroup = (steps: readonly PrepStepView[]) => PREP_GROUPS.map((group) => (
 
 /**
  * The prep steps for one booked round, inside its panel under Prep by round:
- * the steps this round calls for, the short set every round gets and the
- * job-wide ones, open steps first and completed ones folded below. Edit steps
+ * a board with a column per day counting back from the interview, the step to
+ * do first named above it, finished days folded to a strip and a filter for
+ * each kind of step. Edit steps switches to a plain list, which
  * changes the words, the day, the order and what is on the list. Every step's
  * due date counts back from the interview.
  */
@@ -232,8 +293,24 @@ export function PrepChecklist({
 }) {
   const { steps, off, round } = plan;
   const ctx: Ctx = { roleId, companyId, roundId: interviewId, stepId: round?.stepId ?? null };
-  const open = steps.filter((s) => !s.done);
   const completed = steps.filter((s) => s.done);
+  const columns: BoardColumnView[] = editing
+    ? []
+    : prepBoard(steps, plan.today, plan.roundDate).map((c) => {
+        const Icon = COLUMN_ICON[c.key];
+        const mixed = new Set(c.steps.map((s) => s.offsetDays)).size > 1;
+        return {
+          key: c.key,
+          label: c.label,
+          dateLabel: c.date ? `${formatDate(c.date)}${c.today && c.key !== "day" ? " · today" : ""}` : c.today ? "Today" : null,
+          today: c.today,
+          done: c.done,
+          total: c.steps.length,
+          complete: c.complete,
+          icon: <Icon aria-hidden />,
+          cards: c.steps.map((s) => ({ id: s.id, filter: boardFilterKey(s), node: <StepCard s={s} ctx={ctx} day={mixed} /> })),
+        };
+      });
   const pct = steps.length ? Math.round((completed.length / steps.length) * 100) : 0;
   const here = `/jobs/${roleId}?tab=prep&prep=${interviewId}`;
   const addForm = (
@@ -359,36 +436,8 @@ export function PrepChecklist({
         </>
       ) : (
         <>
-          {open.length ? (
-            byGroup(open).map(({ group, steps: list }) => (
-              <div key={group}>
-                {round ? <GroupHeading group={group} count={list.length} /> : null}
-                <ol className="divide-y divide-line" aria-label={`Open prep steps: ${PREP_GROUP_LABELS[group]}`}>
-                  {list.map((s) => (
-                    <StepRow key={s.id} s={s} ctx={ctx} />
-                  ))}
-                </ol>
-              </div>
-            ))
-          ) : (
-            <p className="flex items-center gap-2 px-4 py-3 text-sm font-semibold text-people">
-              <CheckCircle2 className="size-4" aria-hidden />
-              Every step for this round is done.
-            </p>
-          )}
-          {completed.length ? (
-            <details className="group border-t border-line">
-              <summary className="flex cursor-pointer list-none items-center gap-1.5 bg-surface-2 px-4 py-2 text-sm font-bold text-muted">
-                <ChevronDown className="size-4 -rotate-90 transition-transform group-open:rotate-0" aria-hidden />
-                Completed ({completed.length})
-              </summary>
-              <ol className="divide-y divide-line border-t border-line" aria-label="Completed prep steps">
-                {completed.map((s) => (
-                  <StepRow key={s.id} s={s} ctx={ctx} />
-                ))}
-              </ol>
-            </details>
-          ) : null}
+          <DoNowStrip steps={steps} today={plan.today} ctx={ctx} />
+          <PrepBoard columns={columns} filters={boardFilters(steps).map((f) => ({ ...f, tone: FILTER_TONE[f.key] }))} total={steps.length} />
           <details className="border-t border-line px-4 py-3">
             <summary className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-bold text-accent-text">
               <ListPlus className="size-4" aria-hidden />

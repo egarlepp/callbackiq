@@ -89,6 +89,9 @@ export interface PrepRoundInfo {
 
 export interface RoundPrepPlan extends PrepPlan {
   round: PrepRoundInfo | null;
+  /** The interview's date and the day the plan was read for: the board's columns count between them. */
+  roundDate: string;
+  today: string;
 }
 
 interface Loaded {
@@ -192,7 +195,7 @@ function planOf(l: Loaded, today: string, now?: Date): PrepPlan {
  */
 export function roundPrepPlan(db: AppDatabase, roundId: string, today: string = localIsoDate(new Date()), now?: Date): RoundPrepPlan {
   const l = load(db, roundId);
-  return { ...planOf(l, today, now), round: l.info };
+  return { ...planOf(l, today, now), round: l.info, roundDate: l.interview.date, today };
 }
 
 /** The prep steps on the list for one interview. */
