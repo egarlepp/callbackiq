@@ -27,6 +27,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.77.1",
+    date: "2026-12-22",
+    summary: "The app only answers requests addressed to this computer.",
+    groups: [
+      {
+        area: "Security",
+        items: [
+          "CallbackIQ now refuses any request that is not addressed to this computer, so another website open in your browser can no longer reach your vault.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.77.0",
     date: "2026-12-22",
     summary: "The AI can shorten a long cheat sheet to one page.",
