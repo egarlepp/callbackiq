@@ -139,7 +139,8 @@ export function stripPage(html: string): { markup: string; scriptChars: number }
   for (let m = open.exec(html); m; m = open.exec(html)) {
     const tag = m[1]?.toLowerCase() ?? "";
     if (unclosed.has(tag)) continue;
-    const close = tag ? new RegExp(`</${tag}\\s*>`, "gi") : /-->/g;
+    // As a browser reads them: "--!>" ends a comment too, and an end tag may carry extra text.
+    const close = tag ? new RegExp(`</${tag}\\b[^<>]*>`, "gi") : /--!?>/g;
     close.lastIndex = open.lastIndex;
     if (!close.exec(html)) {
       unclosed.add(tag);
