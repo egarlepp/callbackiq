@@ -1130,6 +1130,36 @@ export interface SheetIndexRow {
    * every one of them is closed. Closed sheets leave the active lists.
    */
   jobClosed: boolean;
+  /**
+   * For an interview with no sheet of its own: the newest one attached to the
+   * round it was booked as. Such an interview is not waiting for a sheet.
+   */
+  roundSheet: RoundSheet | null;
+}
+
+/** A sheet attached to a round of the hiring process rather than to its interview. */
+export interface RoundSheet {
+  id: string;
+  title: string;
+  href: string;
+  updatedAt: Date;
+}
+
+/** An interview nobody has given a sheet yet, directly or through its round. */
+export function lacksSheet(row: Pick<SheetIndexRow, "roundId" | "sheet" | "roundSheet">): boolean {
+  return row.roundId !== null && !row.sheet && !row.roundSheet;
+}
+
+/** The newest sheet attached to the round an interview was booked as, or null. */
+export function roundSheetFor(db: DbExecutor, roundId: string): RoundSheet | null {
+  const row = db
+    .select({ id: cheatSheets.id, title: cheatSheets.title, updatedAt: cheatSheets.updatedAt })
+    .from(cheatSheets)
+    .innerJoin(hiringSteps, eq(hiringSteps.id, cheatSheets.hiringStepId))
+    .where(and(eq(hiringSteps.interviewRoundId, roundId), isNull(cheatSheets.roundId)))
+    .orderBy(desc(cheatSheets.updatedAt))
+    .get();
+  return row ? { id: row.id, title: row.title || "Cheat sheet", href: `/cheat-sheets/${row.id}`, updatedAt: row.updatedAt } : null;
 }
 
 /** A job is no longer active once it is closed or its offer has an answer. */
@@ -1240,6 +1270,7 @@ export function sheetIndex(db: AppDatabase, opts: { roleId?: string } = {}): She
       href: `/jobs/${r.roleId}/sheet/${r.roundId}`,
       sheet: sheet ? { mode: sheet.mode, updatedAt: sheet.updatedAt, marked: sheet.marked, shortened: sheet.shortened } : null,
       step: steps.byInterview.get(r.roundId) ?? null,
+      roundSheet: null,
     };
   });
 
@@ -1292,7 +1323,15 @@ export function sheetIndex(db: AppDatabase, opts: { roleId?: string } = {}): She
       sheet: summary(r),
       step: stepOf(steps.byId, r.hiringStepId),
       jobClosed: r.jobStage ? isJobClosed(r.jobStage, r.jobOutcome) : companyClosed(r.companyId),
+      roundSheet: null,
     }));
+  const byStep = new Map<string, RoundSheet>();
+  for (const r of attached) {
+    if (!r.step || !r.sheetId || !r.sheet) continue;
+    const newest = byStep.get(r.step.id);
+    if (!newest || r.sheet.updatedAt > newest.updatedAt) byStep.set(r.step.id, { id: r.sheetId, title: r.name, href: r.href, updatedAt: r.sheet.updatedAt });
+  }
+  for (const r of fromRounds) if (!r.sheet && r.step) r.roundSheet = byStep.get(r.step.id) ?? null;
   return [...fromRounds, ...attached].sort((a, b) => (b.date + (b.time ?? "")).localeCompare(a.date + (a.time ?? "")));
 
   /** A company-only sheet is closed when the company has jobs and none is still active. */

@@ -23,6 +23,7 @@ import {
   Library,
   ListChecks,
   ListPlus,
+  Plus,
   MessageSquare,
   Mic,
   NotebookPen,
@@ -447,8 +448,8 @@ function Before({ p, ask, after, view }: { p: InterviewPage; ask: AskExtras; aft
         <FoldCard storageKey="interview-sheet" title="Cheat sheet and job match" icon={<ClipboardList />}>
           <div className="space-y-2 text-sm">
             <div>
-              {p.sheet ? (
-                <span className="font-bold text-people">Cheat sheet ready</span>
+              {p.sheet || p.roundSheet ? (
+                <span className="font-bold text-people">Cheat sheet ready{p.sheet ? "" : ", attached to this round"}</span>
               ) : (
                 <span className="font-bold text-product">No cheat sheet yet</span>
               )}
@@ -463,10 +464,16 @@ function Before({ p, ask, after, view }: { p: InterviewPage; ask: AskExtras; aft
             )}
           </div>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold">
-            <Link href={`/jobs/${p.job.id}/sheet/${p.round.id}`} className="inline-flex items-center gap-1 text-accent-text hover:underline">
+            <Link href={p.roundSheet?.href ?? `/jobs/${p.job.id}/sheet/${p.round.id}`} className="inline-flex items-center gap-1 text-accent-text hover:underline">
               <ClipboardList className="size-3.5" aria-hidden />
-              {p.sheet ? "Open the cheat sheet" : "Build a cheat sheet"}
+              {p.sheet || p.roundSheet ? "Open the cheat sheet" : "Build a cheat sheet"}
             </Link>
+            {p.roundSheet ? (
+              <Link href={`/jobs/${p.job.id}/sheet/${p.round.id}`} className="inline-flex items-center gap-1 text-accent-text hover:underline">
+                <Plus className="size-3.5" aria-hidden />
+                Build one too
+              </Link>
+            ) : null}
             <Link href={jobFitHref(p.job.id)} className="inline-flex items-center gap-1 text-accent-text hover:underline">
               <Target className="size-3.5" aria-hidden />
               Job Fit
@@ -980,6 +987,7 @@ export default async function InterviewPageView({
   const hasKey = (await claudeStatus()).ready;
   const tab: Tab = sp.tab === "live" || sp.tab === "after" || sp.tab === "before" ? sp.tab : p.isPast ? "after" : "before";
   const base = interviewPath(p.job.id, p.round.id);
+  const sheetSaved = (p.sheet ?? p.roundSheet)?.updatedAt;
   const prepDone = p.prep.filter((s) => s.done).length;
   const withBest = p.cards.filter((c) => c.best).length;
   const live = liveProps(p);
@@ -1045,9 +1053,9 @@ export default async function InterviewPageView({
         <MetricCard label="Likely questions" value={p.cards.length} detail={`${withBest} with a best answer`} icon={<Layers />} />
         <MetricCard
           label="Cheat sheet"
-          value={p.sheet ? "Ready" : "Not yet"}
-          detail={p.sheet ? `Saved ${formatDate(p.sheet.updatedAt.toISOString().slice(0, 10))}` : "Build one from this job"}
-          icon={p.sheet ? <ClipboardList /> : <AlertTriangle />}
+          value={sheetSaved ? "Ready" : "Not yet"}
+          detail={sheetSaved ? `Saved ${formatDate(sheetSaved.toISOString().slice(0, 10))}` : "Build one from this job"}
+          icon={sheetSaved ? <ClipboardList /> : <AlertTriangle />}
         />
       </div>
 

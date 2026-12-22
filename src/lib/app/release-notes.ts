@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.77.4",
+    date: "2026-12-22",
+    summary: "A round with a cheat sheet attached no longer shows as having no sheet.",
+    groups: [
+      {
+        area: "Cheat sheets",
+        items: [
+          "Attaching a sheet to a round now clears its \"no sheet yet\" row in the job's Artifacts",
+          "The Interviews list, the round's panel, the interview page, Home's readiness and the Cheat sheets page count that sheet too, and open it",
+          "You can still build one for the interview as well: Build one too, beside the attached sheet",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.77.2",
     date: "2026-12-22",
     summary: "Small hardening of backups, framing and the build's secret scan.",

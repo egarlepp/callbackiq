@@ -14,7 +14,7 @@ import { requireUnlocked } from "@/lib/app/server";
 import { MODE_SHORT } from "@/lib/cheatsheet/model";
 import { formatDate, formatTime, localIsoDate, relativeDay } from "@/lib/jobs/calendar";
 import { companyLook } from "@/lib/jobs/company-look";
-import { sheetIndex, stepLabel, stepRefs, type SheetIndexRow } from "@/lib/services/cheat-sheets";
+import { lacksSheet, sheetIndex, stepLabel, stepRefs, type SheetIndexRow } from "@/lib/services/cheat-sheets";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +38,7 @@ export default async function CheatSheetsPage({ searchParams }: { searchParams: 
   const view = parseSheetView(sp.view);
   const active = rows.filter((r) => !r.jobClosed);
   const closed = rows.filter((r) => r.jobClosed);
-  const needed = active.filter((r) => r.date >= today && !r.sheet).reverse();
+  const needed = active.filter((r) => r.date >= today && lacksSheet(r)).reverse();
   const groups = groupSheets(active, view, today);
   const closedGroups = groupSheets(closed, "role", today);
   const closedCount = closedGroups.reduce((n, g) => n + g.rows.length, 0);

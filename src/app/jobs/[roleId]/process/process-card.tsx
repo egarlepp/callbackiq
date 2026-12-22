@@ -78,7 +78,9 @@ export interface ProcessCardProps {
   /** Interviewer roles offered when booking. */
   roles: readonly string[];
   /** Interviews that have a cheat sheet. */
-  sheets: ReadonlySet<string | null>;
+  sheets: ReadonlyMap<string, string>;
+  /** The interviews with a sheet of their own, not only one attached to their round. */
+  ownSheets: ReadonlySet<string>;
   /** Prep progress for the next booked interview, by interview id. */
   prep: ReadonlyMap<string, { done: number; total: number }>;
   /** Bank questions tagged with each kind, by kind key. */
@@ -414,7 +416,7 @@ function StepPanel({
                 Open the interview page
               </Link>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <Link href={`/jobs/${p.roleId}/sheet/${iv.id}`} className={linkClass}>
+                <Link href={p.sheets.get(iv.id) ?? `/jobs/${p.roleId}/sheet/${iv.id}`} className={linkClass}>
                   <ClipboardList aria-hidden />
                   {p.sheets.has(iv.id) ? "Cheat sheet" : "Build a cheat sheet"}
                 </Link>
@@ -547,7 +549,7 @@ function StepPanel({
 
       {p.extras?.get(step.id) ?? null}
 
-      <RoundArtifacts roleId={p.roleId} step={step} items={p.artifacts?.get(step.id) ?? []} hasSheet={iv ? p.sheets.has(iv.id) : false} />
+      <RoundArtifacts roleId={p.roleId} step={step} items={p.artifacts?.get(step.id) ?? []} hasSheet={iv ? p.ownSheets.has(iv.id) : false} />
 
       <div className="flex flex-wrap items-start gap-x-5 gap-y-2 border-t border-line pt-3">
         <details className="w-full [&:not([open])]:w-auto">

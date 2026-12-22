@@ -21,6 +21,7 @@ import {
   sheetLogistics,
   sheetProblems,
   roundInterviewerViews,
+  roundSheetFor,
   roundRef,
   SheetError,
   sheetContext,
@@ -264,6 +265,7 @@ export default async function CheatSheetPage({
   const ai = await aiForTasks(["sheet-research", "sheet-compose", "sheet-sort", "interviewer-profile"]);
   const people = roundInterviewerViews(db, roundId);
   const sheet = getSheet(db, roundId);
+  const onRound = sheet ? null : roundSheetFor(db, roundId);
   const original = sheet ? getSheetById(db, sheet.id)?.original ?? null : null;
   const context = sheetContext(db, round);
   const jobProfile = getJobProfile(db, roleId);
@@ -540,6 +542,15 @@ export default async function CheatSheetPage({
         </>
       ) : (
         <Card title="Build the cheat sheet" icon={<ClipboardList />}>
+          {onRound ? (
+            <p className="mb-4 rounded-lg bg-surface-2 px-4 py-3 text-sm text-text">
+              This round already has a sheet attached:{" "}
+              <Link href={onRound.href} className="font-bold text-accent-text hover:underline">
+                {onRound.title}
+              </Link>
+              . Build one here only if you want a second one; the attached sheet stays as it is.
+            </p>
+          ) : null}
           <p className="mb-4 text-sm text-muted">Pick a way to make it. Each one saves here, in the same one-page layout you can edit and print.</p>
           <BuildOptions roleId={roleId} roundId={roundId} ai={ai} hasCompany={Boolean(round.companyId)} prompt={prompt} stored={stored ? { at: stored.at, count: stored.research.items.length } : null} rebuild={false} extras={extras} onFile={onFile} />
         </Card>

@@ -850,8 +850,15 @@ export default async function JobPage({
   const sheetRows = sheetIndex(ctx.database.db, { roleId: job.id });
   const jobProfile = getJobProfile(ctx.database.db, job.id);
   const sheetStructure = jobProfile?.active ? profileLabel(jobProfile) : null;
-  const sheets = new Set(
-    sheetRows.filter((r) => r.sheet).map((r) => r.roundId),
+  // Where each interview's sheet opens: its own, or the one attached to its round.
+  const sheets = new Map(
+    sheetRows.flatMap((r) => {
+      const href = r.sheet ? r.href : r.roundSheet?.href;
+      return r.roundId && href ? [[r.roundId, href] as const] : [];
+    }),
+  );
+  const ownSheets = new Set(
+    sheetRows.flatMap((r) => (r.roundId && r.sheet ? [r.roundId] : [])),
   );
   const calMonth = parseMonth(sp.cal, today);
   const calRange = gridRange(calMonth);
@@ -1353,6 +1360,7 @@ export default async function JobPage({
                 hasKey={hasKey}
                 roles={roles}
                 sheets={sheets}
+                ownSheets={ownSheets}
                 prep={prepByRound}
                 questionCounts={questionsByKind(ctx.database.db)}
                 artifacts={stepArtifacts}
@@ -1527,7 +1535,7 @@ export default async function JobPage({
                                   </Link>
                                   {!done ? (
                                     <Link
-                                      href={`/jobs/${job.id}/sheet/${r.id}`}
+                                      href={sheets.get(r.id) ?? `/jobs/${job.id}/sheet/${r.id}`}
                                       className={`inline-flex items-center gap-1 text-xs font-bold hover:underline ${sheets.has(r.id) ? "text-people" : "text-accent-text"}`}
                                     >
                                       <ClipboardList
@@ -1586,7 +1594,7 @@ export default async function JobPage({
                                 Open the interview page
                               </Link>
                               <Link
-                                href={`/jobs/${job.id}/sheet/${r.id}`}
+                                href={sheets.get(r.id) ?? `/jobs/${job.id}/sheet/${r.id}`}
                                 className="inline-flex items-center gap-1.5 self-start text-sm font-bold text-accent-text hover:underline"
                               >
                                 <ClipboardList

@@ -181,7 +181,8 @@ export function ArtifactsTab(p: ArtifactsTabProps) {
       anchor: "cheat-sheets",
       title: "Cheat sheets",
       icon: <ClipboardList />,
-      rows: sheetsInOrder(p.sheetRows, p.today).map((r) => sheetRow(r, p)),
+      // An interview whose round has a sheet attached is not waiting for one.
+      rows: sheetsInOrder(p.sheetRows.filter((r) => !r.roundSheet), p.today).map((r) => sheetRow(r, p)),
       empty: "Add an interview and build its sheet here, or attach one you already have.",
       add: {
         key: ATTACH_SHEET,
@@ -600,7 +601,7 @@ function sheetsInOrder(rows: readonly SheetIndexRow[], today: string): SheetInde
   return [...rows.filter((r) => r.date >= today).reverse(), ...rows.filter((r) => r.date < today)];
 }
 
-function sheetRow(r: SheetIndexRow, { job, steps, sheets, today }: ArtifactsTabProps): ArtifactRow {
+function sheetRow(r: SheetIndexRow, { job, steps, sheets, sheetRows, today }: ArtifactsTabProps): ArtifactRow {
   const sheet = r.sheetId ? sheets.get(r.sheetId) : undefined;
   const place = r.sheetName && r.sheetName !== r.name ? r.name : r.step ? null : r.roundId ? "Not in the rounds" : r.roleId ? "The whole job" : "Any job at the company";
   const who = r.interviewers.length ? r.interviewers.join(", ") : null;
@@ -638,10 +639,19 @@ function sheetRow(r: SheetIndexRow, { job, steps, sheets, today }: ArtifactsTabP
       ),
     };
   }
+  // The interview this round was booked as can still have a sheet built for it.
+  const unbuilt = r.roundId || !r.step ? undefined : sheetRows.find((x) => x.roundSheet && x.step?.id === r.step?.id);
   const open = (
-    <ButtonLink href={r.href} variant="secondary" icon={<Pencil />} title="Open the sheet's own page to edit or print it">
-      Edit or print
-    </ButtonLink>
+    <>
+      <ButtonLink href={r.href} variant="secondary" icon={<Pencil />} title="Open the sheet's own page to edit or print it">
+        Edit or print
+      </ButtonLink>
+      {unbuilt ? (
+        <ButtonLink href={unbuilt.href} variant="secondary" icon={<Plus />} title={`Build a cheat sheet for ${unbuilt.name} as well; this one stays`}>
+          Build one too
+        </ButtonLink>
+      ) : null}
+    </>
   );
   const meta = line(when, who, place, MODE_SHORT[r.sheet.mode], r.sheet.shortened && "shortened by AI", r.sheet.marked > 0 && `${r.sheet.marked} to check`);
   const original = sheet.original;

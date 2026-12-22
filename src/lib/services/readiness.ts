@@ -74,8 +74,8 @@ export function interviewReadiness(
   const missingPeople = page.people.length - withProfile;
 
   const checks: ReadinessCheck[] = [
-    page.sheet
-      ? { key: "sheet", value: 1, label: "Cheat sheet", href: `${base}?tab=before`, todo: "" }
+    page.sheet || page.roundSheet
+      ? { key: "sheet", value: 1, label: "Cheat sheet", href: page.roundSheet?.href ?? `${base}?tab=before`, todo: "" }
       : { key: "sheet", value: 0, label: "No cheat sheet", href: `${base}?tab=before`, todo: "Build the cheat sheet" },
     page.people.length === 0
       ? { key: "people", value: 0, label: "No interviewers named", href: `${base}?tab=before`, todo: "Add who you are meeting" }

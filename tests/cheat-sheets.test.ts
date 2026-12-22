@@ -39,6 +39,7 @@ import { AppRuntime, type UnlockedContext } from "@/lib/app/runtime";
 import { loadConfig } from "@/lib/config";
 import { answerLibrary, cheatSheets, companies, facts, interviewers, interviewRounds, questionSources, questions, researchBriefs, sourceDocuments } from "@/lib/db/schema";
 import { setBriefSectionUse } from "@/lib/services/job-prep";
+import { interviewPage } from "@/lib/services/interview-page";
 import {
   BUILD_WARNINGS,
   buildSheet,
@@ -61,6 +62,8 @@ import {
   sheetLogistics,
   sheetProblems,
   sheetStage,
+  lacksSheet,
+  roundSheetFor,
   sheetIndex,
   isJobClosed,
   stepLabel,
@@ -1644,6 +1647,41 @@ describe("cheat sheets for an interview", () => {
     deleteStep(db, technical);
     expect(getSheetById(db, onRound.id)).toMatchObject({ roleId, step: null });
     expect(db.select().from(cheatSheets).where(eq(cheatSheets.id, onRound.id)).get()?.hiringStepId).toBeNull();
+  });
+
+  it("does not ask for a sheet on an interview whose round has one attached", async () => {
+    const { db } = ctx.database;
+    syncStepsForInterviews(db, roleId);
+    const row = () => {
+      const found = sheetIndex(db, { roleId }).find((r) => r.roundId === roundId);
+      if (!found) throw new Error("no interview row");
+      return found;
+    };
+    const sheetCheck = () => interviewPage(db, roleId, roundId, "2026-01-01");
+    expect(lacksSheet(row())).toBe(true);
+    expect(roundSheetFor(db, roundId)).toBeNull();
+
+    // A sheet on another round, or on the job as a whole, does not count.
+    const elsewhere = addStep(db, roleId, { name: "Panel" });
+    await attachSheet(ctx, { hiringStepId: elsewhere }, { text: "## Questions to ask\n- A?" }, null);
+    await attachSheet(ctx, { roleId }, { text: "## Questions to ask\n- B?" }, null);
+    expect(lacksSheet(row())).toBe(true);
+
+    const onRound = await attachSheet(ctx, { title: "Study guide", hiringStepId: row().step?.id }, { text: "## Questions to ask\n- C?" }, null);
+    expect(row()).toMatchObject({ sheet: null, roundSheet: { id: onRound.id, title: "Study guide", href: `/cheat-sheets/${onRound.id}` } });
+    expect(lacksSheet(row())).toBe(false);
+    expect(roundSheetFor(db, roundId)).toEqual(row().roundSheet);
+    expect(sheetCheck().sheet).toBeNull();
+    expect(sheetCheck().roundSheet?.id).toBe(onRound.id);
+
+    // One built for the interview as well shows as its own; deleting the attached one asks again.
+    await importSheet(db, { roleId, roundId }, { text: "## Questions to ask\n- D?" }, null);
+    expect(row()).toMatchObject({ roundSheet: null });
+    expect(row().sheet).not.toBeNull();
+    expect(sheetCheck().roundSheet).toBeNull();
+    deleteSheet(db, { roleId, roundId });
+    await deleteAttachedSheet(ctx, onRound.id);
+    expect(lacksSheet(row())).toBe(true);
   });
 
   it("drops a direct round tie when the sheet moves onto an interview", async () => {
