@@ -89,7 +89,7 @@ export function TaskModelsForm({
                     <label htmlFor={`task-${row.feature}`}>{row.label}</label>
                     {row.webSearch ? (
                       <div className="mt-0.5 flex items-center gap-1 text-[12px] font-normal text-muted">
-                        <Globe className="size-3.5" aria-hidden /> Searches the web: online models only
+                        <Globe className="size-3.5" aria-hidden /> Web search: online only
                       </div>
                     ) : null}
                   </div>
