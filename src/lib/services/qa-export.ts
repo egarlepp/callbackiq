@@ -192,6 +192,7 @@ export const BACKUP_ONLY_TABLES: Record<string, string> = {
   round_playbooks: "your edits to what each kind of round needs",
   prep_items: "prep checklists",
   debrief_lesson_points: "what was decided about debrief points on a job's Lessons tab",
+  lesson_suggestions: "possible lessons still waiting, and what you decided about them",
   round_interviewers: "who was on each interview",
   calendar_links: "calendar bookings",
   job_files: "job documents",

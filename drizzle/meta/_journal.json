@@ -477,6 +477,13 @@
       "when": 1797885438138,
       "tag": "0067_answer_cleanups",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "6",
+      "when": 1797896575950,
+      "tag": "0068_possible_lessons",
+      "breakpoints": true
     }
   ]
 }

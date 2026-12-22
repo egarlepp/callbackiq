@@ -63,7 +63,7 @@ export interface ScoredLesson {
   id: string;
   title: string;
   text: string;
-  kind: Exclude<LessonCheckKind, "reminder">;
+  kind: LessonCallResult["kind"];
   keptWhen: string;
   missedWhen: string;
   appliesTo: string;
