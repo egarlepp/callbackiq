@@ -197,6 +197,7 @@ export const BACKUP_ONLY_TABLES: Record<string, string> = {
   calendar_links: "calendar bookings",
   job_files: "job documents",
   job_file_people: "job documents",
+  job_links: "web pages saved with a job",
   person_details: "personal details interviewers shared: kept out of plain files",
   word_fixes: "speech-to-text settings",
   story_drafts: "stories Claude proposed that you have not saved yet",

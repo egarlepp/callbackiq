@@ -218,7 +218,7 @@ function JobPane(p: FitTabProps & { selected: JobSummary }) {
   const { selected: j, t, fits } = p;
   const fit = fits.get(j.id);
   const readiness = fit?.readiness ?? null;
-  const download = t?.jobDescription?.fileId ? `/api/jobs/${j.id}/files/${t.jobDescription.fileId}` : null;
+  const download = t?.jobDescription?.fileId ? `/api/jobs/${j.id}/files/${t.jobDescription.fileId}?download=1` : null;
   const postingActions = t?.jobDescription ? (
     <PostingActions
       roleId={j.id}

@@ -5,8 +5,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { PlainMarkdown } from "./plain-markdown";
 import { buttonClass } from "./ui";
 
-/** How a document opens in the page. "text" shows its readable text; "none" has nothing to show, only `note`. */
-export type ReaderView = "pdf" | "image" | "link" | "text" | "none";
+/** How a document opens in the page. "html" is someone's own page, which its address must serve sandboxed. "text" shows its readable text; "none" has nothing to show, only `note`. */
+export type ReaderView = "pdf" | "image" | "html" | "link" | "text" | "none";
 
 export interface ReaderDocument {
   title: string;
@@ -35,6 +35,7 @@ export function fileTypeLabel(fileName: string | null | undefined): string | nul
 
 /**
  * Shows one document inside the page: a PDF in the browser's viewer, a picture,
+ * an HTML file with its scripts switched off,
  * a web page in a sandboxed frame, or readable text. A site that refuses to be
  * framed shows the text saved from it. `actions` adds buttons beside the
  * reader's own. Give it a `key` per document, so each opens afresh.
@@ -81,6 +82,8 @@ export function DocumentReader({ doc, actions, onClose }: { doc: ReaderDocument;
       {doc.view === "pdf" && file ? (
         // The browser's PDF viewer will not run in a sandboxed frame.
         <iframe src={file.href} title={doc.title} className={frameClass} />
+      ) : doc.view === "html" && file ? (
+        <iframe src={file.href} title={doc.title} sandbox="" className={frameClass} />
       ) : doc.view === "image" && file ? (
         // A plain img: Next's image optimizer would keep a decrypted copy on disk.
         <img src={file.href} alt={doc.title} className="max-h-[80vh] max-w-full rounded-lg border border-line bg-white" />

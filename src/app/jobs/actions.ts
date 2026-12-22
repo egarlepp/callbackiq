@@ -7,7 +7,9 @@ import { redirect } from "@/lib/app/fresh-redirect";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { extractDocumentText } from "@/lib/ingest/parse";
 import { JOB_FILE_KINDS, JOB_OUTCOMES, JOB_STAGES, WORK_ARRANGEMENTS, type JobFileKind, type JobOutcome, type JobStage, type WorkArrangement } from "@/lib/db/schema";
+import { ADD_FILE, ADD_LINK, JD_ITEM } from "@/lib/jobs/artifact-item";
 import { JOB_FILE_KIND_LABELS } from "@/lib/jobs/labels";
+import { addJobLink, deleteJobLink, updateJobLink } from "@/lib/services/job-links";
 import {
   addJobFile,
   setJobFileLinks,
@@ -54,6 +56,9 @@ const str = (form: FormData, key: string): string => {
 };
 const withError = (path: string, message: string) => `${path}?error=${encodeURIComponent(message)}`;
 const jobPath = (roleId: string) => `/jobs/${encodeURIComponent(roleId)}`;
+/** The job page's Artifacts tab with one item open, saying it was saved or what went wrong. */
+const itemPath = (roleId: string, item: string, error?: string) =>
+  `${jobPath(roleId)}?item=${encodeURIComponent(item)}&${error ? `error=${encodeURIComponent(error)}` : "saved=1"}#files`;
 const isText = (name: string) => IMPORT_EXTENSIONS.some((ext) => name.toLowerCase().endsWith(ext));
 
 class UploadError extends Error {}
@@ -320,12 +325,13 @@ export async function addJobFileAction(roleId: string, form: FormData): Promise<
   const picked = str(form, "kind");
   const kind: JobFileKind = (JOB_FILE_KINDS as readonly string[]).includes(picked) ? (picked as JobFileKind) : "other";
   const label = JOB_FILE_KIND_LABELS[kind];
+  let id: string;
   try {
     // Cover letters must be readable text; case studies, specs and other files may be any type.
     const upload = await readUpload(form, "file", "text", kind !== "cover_letter");
     if (!upload) throw new UploadError("Upload a file or paste the text.");
     const title = str(form, "title").trim() || (kind === "other" ? (upload.fileName ?? "Notes") : label);
-    await addJobFile(
+    id = await addJobFile(
       ctx,
       roleId,
       { kind, title, text: upload.text || null, fileName: upload.fileName, mimeType: upload.mimeType ?? null, ...fileLinksFrom(form) },
@@ -333,9 +339,9 @@ export async function addJobFileAction(roleId: string, form: FormData): Promise<
     );
     logJobActivity(ctx.database.db, roleId, kind === "cover_letter" ? "Added the cover letter" : `Added ${kind === "other" ? "a document" : `a ${label.toLowerCase()}`}: ${title}`);
   } catch (err) {
-    redirect(withError(jobPath(roleId), err instanceof UploadError ? err.message : friendlyError(err)));
+    redirect(itemPath(roleId, ADD_FILE, err instanceof UploadError ? err.message : friendlyError(err)));
   }
-  redirect(`${jobPath(roleId)}?saved=1#files`);
+  redirect(itemPath(roleId, `file-${id}`));
 }
 
 /** The optional round and people a file is aligned to, from the form's round select and people picker. */
@@ -352,9 +358,9 @@ export async function setJobFileLinksAction(roleId: string, jobFileId: string, f
   try {
     setJobFileLinks(ctx.database.db, roleId, jobFileId, fileLinksFrom(form));
   } catch (err) {
-    redirect(withError(jobPath(roleId), friendlyError(err)));
+    redirect(itemPath(roleId, `file-${jobFileId}`, friendlyError(err)));
   }
-  redirect(`${jobPath(roleId)}?saved=1#files`);
+  redirect(itemPath(roleId, `file-${jobFileId}`));
 }
 
 export async function deleteJobFileAction(roleId: string, jobFileId: string): Promise<void> {
@@ -376,9 +382,52 @@ export async function attachJobDescriptionAction(roleId: string, form: FormData)
     await attachJobDescription(ctx, roleId, { text: upload.text, fileName: upload.fileName }, upload.original);
     logJobActivity(ctx.database.db, roleId, "Added the job description");
   } catch (err) {
-    redirect(withError(jobPath(roleId), err instanceof UploadError ? err.message : friendlyError(err)));
+    redirect(itemPath(roleId, JD_ITEM, err instanceof UploadError ? err.message : friendlyError(err)));
   }
-  redirect(`${jobPath(roleId)}?saved=1#files`);
+  redirect(itemPath(roleId, JD_ITEM));
+}
+
+// ── Links kept with the job ─────────────────────────────────────────────────
+
+const linkFrom = (form: FormData) => ({
+  url: str(form, "url"),
+  title: str(form, "title"),
+  note: str(form, "note") || null,
+  hiringStepId: str(form, "hiringStepId").trim() || null,
+});
+
+export async function addJobLinkAction(roleId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  let id: string;
+  try {
+    const link = await addJobLink(ctx.database.db, roleId, linkFrom(form));
+    id = link.id;
+    logJobActivity(ctx.database.db, roleId, `Added a link: ${link.title}`);
+  } catch (err) {
+    redirect(itemPath(roleId, ADD_LINK, friendlyError(err)));
+  }
+  redirect(itemPath(roleId, `link-${id}`));
+}
+
+export async function updateJobLinkAction(roleId: string, linkId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    await updateJobLink(ctx.database.db, roleId, linkId, linkFrom(form));
+  } catch (err) {
+    redirect(itemPath(roleId, `link-${linkId}`, friendlyError(err)));
+  }
+  redirect(itemPath(roleId, `link-${linkId}`));
+}
+
+export async function deleteJobLinkAction(roleId: string, linkId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    const title = deleteJobLink(ctx.database.db, roleId, linkId);
+    logJobActivity(ctx.database.db, roleId, `Deleted a link: ${title}`);
+  } catch (err) {
+    redirect(withError(jobPath(roleId), friendlyError(err)));
+  }
+  redirect(`${jobPath(roleId)}?tab=artifacts#files`);
 }
 
 // ── A round's transcript and what comes out of it ───────────────────────────

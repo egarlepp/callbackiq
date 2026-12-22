@@ -82,6 +82,9 @@ export const SHEET_CSS = `
   .cs a{text-decoration:none}
 }`;
 
+/** The sheet's look without its print rules, for a page that shows a sheet beside other things. */
+export const SHEET_SCREEN_CSS = SHEET_CSS.slice(0, SHEET_CSS.indexOf("@media print"));
+
 function Marks({ it, sources }: { it: SheetItem; sources: readonly SheetSource[] }) {
   return (
     <>

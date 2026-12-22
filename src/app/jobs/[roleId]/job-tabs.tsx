@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { hashTarget, usePageLink } from "@/components/use-page-link";
 
 export interface JobTab {
   key: string;
@@ -23,21 +24,15 @@ export function JobTabs({ tabs, initial }: { tabs: readonly JobTab[]; initial: s
   const [active, setActive] = useState(tabs.some((t) => t.key === initial) ? initial : (tabs[0]?.key ?? ""));
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  useEffect(() => {
-    const sync = () => {
-      const id = decodeURIComponent(window.location.hash.slice(1));
-      if (!id) return;
-      const el = document.getElementById(id);
-      const panel = el?.closest<HTMLElement>("[data-job-tab]");
-      const key = panel?.dataset.jobTab;
-      if (!el || !key) return;
-      setActive(key);
-      requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
-    };
-    sync();
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
-  }, []);
+  usePageLink((url, from) => {
+    const el = hashTarget(url);
+    const key = el?.closest<HTMLElement>("[data-job-tab]")?.dataset.jobTab;
+    if (!el || !key) return;
+    // A change to the query alone (a filter, a sort) keeps the scroll unless it opens another tab.
+    const scroll = from !== "query" || key !== active;
+    setActive(key);
+    if (scroll) requestAnimationFrame(() => el.scrollIntoView({ block: "start" }));
+  });
 
   function open(key: string) {
     setActive(key);
