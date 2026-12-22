@@ -76,7 +76,7 @@ const FAMILY_NOTES: Record<SpeechFamily, string> = {
   parakeet:
     "Fast and accurate English, with per-word timings, so the best fit for delivery analytics.",
   "qwen3-asr":
-    "Accurate, 30 languages. Gives no timings, so long pauses are not counted.",
+    "Accurate. Gives no timings, so long pauses are not counted.",
   other:
     "Other models Handy can download. They run on the same engine but are not tested with CallbackIQ.",
 };

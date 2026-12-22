@@ -27,6 +27,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.73.1",
+    date: "2026-12-22",
+    summary: "The README and guides are up to date, with new screenshots.",
+    groups: [
+      {
+        area: "Docs",
+        items: [
+          "The README opens with what the app does, who it is for, what it costs and how to suggest an idea, in plain words.",
+          "It says which AI you can use: Claude, another online service, or a model on your own computer, and which features need Claude.",
+          "The guide covers prep steps for each kind of round, pausing a round or a job, and the rounds timeline. Every screenshot is new and uses made-up sample data.",
+        ],
+      },
+      {
+        area: "Settings",
+        items: [
+          "The Speech model page no longer suggests models for other languages. CallbackIQ transcribes in English only for now.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.73.0",
     date: "2026-12-22",
     summary: "Attach a cheat sheet right where a round is missing one.",

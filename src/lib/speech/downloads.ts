@@ -62,7 +62,7 @@ export const SPEECH_DOWNLOADS: readonly SpeechDownload[] = [
     bytes: 739_508_576,
     sha256: "5859f77944efcd8eafa23a6350731960b2b55b2203df51f319665c807d802cc7",
     license: "CC-BY-4.0",
-    note: "25 European languages, with word timings. Pick it if you interview in a language other than English.",
+    note: "Has word timings, so pauses are measured. CallbackIQ transcribes in English, so Parakeet Unified English is the better pick.",
   },
   {
     id: "whisper-small",
@@ -74,7 +74,7 @@ export const SPEECH_DOWNLOADS: readonly SpeechDownload[] = [
     bytes: 269_751_136,
     sha256: "9b9c8811bbcc82a7766f0fb0925614bdacb0923b2cc630daeac17108b655b860",
     license: "Apache-2.0",
-    note: "The smallest download, 99 languages. Pauses are only measured between sentences.",
+    note: "The smallest download. Pauses are only measured between sentences.",
   },
   {
     id: "whisper-large-v3-turbo",
@@ -86,7 +86,7 @@ export const SPEECH_DOWNLOADS: readonly SpeechDownload[] = [
     bytes: 886_381_728,
     sha256: "257aa7ec9121c22c167d5e2c49e3e76b4ba0e6e27ebc13074eba0a80f8190220",
     license: "MIT",
-    note: "Accurate in many languages, but slow without a graphics card. Better for whole recorded interviews than for practice answers.",
+    note: "Accurate, but slow without a graphics card. Better for whole recorded interviews than for practice answers.",
   },
   {
     id: "qwen3-asr",
@@ -98,7 +98,7 @@ export const SPEECH_DOWNLOADS: readonly SpeechDownload[] = [
     bytes: 850_423_456,
     sha256: "f081b2d5e23bd669d92cc331d722a8a0681943b8e6f34b48996fd5c319b5acd8",
     license: "Apache-2.0",
-    note: "30 languages, strongest on Chinese and other Asian languages. Gives no timings, so pauses are not measured.",
+    note: "Accurate. Gives no timings, so pauses are not measured.",
   },
 ];
 
