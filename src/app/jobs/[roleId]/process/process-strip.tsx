@@ -201,7 +201,7 @@ export function ProcessStrip({
                     <RoundKindIcon icon={s.icon} className="size-4" />
                   </span>
                   <span className="min-w-0">
-                    <span className={`${compact ? "line-clamp-2" : "block truncate"} text-sm leading-tight font-bold ${s.state === "skipped" ? "text-muted line-through" : s.state === "done" && !on ? "text-muted" : "text-ink"}`} title={s.history ? undefined : s.name}>
+                    <span className={`block truncate text-sm leading-tight font-bold ${s.state === "skipped" ? "text-muted line-through" : s.state === "done" && !on ? "text-muted" : "text-ink"}`} title={s.history ? undefined : s.name}>
                       <span className="text-muted">{s.number} -</span> {s.name}
                     </span>
                     <span className={`mt-0.5 flex-wrap items-center gap-x-1.5 text-xs text-muted ${compact ? "sr-only" : "flex"}`}>

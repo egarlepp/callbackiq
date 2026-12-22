@@ -27,6 +27,17 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.69.1",
+    date: "2026-12-22",
+    summary: "Finished rounds keep their names on one line.",
+    groups: [
+      {
+        area: "Jobs",
+        items: ["Under Prep by round, a finished round's name stays on one line and ends in … when it is too long. Hover over the round to read the full name."],
+      },
+    ],
+  },
+  {
     version: "1.69.0",
     date: "2026-12-22",
     summary: "Put a round on hold with Pause, and follow a job's rounds on a timeline.",
