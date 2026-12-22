@@ -409,7 +409,7 @@ the bottom and type its name), enter the role title, and optionally the company 
 the role link (the job posting), the work arrangement (Onsite, Remote or Hybrid), pay, pipeline
 stage, **About the job** (your summary) and **What's in it for me** (why you want it). Optionally
 add the job description and the cover letter you sent (paste, or `.txt`, `.md`, `.docx`, `.pdf`).
-On the job's page, open **Artifacts** (Documents part) and pick the **CV sent for this job** from your CVs on
+On the job's page, open **Artifacts**, click **CV sent for this job** and pick it from your CVs on
 Profile, so you reread the right one before each interview. The prep checklist has a step for it
 ("Pick the CV you sent for this job", a week before the interview) that ticks itself once a CV is
 picked.
@@ -478,7 +478,13 @@ job also sets its company.
   - **Interviews**: a table, one row per interview, newest first, with its transcript, debrief and
     thank-you notes. Give each interviewer a role (Recruiter, Hiring manager, Cross-functional
     leader, Peer, Direct report, or type your own, which is then offered on every job).
-  - **Artifacts**: the job's documents, its company's interview pack and cheat sheets.
+  - **Artifacts**: everything kept with the job in one list on the left (Documents, Links,
+    Transcripts and notes, Cheat sheets), each line tagged with its file type (PDF, MD, HTML, DOCX…)
+    and its round. Click one to read it on the right, with its download, round, people and delete
+    beside it. Items from the company's interview pack are marked Company. **Add** in the title bar,
+    or the plus beside a group, adds a file, a link, an import or a cheat sheet you already have.
+    **Links** keeps web pages with a title, a note and a round, next to the job posting and company
+    website from the job's details; a site that refuses to be shown inside another app opens in a new tab.
   - **Lessons**: how your lessons learned went in this job's own rounds (see
     [Lessons on a job](#step-8-save-your-best-answers-and-drill-them)).
   - **About**: three tabs. **Job Fit** shows the job description laid out in Markdown, with **Your
@@ -890,7 +896,7 @@ For the interview pack:
   words each line comes from** to see the source; a line whose words are not in the pack is marked
   **Check this**. Scanned PDFs and pictures have no text, so they are skipped. **Out of date** means
   the pack changed since.
-- The pack also shows in the Documents of every job at the company, and the **Interview pack** column
+- The pack also shows under Artifacts on every job at the company, its links under Links, and the **Interview pack** column
   on the Companies table opens it.
 
 For the research brief:
@@ -911,7 +917,7 @@ For the research brief:
 
 #### Cheat sheet for each interview
 
-**Job page, Artifacts card, Cheat sheets, Build one** (or Build cheat sheet beside an upcoming interview).
+**Job page, Artifacts, Build beside the interview under Cheat sheets** (or Build cheat sheet beside an upcoming interview).
 Each sheet is stored with its interview, listed on its job, and gathered on **Interviews, Cheat
 sheets**, which also lists upcoming interviews that don't have one yet. Use **Show by** there to list
 sheets by date (Upcoming, then Past meetings), by Company, by Role (job) or by Round (kind of round,

@@ -22,10 +22,10 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AttachSheetForm } from "@/components/attach-sheet-form";
-import { linkHost, type ReaderDocument } from "@/components/document-reader";
+import type { ReaderDocument } from "@/components/document-reader";
 import { FoldCard } from "@/components/fold-card";
 import { importStatusLabel, importTypeLabel } from "@/components/import-status";
-import { toDocument } from "@/components/pack-viewer";
+import { toDocument } from "@/components/pack-document";
 import { PeoplePicker } from "@/components/people-picker";
 import { PostingActions } from "@/components/posting-actions";
 import { PostingView } from "@/components/posting-view";
@@ -40,7 +40,7 @@ import { formatDate } from "@/lib/jobs/calendar";
 import { fileTypeOf, importTypeOf, LINK_TYPE, SHEET_TYPE, TEXT_TYPE } from "@/lib/jobs/file-type";
 import { JOB_FILE_KIND_LABELS } from "@/lib/jobs/labels";
 import { parsePosting } from "@/lib/jobs/posting";
-import { companyHref, sourceHref } from "@/lib/links";
+import { companyHref, linkHost, sourceHref } from "@/lib/links";
 import type { AttachedSheetView, SheetIndexRow } from "@/lib/services/cheat-sheets";
 import type { PackItemView } from "@/lib/services/company-pack";
 import type { JobLinkView } from "@/lib/services/job-links";
@@ -571,11 +571,13 @@ function importRow(item: JobImport, { job, steps, previews, hasKey }: ArtifactsT
         </ButtonLink>
       </>
     ),
-    lead: (
-      <div>
-        <StatusChip item={item} />
-      </div>
-    ),
+    // The line above already says "In the bank"; an import that still waits, or failed, stands out.
+    lead:
+      item.status === "reviewed" ? undefined : (
+        <div>
+          <StatusChip item={item} />
+        </div>
+      ),
     forms: (
       <Fold label="Move, unlink or delete">
         <div className="mt-3 space-y-3">

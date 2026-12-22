@@ -280,10 +280,11 @@ export function AddArtifactMenu({ choices }: { choices: readonly { href: string;
         Add
         <ChevronDown aria-hidden />
       </summary>
-      <ul className="absolute right-0 z-20 mt-1.5 w-60 rounded-lg border border-line bg-surface p-1.5 text-sm shadow-lg">
+      {/* The title bar's own surface color is see-through, so the menu takes the solid navy, which suits every bar style. */}
+      <ul className="absolute right-0 z-20 mt-1.5 w-60 rounded-lg border border-navy-line bg-navy-2 p-1.5 text-sm shadow-lg">
         {choices.map((c) => (
           <li key={c.href}>
-            <a href={c.href} title={c.title} onClick={close} className="flex items-center gap-2.5 rounded-md px-3 py-2 font-semibold text-ink hover:bg-surface-2 [&_svg]:size-4 [&_svg]:text-accent-text">
+            <a href={c.href} title={c.title} onClick={close} className="flex items-center gap-2.5 rounded-md px-3 py-2 font-semibold text-on-brand hover:bg-white/10 [&_svg]:size-4 [&_svg]:text-teal">
               {c.icon}
               {c.label}
             </a>

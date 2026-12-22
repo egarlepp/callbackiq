@@ -142,6 +142,11 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   again on each of at most three redirects; 15 seconds and 2 MB at most. The
   page text is treated as untrusted data in the prompt, the snapshot is stored
   encrypted under Imports, and every fact lands unverified.
+- **Links on a job.** Saving a link, or changing its address, asks its site once
+  whether the page may be shown inside another app, with the same address checks
+  as above, 6 seconds and 5 MB at most; nothing from the page is kept. Opening
+  a link whose site allows it, or pressing Show page, loads the page from its
+  site in a sandboxed frame, with no referrer.
 - **Speech-to-text models.** Only when you press Download beside a model under
   Download a model in Settings, Speech: one model file is downloaded from the
   handy-computer models on Hugging Face (huggingface.co), at a revision pinned
@@ -162,8 +167,8 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   capped and the PDF itself is never stored. A PDF whose name does not match
   the interviewer is refused, and a profile can be removed at any time.
 - **Imported HTML.** Playbooks and cheat sheets saved as HTML are parsed for
-  their text. The original is shown only in a sandboxed frame with scripts
-  switched off.
+  their text. The original, like an HTML file added to a job, is shown only in
+  a sandboxed frame with scripts switched off.
 - **Prompt packs.** The cheat sheet prompt pack contains your job details and
   verified facts. It is not sent by the app: you paste it into claude.ai, where
   your claude.ai account's terms apply.

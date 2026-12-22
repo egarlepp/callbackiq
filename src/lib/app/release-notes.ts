@@ -27,6 +27,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.67.0",
+    date: "2026-12-22",
+    summary: "A job's Artifacts tab is now a list with a reader beside it, shows each file's type, and has a place for links.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Artifacts uses the full width: everything kept with the job is in one list on the left, and what you click opens on the right. PDFs, pictures, web pages, job descriptions, transcripts and cheat sheets open right there.",
+          "Each line shows its file type, such as PDF, MD, HTML or DOCX, and the round it belongs to. Items from the company's interview pack are marked Company.",
+          "New Links section: keep web pages with a job, with a title, your note and a round. The job posting and the company website from the job's details are listed there too.",
+          "One Add button for a file, a link, a transcript or recording, or a cheat sheet you already have.",
+          "A file or link you align to a round opens in the reader when you click it on Prep by round.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.66.0",
     date: "2026-12-22",
     summary: "Company interview packs: keep the guide a company gives every candidate, open it in the app, and have Claude pull out the highlights.",

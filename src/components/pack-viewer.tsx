@@ -3,7 +3,9 @@
 import { FileText, Globe, ImageIcon, RefreshCw, StickyNote, Trash2, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { PackItemView } from "@/lib/services/company-pack";
-import { DocumentReader, fileTypeLabel, linkHost, type ReaderDocument } from "./document-reader";
+import { linkHost } from "@/lib/links";
+import { DocumentReader, fileTypeLabel } from "./document-reader";
+import { toDocument } from "./pack-document";
 import { SubmitButton } from "./submit-button";
 
 type FormAction = (form: FormData) => Promise<void>;
@@ -65,19 +67,6 @@ export function PackViewer({ items, readAgain, remove }: { items: PackItemView[]
       {open ? <DocumentReader key={open.id} doc={toDocument(open)} actions={<ItemActions item={open} readAgain={readAgain} remove={remove} />} onClose={() => setOpenId(null)} /> : null}
     </div>
   );
-}
-
-/** A pack item as the shared reader takes it. */
-export function toDocument(item: PackItemView): ReaderDocument {
-  return {
-    title: item.title,
-    view: item.view,
-    file: item.fileName !== null ? { name: item.fileName, href: item.href } : null,
-    text: item.hasText ? { href: `${item.href}?text=1` } : null,
-    markdown: item.kind === "link" || /\.(md|markdown|html?)$/i.test(item.fileName ?? ""),
-    link: item.url ? { url: item.url, frameable: item.frameable } : null,
-    note: item.readNote,
-  };
 }
 
 function ItemActions({ item, readAgain, remove }: { item: PackItemView; readAgain?: FormAction; remove?: FormAction }) {

@@ -4,6 +4,7 @@ import { Download, ExternalLink, FileText, Globe, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { PlainMarkdown } from "./plain-markdown";
 import { buttonClass } from "./ui";
+import { linkHost } from "@/lib/links";
 
 /** How a document opens in the page. "html" is someone's own page, which its address must serve sandboxed. "text" shows its readable text; "none" has nothing to show, only `note`. */
 export type ReaderView = "pdf" | "image" | "html" | "link" | "text" | "none";
@@ -24,8 +25,6 @@ export interface ReaderDocument {
 }
 
 const frameClass = "h-[80vh] w-full rounded-lg border border-line bg-white";
-
-export const linkHost = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
 /** "PDF", "MD", "HTML"… from a file's name, or null when it has no extension. */
 export function fileTypeLabel(fileName: string | null | undefined): string | null {
