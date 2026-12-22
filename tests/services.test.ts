@@ -92,12 +92,12 @@ describe("question dedup", () => {
   it("scores rewordings of the same question as similar and different questions as not", () => {
     expect(similarity("Why do you want to join Fernbrook?", "Why do you want to join Fernbrook")).toBe(1);
     expect(similarity("How do you hire sales engineers?", "How did you go about hiring sales engineers?")).toBeGreaterThan(0.6);
-    expect(similarity("How do you hire sales engineers?", "What is your home lab like?")).toBeLessThan(0.2);
+    expect(similarity("How do you hire sales engineers?", "What is your desk setup like?")).toBeLessThan(0.2);
   });
 
   it("returns the best match above the threshold", () => {
     const match = findDuplicate("How do you hire sales engineers?", [
-      { id: "a", text: "What is your home lab like?" },
+      { id: "a", text: "What is your desk setup like?" },
       { id: "b", text: "How did you go about hiring sales engineers?" },
     ]);
     expect(match?.id).toBe("b");

@@ -262,7 +262,7 @@ export const SECTIONS: readonly SectionDef[] = [
     maxItems: 5,
     maxChars: 340,
     guidance:
-      "On an interviewer sheet: the verified stories to tell, each told for this interviewer's concerns. Label is a short name (\"Capacity when deal flow surges\"); text is the outline: the situation, what the candidate did, the verified numbers, the line to land. With no verified fact for a story the round needs, keep the card and say what to prepare.",
+      "On an interviewer sheet: the verified stories to tell, each told for this interviewer's concerns. Label is a short name (\"Coverage when demand jumps\"); text is the outline: the situation, what the candidate did, the verified numbers, the line to land. With no verified fact for a story the round needs, keep the card and say what to prepare.",
   },
   {
     key: "risks",

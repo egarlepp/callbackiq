@@ -96,7 +96,7 @@ const baseCtx = (over: Partial<SheetContext> = {}): SheetContext => ({
   jobBrief: null,
   verifiedFacts: [
     { id: FACT_A, type: "role", text: "Led an SE team of 20 at Halcyon Freight (fictional)." },
-    { id: FACT_B, type: "metric", text: "Raised POC win rate from 40% to 58%." },
+    { id: FACT_B, type: "metric", text: "Raised POC win rate from 31% to 44%." },
   ],
   bestAnswers: [],
   bankQuestions: [],
@@ -117,7 +117,7 @@ describe("cheat sheet import", () => {
     expect(s.expected?.[0]?.text).toContain("controller");
     expect(s.ask?.map((i) => i.text)).toEqual(["What does the SE team look like today?", "What are the next steps in the process?"]);
     // The sections added with the generator's upgrade read back from a hand-built sheet too.
-    expect(s.lead?.map((i) => i.text)).toEqual(["Built a 20-person SE team from four.", "Raised POC win rate from 40% to 58%."]);
+    expect(s.lead?.map((i) => i.text)).toEqual(["Built a 20-person SE team from four.", "Raised POC win rate from 31% to 44%."]);
     expect(s.said).toHaveLength(2);
     expect(s.read?.[0]?.text).toContain("(inferred)");
     expect(s.people?.[0]).toMatchObject({ label: "Robin Hale" });
@@ -133,8 +133,8 @@ describe("cheat sheet import", () => {
   it("matches headings to sections", () => {
     expect(sectionForHeading("Questions for Robin")).toBe("ask");
     expect(sectionForHeading("Who Robin is")).toBe("people");
-    expect(sectionForHeading("Regulations that drive the buy")).toBe("basics");
-    expect(sectionForHeading("Legal terms to use correctly")).toBe("terms");
+    expect(sectionForHeading("Regulations behind the purchase")).toBe("basics");
+    expect(sectionForHeading("Accounting terms to know")).toBe("terms");
     expect(sectionForHeading("Knockout risks, own them first")).toBe("risks");
     expect(sectionForHeading("Something else")).toBeNull();
   });
@@ -446,11 +446,11 @@ describe("prompts", () => {
         round: "Recruiter screen",
         date: "2027-01-05",
         question: "Tell me about your POC results.",
-        answer: "We ran every evaluation as a scoped pilot. Win rate on POCs went from 40% to 57% in a year. I also sold to law firms for two quarters. I am looking for a base salary of $240k. We closed 1,200 deals.",
+        answer: "We ran every evaluation as a scoped pilot. Win rate on POCs went from 31% to 43% in a year. I also sold to hospitals for two quarters. I am looking for a base salary of $240k. We closed 1,200 deals.",
       },
     ]);
-    expect(claims.filter((c) => c.numeric).map((c) => c.text)).toEqual(["Win rate on POCs went from 40% to 57% in a year.", "We closed 1,200 deals."]);
-    expect(claims.find((c) => !c.numeric)?.text).toBe("We ran every evaluation as a scoped pilot. I also sold to law firms for two quarters.");
+    expect(claims.filter((c) => c.numeric).map((c) => c.text)).toEqual(["Win rate on POCs went from 31% to 43% in a year.", "We closed 1,200 deals."]);
+    expect(claims.find((c) => !c.numeric)?.text).toBe("We ran every evaluation as a scoped pilot. I also sold to hospitals for two quarters.");
     expect(JSON.stringify(claims)).not.toContain("240k");
     expect(mentionsPay("My base is 180k and I expect a bonus.")).toBe(true);
     expect(mentionsPay("We cut the customer's base costs by 30 percent.")).toBe(false);
@@ -460,7 +460,7 @@ describe("prompts", () => {
 
     const block = contextBlock(baseCtx({ earlierClaims: claims }));
     expect(block).toContain("<candidate_said_in_earlier_rounds>");
-    expect(block).toContain('[T1] Recruiter screen, 2027-01-05, asked "Tell me about your POC results.": "Win rate on POCs went from 40% to 57% in a year."');
+    expect(block).toContain('[T1] Recruiter screen, 2027-01-05, asked "Tell me about your POC results.": "Win rate on POCs went from 31% to 43% in a year."');
     expect(block).toMatch(/not evidence/);
     expect(contextBlock(baseCtx())).not.toContain("candidate_said_in_earlier_rounds");
     expect(sectionByKey.get("said")).toMatchObject({ title: "Check what you said", kind: "you", column: 3, maxItems: 3 });
@@ -468,10 +468,10 @@ describe("prompts", () => {
   });
 
   it("checks said lines in code: nothing to check means no lines, and a cited fact must hold the verified figure", () => {
-    const ctx = baseCtx({ earlierClaims: [{ round: "Recruiter screen", date: null, question: "Q", text: "Win rate went to 57%.", numeric: true }] });
-    const conflict = item("The transcript has 57%; the verified figure is 58%.", { factIds: [FACT_B] });
-    const wrongFact = item("The transcript has 57%; the verified figure is 61%.", { factIds: [FACT_A] });
-    const unsupported = item("You said you sold to law firms; no fact backs it. Have a named example or soften it.", { note: "a named law-firm customer" });
+    const ctx = baseCtx({ earlierClaims: [{ round: "Recruiter screen", date: null, question: "Q", text: "Win rate went to 43%.", numeric: true }] });
+    const conflict = item("The transcript has 43%; the verified figure is 44%.", { factIds: [FACT_B] });
+    const wrongFact = item("The transcript has 43%; the verified figure is 52%.", { factIds: [FACT_A] });
+    const unsupported = item("You said you sold to hospitals; no fact backs it. Have a named example or soften it.", { note: "a named hospital customer" });
     const out = checkedSaid([conflict, wrongFact, unsupported], ctx);
     expect(out[0]?.factIds).toEqual([FACT_B]);
     expect(out[1]).toMatchObject({ factIds: [], note: "the verified figure" });
@@ -479,7 +479,7 @@ describe("prompts", () => {
     // After the rules, the unsupported and the mis-cited lines print as fill-ins; the real conflict prints clean.
     const ruled = enforceRules({ headline: "", pills: [], sections: { said: out } }, new Set([FACT_A, FACT_B]), "generated").content.sections.said;
     expect(ruled?.map((i) => i.flag)).toEqual([null, "fill_in", "fill_in"]);
-    expect(ruled?.[2]?.note).toBe("a named law-firm customer");
+    expect(ruled?.[2]?.note).toBe("a named hospital customer");
     expect(checkedSaid([conflict], baseCtx())).toEqual([]);
     expect(checkedSaid([conflict], baseCtx({ jobBrief: "- [you] After the Recruiter screen (2027-01-05), to do better: quote the right win rate" }))).toHaveLength(1);
   });
@@ -550,7 +550,7 @@ describe("prompts", () => {
         basics: many(2, "Topic"),
         org: many(2, "Team"),
         expected: many(8, "Q"),
-        stories: [line("Capacity when deal flow surges", "Grew the team to 20 and set an activity limit."), line("A security review that blocked a deal", "No verified story.", { gap: "prepare a story: a deal blocked by a security review and how you cleared it" })],
+        stories: [line("Coverage when demand jumps", "Grew the team to 20 and set an activity limit."), line("A security review that blocked a deal", "No verified story.", { gap: "prepare a story: a deal blocked by a security review and how you cleared it" })],
       },
     } as never;
     const content = resolveCompose(out, baseCtx({ stage: hm }), research);
@@ -561,7 +561,7 @@ describe("prompts", () => {
     expect([content.sections.snapshot?.length, content.sections.news?.length, content.sections.expected?.length]).toEqual([4, 4, 6]);
     const ruled = enforceRules(normalizeContent(content, 1, "generated"), new Set([FACT_A]), "generated").content;
     expect(ruled.focus).toBe("interviewer");
-    expect(ruled.sections.stories?.[0]).toMatchObject({ label: "Capacity when deal flow surges", factIds: [FACT_A], flag: null });
+    expect(ruled.sections.stories?.[0]).toMatchObject({ label: "Coverage when demand jumps", factIds: [FACT_A], flag: null });
     expect(ruled.sections.stories?.[1]).toMatchObject({ factIds: [], flag: "fill_in", note: "prepare a story: a deal blocked by a security review and how you cleared it" });
     expect(ruled.sections.org?.[0]?.sources).toEqual([0]);
     // A company page keeps its company sections and has no story cards.
@@ -570,8 +570,8 @@ describe("prompts", () => {
     expect(company.sections.stories).toBeUndefined();
     expect(company.sections.snapshot).toHaveLength(9);
     expect(applyFocus({ sections: { stories: [1], terms: [1, 2] } }).sections).toEqual({ terms: [1, 2] });
-    expect(sectionForHeading("Your stories, told for Services (2 min each)")).toBe("stories");
-    expect(sectionForHeading("What Global Services likely owns")).toBe("org");
+    expect(sectionForHeading("Stories for this interviewer")).toBe("stories");
+    expect(sectionForHeading("What Field Operations likely owns")).toBe("org");
   });
 
   it("lays one interviewer with a profile out as labeled rows and puts their name in the title", () => {
@@ -650,15 +650,15 @@ describe("prompts", () => {
   it("checks a sheet in code: figures no cited fact holds and an intro too long, with said exempt", () => {
     const facts = new Map([
       [FACT_A, "Led an SE team of 20 at Halcyon Freight (fictional)."],
-      [FACT_B, "Raised POC win rate from 40% to 58%."],
+      [FACT_B, "Raised POC win rate from 31% to 44%."],
     ]);
     const content = {
       headline: "",
       pills: [],
       sections: {
         intro: [item(`${Array.from({ length: 56 }, () => "word").join(" ")} 1 2 3`, { factIds: [FACT_A] })],
-        lead: [item("Raised POC win rate to 58% across 1,200 deals", { factIds: [FACT_B] }), item("Led 20 SEs", { factIds: [FACT_A] }), item("Grew a region 3x", { flag: "fill_in" as const, note: "the figure" })],
-        said: [item("The transcript has 57%; the verified figure is 58%.", { factIds: [FACT_B] })],
+        lead: [item("Raised POC win rate to 44% across 1,200 deals", { factIds: [FACT_B] }), item("Led 20 SEs", { factIds: [FACT_A] }), item("Grew a region 3x", { flag: "fill_in" as const, note: "the figure" })],
+        said: [item("The transcript has 43%; the verified figure is 44%.", { factIds: [FACT_B] })],
         snapshot: [item("Founded 2018")],
         ask: [item("What are the top 3 priorities?")],
       },
@@ -679,27 +679,27 @@ describe("prompts", () => {
   });
 
   it("gives the Claude check the candidate lines with their facts, and trusts only answers that point at a real line", () => {
-    const facts = new Map([[FACT_B, "Raised POC win rate from 40% to 58%."]]);
+    const facts = new Map([[FACT_B, "Raised POC win rate from 31% to 44%."]]);
     const content = {
       headline: "",
       pills: [],
       sections: {
-        intro: [item("I raised win rates to nearly 60%.", { factIds: [FACT_B] })],
+        intro: [item("I raised win rates to nearly 50%.", { factIds: [FACT_B] })],
         common: [item("You both worked in freight software.", { factIds: [FACT_B] })],
-        said: [item("The transcript has 57%.")],
+        said: [item("The transcript has 43%.")],
         snapshot: [item("Founded 2018")],
         read: [item("Came up through presales.")],
       },
     };
     const input = checkInput(content, facts);
-    expect(input).toContain("intro.1: I raised win rates to nearly 60%.\n  cites: Raised POC win rate from 40% to 58%.");
+    expect(input).toContain("intro.1: I raised win rates to nearly 50%.\n  cites: Raised POC win rate from 31% to 44%.");
     expect(input).toContain("read.1: Came up through presales.");
     expect(input).not.toContain("The transcript has");
     expect(input).not.toContain("Founded 2018");
     const problems = resolveCheck(
       {
         problems: [
-          { line: "intro.1", kind: "number", why: "Nearly 60% is not the cited 58%." },
+          { line: "intro.1", kind: "number", why: "Nearly 50% is not the cited 44%." },
           { line: "common.1", kind: "topic", why: "x".repeat(400) },
           { line: "intro.9", kind: "number", why: "no such line" },
           { line: "snapshot.1", kind: "number", why: "not a checked section" },
@@ -866,7 +866,7 @@ describe("sections the user adds", () => {
       pills: [],
       sections: {
         numbers: [
-          item("58% POC win rate, from 40%", { label: "Yours", factIds: [FACT_B] }),
+          item("44% POC win rate, from 31%", { label: "Yours", factIds: [FACT_B] }),
           item("1,100 customers", { label: "Theirs", sources: [0] }),
           item("$85M raised", { label: "Theirs" }),
           item("99 deals closed", { label: "Yours", factIds: ["not-verified"] }),
@@ -875,7 +875,7 @@ describe("sections the user adds", () => {
       },
     };
     const out = enforceRules(content, new Set([FACT_B]), "generated");
-    expect(out.content.sections.numbers?.map((it) => it.text)).toEqual(["58% POC win rate, from 40%", "1,100 customers", "Largest player in the mid-market"]);
+    expect(out.content.sections.numbers?.map((it) => it.text)).toEqual(["44% POC win rate, from 31%", "1,100 customers", "Largest player in the mid-market"]);
     expect(out.content.sections.numbers?.[0]?.flag).toBeNull();
     expect(out.dropped).toBe(2);
     const lenient = enforceRules(content, new Set([FACT_B]), "imported");
@@ -913,7 +913,7 @@ describe("sections the user adds", () => {
     expect(sectionForHeading("Competitors")).toBe("competitors");
     expect(sectionForHeading("Numbers to know")).toBe("numbers");
     expect(sectionForHeading("Who buys, and against whom")).toBe("rivals");
-    expect(sectionForHeading("Regulations that drive the buy")).toBe("basics");
+    expect(sectionForHeading("Regulations behind the purchase")).toBe("basics");
   });
 });
 
@@ -1250,15 +1250,15 @@ describe("cheat sheets for an interview", () => {
         .insert(sourceDocuments)
         .values({ kind: "transcript", format: "text", title: over.title, status: "reviewed", roleId: over.roleId, roundId: over.roundId, consentConfirmed: true, extraction: { questions: [q(over.answer)], interviewers: [] } })
         .run();
-    doc({ roleId, roundId, title: "Screen transcript", answer: "POC win rate went from 40% to 57%. My salary expectation is $240k base." });
+    doc({ roleId, roundId, title: "Screen transcript", answer: "POC win rate went from 31% to 43%. My salary expectation is $240k base." });
     doc({ roleId, roundId: later, title: "HM transcript", answer: "This round's own words about 99 percent." });
     doc({ roleId: otherJob, roundId: null, title: "Other job", answer: "At Fernbrook I quoted 12 warehouses." });
 
-    const said = { label: "", text: "The transcript has 57%; the verified figure is 20.", facts: [factAlias(factId)], research: [], estimate: false, gap: null };
+    const said = { label: "", text: "The transcript has 43%; the verified figure is 20.", facts: [factAlias(factId)], research: [], estimate: false, gap: null };
     const { client, parse } = fakeClient({ parsed: [{ ...composeOut(factAlias(factId)), sections: { ...composeOut(factAlias(factId)).sections, said: [said] } }] });
     await buildSheet(db, client, { roleId, roundId: later }, "app_data");
     const sent = JSON.stringify(parse.mock.calls);
-    expect(sent).toContain("POC win rate went from 40% to 57%.");
+    expect(sent).toContain("POC win rate went from 31% to 43%.");
     expect(sent).toContain("Recruiter screen, 2027-01-12");
     expect(sent).not.toContain("240k");
     expect(sent).not.toContain("99 percent");

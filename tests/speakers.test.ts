@@ -198,7 +198,7 @@ describe("naming speakers by hand", () => {
       { id: "s2", name: "Speaker 2" },
     ],
     assign: ["s1", "s2", "s1", "s2"],
-    texts: ["Hello there.", "Hi Sim.", "How is Sim doing?", "Fine, thanks."],
+    texts: ["Hello there.", "Hi Kit.", "How is Kit doing?", "Fine, thanks."],
   };
 
   it("names a speaker everywhere, merging with someone who already has the name", () => {
@@ -226,10 +226,10 @@ describe("naming speakers by hand", () => {
   it("fixes a part's words, and removes a part emptied or deleted", () => {
     const fixed = editPartText(state, 1, "  Hi   Sam.\n");
     expect(fixed.texts[1]).toBe("Hi Sam.");
-    expect(editPartText(state, 1, "Hi Sim.")).toBe(state);
+    expect(editPartText(state, 1, "Hi Kit.")).toBe(state);
     const emptied = editPartText(state, 1, "   ");
     expect(emptied.assign).toEqual(["s1", "s1", "s2"]);
-    expect(emptied.texts).toEqual(["Hello there.", "How is Sim doing?", "Fine, thanks."]);
+    expect(emptied.texts).toEqual(["Hello there.", "How is Kit doing?", "Fine, thanks."]);
     const one = { speakers: [{ id: "s1", name: "A" }], assign: ["s1"], texts: ["x"] };
     expect(deletePart(one, 0)).toBe(one);
     // Deleting a speaker's only part drops the speaker.
@@ -238,10 +238,10 @@ describe("naming speakers by hand", () => {
   });
 
   it("finds literally, by case and whole word, and replaces in the chosen parts only", () => {
-    const sim = findPattern("sim", { matchCase: false, wholeWord: true });
-    expect(countMatches(state.texts, sim)).toEqual({ matches: 2, parts: 2 });
-    expect(countMatches(state.texts, findPattern("sim", { matchCase: true, wholeWord: false }))).toEqual({ matches: 0, parts: 0 });
-    expect(countMatches(["Simon and Sim"], sim)).toEqual({ matches: 1, parts: 1 });
+    const kit = findPattern("kit", { matchCase: false, wholeWord: true });
+    expect(countMatches(state.texts, kit)).toEqual({ matches: 2, parts: 2 });
+    expect(countMatches(state.texts, findPattern("kit", { matchCase: true, wholeWord: false }))).toEqual({ matches: 0, parts: 0 });
+    expect(countMatches(["Kitty and Kit"], kit)).toEqual({ matches: 1, parts: 1 });
     expect(findPattern("  ", { matchCase: false, wholeWord: false })).toBeNull();
     // Special characters are plain text, and "$&" in the replacement is kept as typed.
     const dollar = replaceAll(
@@ -251,22 +251,22 @@ describe("naming speakers by hand", () => {
     );
     expect(dollar.state.texts[0]).toBe("Costs $& $5");
 
-    const all = replaceAll(state, sim, "Sam");
+    const all = replaceAll(state, kit, "Sam");
     expect(all.count).toBe(2);
     expect(all.state.texts).toEqual(["Hello there.", "Hi Sam.", "How is Sam doing?", "Fine, thanks."]);
-    const shown = replaceAll(state, sim, "Sam", new Set([2]));
+    const shown = replaceAll(state, kit, "Sam", new Set([2]));
     expect(shown.count).toBe(1);
-    expect(shown.state.texts[1]).toBe("Hi Sim.");
+    expect(shown.state.texts[1]).toBe("Hi Kit.");
     expect(replaceAll(state, findPattern("zzz", { matchCase: false, wholeWord: false }), "x").state).toBe(state);
     // A part replaced down to nothing is removed.
     const gone = replaceAll(state, findPattern("Fine, thanks.", { matchCase: true, wholeWord: false }), "");
     expect(gone.state.assign).toHaveLength(3);
 
-    expect(highlightRuns("Hi Sim, sim.", sim)).toEqual([
+    expect(highlightRuns("Hi Kit, kit.", kit)).toEqual([
       { text: "Hi ", match: false },
-      { text: "Sim", match: true },
+      { text: "Kit", match: true },
       { text: ", ", match: false },
-      { text: "sim", match: true },
+      { text: "kit", match: true },
       { text: ".", match: false },
     ]);
     expect(partsFingerprint([{ speaker: "s1", text: "a" }])).not.toBe(

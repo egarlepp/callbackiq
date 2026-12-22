@@ -10,7 +10,7 @@ import { numbersIn } from "./said";
  * each time it is shown: a figure about the candidate that none of the line's
  * cited facts holds, and an intro too long to say in 20 seconds. A second,
  * small Claude call (ai/cheat-sheet.ts checkSheetWithClaude) looks for what
- * code cannot see: figures reworded ("nearly 60%") and common ground on a
+ * code cannot see: figures reworded ("nearly 50%") and common ground on a
  * personal topic. Its findings are stored with the sheet.
  */
 

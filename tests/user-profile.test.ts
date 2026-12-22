@@ -222,14 +222,14 @@ describe("user profile", () => {
       .returning({ id: sourceDocuments.id })
       .get().id;
     db.insert(facts).values([
-      { type: "metric", text: "LABS: POCs 11 days shorter", sourceDocId: doc },
+      { type: "metric", text: "LABS: POCs 9 days shorter", sourceDocId: doc },
       { type: "metric", text: "No label here at all", sourceDocId: doc },
       { type: "metric", text: "Skill: Discovery", sourceDocId: cv },
     ]).run();
     const migration = readFileSync(path.join(process.cwd(), "drizzle/0031_profile_page.sql"), "utf8");
     const backfill = migration.split("--> statement-breakpoint").find((s) => s.includes("UPDATE `facts`"))!;
     db.run(sql.raw(backfill));
-    expect(listProofPoints(db).map((p) => [p.label, p.text])).toEqual([["LABS", "POCs 11 days shorter"]]);
+    expect(listProofPoints(db).map((p) => [p.label, p.text])).toEqual([["LABS", "POCs 9 days shorter"]]);
   });
 
   it("lists the current role first and the newest import first", () => {

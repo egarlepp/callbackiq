@@ -11,42 +11,42 @@
 {
 const DATA = {
 sections: [
-{id:`fit`, title:`Motivation and fit`, lead:`Have a crisp thesis ready.`, qs:[
+{id:`fit`, title:`Motivation and fit`, lead:`Know your reasons.`, qs:[
  {id:`about`, q:`Tell me about yourself.`, src:`Every round`,
-  a:`"I build solutions engineering teams that win technical deals. At Halcyon Freight I grew the team from 6 to 14 engineers. [Tailor: one line on why this company.]" Stop at 60 seconds.`,
-  art:{lead:`"I build SE teams that win: technical win rate rose from 41% to 55% at Halcyon Freight."`,
+  a:`"I lead solutions engineering teams that keep trials short. At Halcyon Freight I grew the team from 6 to 14 engineers. [Tailor: one reason to join this company.]" Stop at 60 seconds.`,
+  art:{lead:`"I lead SE teams that finish trials fast: the average trial fell from 40 to 25 days at Halcyon Freight."`,
    proof:`"I grew the team from 6 to 14 engineers and cut ramp from 8 to 5 months."`,
-   land:`"[Tailor: one line on why this company.]" Skip the early-career history unless they ask.`}},
+   land:`"[Tailor: one reason to join this company.]" Leave out the first jobs unless they ask.`}},
  {id:`why-company`, isNew:true, q:`Why this company, and why this role now?`, src:`Executive and sales rounds`,
-  a:`"Three reasons: [the product], [the team has to scale], and [the next chapter]." Keep it to three specifics.`},
+  a:`"Three reasons: [the product], [the customers], and [the timing]." Name all three.`},
  {id:`questions-for-me`, q:`What questions do you have for me?`, src:`Every interviewer`,
-  a:`Always have three, picked for the person. Ask what success looks like at 12 months.`}
+  a:`Bring three questions. Ask what a good first year looks like.`}
 ]},
 {id:`lead`, title:`Leadership and hiring`, lead:`Show how you build a team.`, qs:[
- {id:`not-working`, q:`How do you know when someone isn't working out?`, src:`Leadership round`,
+ {id:`not-working`, q:`How do you spot a struggling engineer early?`, src:`Leadership round`,
   a:`"I look at three signals over a quarter: deal reviews, customer feedback and peer feedback. At Orchard Robotics I coached [Your detail: how many] engineers back on track."`},
  {id:`first-90`, q:`What would you prioritize in your first 30, 60 and 90 days?`, src:`Final round`,
   a:`"Listen first, then fix one thing that hurts every deal, then set the bar." Name the one thing.`}
 ]},
 {id:`stories`, title:`Stories to tell`, lead:`One story, told well.`, qs:[
- {id:`lost-deal`, q:`Tell me about a deal you lost, where the lesson became a rule.`, src:`Behavioral`,
+ {id:`lost-deal`, q:`Tell me about a trial that dragged on, and what you changed.`, src:`Behavioral`,
   steps:[[`The deal`,`"We ran a six-week trial for a regional bank and met every success criterion."`,`Deal size and the product`],
-   [`My part`,`"I own that one. I let the trial start without a business case."`,`Say "I," not "the rep"`],
-   [`The lesson`,`"A technical win does not create budget."`,`Keep it to one sentence, then pause`],
-   [`The rule`,`"So every trial now needs a named economic buyer."`],
-   [`The result`,`"Trial win rate rose from [Your detail: X%] to [Your detail: Y%]."`,`Stop here unless they ask for more`],
+   [`My part`,`"I own that one. I let the trial run without an end date."`,`Say "I," not "the rep"`],
+   [`The lesson`,`"A long trial hides a slow decision."`,`Say it once and wait`],
+   [`The rule`,`"So every trial now ends on a date both sides sign."`],
+   [`The result`,`"Trial win rate rose from [Your detail: X%] to [Your detail: Y%]."`,`Leave it there`],
    [`Why it matters here`,`"[Callback: tie it to their own loss reasons.]"`]],
-  art:{story:true, head:`"The rule that lifted our trial win rate came from a deal I lost."`,
-   check:`"I can walk through the rule, or what it changed. Which is more useful?"`,
+  art:{story:true, head:`"Our best trial rule came from a deal I lost."`,
+   check:`"I can share the new trial plan, or the numbers. Which would help?"`,
    circle:`"Fewer trials, better ones."`}}
 ]}
 ],
-lessons:[[`Technical depth decides close calls.`,`Install a free tool in the home lab before final rounds.`],
- [`Lock your numbers.`,`Pick one figure for each count and use it every time.`]],
+lessons:[[`Short demos beat long ones.`,`Rehearse the ten-minute version before each panel.`],
+ [`Keep your figures steady.`,`Pick one figure for each count and use it every time.`]],
 proof:[[`Team growth`,`6 to 14 engineers at Halcyon Freight`,1],
  [`Recognition`,`Named field leader of the year at Orchard Robotics`]],
-upgrades:[[`Tell me about yourself`,`Every round`,`Ran past three minutes with early-career history`,`Lead with the win rate, then the team growth, and stop at 60 seconds`],
- [`Have you used our product?`,`SE team panel`,`"Not at all"`,`"No hands-on time yet, but I've read the latest release notes and two things stood out."`]]
+upgrades:[[`Tell me about yourself`,`Every round`,`Took four minutes and started with the first job`,`Lead with the trial length, then the team growth, and stop at 60 seconds`],
+ [`Have you used our product?`,`SE team panel`,`"Not yet"`,`"Only in the trial so far. I set up one route and have a question about it."`]]
 };
 
 // Progress keys and page code follow the data block in the real page.

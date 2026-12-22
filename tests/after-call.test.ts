@@ -79,7 +79,7 @@ describe("after the call", () => {
 
   const extraction = {
     candidateQuestions: [
-      { question: "Where do security reviews tend to stall?", answer: "Mostly with in-house legal teams.", answeredBy: "Robin Hale" },
+      { question: "Where do security reviews tend to stall?", answer: "Mostly with the regional IT leads.", answeredBy: "Robin Hale" },
       { question: "How big is the team today?", answer: "Six engineers.", answeredBy: null },
     ],
     couldHaveAsked: [
@@ -99,7 +99,7 @@ describe("after the call", () => {
       ["How big is the team today?", true, false, true],
     ]);
     expect(rows[0]?.askedAs).toBe("Where do security reviews tend to stall?");
-    expect(rows[0]?.answer).toBe("Mostly with in-house legal teams.");
+    expect(rows[0]?.answer).toBe("Mostly with the regional IT leads.");
     expect(couldHaveAskedFor(db, round.id).map((c) => c.question)).toEqual(["What is behind the move to a pilot-first motion?"]);
   });
 

@@ -1128,8 +1128,8 @@ questions to ask, industry basics and a first-90-days plan. It prints on one lan
   not back (an earlier employer, a school or a title must match) is tagged "unconfirmed": it may be
   about someone with the same name.
 - **Check what you said:** figures or claims from this job's earlier interviews (their transcripts
-  and your debriefs) that conflict with a verified fact ("The transcript has 57%; the verified
-  figure is 58%"), and claims no verified fact supports. Speech-to-text can mishear a number, so
+  and your debriefs) that conflict with a verified fact ("The transcript has 43%; the verified
+  figure is 44%"), and claims no verified fact supports. Speech-to-text can mishear a number, so
   check the recording before you correct yourself. Elsewhere on the sheet the verified figure is
   always the one printed.
 - **First 90 days:** for a hiring-manager round or later, a band with days 1-30, 31-60, 61-90 and
@@ -1142,7 +1142,7 @@ questions to ask, industry basics and a first-90-days plan. It prints on one lan
   intro is cut at a sentence end; one you wrote or imported is never cut, only flagged.
 - **Lines to check:** after each build one small AI check, plus checks the app runs itself,
   list above the sheet any figure about you that no cited fact gives (also when reworded, such as
-  "nearly 60%"), personal topics used as common ground, and an intro that runs long. Nothing is
+  "nearly 50%"), personal topics used as common ground, and an intro that runs long. Nothing is
   rewritten for you.
 - **Second logistics line:** how the round is held and for how long, the company's office, and the
   posted pay range when research found one on the company's own job post. It comes from the app's
@@ -1223,7 +1223,7 @@ library as a draft (one per question per methodology).
   sentence. It never changes the wording.
 - **Lessons followed.** On **Interviews, Lessons learned** open a lesson and give it a check: what
   counts as kept, what counts as missed, which answers it applies to, and whether it is judged in each
-  answer or across the whole call. A lesson that is a belief ("Technical depth decides close calls")
+  answer or across the whole call. A lesson that is a belief ("Short demos beat long ones")
   is a reminder and is never scored. Tick **Score calls against this lesson** to turn it on; **Draft
   checks** writes a first version for lessons without one and saves it switched off. Then, on a past
   interview's **After the call** tab, **Check this call against your lessons** reads your own answers

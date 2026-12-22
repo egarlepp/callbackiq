@@ -35,4 +35,4 @@ note: Fictional transcript for tests. All names and events are invented.
 
 **Priya Okafor:** Our biggest headache right now is that the six product teams miss shared launch dates. We're out of time, so what questions do you have for me?
 
-**Sam Rivera:** Based on what you said about missed launch dates, I'm even more convinced this is the right fit. At Halcyon I cut late launches by a third with a shared readiness review, and I'd like to do the same here. One question: how do you measure launch readiness today?
+**Sam Rivera:** Based on what you said about missed launch dates, this sounds like work I know well. At Halcyon I cut late launches by a third with a shared readiness review, and I'd like to do the same here. One question: how do you measure launch readiness today?

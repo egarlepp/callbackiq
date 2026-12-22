@@ -107,8 +107,8 @@ describe("what the model's suggestions become", () => {
   });
 
   it("sends no speaker names, and only whole calls that fit", () => {
-    const input = lessonSuggestionsInput(calls, ["Lock your numbers"]);
-    expect(input).toContain("- Lock your numbers");
+    const input = lessonSuggestionsInput(calls, ["Keep your figures steady"]);
+    expect(input).toContain("- Keep your figures steady");
     expect(input).toContain("[C0 A0]");
     expect(input).not.toContain("Mara Venn");
     expect(callsThatFit(Array.from({ length: 9 }, () => calls[0]!))).toHaveLength(MAX_SUGGESTION_CALLS);
@@ -278,9 +278,9 @@ describe("possible lessons", () => {
         },
       }) as unknown as ClaudeClient;
     let sent = "";
-    addLesson(db, { title: "Lock your numbers" });
-    expect(await findLessonsWithAi(db, find("Answer what was asked", "Close with a question", "Lock your numbers"))).toEqual({ found: 2, calls: 2 });
-    expect(sent).toContain("- Lock your numbers");
+    addLesson(db, { title: "Keep your figures steady" });
+    expect(await findLessonsWithAi(db, find("Answer what was asked", "Close with a question", "Keep your figures steady"))).toEqual({ found: 2, calls: 2 });
+    expect(sent).toContain("- Keep your figures steady");
     const ai = () => view().suggested.filter((s) => s.source === "ai").map((s) => s.title);
     expect(ai()).toEqual(["Answer what was asked", "Close with a question"]);
     const [first] = view().suggested.filter((s) => s.source === "ai");

@@ -66,7 +66,7 @@ interface EventSpec {
   extra?: string;
 }
 
-function ics(events: EventSpec[], name = "eric.sample@example.com"): string {
+function ics(events: EventSpec[], name = "evan.sample@example.com"): string {
   const body = events
     .map(
       (e) => `BEGIN:VEVENT
@@ -90,7 +90,7 @@ const PANEL: EventSpec = {
   extra: [
     "ORGANIZER;CN=Rae Recruiter:mailto:rae@larkspurdata.example",
     "ATTENDEE;CN=Cara Lin;CUTYPE=INDIVIDUAL:mailto:cara@larkspurdata.example",
-    "ATTENDEE;CN=Eric Sample:mailto:eric.sample@example.com",
+    "ATTENDEE;CN=Evan Sample:mailto:evan.sample@example.com",
     "ATTENDEE;CN=Board Room 4;CUTYPE=ROOM:mailto:room4@larkspurdata.example",
     "LOCATION:https://zoom.us/j/123456789?pwd=synthetic",
     "DESCRIPTION:Join at https://zoom.us/j/123456789?pwd=synthetic\\nSee you then.",
@@ -118,12 +118,12 @@ describe("time zones", () => {
 describe("feed parsing", () => {
   it("reads events with their own zones, attendees, meeting links and status", () => {
     const feed = parseFeed(ics([PANEL, DENTIST, STANDUP, ALL_DAY]), TZ);
-    expect(feed.calendarName).toBe("eric.sample@example.com");
+    expect(feed.calendarName).toBe("evan.sample@example.com");
     expect(feed.skippedRecurring).toBe(1);
     const panel = feed.events.find((e) => e.uid === PANEL.uid)!;
     expect(panel.start.toISOString()).toBe("2026-12-15T17:00:00.000Z");
     expect(panel.zone).toBe("America/Los_Angeles");
-    expect(panel.attendees.map((a) => a.name)).toEqual(["Cara Lin", "Eric Sample"]);
+    expect(panel.attendees.map((a) => a.name)).toEqual(["Cara Lin", "Evan Sample"]);
     expect(panel.organizer).toEqual({ name: "Rae Recruiter", email: "rae@larkspurdata.example" });
     expect(panel.meetingUrl).toBe("https://zoom.us/j/123456789?pwd=synthetic");
     const allDay = feed.events.find((e) => e.uid === ALL_DAY.uid)!;
@@ -196,10 +196,10 @@ describe("feed links and fetching", () => {
   });
 
   it("names the service and finds the owner's address without exposing the link", () => {
-    const google = new URL("https://calendar.google.com/calendar/ical/eric.sample%40example.com/private-0123abcd/basic.ics");
+    const google = new URL("https://calendar.google.com/calendar/ical/evan.sample%40example.com/private-0123abcd/basic.ics");
     expect(feedService(google.toString())).toBe("Google Calendar");
     expect(feedService("https://outlook.office365.com/owa/calendar/x/y/calendar.ics")).toBe("Outlook");
-    expect(ownerEmailsFor(google, null)).toEqual(["eric.sample@example.com"]);
+    expect(ownerEmailsFor(google, null)).toEqual(["evan.sample@example.com"]);
   });
 
   it("matches a service by whole host labels, not by substring", () => {
@@ -260,20 +260,20 @@ describe("matching", () => {
           extra: [
             "ORGANIZER;CN=scheduling@greenhouse.io:mailto:no-reply@greenhouse.io",
             "ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;CN=cara.lin@larkspurdata.example;X-NUM-GUESTS=0:mailto:cara.lin@larkspurdata.example",
-            "ATTENDEE;CUTYPE=INDIVIDUAL;CN=eric.sample@example.com:mailto:eric.sample@example.com",
+            "ATTENDEE;CUTYPE=INDIVIDUAL;CN=evan.sample@example.com:mailto:evan.sample@example.com",
             "ATTENDEE;CUTYPE=INDIVIDUAL;CN=Board Room:mailto:c_123@resource.calendar.google.com",
           ].join("\n"),
         },
       ]),
       TZ,
     ).events[0]!;
-    expect(suggestedInterviewers(google, new Set(["eric.sample@example.com"]))).toEqual(["Cara Lin"]);
+    expect(suggestedInterviewers(google, new Set(["evan.sample@example.com"]))).toEqual(["Cara Lin"]);
     expect(nameFromEmail("dev_patel+jobs@larkspurdata.example")).toBe("Dev Patel");
     expect(nameFromEmail("no-reply@greenhouse.io")).toBeNull();
   });
 
   it("pre-fills interviewers without the calendar's owner", () => {
-    expect(suggestedInterviewers(panel, new Set(["eric.sample@example.com"]))).toEqual(["Cara Lin"]);
+    expect(suggestedInterviewers(panel, new Set(["evan.sample@example.com"]))).toEqual(["Cara Lin"]);
     expect(guessRoundName("Interview: Panel with Larkspur Data")).toBe("Panel");
     expect(guessRoundName("Chat with Dana")).toBe("Chat with Dana");
   });
@@ -285,7 +285,7 @@ describe("calendar sync service", () => {
   let runtime: AppRuntime;
   let ctx: UnlockedContext;
   let feedText: string;
-  const LINK = "https://calendar.google.com/calendar/ical/eric.sample%40example.com/private-SECRET0123/basic.ics";
+  const LINK = "https://calendar.google.com/calendar/ical/evan.sample%40example.com/private-SECRET0123/basic.ics";
   const deps = () => ({ fetch: async () => feedText, now: NOW, timeZone: TZ });
 
   beforeEach(async () => {
@@ -333,7 +333,7 @@ describe("calendar sync service", () => {
     const panel = inbox.candidates[0]!;
     expect(panel).toMatchObject({ when: "Tue, Dec 15, 11:00 AM", theirTime: "9:00 AM PST", roundName: "Panel", interviewers: ["Cara Lin"] });
     expect(panel.suggestion?.roleId).toBe(roleId);
-    expect(panel.invited).not.toContain("Eric Sample");
+    expect(panel.invited).not.toContain("Evan Sample");
     // Suggesting is not assigning.
     expect(getJob(ctx.database.db, roleId)!.rounds).toHaveLength(1);
     expect((await calendarInbox(ctx, { ...deps(), all: true })).candidates).toHaveLength(3);
@@ -481,7 +481,7 @@ describe("calendar sync service", () => {
       expect(panel.match).toContain("cara lin is invited");
       expect(panel.minutes).toBe(60);
       expect(panel.interviewers).toContainEqual({ name: "Cara Lin", role: "Hiring manager", known: true });
-      expect(panel.interviewers.map((p) => p.name)).not.toContain("Eric Sample");
+      expect(panel.interviewers.map((p) => p.name)).not.toContain("Evan Sample");
     });
 
     it("books the round at the invite's time, links the invite, and drops it from the pickers", async () => {

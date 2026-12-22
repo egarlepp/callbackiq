@@ -553,7 +553,7 @@ describe("story map", () => {
       })
       .returning({ id: roles.id })
       .get().id;
-    const metric = addFact(db, { type: "metric", text: "Raised technical win rate from 41% to 58% at Halcyon." });
+    const metric = addFact(db, { type: "metric", text: "Raised technical win rate from 31% to 44% at Halcyon." });
     const q = (text: string, competencies: string[]) => {
       const id = db.insert(questions).values({ text, category: "behavioral" }).returning({ id: questions.id }).get().id;
       db.insert(roleQuestionTargets).values({ roleId, questionId: id, relevance: 3, competencies }).run();
@@ -569,7 +569,7 @@ describe("story map", () => {
     // Cites the same fact but tells no story: it is not on the map.
     db.insert(answerLibrary).values({ questionId: other, answer: sentence([metric]) }).run();
 
-    const win = createStory(db, { title: "Raised technical win rate", situation: "s", task: "t", action: "a", result: "41% to 58%", factIds: [metric] });
+    const win = createStory(db, { title: "Raised technical win rate", situation: "s", task: "t", action: "a", result: "31% to 44%", factIds: [metric] });
     linkAnswerToStory(db, a1, win);
     linkAnswerToStory(db, a2, win);
     // Tagged by hand with a competency, told to no question yet.

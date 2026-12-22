@@ -25,7 +25,7 @@ describe("live view layout", () => {
     const layout = liveLayoutSchema.parse({
       columns: [
         [{ kind: "data", key: "lead", omit: [lineKey({ label: "", text: "Cut demo prep to hours." })] }, { kind: "data", key: "gone" }],
-        [{ kind: "custom", id: "a1", title: "Numbers to say", text: "39% to 58%" }],
+        [{ kind: "custom", id: "a1", title: "Numbers to say", text: "31% to 44%" }],
         [{ kind: "tool", key: "notes" }],
       ],
     });
