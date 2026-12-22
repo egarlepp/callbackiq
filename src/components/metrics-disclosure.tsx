@@ -4,7 +4,7 @@ import { type ReactNode, useState } from "react";
 import { METRICS_OPEN_COOKIE } from "@/lib/services/home-metrics";
 
 /**
- * Home's numbers, folded to one line under the banner. Show opens them and
+ * Home's numbers, folded to one line at the bottom of the banner's numbers card. Show opens them and
  * they stay open on every visit until Hide; the choice is a cookie, so the
  * page renders open or closed from the start with no flicker.
  */
@@ -16,7 +16,7 @@ export function MetricsDisclosure({ open: initial, summary, children }: { open: 
     document.cookie = `${METRICS_OPEN_COOKIE}=${next ? "1" : "0"}; path=/; max-age=31536000; samesite=lax`;
   };
   return (
-    <div className="mt-4 rounded-xl border border-navy-line bg-navy-2/60">
+    <div>
       <button
         type="button"
         onClick={toggle}

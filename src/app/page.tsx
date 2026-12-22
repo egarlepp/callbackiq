@@ -2,9 +2,9 @@ import { CalendarPlus, CalendarSearch, Mic, Upload } from "lucide-react";
 import { cookies } from "next/headers";
 import { IconLink } from "@/components/icon-link";
 import { requireUnlocked, rubrics } from "@/lib/app/server";
-import { HomeSetupCard } from "@/components/guide/home-setup-card";
+import { HomeSetupRow } from "@/components/guide/home-setup-row";
 import { guideSnapshot } from "@/lib/guide/snapshot";
-import { guideProgress, homeSetupCardShown } from "@/lib/guide/steps";
+import { guideProgress, homeSetupShown } from "@/lib/guide/steps";
 import { HomeCrossLoop } from "@/components/home-cross-loop";
 import { dueAcrossJobs } from "@/lib/services/home-due";
 import { crossLoop, generalLoop, jobLoops, loopBase } from "@/lib/services/job-loops";
@@ -102,6 +102,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const today = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
 
   const guideSteps = guideProgress(await guideSnapshot());
+  const setupLeft = homeSetupShown(guideSteps);
 
   return (
     <>
@@ -150,28 +151,33 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             />
             {(await calendarsStale(ctx, now)) ? <CalendarAutoRefresh action={refreshCalendarsQuietlyAction} /> : null}
           </div>
-          {firstMetricView ? (
-            <MetricsDisclosure
-              open={metricsOpen}
-              summary={
-                <>
-                  <span className="flex items-center gap-3 font-bold text-white">
-                    {metricPanels.map(({ view }) => {
-                      const Icon = METRIC_META[view].icon;
-                      return (
-                        <span key={view} className="flex items-center gap-1.5" title={`${METRIC_META[view].name}: ${metricLines[view]}`}>
-                          <Icon className="size-4 text-teal" aria-hidden />
-                          {METRIC_META[view].name}
-                        </span>
-                      );
-                    })}
-                  </span>
-                  <span className="min-w-0 text-on-brand-muted">{metricLines[firstMetricView]}</span>
-                </>
-              }
-            >
-              <HomeMetrics panels={metricPanels} initial={firstMetricView} today={todayIso} />
-            </MetricsDisclosure>
+          {setupLeft || firstMetricView ? (
+            <div className="mt-4 divide-y divide-navy-line rounded-xl border border-navy-line bg-navy-2/60">
+              {setupLeft ? <HomeSetupRow steps={guideSteps} /> : null}
+              {firstMetricView ? (
+                <MetricsDisclosure
+                  open={metricsOpen}
+                  summary={
+                    <>
+                      <span className="flex items-center gap-3 font-bold text-white">
+                        {metricPanels.map(({ view }) => {
+                          const Icon = METRIC_META[view].icon;
+                          return (
+                            <span key={view} className="flex items-center gap-1.5" title={`${METRIC_META[view].name}: ${metricLines[view]}`}>
+                              <Icon className="size-4 text-teal" aria-hidden />
+                              {METRIC_META[view].name}
+                            </span>
+                          );
+                        })}
+                      </span>
+                      <span className="min-w-0 text-on-brand-muted">{metricLines[firstMetricView]}</span>
+                    </>
+                  }
+                >
+                  <HomeMetrics panels={metricPanels} initial={firstMetricView} today={todayIso} />
+                </MetricsDisclosure>
+              ) : null}
+            </div>
           ) : null}
         </div>
       </section>
@@ -179,9 +185,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <div className={`pt-9 pb-14 ${PAGE_GUTTER}`}>
         <HomeJobs jobs={jobs} today={todayIso} progress={roundProgressByJob} loops={loopsByJob} />
         <HomeCrossLoop loop={loop} last={lastCard} />
-        <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        {homeSetupCardShown(guideSteps) ? <HomeSetupCard steps={guideSteps} /> : null}
-        </div>
       </div>
     </>
   );
