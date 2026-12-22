@@ -27,6 +27,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.76.1",
+    date: "2026-12-22",
+    summary: "The setup guide no longer says live scoring and transcription are untested.",
+    groups: [
+      {
+        area: "Docs",
+        items: [
+          "Scoring with a real Claude key and transcribing real recordings have now been checked on a user's PC, so the README and setup guide say so",
+          "The first live check in the guide stays, as a quick test of your own AI service, speech model and microphone",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.76.0",
     date: "2026-12-22",
     summary: "Long cheat sheets attach, and any sheet's file can open in its own browser tab.",

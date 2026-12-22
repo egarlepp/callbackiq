@@ -284,7 +284,7 @@ Without any model, practice still works: the transcript comes from the browser's
 CLI instead. Transcription sits behind one interface (`src/lib/speech/adapter.ts`), so a paid
 speech service can plug in later.
 
-Check a model on your machine (real transcription has not been verified on a user's PC yet):
+Check a model on your machine:
 
 ```bash
 npm run speech:smoke -- --audio <answer.m4a>
