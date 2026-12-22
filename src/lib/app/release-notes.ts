@@ -39,6 +39,12 @@ export const RELEASES: readonly Release[] = [
           "The guide covers prep steps for each kind of round, pausing a round or a job, and the rounds timeline. Every screenshot is new and uses made-up sample data.",
         ],
       },
+      {
+        area: "Settings",
+        items: [
+          "The Speech model page no longer suggests models for other languages. CallbackIQ transcribes in English only for now.",
+        ],
+      },
     ],
   },
   {
