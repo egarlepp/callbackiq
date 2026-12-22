@@ -12,9 +12,9 @@ The app also has a short, live version of the working order at **Guide** (`/guid
 off each step from your own data. This file is the full reference.
 
 > **Status.** Every feature below is built and covered by automated tests, using synthetic data
-> and a stand-in for the Claude API. None of it has yet been run end to end against the real
-> Claude API or a real local transcription on a user's PC. Part 2 ends with a short check that
-> does exactly that, so do it before relying on scores.
+> and a stand-in for the Claude API. Scoring with the real Claude API and transcribing recordings
+> on the computer have also been checked by hand on a user's PC. Your model and microphone may
+> differ, so Part 2 includes a short check to run on your own setup.
 
 **Contents**
 
@@ -313,8 +313,8 @@ service, so with an online one they cost a little. Delete the `data-sample` fold
 
 ### 2.5 First live check
 
-Nothing has been verified against the real Claude API and real transcription on a user's PC yet.
-Before you rely on any score, run this once (about 10 minutes, a few cents):
+Run this once before you rely on any score, to confirm your own AI service, speech model and
+microphone work together (about 10 minutes, and a few cents with an online service):
 
 1. Import one short transcript and run **Extract questions**. Questions should appear for review.
 2. On **Practice out loud**, answer one question aloud. The transcript should appear within a few
