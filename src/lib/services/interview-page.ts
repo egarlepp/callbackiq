@@ -7,7 +7,7 @@ import { localIsoDate } from "../jobs/calendar";
 import type { PrepStepView } from "../jobs/prep";
 import { askLines, defaultRunOfShow, runOfShowSchema } from "../jobs/run-of-show";
 import { type LiveLayout, liveLayoutSchema } from "../jobs/live-layout";
-import { getSheet, roundInterviewerViews, type RoundInterviewerView, type SheetView } from "./cheat-sheets";
+import { getSheet, roundInterviewerViews, roundSheetFor, type RoundInterviewerView, type RoundSheet, type SheetView } from "./cheat-sheets";
 import { roundPrep } from "./job-prep";
 import { getJob, type JobProject, type RoundView } from "./jobs";
 import { roundRecaps, type RoundRecap } from "./round-prep";
@@ -61,6 +61,8 @@ export interface InterviewPage {
   shared: Record<string, PersonDetailView[]>;
   prep: PrepStepView[];
   sheet: SheetView | null;
+  /** With no sheet of its own: the one attached to its round. */
+  roundSheet: RoundSheet | null;
   runOfShow: RunOfShowSegment[];
   runOfShowIsDefault: boolean;
   askQuestions: string[];
@@ -201,6 +203,7 @@ export function interviewPage(db: AppDatabase, roleId: string, roundId: string, 
     shared: Object.fromEntries(detailsForPeople(db, people.map((p) => p.id))),
     prep: roundPrep(db, roundId, today),
     sheet,
+    roundSheet: sheet ? null : roundSheetFor(db, roundId),
     runOfShow: stored?.runOfShow?.length ? stored.runOfShow : defaultRunOfShow(round.name),
     runOfShowIsDefault: !stored?.runOfShow?.length,
     askQuestions: stored?.askQuestions ?? sheetAsk,
