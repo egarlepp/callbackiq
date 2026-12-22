@@ -57,30 +57,30 @@ function SectionTitle({ id, icon, children }: { id: string; icon: ReactNode; chi
 const MERGE_BY_DEFAULT = DUPLICATE_THRESHOLD;
 /** What the line above the editor says about how the speakers were labeled. */
 const LABELED_BY: Record<string, string | null> = {
-  claude: "Claude labeled the speakers from the text. ",
+  claude: "The AI labeled the speakers from the text. ",
   audio: "The recording labeled the speakers: your microphone is louder than the other side, so each word's loudness says who said it. ",
-  "audio+claude": "The recording said who spoke (your microphone is louder than the other side) and Claude named them. ",
+  "audio+claude": "The recording said who spoke (your microphone is louder than the other side) and the AI named them. ",
   manual: null,
   text: "The names come from the transcript's own lines; its names and times were taken out of the words. ",
 };
 
 /** Without a Claude key, what the recording assumes and where to look. */
 const NO_KEY_AUDIO =
-  "With no Claude key, the louder voice is taken to be you, which holds when you recorded the call on your own computer. Use the To check filter and play those parts, or import a transcript that's already cleaned up, with each turn named. ";
+  "With no AI service, the louder voice is taken to be you, which holds when you recorded the call on your own computer. Use the To check filter and play those parts, or import a transcript that's already cleaned up, with each turn named. ";
 
 function labelTitle(hasKey: boolean, fromAudio: boolean): string {
   if (fromAudio && hasKey)
-    return "Labels who said what: the recording's loudness decides who spoke, and Claude names them (sends the transcript and the panel's names, uses your API key)";
+    return "Labels who said what: the recording's loudness decides who spoke, and the AI names them (sends the transcript and the panel's names, uses your AI service)";
   if (fromAudio) return "Labels who said what from the recording's loudness, on this computer (nothing is sent anywhere)";
-  return "Claude labels who said what (sends the transcript and the panel's names, uses your API key)";
+  return "The AI labels who said what (sends the transcript and the panel's names, uses your AI service)";
 }
 
 function labelAgainTitle(hasKey: boolean, fromAudio: boolean, edited: boolean): string {
   const from = edited ? "your edited text" : "the text as imported";
   if (fromAudio && hasKey)
-    return `Labels the speakers again, replacing these names: the recording decides who spoke and Claude names them from ${from} (uses your API key)`;
+    return `Labels the speakers again, replacing these names: the recording decides who spoke and the AI names them from ${from} (uses your AI service)`;
   if (fromAudio) return "Labels the speakers again from the recording's loudness, replacing these names (on this computer)";
-  return `Claude labels the speakers again from ${from}, replacing these names (uses your API key)`;
+  return `The AI labels the speakers again from ${from}, replacing these names (uses your AI service)`;
 }
 
 export default async function SourcePage({
@@ -126,7 +126,7 @@ export default async function SourcePage({
     <form action={speakersFromRecordingAction.bind(null, id)}>
       <SubmitButton lastRun={aiLastRun(`label-speakers:${id}`)}
         variant="secondary"
-        title={`Measure how loud each word is in the stored recording, on this computer, to tell your voice from the other side, then label the speakers${hasKey ? " (Claude names them, using your API key)" : ""}`}
+        title={`Measure how loud each word is in the stored recording, on this computer, to tell your voice from the other side, then label the speakers${hasKey ? " (the AI names them, using your AI service)" : ""}`}
         icon={<AudioLines />}
         pending="Starting…"
       >
@@ -142,7 +142,7 @@ export default async function SourcePage({
       <form action={voicesFromRecordingAction.bind(null, id)}>
         <SubmitButton lastRun={aiLastRun(`label-speakers:${id}`)}
           variant="secondary"
-          title={`${voicesDone ? "Separate the voices again" : "Tell the two voices apart by how they sound"}, on this computer (about ten minutes for an hour of audio; nothing is sent anywhere), then label the speakers again with voice and loudness together${hasKey ? " (Claude names them, using your API key)" : ""}`}
+          title={`${voicesDone ? "Separate the voices again" : "Tell the two voices apart by how they sound"}, on this computer (about ten minutes for an hour of audio; nothing is sent anywhere), then label the speakers again with voice and loudness together${hasKey ? " (the AI names them, using your AI service)" : ""}`}
           icon={<AudioLines />}
           pending="Starting…"
         >
@@ -243,7 +243,7 @@ export default async function SourcePage({
       {unlinked ? <Banner tone="ok">Unlinked. It stays here in Imports, and its questions stay in your bank.</Banner> : null}
       {saved ? (
         <Banner tone="ok">
-          Saved to the <Link href="/questions" className="font-bold underline">question bank</Link>. Claude can score your answers on{" "}
+          Saved to the <Link href="/questions" className="font-bold underline">question bank</Link>. The AI can score your answers on{" "}
           <Link href="/grading/review" className="font-bold underline">Review scores</Link>.
           {doc.roundId && doc.roleId ? (
             <>
@@ -276,7 +276,7 @@ export default async function SourcePage({
                     <Link href="/settings/speech#voices" className="underline">Settings, Speech</Link>.{" "}
                   </>
                 ) : null}
-                {toCheck ? `${toCheck} ${toCheck === 1 ? "part is" : "parts are"} marked to check: the recording couldn't tell who said ${toCheck === 1 ? "it" : "them"}, its voice and loudness disagreed, or it and Claude disagreed. ` : null}
+                {toCheck ? `${toCheck} ${toCheck === 1 ? "part is" : "parts are"} marked to check: the recording couldn't tell who said ${toCheck === 1 ? "it" : "them"}, its voice and loudness disagreed, or it and the AI disagreed. ` : null}
                 {audioTooClose ? "The recording's two sides are too close in loudness to tell apart, so the audio wasn't used. " : null}
                 {importFixes.length ? `Your word fixes corrected ${importFixes.reduce((n, f) => n + f.count, 0)} words (${importFixes.slice(0, 3).map((f) => `${f.heard} → ${f.replacement}`).join(", ")}${importFixes.length > 3 ? ", …" : ""}). ` : null}
                 Click a name to change it, for that part only or for everything that person said. Click the words to fix what the transcription got wrong, or find and replace a word throughout. Click a name pill to show only that person&apos;s parts.
@@ -313,7 +313,7 @@ export default async function SourcePage({
                     {hasKey || fromAudio ? (
                       <form action={labelSpeakersAction.bind(null, id)}>
                         <SubmitButton lastRun={aiLastRun(`label-speakers:${id}`)} variant="secondary" title={labelAgainTitle(hasKey, fromAudio, doc.speakers.textEdited === true)} icon={<Sparkles />} pending="Starting…">
-                          {hasKey ? "Label again with Claude" : "Label again from the recording"}
+                          {hasKey ? "Label again with AI" : "Label again from the recording"}
                         </SubmitButton>
                       </form>
                     ) : null}
@@ -343,16 +343,16 @@ export default async function SourcePage({
                   ? "Its lines already say who said what, so you can use those names as they are. "
                   : null}
                 {fromAudio
-                  ? "The recording can tell your voice from the other side by how loud each word is; Claude can also name who is who from the text and the interview's panel."
-                  : "Claude can work out who said what from the text and the interview's panel."}{" "}
+                  ? "The recording can tell your voice from the other side by how loud each word is; the AI can also name who is who from the text and the interview's panel."
+                  : "The AI can work out who said what from the text and the interview's panel."}{" "}
                 Or you can name each part yourself.
                 Either way the words stay exactly as imported{doc.status === "pending" ? ", and extraction tells questions from answers more easily" : ""}.
                 {audioTooClose ? " The recording's two sides are too close in loudness to tell apart, so only the text can be used." : ""}
                 {!hasKey && fromAudio && !namedLines
-                  ? " With no Claude key, the louder voice is taken to be you (true when you recorded the call on your own computer), the other side is one person, and lines the recording can't settle are marked to check."
+                  ? " With no AI service, the louder voice is taken to be you (true when you recorded the call on your own computer), the other side is one person, and lines the recording can't settle are marked to check."
                   : ""}
                 {!hasKey && !fromAudio && !namedLines
-                  ? " With no Claude key, import a transcript that's already cleaned up, with each turn named (\"Name: words\" lines, as meeting tools export them), or name each part yourself."
+                  ? " With no AI service, import a transcript that's already cleaned up, with each turn named (\"Name: words\" lines, as meeting tools export them), or name each part yourself."
                   : ""}
               </p>
               <div className="flex flex-wrap gap-3">
@@ -365,7 +365,7 @@ export default async function SourcePage({
                 ) : null}
                 <form action={labelSpeakersAction.bind(null, id)}>
                   <SubmitButton lastRun={aiLastRun(`label-speakers:${id}`)} variant={namedLines ? "secondary" : undefined} title={labelTitle(hasKey, fromAudio)} disabled={!hasKey && !fromAudio} icon={<Users />} pending="Starting…">
-                    {fromAudio ? "Label speakers" : "Label speakers with Claude"}
+                    {fromAudio ? "Label speakers" : "Label speakers with AI"}
                   </SubmitButton>
                 </form>
                 {measureButton}
@@ -409,8 +409,8 @@ export default async function SourcePage({
           </SectionTitle>
           <p className="mt-1 mb-4 text-sm text-muted">
             {doc.roundId
-              ? "Claude splits the call into the sections it actually had and sets them beside the run of show you planned for this interview, so you can see what ran long, what was skipped and what came up that you didn't plan for."
-              : "Claude splits the call into the sections it actually had. File this transcript under an interview to compare them with that interview's run of show."}{" "}
+              ? "The AI splits the call into the sections it actually had and sets them beside the run of show you planned for this interview, so you can see what ran long, what was skipped and what came up that you didn't plan for."
+              : "The AI splits the call into the sections it actually had. File this transcript under an interview to compare them with that interview's run of show."}{" "}
             Each section becomes a filter in Who said what.
           </p>
           <RunOfShowCompare show={show} />
@@ -418,11 +418,11 @@ export default async function SourcePage({
             <SubmitButton lastRun={aiLastRun(`transcript-sections:${id}`)}
               variant={show.sections ? "ghost" : "primary"}
               disabled={!hasKey}
-              title={hasKey ? "Claude splits the call into its sections and compares them with your plan (sends the labeled transcript, the speakers' names and the plan; uses your API key)" : "Add your Claude API key in Settings first"}
+              title={hasKey ? "The AI splits the call into its sections and compares them with your plan (sends the labeled transcript, the speakers' names and the plan; uses your AI service)" : "Connect an AI service in Settings first"}
               icon={<ListTree />}
               pending="Starting…"
             >
-              {show.sections ? "Split again with Claude" : "Split into sections with Claude"}
+              {show.sections ? "Split again with AI" : "Split into sections with AI"}
             </SubmitButton>
           </form>
         </section>
@@ -435,7 +435,7 @@ export default async function SourcePage({
       {doc.status === "pending" || doc.status === "failed" ? (
         <form action={extractAction.bind(null, id)} className="mb-8 space-y-4 rounded-xl border border-line bg-surface p-5">
           <p className="text-sm">
-            Extraction sends this text to the Claude API to find each question you were asked and your answer to it. A
+            Extraction sends this text to the AI to find each question you were asked and your answer to it. A
             long interview takes a few minutes.
           </p>
           <ExtractOptionsFields picked={picks} available={hasInterview} showCore />
@@ -444,7 +444,7 @@ export default async function SourcePage({
           </SubmitButton>
           {!hasKey ? (
             <p className="text-sm font-semibold text-product">
-              Add your Claude API key in <Link href="/settings" className="underline">Settings</Link> first.
+              Connect an AI service in <Link href="/settings" className="underline">Settings</Link> first.
             </p>
           ) : null}
         </form>
@@ -453,7 +453,7 @@ export default async function SourcePage({
       {review ? (
         <form id="review" action={saveReviewAction.bind(null, id, review.length)} className="scroll-mt-24 space-y-4">
           <p className="text-sm">
-            <span className="font-bold text-ink">{review.length} questions found.</span> Untick anything you were not really asked and fix the wording. Categories say what part of the job each question tests; Claude ticks the ones it thinks fit (marked with a spark) and may suggest a new one, which joins your list only if you add it. Where a
+            <span className="font-bold text-ink">{review.length} questions found.</span> Untick anything you were not really asked and fix the wording. Categories say what part of the job each question tests; the AI ticks the ones it thinks fit (marked with a spark) and may suggest a new one, which joins your list only if you add it. Where a
             question is like one already in your bank, choose to merge it into that one or keep it as a new question. Where they asked
             for more on your answer, combine the follow-up with the question it followed, so the question and your whole answer are saved
             and graded as one.
@@ -461,8 +461,8 @@ export default async function SourcePage({
           {suggested !== undefined ? (
             <Banner tone="ok">
               {Number(suggested) > 0
-                ? `Claude suggested categories for ${suggested} ${suggested === "1" ? "question" : "questions"}, marked with a spark and added to what you had picked. Your edits and ticks are kept.`
-                : "Claude found no category on your list that fits these questions. Your edits and ticks are kept."}
+                ? `The AI suggested categories for ${suggested} ${suggested === "1" ? "question" : "questions"}, marked with a spark and added to what you had picked. Your edits and ticks are kept.`
+                : "The AI found no category on your list that fits these questions. Your edits and ticks are kept."}
             </Banner>
           ) : null}
           {categoryOptions.length ? (

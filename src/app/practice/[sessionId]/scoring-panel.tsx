@@ -56,7 +56,7 @@ export function ScoringPanel({ runId, question, pagePath }: { runId: string; que
     <section role="status" className="flex items-start gap-3 rounded-xl border border-line bg-surface p-5">
       <LoaderCircle className="mt-0.5 size-5 shrink-0 animate-spin text-accent-text" aria-hidden />
       <div className="min-w-0 text-sm">
-        <h2 className="text-base font-bold text-ink">Claude is scoring your answer</h2>
+        <h2 className="text-base font-bold text-ink">The AI is scoring your answer</h2>
         <p className="mt-1 text-muted">
           Scoring &ldquo;{question}&rdquo; and writing a suggested answer. The feedback opens here when it is ready. You can also leave this page: the
           pill in the header shows when it is done and takes you to it.

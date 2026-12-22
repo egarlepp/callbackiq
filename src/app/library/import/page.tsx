@@ -13,7 +13,7 @@ export default async function AnswersImportPage() {
   return (
     <>
       <PageHeader title="Seed the library from your answers">
-        Add a document of answers you have already prepared, such as an interview playbook. Claude splits each answer into sentences in
+        Add a document of answers you have already prepared, such as an interview playbook. The AI splits each answer into sentences in
         your own words and links every claim to a fact you have verified. Claims without a verified fact arrive as gaps, and every
         answer arrives as a draft for you to check.
       </PageHeader>

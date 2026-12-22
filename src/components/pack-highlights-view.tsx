@@ -73,7 +73,7 @@ export function PackHighlightsView({ assessment: a }: { assessment: NonNullable<
           ) : null,
         )}
         {h.questions.length ? (
-          <List title="Questions you could ask (Claude's suggestions)">
+          <List title="Questions you could ask (the AI's suggestions)">
             {h.questions.map((q, i) => (
               <li key={i}>{q}</li>
             ))}
@@ -97,7 +97,7 @@ function List({ title, children }: { title: string; children: ReactNode }) {
 function Source({ line }: { line: PackLine }) {
   if (!line.quote) {
     return (
-      <span className="ml-2" title="The words Claude gave for this line are not in the pack. Check it before you rely on it.">
+      <span className="ml-2" title="The words the AI gave for this line are not in the pack. Check it before you rely on it.">
         <Chip tone="product">Check this</Chip>
       </span>
     );

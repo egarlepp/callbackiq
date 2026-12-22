@@ -419,7 +419,7 @@ export async function adaptRoundAction(
   const client = await claudeClient({ roleId });
   if (!client)
     redirect(
-      at(roleId, stepId, "error", "Add your Claude API key in Settings first."),
+      at(roleId, stepId, "error", "Connect an AI service in Settings first."),
     );
   const db = ctx.database.db;
   const href = at(roleId, stepId, "ok");

@@ -123,7 +123,7 @@ export function AttachSheetForm({ tie, back }: { tie: Tie; back: string }) {
 
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" name="sort" value="1" className="mt-0.5 size-4 accent-[var(--accent)]" />
-        <span>If the file has no clear sections (a PDF, say), let Claude sort it into them, word for word. A few cents.</span>
+        <span>If the file has no clear sections (a PDF, say), let the AI sort it into them, word for word. A few cents.</span>
       </label>
       <p className="text-xs text-muted">
         It opens in the same one-page layout as your other sheets, and the file itself is kept, encrypted, so you can also view it exactly as

@@ -341,7 +341,7 @@ function DetailsCard({
                           id: "fit-summary",
                           label: "Your summary",
                           icon: <NotebookPen />,
-                          aside: "Claude can see it",
+                          aside: "The AI can see it",
                           content: (
                             <PostingView
                               blocks={parsePosting(organizeNotes(job.about))}
@@ -419,7 +419,7 @@ function DetailsCard({
                 <div className="grid gap-4 md:grid-cols-2">
                   <Field
                     label="Your summary of the job"
-                    hint="Claude can see it"
+                    hint="The AI can see it"
                   >
                     <textarea
                       name="about"
@@ -431,7 +431,7 @@ function DetailsCard({
                   </Field>
                   <Field
                     label="What's in it for me"
-                    hint="private; never sent to Claude"
+                    hint="private; never sent to the AI"
                   >
                     <textarea
                       name="whatsInItForMe"
@@ -1088,7 +1088,7 @@ export default async function JobPage({
       detail: job.jobDescription?.analyzedAt
         ? `${job.jobDescription.competencies} competencies; practice what this role tests`
         : job.jobDescription
-          ? "Analyze the job description with Claude"
+          ? "Analyze the job description with AI"
           : "Add the job description first",
     },
     {
@@ -1287,7 +1287,7 @@ export default async function JobPage({
             label: "Overview",
             icon: <LayoutGrid />,
             title:
-              "Status, what Claude sees about this job, linked pages and the calendar",
+              "Status, what the AI sees about this job, linked pages and the calendar",
             content: (
               <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]">
                 <div className="flex min-w-0 flex-col gap-6">
@@ -1314,7 +1314,7 @@ export default async function JobPage({
                     </nav>
                   </Card>
                 </div>
-                <ClampBox label="What Claude sees">
+                <ClampBox label="What the AI sees">
                   {brief ? (
                     <BriefPanel
                       roleId={job.id}

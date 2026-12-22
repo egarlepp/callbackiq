@@ -46,8 +46,8 @@ export default async function MockPage({ searchParams }: { searchParams: Promise
       {sp.error ? <Banner tone="error">{friendlyError(sp.error)}</Banner> : null}
       {!hasKey ? (
         <Banner tone="warn">
-          You can run the interview without a Claude API key, but there are no follow-ups and the debrief needs one.{" "}
-          <Link href="/settings" className="font-bold underline">Add it in Settings</Link>.
+          You can run the interview without an AI service, but there are no follow-ups and the debrief needs one.{" "}
+          <Link href="/settings" className="font-bold underline">Connect one in Settings</Link>.
         </Banner>
       ) : null}
 
@@ -107,9 +107,9 @@ export default async function MockPage({ searchParams }: { searchParams: Promise
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-4 border-t border-line pt-5">
-            <SubmitButton title="Claude plans the interview from your settings (uses your API key)" icon={<Presentation />} pending="Planning the interview…">Start the interview</SubmitButton>
+            <SubmitButton title="The AI plans the interview from your settings (uses your AI service)" icon={<Presentation />} pending="Planning the interview…">Start the interview</SubmitButton>
             <p className="max-w-xl text-xs text-muted">
-              Follow-ups send the question and your transcribed answer to the Claude API, one short call per answer, at most
+              Follow-ups send the question and your transcribed answer to the AI, one short call per answer, at most
               three per interview. The debrief scores every answer (as in Practice) and makes one more call for the summary.
             </p>
           </div>

@@ -97,7 +97,7 @@ export function DebriefField({
           {fromClaude ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-process-soft px-2 py-0.5 text-[11px] font-bold text-process">
               <Sparkles className="size-3" aria-hidden />
-              Claude&apos;s draft: check it
+              The AI&apos;s draft: check it
             </span>
           ) : null}
         </label>
@@ -148,16 +148,16 @@ export function DebriefField({
         <div
           className="mt-2 rounded-lg border border-process/40 bg-process-soft/40 p-3"
           role="region"
-          aria-label={`Claude's version of ${label}`}
+          aria-label={`The AI's version of ${label}`}
         >
           <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-process">
             <Sparkles className="size-3.5" aria-hidden />
-            Claude&apos;s version, from the transcript. Yours is kept unless you
+            The AI&apos;s version, from the transcript. Yours is kept unless you
             choose otherwise.
           </div>
           <OutlineView text={pending} />
           <div className="mt-3 flex flex-wrap gap-2">
-            <button title="Replace your text with Claude's"
+            <button title="Replace your text with the AI's"
               type="button"
               className={small("secondary")}
               onClick={() => {
@@ -167,9 +167,9 @@ export function DebriefField({
               }}
             >
               <Replace />
-              Use Claude&apos;s
+              Use the AI&apos;s
             </button>
-            <button title="Add Claude's text below yours"
+            <button title="Add the AI's text below yours"
               type="button"
               className={small("secondary")}
               onClick={() => {
@@ -180,7 +180,7 @@ export function DebriefField({
               <CopyPlus />
               Add below mine
             </button>
-            <button title="Keep your text and drop Claude's"
+            <button title="Keep your text and drop the AI's"
               type="button"
               className={small("ghost")}
               onClick={() => setPending(null)}

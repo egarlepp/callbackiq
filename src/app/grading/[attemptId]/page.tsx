@@ -26,7 +26,7 @@ export default async function GradeAnswerPage({
 
   return (
     <>
-      <PageHeader title={item.question} eyebrow={item.reviewed ? "Grade this answer (you reviewed Claude's score, so this won't count blind)" : "Grade this answer blind"}>
+      <PageHeader title={item.question} eyebrow={item.reviewed ? "Grade this answer (you reviewed the AI's score, so this won't count blind)" : "Grade this answer blind"}>
         <span className="flex flex-wrap items-center gap-2">
           <Chip tone={CATEGORY_TONES[item.category]}>{CATEGORY_LABELS[item.category]}</Chip>
           {[item.askedBy, item.source].filter(Boolean).join(" · ")}
@@ -46,11 +46,11 @@ export default async function GradeAnswerPage({
 
       {reveal ? (
         <section className="mb-8 rounded-xl border border-line bg-surface p-5">
-          <h2 className="text-lg font-bold text-ink">Saved. Here is how Claude scored it</h2>
+          <h2 className="text-lg font-bold text-ink">Saved. Here is how the AI scored it</h2>
           <p className="mt-1 text-sm text-muted">
             {item.blind
               ? "Your grade was made blind, so it counts in the scorer check."
-              : "You had seen Claude's score before this grade, so it doesn't count in the scorer check."}{" "}
+              : "You had seen the AI's score before this grade, so it doesn't count in the scorer check."}{" "}
             Within one point is an agreement.
           </p>
           <table className="mt-3 w-full text-sm">
@@ -58,7 +58,7 @@ export default async function GradeAnswerPage({
               <tr className="text-left text-xs text-muted">
                 <th className="py-1 font-semibold">Dimension</th>
                 <th className="py-1 font-semibold">You</th>
-                <th className="py-1 font-semibold">Claude</th>
+                <th className="py-1 font-semibold">AI</th>
                 <th className="py-1 font-semibold">Gap</th>
               </tr>
             </thead>

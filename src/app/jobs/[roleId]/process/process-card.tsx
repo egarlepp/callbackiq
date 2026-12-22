@@ -321,7 +321,7 @@ function StepPanel({
             <Detail label="Added by">
               {step.source === "claude" ? (
                 <span>
-                  Claude, with your OK
+                  The AI, with your OK
                   {step.sourceQuote ? (
                     <span className="mt-1 block text-[13px] text-muted">
                       “{step.sourceQuote}” <span className="not-italic">({step.sourceLabel ?? "source"})</span>
@@ -695,9 +695,9 @@ function ProposalReview({ p }: { p: ProcessCardProps }) {
       <div className="flex flex-wrap items-start gap-3">
         <Sparkles className="mt-0.5 size-5 text-product" aria-hidden />
         <div className="min-w-0 flex-1">
-          <h3 className="font-bold text-ink">Claude&apos;s read of the hiring process</h3>
+          <h3 className="font-bold text-ink">The AI&apos;s read of the hiring process</h3>
           <p className="text-sm text-muted">
-            Read: {proposal.read.join(", ")}. Nothing changes until you press Add. Claude never removes, reorders or renames your rounds.
+            Read: {proposal.read.join(", ")}. Nothing changes until you press Add. The AI never removes, reorders or renames your rounds.
           </p>
         </div>
       </div>
@@ -764,7 +764,7 @@ function ProposalReview({ p }: { p: ProcessCardProps }) {
                         <p className="text-xs text-muted">{s.source}</p>
                       </>
                     ) : (
-                      <p className="font-semibold text-product">Claude&apos;s guess: no document says so. Left unticked.</p>
+                      <p className="font-semibold text-product">The AI&apos;s guess: no document says so. Left unticked.</p>
                     )}
                     {s.when ? <p className="mt-1 text-xs text-muted">Timing: {s.when}</p> : null}
                   </div>
@@ -779,7 +779,7 @@ function ProposalReview({ p }: { p: ProcessCardProps }) {
         <SubmitButton title="Add the ticked rounds to the hiring process" icon={<Plus />} pending="Adding…">
           Add what is ticked
         </SubmitButton>
-        <Button title="Throw away Claude's suggested rounds" type="submit" formAction={discardProposalAction.bind(null, p.roleId)} variant="secondary" icon={<X />}>
+        <Button title="Throw away the AI's suggested rounds" type="submit" formAction={discardProposalAction.bind(null, p.roleId)} variant="secondary" icon={<X />}>
           Discard
         </Button>
       </div>
@@ -899,11 +899,11 @@ export function ProcessCard(p: ProcessCardProps) {
         <details className="w-full [&:not([open])]:w-auto">
           <summary className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-bold text-accent-text">
             <Sparkles className="size-4" aria-hidden />
-            Ask Claude to read the process
+            Ask the AI to read the process
           </summary>
           <form action={readProcessAction.bind(null, p.roleId)} className="mt-3 space-y-3">
             <p className="text-sm text-muted">
-              Claude reads this job&apos;s transcripts and notes and the next steps in your debriefs, and lists the rounds they mention, each with the words it came from. You pick what to add.
+              The AI reads this job&apos;s transcripts and notes and the next steps in your debriefs, and lists the rounds they mention, each with the words it came from. You pick what to add.
             </p>
             <Field label="Anything else to read" hint="optional: paste a recruiter email or your own notes on the process">
               <textarea name="pasted" rows={4} maxLength={20000} className={inputClass} />
@@ -911,16 +911,16 @@ export function ProcessCard(p: ProcessCardProps) {
             {p.hasKey ? (
               <SubmitButton
                 lastRun={aiLastRun(`hiring-process:${p.roleId}`)}
-                title="Claude reads the text you pasted and suggests the rounds (uses your API key)"
+                title="The AI reads the text you pasted and suggests the rounds (uses your AI service)"
                 icon={<Sparkles />}
-                pending="Claude is reading…"
+                pending="The AI is reading…"
               >
                 Read the process
               </SubmitButton>
             ) : (
               <p className="text-sm">
                 <Link href="/settings" className="font-semibold text-accent-text underline">
-                  Add your Claude API key in Settings
+                  Connect an AI service in Settings
                 </Link>{" "}
                 to use this.
               </p>

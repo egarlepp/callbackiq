@@ -61,7 +61,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
     <>
       <PageHeader title="Categories">
         What part of the job each question tests, such as Hiring, Coaching or Demo capability. A question can be in several. Separate from its
-        type (behavioral, situational…), which says how it is asked and scored. Claude picks from this list when it pulls questions out of a
+        type (behavioral, situational…), which says how it is asked and scored. The AI picks from this list when it pulls questions out of a
         transcript, and only suggests a new one, which you add from the review screen.
       </PageHeader>
       <RolesTabs active="categories" />
@@ -79,7 +79,7 @@ export default async function CategoriesPage({ searchParams }: { searchParams: P
           <form action={addCategoryAction} className="flex flex-wrap items-center gap-2">
             <input name="name" required maxLength={CATEGORY_NAME_MAX} placeholder="Name, such as Forecasting" aria-label="Name" className={`${small} max-w-60`} />
             <ColorSelect />
-            <input name="description" maxLength={CATEGORY_DESCRIPTION_MAX} placeholder="What it covers (optional; Claude reads it)" aria-label="What it covers" className={`${small} min-w-60 flex-1`} />
+            <input name="description" maxLength={CATEGORY_DESCRIPTION_MAX} placeholder="What it covers (optional; the AI reads it)" aria-label="What it covers" className={`${small} min-w-60 flex-1`} />
             <SubmitButton title="Add this category to your list" icon={<Plus />} pending="Adding…" variant="secondary">
               Add
             </SubmitButton>

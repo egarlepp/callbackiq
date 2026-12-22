@@ -56,7 +56,7 @@ export function JobDescriptionCard({
     tabs.push({
       id: "competencies",
       label: "Competencies",
-      title: "The competencies Claude found in the job description, with their weights and evidence",
+      title: "The competencies the AI found in the job description, with their weights and evidence",
       content: (
         <CompetencyEditor
           markdown={competenciesToMarkdown(t.coverage.map((c) => ({ name: c.name, weight: c.weight, evidence: c.evidence })))}

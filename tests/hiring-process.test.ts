@@ -120,7 +120,7 @@ describe("resolving Claude's read", () => {
       ["Offer call", null, "s2", "offer", false],
     ]);
     expect(out[1]?.detail).toBe("45 minutes, video");
-    expect(out[3]).toMatchObject({ quote: "The last conversation is usually with Mira.", source: "What Claude read" });
+    expect(out[3]).toMatchObject({ quote: "The last conversation is usually with Mira.", source: "What the AI read" });
     expect(out[4]).toMatchObject({ quote: "", source: "" });
   });
 
@@ -362,10 +362,10 @@ describe("a job's hiring process", () => {
       ["Demo presentation", "presentation", "claude"],
       ["Founder call", "founder", "claude"],
     ]);
-    expect(after[0]?.notes).toBe("From Claude: Robin leads SE and Sales");
+    expect(after[0]?.notes).toBe("From the AI: Robin leads SE and Sales");
     expect(after[1]).toMatchObject({ who: "Robin and two SEs", format: "video", sourceQuote: "Next is a demo for me and two SEs, about an hour." });
     expect(getProposal(db, roleId)).toBeNull();
-    expect(() => applyProposal(db, roleId, [])).toThrow(/nothing from Claude/);
+    expect(() => applyProposal(db, roleId, [])).toThrow(/nothing from the AI/);
     expect(steps[0]?.id).toBe(after[0]?.id);
   });
 

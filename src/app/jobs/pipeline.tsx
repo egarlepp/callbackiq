@@ -221,8 +221,8 @@ function JobTable({
                     lastRun={aiLastRun(`analyze-job:${j.id}`)}
                     title={
                       hasKey
-                        ? "Claude reads the job description and lists its competencies (uses your API key)"
-                        : "Add a Claude API key in Settings to analyze"
+                        ? "The AI reads the job description and lists its competencies (uses your AI service)"
+                        : "Connect an AI service in Settings to analyze"
                     }
                     variant="secondary"
                     icon={<Sparkles />}

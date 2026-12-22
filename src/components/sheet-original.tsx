@@ -52,7 +52,7 @@ export function ImportNotice({ content, hasFile }: { content: CheatSheetContent;
               <>
                 {" "}
                 <b className="text-ink">Open in a browser tab</b> to use them. The file stays in the app and its scripts run in that tab, cut off from your
-                data and the internet. Scores or progress saved by the page are not kept when you close or reload the tab.
+                data, with internet requests blocked. Scores or progress saved by the page are not kept when you close or reload the tab.
               </>
             ) : null}
           </p>

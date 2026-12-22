@@ -95,7 +95,7 @@ export async function writeAiAnswersAction(form: FormData): Promise<void> {
   const methodology: Methodology = METHODOLOGIES.find((m) => m === methodRaw) ?? "classic";
   const skipExisting = form.get("aiSkip") === "on";
   const client = await claudeClient();
-  if (!client) redirect(withParam(back, "error", "Add your Claude API key in Settings first."));
+  if (!client) redirect(withParam(back, "error", "Connect an AI service in Settings first."));
   const n = ids.length;
   const run = startBackgroundRun(
     ctx,
@@ -126,7 +126,7 @@ export async function categorizeWithAiAction(form: FormData): Promise<void> {
   const onlyUncategorized = form.get("aiCatOnlyNone") === "on";
   const allowNew = form.get("aiCatAllowNew") === "on";
   const client = await claudeClient();
-  if (!client) redirect(withParam(back, "error", "Add your Claude API key in Settings first."));
+  if (!client) redirect(withParam(back, "error", "Connect an AI service in Settings first."));
   const n = ids.length;
   const run = startBackgroundRun(
     ctx,
@@ -137,7 +137,7 @@ export async function categorizeWithAiAction(form: FormData): Promise<void> {
       if (r.untouched) parts.push(`${r.untouched} left without a category`);
       if (r.skipped) parts.push(`${r.skipped} already had one`);
       if (r.newCategories.length) parts.push(`new on your list: ${[...new Set(r.newCategories)].join(", ")}`);
-      else if (r.proposed.length) parts.push(`Claude also proposed: ${r.proposed.slice(0, 5).join(", ")}`);
+      else if (r.proposed.length) parts.push(`The AI also proposed: ${r.proposed.slice(0, 5).join(", ")}`);
       return { message: `${parts.join("; ")}.`, href: back, failed: false };
     },
   );

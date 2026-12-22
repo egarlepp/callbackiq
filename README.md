@@ -29,7 +29,7 @@ scores are invented.
 
 ![Home: this week's interviews across every job, the calendar, the Setup and progress row, and Your jobs with each job's Prepare, Practice and Prove rings and next step](docs/screenshots/01-home.png)
 
-![A job page: the rounds as chips, Prepare, Practice and Prove cards with the job's numbers, then the Overview tab with status, What Claude sees with its share bar, and the job calendar](docs/screenshots/02-job-page.png)
+![A job page: the rounds as chips, Prepare, Practice and Prove cards with the job's numbers, then the Overview tab with status, What the AI sees with its share bar, and the job calendar](docs/screenshots/02-job-page.png)
 
 ![Prep by round: one round's deliverables, then its prep steps on a board with a column per day, today marked and the next step on a Do now line](docs/screenshots/10-prep-board.png)
 
@@ -49,23 +49,23 @@ More screens: [Job Pipeline](docs/screenshots/08-job-pipeline.png) with open and
 | Area | What you get |
 | --- | --- |
 | **Jobs** | **Job Pipeline** (open and closed jobs apart, closed ones folded away) and **Job Fit** (how ready you are for each job description, competency by competency, with Readiness, Side by side and Matrix views). Pause a job or a single round and its prep and reminders wait until you resume. Each company gets an icon and color |
-| **Job page** | The center of everything. The job's rounds as a line of chips (each opens its round's structure: what they judge and the agenda, in an order you can drag), **Prepare**, **Practice** and **Prove** cards with the job's numbers, then tabs: **Overview** (status, what Claude sees, the job calendar and audit trail), **Prep by round** (one round at a time, with prep steps for that kind of round on a board with a column per day; change the steps for one round or for every round of that kind), **Interviews**, **Artifacts** (documents, links, transcripts and cheat sheets in one list, each read beside it), **Lessons** (how your lessons went in this job's rounds and what to focus on next) and **About** (the job description, your notes and the company) |
-| **What Claude sees** | A per-job brief sent with that job's Claude calls and no other job's. Read it, weigh each section Off to High, send long sections as a short digest or in full, and see where the room goes |
+| **Job page** | The center of everything. The job's rounds as a line of chips (each opens its round's structure: what they judge and the agenda, in an order you can drag), **Prepare**, **Practice** and **Prove** cards with the job's numbers, then tabs: **Overview** (status, what the AI sees, the job calendar and audit trail), **Prep by round** (one round at a time, with prep steps for that kind of round on a board with a column per day; change the steps for one round or for every round of that kind), **Interviews**, **Artifacts** (documents, links, transcripts and cheat sheets in one list, each read beside it), **Lessons** (how your lessons went in this job's rounds and what to focus on next) and **About** (the job description, your notes and the company) |
+| **What the AI sees** | A per-job brief sent with that job's AI calls and no other job's. Read it, weigh each section Off to High, send long sections as a short digest or in full, and see where the room goes |
 | **Home and calendar** | **This week** across all jobs, **Upcoming interviews** after it, a calendar, and the Prepare, Practice and Prove loop for every job. Optional read-only calendar sync from a Google or Outlook private ICS link, with **Calendar invites** turning invites into interviews |
 | **Roles** | The kinds of job you go for, each with the question categories it is tested on (core or sometimes), how many of those questions you have a verified answer for, its gaps, practice by category, one cheat sheet structure every job of the role follows (a job can keep its own), and the boxes each kind of round shows on its card |
-| **Companies** | A page per company: its jobs (a company can have several), the people you meet there grouped by their role in the hiring process (with LinkedIn **Save to PDF** summaries and merging of duplicates), your notes, its **Interview pack** (the general guide it gives candidates: PDFs, links and text that open in the page, show on each of its jobs, and that Claude can pull the highlights from), and a research brief with sources from a web search by Claude or another online AI service, with **Dig deeper** topics added as their own sections. On each job you choose which sections Claude sees and which feed its cheat sheets. Pick the company from your list when adding a job |
+| **Companies** | A page per company: its jobs (a company can have several), the people you meet there grouped by their role in the hiring process (with LinkedIn **Save to PDF** summaries and merging of duplicates), your notes, its **Interview pack** (the general guide it gives candidates: PDFs, links and text that open in the page, show on each of its jobs, and that the AI can pull the highlights from), and a research brief with sources from a web search by an online AI service, with **Dig deeper** topics added as their own sections. On each job you choose which sections the AI sees and which feed its cheat sheets. Pick the company from your list when adding a job |
 | **Interview page** | One page per interview: **Before** (prep timeline, a run of show, likely questions as flip cards, who you're meeting, questions to ask), **Live** (timer, intro, proof points, story finder, notes; pops out to a second screen, and you build its layout yourself from the app's blocks or your own) and **After** (debrief, thank-you notes, what was really asked beside what you expected, what they said to your questions, and how the call ran against its plan). **Read as dossier** prints the whole interview as one document |
-| **Cheat sheets** | A one-page, printable sheet per interview, made three ways: Claude with web research, a prompt pack you run in claude.ai yourself, or from data already in the app. Generate starts from the company research on file and searches the web only for the gaps. Import sheets you already have, or attach one from the round that is missing it. Interviewer background from their LinkedIn **Save to PDF** |
-| **Imports** | One page with **Import new** and **Imported** tabs, each import listing the steps left on it. Transcripts and notes (.txt, .md, .docx, .pdf or pasted) and whole recorded interviews. Claude extracts each question, who asked it and your answer; you review before anything joins your bank. An interview playbook saved as one HTML page is read locally, with its themes, rounds, proof points, answer upgrades and lessons learned |
-| **Transcripts** | **Who said what** for every transcript: speakers told apart by the recording itself (your microphone is louder) and named by Claude, times from the recording, a queue of lines the recording couldn't settle that you check by ear, fixes to misheard words, find and replace, and copy or export. Word fixes you make are remembered, so the next recording spells those names your way |
-| **Profile** | Your home in the app, opened from your photo at the top right: name, headline, regions, an optional photo (encrypted, never sent to Claude), proof points from your playbook, career and imports. Facts from your CV and LinkedIn (data export ZIP read locally, or the profile PDF). Everything arrives unverified; you verify each fact. Look-alikes of facts you have are flagged for you to decide, with an optional **Ask Claude too** check for repeats worded differently |
-| **Question bank** | Your own categories (Hiring, Coaching, Demo capability…) suggested by Claude on import; filters by type, category, company, role, interviewer, theme and round; Company, Job and Round columns; bulk tagging; sortable tables across the app; **Patterns** (what each kind of interviewer and each kind of round asks across every company, worked out locally) |
+| **Cheat sheets** | A one-page, printable sheet per interview, made three ways: by the AI with web research, a prompt pack you run in claude.ai yourself, or from data already in the app. Generate starts from the company research on file and searches the web only for the gaps. Import sheets you already have, or attach one from the round that is missing it. Interviewer background from their LinkedIn **Save to PDF** |
+| **Imports** | One page with **Import new** and **Imported** tabs, each import listing the steps left on it. Transcripts and notes (.txt, .md, .docx, .pdf or pasted) and whole recorded interviews. The AI extracts each question, who asked it and your answer; you review before anything joins your bank. An interview playbook saved as one HTML page is read locally, with its themes, rounds, proof points, answer upgrades and lessons learned |
+| **Transcripts** | **Who said what** for every transcript: speakers told apart by the recording itself (your microphone is louder) and named by the AI, times from the recording, a queue of lines the recording couldn't settle that you check by ear, fixes to misheard words, find and replace, and copy or export. Word fixes you make are remembered, so the next recording spells those names your way |
+| **Profile** | Your home in the app, opened from your photo at the top right: name, headline, regions, an optional photo (encrypted, never sent to the AI), proof points from your playbook, career and imports. Facts from your CV and LinkedIn (data export ZIP read locally, or the profile PDF). Everything arrives unverified; you verify each fact. Look-alikes of facts you have are flagged for you to decide, with an optional **Ask AI too** check for repeats worded differently |
+| **Question bank** | Your own categories (Hiring, Coaching, Demo capability…) suggested by the AI on import; filters by type, category, company, role, interviewer, theme and round; Company, Job and Round columns; bulk tagging; sortable tables across the app; **Patterns** (what each kind of interviewer and each kind of round asks across every company, worked out locally) |
 | **Practice** | Spoken practice under two methodologies, **Classic (STAR)** and **Outcome first** (result first, then how, one proof point, a close). Local transcription, a 0-100 rubric score, delivery figures (pace, fillers, pauses), Good/Bad/Ugly feedback and a suggested answer that cites only verified facts. Adjustable timer, random question, mock interviews with follow-ups and a debrief, a full mock of one round (its agenda in order, a clock per part, a debrief on what that round judges), a flashcard drill, and weekly progress trends |
 | **My best answers** | Your verified best answers, one per question per methodology, each claim tied to a fact. Answers citing a changed fact are flagged for a re-check |
 | **After the call** | Debrief fill-in from the transcript, thank-you note drafts (you send them from your own mail; the app sends nothing), and a **Questions to ask** library that records what they said back |
-| **Lessons learned** | Lessons from your playbook and debriefs, each with a check a real call is scored against, judged by Claude with your own words quoted or simply counted by the app. **Possible lessons** suggests new ones from patterns across your calls, scores and debriefs, with an optional deeper look by AI |
-| **Stories** | One real event each, written as STAR by hand or drafted by Claude from your answers, and used in any number of answers. **Story map** (under Calibrate) shows which stories cover each competency of a job |
-| **Calibrate** | The story map, and **Scoring**: the rubrics, reviewing Claude's scores, and an optional scorer agreement check that calibrates each question type on its own, as three tabs in order |
+| **Lessons learned** | Lessons from your playbook and debriefs, each with a check a real call is scored against, judged by the AI with your own words quoted or simply counted by the app. **Possible lessons** suggests new ones from patterns across your calls, scores and debriefs, with an optional deeper look by AI |
+| **Stories** | One real event each, written as STAR by hand or drafted by the AI from your answers, and used in any number of answers. **Story map** (under Calibrate) shows which stories cover each competency of a job |
+| **Calibrate** | The story map, and **Scoring**: the rubrics, reviewing the AI's scores, and an optional scorer agreement check that calibrates each question type on its own, as three tabs in order |
 | **Settings** | Your AI services (Claude, other online services, models on your computer), passphrase and recovery key changes, **AI models and usage** (a model per task, other services or local models, estimated cost per run), speech models (download one in a click, or use Handy's) with a log of every run, calendar feeds, theme colors, and backup |
 | **Your data** | Encrypted backup and restore that carries your theme too, and a plain questions-and-answers export |
 
@@ -90,25 +90,25 @@ of YOU* (LinkedIn, November 2026).
 
 Twelve rubrics in `rubrics/`: six question types (behavioral, situational, technical, motivation,
 curveball, closing), each under both methodologies (`behavioral.v1.json` is Classic,
-`behavioral_demo.v1.json` is Demo). Claude scores each rubric dimension from 1 to 5 against
+`behavioral_demo.v1.json` is Demo). The AI scores each rubric dimension from 1 to 5 against
 written anchors; the 0-100 score is the weighted sum, and each dimension lands in Good (4-5), Bad
 (2-3) or Ugly (1). Each rubric also sets the answer length, pace and filler targets. Grades, scores
 and calibration runs record which methodology and rubric version produced them, so they are never
 mixed.
 
 Answers from imported interviews wait unscored until you press **Score all** on **Calibrate,
-Scoring, Review scores**: Claude scores each with the newest Classic rubric for its type, in the background,
+Scoring, Review scores**: the AI scores each with the newest Classic rubric for its type, in the background,
 and shows the estimated cost first. You then go through the scores and agree, or change a score
-and say why; your changes are kept beside Claude's and point at rubric dimensions that need work.
+and say why; your changes are kept beside the AI's and point at rubric dimensions that need work.
 
 Scores read **Uncalibrated** until the optional agreement check (Calibrate, Scoring, Check the scorer) passes
 for that question type: at least 5 answers of the type that you graded **blind** (before seeing
-Claude's score), with Claude within one point of you on at least 80% of them (10 blind grades to
-run the check at all). Answers you reviewed, and grades made after seeing Claude's score, are
+the AI's score), with the AI within one point of you on at least 80% of them (10 blind grades to
+run the check at all). Answers you reviewed, and grades made after seeing the AI's score, are
 left out of the check. A pass holds for
 that methodology, rubric version and model.
 
-**Calibrate, Scoring, Rubrics** shows every rubric in the app, with where you changed Claude's scores most.
+**Calibrate, Scoring, Rubrics** shows every rubric in the app, with where you changed the AI's scores most.
 **Make my version** copies a rubric into your vault so you can change its weights, anchors,
 targets and which dimensions count in the check; your version (v101 and up) scores new answers
 from then on and starts uncalibrated. The weights, targets, gate rules and how to change a rubric
@@ -122,7 +122,7 @@ before the answer starts, hedges ("I think", "maybe", "kind of"), "I" vs "we", n
 pauses. **Highlight counted words** marks them in the answer. Practice recordings are measured;
 imported interview transcripts are counted **as written**, because Teams, Zoom and Otter often
 leave out um and uh, and their length is estimated at 150 words a minute. The counts go to
-Claude's scorer with each answer, from the default word lists, so editing your own lists
+the AI's scorer with each answer, from the default word lists, so editing your own lists
 (**Settings, Words counted**) never changes a score. Review scores can filter and sort by them, and
 Progress shows them over time.
 
@@ -130,7 +130,7 @@ Progress shows them over time.
 
 On a scored answer, **Clean up with AI** rebuilds it from your own key points in the shape of
 Classic (STAR) or Outcome first. Every sentence is marked as your point, a verified fact, something
-Claude added, or a gap for you to fill, and the marks are checked in code
+the AI added, or a gap for you to fill, and the marks are checked in code
 (`src/lib/ai/clean-answer.ts`): a quote must be in your answer, and a number must be in your answer
 or a cited verified fact. Saving it makes a Draft best answer; your answer and score stay as they are.
 
@@ -158,7 +158,7 @@ sheets, stories, drills and delivery facts all work without one.
 | AI | Claude API (`claude-opus-5-5` by default; Fable 5.2, Sonnet 5.5 and Haiku 5.5 selectable), structured outputs. Optional: other OpenAI-compatible services or local models (Ollama, LM Studio), with a model picked per task |
 | Speech | Browser speech reads questions aloud; a local model you pick (Parakeet, Whisper or Qwen3-ASR via [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp)) makes the transcript that is scored |
 
-See [SECURITY.md](SECURITY.md) for the key hierarchy, every Claude call and what it sends, and
+See [SECURITY.md](SECURITY.md) for the key hierarchy, every AI call and what it sends, and
 the known limits.
 
 ## Setup
@@ -295,17 +295,17 @@ npm run speech:smoke -- --audio <answer.m4a> --model <path-to-model.gguf>
 
 | Stays on this computer, encrypted | Leaves this computer |
 | --- | --- |
-| The database: jobs, interviews, questions, answers, facts, scores, debriefs, notes, pay, cover letters | Text sent to the **Claude API**, only when you press the button for that feature. A task you give to another online service sends its text there instead; a task you give to a model on your computer sends nothing out. [SECURITY.md](SECURITY.md#what-is-sent-to-claude) lists every call and exactly what it sends |
+| The database: jobs, interviews, questions, answers, facts, scores, debriefs, notes, pay, cover letters | Text sent to your **AI service** (Claude unless you pick another), only when you press the button for that feature. A task you give to another online service sends its text there instead; a task you give to a model on your computer sends nothing out. [SECURITY.md](SECURITY.md#what-is-sent-to-the-ai) lists every call and exactly what it sends |
 | Every uploaded file and recording | **Web searches** for company briefs and generated cheat sheets run on the side of the AI service you picked (Anthropic by default); the search provider sees the queries (company name and role title; for a cheat sheet also the round and the interviewers' names and public roles) |
-| Your AI service keys and calendar links | **Calendar feeds** (optional): your computer downloads them from Google or Microsoft. Nothing from a calendar is sent to Claude |
+| Your AI service keys and calendar links | **Calendar feeds** (optional): your computer downloads them from Google or Microsoft. Nothing from a calendar is sent to the AI |
 | Audio, when a local speech model is set up | **Browser captions** (only with no local speech model): Chrome sends audio to Google, Edge to Microsoft |
 | The AI usage log (counts and costs only, never content) | **Prompt packs** you copy into claude.ai yourself go under your claude.ai account's terms |
 
-Optional Claude calls you can skip entirely: splitting LinkedIn job descriptions into facts (a
-checkbox), **Ask Claude too** on Similar facts, **Link my facts** after a playbook import,
-**Fill in from the transcript** on a debrief, **Draft with Claude** for thank-you notes,
+Optional AI calls you can skip entirely: splitting LinkedIn job descriptions into facts (a
+checkbox), **Ask AI too** on Similar facts, **Link my facts** after a playbook import,
+**Fill in from the transcript** on a debrief, **Draft with AI** for thank-you notes,
 **Suggest prep questions**, interviewer profiles, checking calls against your lessons, digests
-for What Claude sees (set a section to **Full** to send its tidied text with no AI), and any cheat
+for What the AI sees (set a section to **Full** to send its tidied text with no AI), and any cheat
 sheet built with Generate.
 
 Anthropic handles API text under its API data-retention policy, and any other service you add
@@ -362,7 +362,7 @@ TypeScript 6 until `typescript-eslint` supports 7; then both are upgraded togeth
 ### Phase 0 checks
 
 Scripts that test the riskiest parts on your own files from the terminal. They print results
-only and write nothing to disk; transcript and answer text is sent to the Claude API.
+only and write nothing to disk; transcript and answer text is sent to the AI.
 
 | Check | Command | Gate |
 | --- | --- | --- |

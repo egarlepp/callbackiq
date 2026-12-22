@@ -48,12 +48,12 @@ export function AiCategoriesPanel({ info, checkedIds, allIds, onClose }: { info:
         <input key={id} type="hidden" name="aiCatQuestionId" value={id} />
       ))}
       <p className="text-text">
-        Claude reads each question, and the start of your own newest answer to it, and puts it in up to three categories from your list, best fit first. It only
+        The AI reads each question, and the start of your own newest answer to it, and puts it in up to three categories from your list, best fit first. It only
         adds categories, never takes any off; change any of them on the question&apos;s row afterwards.{" "}
         <Link href="/questions/categories" className="font-semibold text-accent-text underline">
           Edit your categories
         </Link>{" "}
-        first if the list is missing an area: descriptions help Claude pick.
+        first if the list is missing an area: descriptions help the AI pick.
       </p>
       {noList ? (
         <p className="rounded-lg border border-danger/40 bg-danger-soft px-3 py-2 text-ink">
@@ -89,7 +89,7 @@ export function AiCategoriesPanel({ info, checkedIds, allIds, onClose }: { info:
       </label>
       <label className={radio}>
         <input type="checkbox" name="aiCatAllowNew" checked={allowNew} onChange={(e) => setAllowNew(e.target.checked)} />
-        When nothing on my list fits, let Claude add a new category (otherwise it only names them in the notice)
+        When nothing on my list fits, let the AI add a new category (otherwise it only names them in the notice)
       </label>
       <p className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-text">
         {toSend === 0 ? (
@@ -104,7 +104,7 @@ export function AiCategoriesPanel({ info, checkedIds, allIds, onClose }: { info:
       <div className="flex flex-wrap items-center gap-2">
         {info.hasKey ? (
           <SubmitButton
-            title="Send the picked questions, the start of your answers and your category list to Claude to set their categories"
+            title="Send the picked questions, the start of your answers and your category list to the AI to set their categories"
             lastRun={info.lastRun}
             icon={<Tags />}
             pending="Starting…"
@@ -115,7 +115,7 @@ export function AiCategoriesPanel({ info, checkedIds, allIds, onClose }: { info:
           </SubmitButton>
         ) : (
           <Link href="/settings" className="font-bold text-accent-text underline">
-            Add your Claude API key in Settings first
+            Connect an AI service in Settings first
           </Link>
         )}
         <button title="Close without changing anything" type="button" onClick={onClose} className={buttonClass("ghost", "min-h-9 px-3 text-[13px]")}>

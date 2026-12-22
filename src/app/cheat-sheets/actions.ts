@@ -119,7 +119,7 @@ export async function attachSheetAction(form: FormData): Promise<void> {
     { feature: "sheet-sort", key: `sheet-attach:${roundId ?? pick.stepId ?? roleId ?? details.company ?? "none"}`, label: `Cheat sheet import: ${label}`, href: back },
     async () => {
       const href = await run();
-      return { message: sorted ? "Claude sorted the sheet into sections." : "The sheet is attached. It did not need sorting, or was too long to sort, so nothing was sent.", href };
+      return { message: sorted ? "The AI sorted the sheet into sections." : "The sheet is attached. It did not need sorting, or was too long to sort, so nothing was sent.", href };
     },
   );
   redirect(back);

@@ -458,7 +458,7 @@ export function Recorder({
               </SubmitButton>
               {needsClaude && !canScore ? (
                 <span className="text-xs text-muted">
-                  Scoring needs a Claude API key:{" "}
+                  Scoring needs an AI service:{" "}
                   <Link href="/settings" className="font-semibold text-accent-text underline">
                     add it in Settings
                   </Link>

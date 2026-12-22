@@ -66,7 +66,7 @@ export default async function StoryLibraryPage({ searchParams }: { searchParams:
             </Button>
           </form>
         ) : null}
-        <ButtonLink title="Have Claude propose stories from your longer best answers" href="/stories/library/draft" variant="secondary" icon={<Sparkles />}>
+        <ButtonLink title="Have the AI propose stories from your longer best answers" href="/stories/library/draft" variant="secondary" icon={<Sparkles />}>
           Draft from my answers
         </ButtonLink>
       </div>
@@ -74,7 +74,7 @@ export default async function StoryLibraryPage({ searchParams }: { searchParams:
       <div className="grid items-start gap-4 xl:grid-cols-[26rem_minmax(0,1fr)]">
         <Card title="Your stories" icon={<BookOpen />} padded={false}>
           {lib.stories.length === 0 ? (
-            <p className="px-5 py-4 text-sm text-muted">No stories yet. Write one, start one from an achievement, or let Claude draft some from your answers.</p>
+            <p className="px-5 py-4 text-sm text-muted">No stories yet. Write one, start one from an achievement, or let the AI draft some from your answers.</p>
           ) : (
             <ul className="divide-y divide-line">
               {lib.stories.map((s) => (

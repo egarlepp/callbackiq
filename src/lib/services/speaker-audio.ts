@@ -117,12 +117,12 @@ export async function separateTranscriptVoices(
 export function voicesNotUsableMessage(fit: SpeakerVoiceFit): string {
   if (fit.agreement !== null && fit.agreement < MIN_VOICE_AGREEMENT)
     return `The two voices found don't line up with who is louder (they agree on ${Math.round(fit.agreement * 100)}% of words), so they weren't used. The speakers stay as the loudness labeled them.`;
-  return `Only one voice was found clearly (${Math.round(fit.shares[0] * 100)}% and ${Math.round(fit.shares[1] * 100)}% of the words), so the voices weren't used. Label the speakers with Claude or by hand.`;
+  return `Only one voice was found clearly (${Math.round(fit.shares[0] * 100)}% and ${Math.round(fit.shares[1] * 100)}% of the words), so the voices weren't used. Label the speakers with the AI or by hand.`;
 }
 
 /** One line on a fit that can't tell the speakers apart, for the run's outcome. */
 export function notSeparableMessage(fit: SpeakerLevelFit): string {
-  return `The recording's two sides are too close in loudness to tell apart (${Math.round(fit.gapDb)} dB apart; at least 10 is needed). That usually means it was recorded by the meeting service rather than on your computer. Label the speakers with Claude or by hand.`;
+  return `The recording's two sides are too close in loudness to tell apart (${Math.round(fit.gapDb)} dB apart; at least 10 is needed). That usually means it was recorded by the meeting service rather than on your computer. Label the speakers with the AI or by hand.`;
 }
 
 /** A line's clip starts this long before the line, so its first word isn't cut. */

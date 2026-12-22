@@ -50,7 +50,7 @@ export async function buildSheetAction(roleId: string, roundId: string, form: Fo
   const ctx = await requireUnlocked();
   const path = sheetPath(roleId, roundId);
   const client = await claudeClient({ roleId });
-  if (!client) redirect(withParam(path, "error", "Add your Claude API key in Settings first, or use the prompt pack."));
+  if (!client) redirect(withParam(path, "error", "Connect an AI service in Settings first, or use the prompt pack."));
   const mode = str(form, "mode") === "app_data" ? "app_data" : "generate";
   const refreshResearch = str(form, "refresh") === "1";
   const extras = extrasOf(form);
@@ -69,7 +69,7 @@ export async function buildSheetAction(roleId: string, roundId: string, form: Fo
       out.emptyExtras.length ? `Nothing found for: ${out.emptyExtras.join(", ")}.` : "",
       out.flagged ? `${out.flagged} ${out.flagged === 1 ? "line needs" : "lines need"} a detail from you.` : "",
       out.problems ? `${out.problems} ${out.problems === 1 ? "warning" : "warnings"} from the check, listed above the sheet.` : "",
-      out.checkFailed ? "The Claude check could not run; the built-in checks still did." : "",
+      out.checkFailed ? "The AI check could not run; the built-in checks still did." : "",
       out.dropped ? `${out.dropped} unsourced ${out.dropped === 1 ? "figure was" : "figures were"} left out.` : "",
     ]
       .filter(Boolean)
@@ -194,7 +194,7 @@ export async function interviewerProfileAction(roleId: string, roundId: string, 
   const ctx = await requireUnlocked();
   const path = sheetPath(roleId, roundId);
   const client = await claudeClient({ roleId });
-  if (!client) redirect(withParam(path, "error", "Add your Claude API key in Settings first: Claude reads the profile PDF."));
+  if (!client) redirect(withParam(path, "error", "Connect an AI service in Settings first: the AI reads the profile PDF."));
   let file: { fileName: string; data: Buffer } | null;
   try {
     file = await fileOf(form, "file");

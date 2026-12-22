@@ -66,7 +66,7 @@ export async function suggestReviewCategories(db: AppDatabase, client: ClaudeCli
 
   // Read again: the call takes a while, and a save in another tab would win.
   const fresh = db.select().from(sourceDocuments).where(eq(sourceDocuments.id, docId)).get();
-  if (!fresh?.extraction || fresh.status !== "parsed") throw new Error("This review was saved while Claude was working; nothing changed.");
+  if (!fresh?.extraction || fresh.status !== "parsed") throw new Error("This review was saved while the AI was working; nothing changed.");
   let touched = 0;
   const questionsOut = fresh.extraction.questions.map((q, i) => {
     const d = drafts[i];

@@ -7,7 +7,7 @@ import { FIT_VIEW_COOKIE, type FitView } from "@/lib/jobs/fit";
 
 const VIEWS: readonly { view: FitView; label: string; title: string; icon: typeof Columns2 }[] = [
   { view: "readiness", label: "Readiness", title: "Readiness: your numbers, the gaps, then a card per competency", icon: LayoutDashboard },
-  { view: "side", label: "Side by side", title: "Side by side: the posting with Claude's evidence marked, the competencies beside it", icon: Columns2 },
+  { view: "side", label: "Side by side", title: "Side by side: the posting with the AI's evidence marked, the competencies beside it", icon: Columns2 },
   { view: "matrix", label: "Matrix", title: "Matrix: every question against every competency; an empty column is a gap", icon: Grid3x3 },
 ];
 

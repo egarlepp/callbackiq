@@ -1446,7 +1446,7 @@ function adaptHint(
   readable: number,
 ): string {
   return !hasKey
-    ? "Adapt from documents needs an AI connection: add your Claude API key or another AI service in Settings. You can still edit the round by hand."
+    ? "Adapt from documents needs an AI service: connect one in Settings. You can still edit the round by hand."
     : !canRead
       ? "Adapt from documents: nothing to read yet. Attach the brief or the invitation to this round under Artifacts, or write what you were told in the round's structure."
       : `Adapt from documents: sends this round's ${readable ? `${readable === 1 ? "document" : `${readable} documents`} and ` : ""}notes to the AI. It suggests changes; you choose which to keep.`;

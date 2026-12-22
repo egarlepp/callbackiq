@@ -78,9 +78,9 @@ export default async function AnswerImportReviewPage({ params, searchParams }: {
                   Link these answers to your verified facts
                 </h2>
                 <p className="text-muted">
-                  {open} answer{open === 1 ? " has" : "s have"} claims with no fact behind them. Claude reads each sentence and picks the verified
+                  {open} answer{open === 1 ? " has" : "s have"} claims with no fact behind them. The AI reads each sentence and picks the verified
                   facts that back it, numbers included. It never changes your wording, and anything it can&apos;t back stays a gap. Sends these
-                  answers and your {verified} verified fact{verified === 1 ? "" : "s"} to the Claude API, about {Math.ceil(open / 8)} small
+                  answers and your {verified} verified fact{verified === 1 ? "" : "s"} to the AI, about {Math.ceil(open / 8)} small
                   request{Math.ceil(open / 8) === 1 ? "" : "s"}.
                 </p>
                 {unverified ? (
@@ -98,7 +98,7 @@ export default async function AnswerImportReviewPage({ params, searchParams }: {
                 >
                   Link my facts
                 </SubmitButton>
-                {!hasKey ? <p className="text-xs text-muted">Add a Claude API key in Settings first.</p> : null}
+                {!hasKey ? <p className="text-xs text-muted">Connect an AI service in Settings first.</p> : null}
               </form>
             );
           })()}
@@ -121,12 +121,12 @@ export default async function AnswerImportReviewPage({ params, searchParams }: {
             ))}
           </fieldset>
           <p className="text-xs text-muted">
-            Sends the document, your verified facts and your bank&apos;s question wording to the Claude API. A long document can take a
-            couple of minutes.{!hasKey ? " Add a Claude API key in Settings first." : ""}
+            Sends the document, your verified facts and your bank&apos;s question wording to the AI. A long document can take a
+            couple of minutes.{!hasKey ? " Connect an AI service in Settings first." : ""}
           </p>
           <SubmitButton
             lastRun={aiLastRun(`extract-answers:${doc.id}`)}
-            title="Claude pulls the answers out of this document (uses your API key)"
+            title="The AI pulls the answers out of this document (uses your AI service)"
             icon={<Sparkles />}
             pending="Reading the answers…"
             disabled={!hasKey}

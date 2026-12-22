@@ -55,7 +55,7 @@ export function ReadinessView({ t, readiness, compHref }: { t: RoleTargeting; re
               <TriangleAlert className="size-4 text-danger" aria-hidden />
               <span className="font-bold text-danger">{plural(readiness.gaps.length, "competency has", "competencies have")} no questions yet</span>
               <span className="text-muted">
-                {readiness.gaps.map(titleCase).join(", ")}. Analyze again to have Claude predict questions, or add your own in the{" "}
+                {readiness.gaps.map(titleCase).join(", ")}. Analyze again to have the AI predict questions, or add your own in the{" "}
                 <Link href="/questions" className="font-semibold text-accent-text underline">
                   Question bank
                 </Link>{" "}

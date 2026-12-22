@@ -376,7 +376,7 @@ export default async function CompanyPage({
                 <span className="flex flex-wrap items-center gap-2">
                   <form action={fillDetailsAction.bind(null, c.id)}>
                     <SubmitButton
-                      title={`${ai["company-details"].name} runs a few web searches for this company's details (what they do, HQ, website, space, founded, size, ownership, CEO) and fills the empty ones; differences are listed for you to pick (uses your API key)`}
+                      title={`${ai["company-details"].name} runs a few web searches for this company's details (what they do, HQ, website, space, founded, size, ownership, CEO) and fills the empty ones; differences are listed for you to pick (uses your AI service)`}
                       lastRun={detailsRun}
                       variant="secondary"
                       icon={<Sparkles />}
@@ -580,7 +580,7 @@ export default async function CompanyPage({
                 <SubmitButton
                   title={
                     packReadable
-                      ? `${ai["pack-highlights"].name} reads the text of this pack and pulls out the interview stages, what they look for, how to prepare and practical details (uses your API key)`
+                      ? `${ai["pack-highlights"].name} reads the text of this pack and pulls out the interview stages, what they look for, how to prepare and practical details (uses your AI service)`
                       : "Nothing in this pack has text to read yet: add a readable file or link, or paste the text"
                   }
                   lastRun={lastRunTitle(db, `pack-highlights:${c.id}`)}
@@ -614,7 +614,7 @@ export default async function CompanyPage({
               <PackViewer items={pack.items} readAgain={readPackLinkAgainAction.bind(null, c.id)} remove={deletePackItemAction.bind(null, c.id)} />
               {!ai["pack-highlights"].ready ? (
                 <p className="mt-3 text-xs text-muted">
-                  AI Assessment needs a Claude API key: add one in{" "}
+                  AI Assessment needs an AI service: connect one in{" "}
                   <Link href="/settings" className="underline">
                     Settings
                   </Link>
@@ -662,7 +662,7 @@ export default async function CompanyPage({
                   </label>
                 ) : null}
                 <SubmitButton
-                  title={`${researcher.name} searches the web and writes a short brief on this company, with any Dig deeper topics and phrase you picked, and fills empty About details (uses your API key)`}
+                  title={`${researcher.name} searches the web and writes a short brief on this company, with any Dig deeper topics and phrase you picked, and fills empty About details (uses your AI service)`}
                   lastRun={researchRun}
                   icon={<Globe />}
                   variant={latest ? "secondary" : "primary"}
@@ -707,7 +707,7 @@ export default async function CompanyPage({
             <div className="mt-3 flex flex-wrap items-center gap-3">
               {latest ? (
                 <SubmitButton
-                  title={`${ai["research-more"].name} searches the web for the picked topics and phrase only, and adds them to this brief as new sections (uses your API key)`}
+                  title={`${ai["research-more"].name} searches the web for the picked topics and phrase only, and adds them to this brief as new sections (uses your AI service)`}
                   lastRun={researchRun}
                   icon={<FilePlus2 />}
                   formAction={addToBriefAction.bind(null, c.id, latest.id)}
@@ -718,7 +718,7 @@ export default async function CompanyPage({
                 </SubmitButton>
               ) : null}
               <SubmitButton
-                title={`${researcher.name} searches the web and writes a fresh brief on this company, including the picked topics and phrase (uses your API key)`}
+                title={`${researcher.name} searches the web and writes a fresh brief on this company, including the picked topics and phrase (uses your AI service)`}
                 lastRun={researchRun}
                 icon={<Globe />}
                 variant="secondary"
@@ -737,7 +737,7 @@ export default async function CompanyPage({
               : `${researcher.name} bills the searches and tokens at its own prices.`}{" "}
             {!researcher.ready ? (
               <>
-                Add a Claude API key in{" "}
+                Connect an AI service in{" "}
                 <Link href="/settings" className="underline">
                   Settings
                 </Link>{" "}
@@ -956,7 +956,7 @@ function PersonPanel({ companyId, person: p, others, closeHref }: { companyId: s
             </div>
           ) : (
             <p className="mt-1 text-xs text-muted">
-              On their LinkedIn profile, choose More, then Save to PDF, and upload it here. Claude reads it into a short summary with contact
+              On their LinkedIn profile, choose More, then Save to PDF, and upload it here. The AI reads it into a short summary with contact
               details removed first; the PDF is not kept.
             </p>
           )}
@@ -964,7 +964,7 @@ function PersonPanel({ companyId, person: p, others, closeHref }: { companyId: s
             <input name="pdf" type="file" accept=".pdf,application/pdf" required className="text-sm" aria-label={`LinkedIn PDF for ${p.name}`} />
             <SubmitButton
               lastRun={aiLastRun(`interviewer-profile:person:${p.id}`)}
-              title="Read their LinkedIn Save to PDF file into a short summary (uses your API key)"
+              title="Read their LinkedIn Save to PDF file into a short summary (uses your AI service)"
               variant="secondary"
               icon={<FileUp />}
               pending="Reading…"

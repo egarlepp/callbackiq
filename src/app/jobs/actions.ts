@@ -463,7 +463,7 @@ export async function attachRoundTranscriptAction(roleId: string, roundId: strin
 export async function draftBestAnswersAction(roleId: string, roundId: string): Promise<void> {
   const ctx = await requireUnlocked();
   const client = await claudeClient({ roleId });
-  if (!client) redirect(withError(jobPath(roleId), "Add your Claude API key in Settings first."));
+  if (!client) redirect(withError(jobPath(roleId), "Connect an AI service in Settings first."));
   const db = ctx.database.db;
   const href = roundAnchor(roleId, roundId);
   startBackgroundRun(ctx, { feature: "suggest-answer", key: `best-answers:${roundId}`, label: `Best answers: ${roundLabel(db, roundId)}`, href }, async () => {
@@ -480,7 +480,7 @@ export async function draftBestAnswersAction(roleId: string, roundId: string): P
 export async function prepQuestionsAction(roleId: string, roundId: string): Promise<void> {
   const ctx = await requireUnlocked();
   const client = await claudeClient({ roleId });
-  if (!client) redirect(withError(jobPath(roleId), "Add your Claude API key in Settings first."));
+  if (!client) redirect(withError(jobPath(roleId), "Connect an AI service in Settings first."));
   const db = ctx.database.db;
   const href = roundAnchor(roleId, roundId);
   startBackgroundRun(ctx, { feature: "prep-questions", key: `prep-questions:${roundId}`, label: `Prep questions: ${roundLabel(db, roundId)}`, href }, async () => {

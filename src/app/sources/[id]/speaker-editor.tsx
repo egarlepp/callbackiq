@@ -584,7 +584,7 @@ export function SpeakerEditor({
                 Part of the call
               </span>
               <span className="text-xs text-muted">
-                The sections Claude found, as in How the call went below.
+                The sections the AI found, as in How the call went below.
               </span>
             </div>
             <ul
@@ -962,7 +962,7 @@ export function SpeakerEditor({
                         className="inline-flex items-center gap-1 rounded-full bg-product-soft px-2 py-0.5 text-xs font-semibold text-product"
                         title={
                           state.reviews[i] === "disagree"
-                            ? "The recording and Claude disagree on who said this. Pick who said it, or keep it as it is."
+                            ? "The recording and the AI disagree on who said this. Pick who said it, or keep it as it is."
                             : state.reviews[i] === "voice"
                               ? "The voice sounds like one person but the loudness says the other (often a quiet reply). Play it, then pick who said it."
                               : "The recording couldn't tell who said this. Pick who said it, or keep it as it is."

@@ -430,12 +430,12 @@ you added from it.
   removing a calendar forgets them. Every other event is held in memory only and dropped at the
   next read or when the app locks. For events you add, CallbackIQ keeps the interview (name, date, time,
   interviewers), the event's title, time and meeting link, so it can spot changes. Nothing from
-  your calendar is sent to Claude.
+  your calendar is sent to the AI.
 
 **First-run checklist**
 
 - [ ] Vault created and recovery key stored off this computer
-- [ ] Claude key saved in Settings and a Console spend limit set
+- [ ] An AI service connected in Settings and, if it bills you, a spend limit set with it
 - [ ] Speech model page shows a model in use, and `npm run speech:smoke` prints a sensible transcript
 - [ ] First live check passed: extraction, one spoken answer, one score
 - [ ] Optional: calendar connected in Settings, Calendars, and an interview added from Calendar invites
@@ -460,9 +460,9 @@ Logistics**). In a practice or mock interview it ends with where you are (questi
 Everything starts from the job: add it first, and the rest of the work for that job collects on
 its page.
 
-**Claude works in the background.** Buttons that send Claude off to work (research briefs, cheat
+**The AI works in the background.** Buttons that send the AI off to work (research briefs, cheat
 sheets, extraction, scoring a practice answer, debrief fill-in, thank-you notes and the like)
-return at once. On the page you started from, a card in the bottom right corner says Claude is
+return at once. On the page you started from, a card in the bottom right corner says the AI is
 working. On every page, a pill in the header names what is running. When a run ends the pill
 turns green (or red if it failed); click it to open the result and it goes away. With several
 runs the pill counts them and opens a list. You can use the rest of the app meanwhile. Locking the
@@ -530,7 +530,7 @@ job also sets its company.
   With jobs apart, the number cards and tab counts count open jobs only.
 - Pay, the job description, the cover letter and the CV are encrypted on this computer. Pay, the cover
   letter, the CV picked for the job and What's in it for me are never sent with the job. About the job is included in the job's
-  **What Claude sees** brief, and you can turn it off there. Any other file (an offer letter, a recruiter email) can be added on the
+  **What the AI sees** brief, and you can turn it off there. Any other file (an offer letter, a recruiter email) can be added on the
   job's page too.
 - **The job's page.** Under the title, the job's rounds run as a thin line of chips, each with its
   kind's icon; the chip of the round you are on now is marked, finished rounds are gray with a green
@@ -540,7 +540,7 @@ job also sets its company.
   linked to it: Job Fit, its questions, transcripts, research, mock interviews and best answers.
   The rest of the page is in tabs, and the tab you are on stays in the address:
   - **Overview**: **Status** (stage, outcome, pay) and **Linked to this job** on the left, **What
-    Claude sees** in the middle (**Show more** opens all of it), and the **Job calendar** on the
+    the AI sees** in the middle (**Show more** opens all of it), and the **Job calendar** on the
     right.
   - **Prep by round**: one round at a time across the full width, framed green while you prepare,
     blue on the day and amber once it is done. An upcoming round shows its prep steps as a board
@@ -565,8 +565,8 @@ job also sets its company.
     employees, ownership, CEO), four linked number cards (jobs, interviews, people, questions
     asked), the research brief in sections you open one at a time (the sections **Dig deeper**
     added are marked Added), the people on file and the other jobs there. Each section has two
-    switches, **Claude sees** and **Cheat sheets**: turn one off to keep that section out of this
-    job's What Claude sees brief, or out of what this job's cheat sheets are built from. Both start
+    switches, **The AI sees** and **Cheat sheets**: turn one off to keep that section out of this
+    job's What the AI sees brief, or out of what this job's cheat sheets are built from. Both start
     on, and the choice is this job's only. People the research brief names who are not on file yet are listed with
     **Add to People**.
 
@@ -597,10 +597,10 @@ job also sets its company.
   lists the people at the job's company (pick several for a panel); a name that is not there can be
   added to the company as a new person from the same box, or kept as just a name on that round. A round
   you have not booked has **Book it** (date, time, interviewers), which adds it to Interviews with its own
-  interview page; an interview added any other way gets a round of its own. **Ask Claude to read
+  interview page; an interview added any other way gets a round of its own. **Ask the AI to read
   the process** reads the job's transcripts, notes, your debriefs' next steps and any email you
   paste, and lists the rounds they mention, each with the words it came from; a round no document
-  mentions is marked as Claude's guess and left unticked. Nothing is added until you press **Add
+  mentions is marked as the AI's guess and left unticked. Nothing is added until you press **Add
   what is ticked**. The same catalog is the **Asked in** list on questions.
 - **The job's audit trail.** The **Job calendar** shows interviews, meetings you add, each stage or
   outcome change, and what you did on the job: prep steps ticked, transcripts attached, best answers
@@ -618,7 +618,7 @@ job also sets its company.
   **Suggest prep questions** proposes what the next round may ask; tick the ones to add to your bank.
   Interviews are numbered in date order and collapsed: click the number to open one, and click a
   column header to sort. **Transcript and questions** starts collapsed too; click it to open. In **Write your debrief**,
-  **Fill in from the transcript** has Claude read the transcript and fill in *What they asked and
+  **Fill in from the transcript** has the AI read the transcript and fill in *What they asked and
   what you discussed* as a short synopsis (one line per topic) plus any next steps they mentioned.
   It stays a draft until you check it and press **Save debrief**.
 - **Prep steps for each round.** Each booked round has its own **Prep steps** under **Prep by
@@ -647,11 +647,11 @@ job also sets its company.
   A step whose date has passed shows as **Do now**; it only turns **Overdue** once the interview is
   less than 24 hours away, since invites often arrive a day or two ahead. Debrief and thank-you
   notes are overdue once their own date passes.
-- **What Claude sees.** Each job has a brief that is sent with that job's Claude calls and no other
+- **What the AI sees.** Each job has a brief that is sent with that job's AI calls and no other
   job's: the role and next interview, the job description's competencies, the company research,
   your debriefs (newest first, including what went well), **Interviews: what they asked**, **Who
   you meet next** (the next round's people and what you know about them), About the job and your
-  own notes for Claude. The company research is the newest brief with what Dig deeper added to it;
+  own notes for the AI. The company research is the newest brief with what Dig deeper added to it;
   **Sections of the brief** under that row (or the switches on the This company tab) choose which
   of its sections go in. Every line is marked with where it came from (job, job description, web
   research, you). The limit is 8,000 characters (about 2,000 tokens) with up to five sections on,
@@ -660,7 +660,7 @@ job also sets its company.
   - Each section has a **weight**: Off, Low, Normal or High. When the brief is over its limit, Low
     sections are trimmed first, then Normal; High is trimmed last. Debriefs start on High.
   - Debriefs, the questions interviewers asked and company research can be sent as a **digest**
-    (a short version Claude writes when you save them, or when you press **Write digests**) or in
+    (a short version the AI writes when you save them, or when you press **Write digests**) or in
     **Full** (the text tidied as Markdown with nothing reworded, no AI). Digests can be edited, and
     show when their source has changed since.
 
@@ -681,17 +681,17 @@ lets you type your own. The box always shows the title that will be saved. Anyon
 and questions are tagged with them. With no interview picked, the names only help extraction.
 
 - The file is encrypted on disk as soon as it arrives. Nothing is sent anywhere yet.
-- **Extract questions** sends the text to Claude, which returns each question, who asked it, and
+- **Extract questions** sends the text to the AI, which returns each question, who asked it, and
   your answer.
 - **Also make** (only when the import is tied to an interview): tick a debrief summary draft,
   thank-you note drafts, prep questions for the next interview, or best answer drafts. You can tick
-  them on the Import page or on the Extract step; each is one more Claude call. The debrief and
+  them on the Import page or on the Extract step; each is one more AI call. The debrief and
   thank-you drafts are made right after extraction. Prep questions and best answers wait until you
   save the review. The source's page shows how each went, and the drafts are on the interview's page.
 - **Review** before anything reaches your bank: untick anything you were not asked and fix wording.
   A question worded like one you already have shows up to three look-alikes, with how alike each
   is: merge it into one of them or keep it as a new question.
-- **Suggest categories** (above the questions) asks Claude to tick the categories from your list
+- **Suggest categories** (above the questions) asks the AI to tick the categories from your list
   that fit each question, the same way extraction does. Use it on a review extracted before you had
   categories, or after you add some. It adds to what you picked and keeps your edits and ticks.
   Add a question has the same button for the question you are typing.
@@ -705,11 +705,11 @@ and questions are tagged with them. With no interview picked, the names only hel
   in them agreed to; the form asks you to confirm.
   - **Who said what from the recording.** The import also measures how loud each word is, on this
     computer. When you record a call on your own computer, your microphone is much louder than the other
-    side, so loudness tells your voice from theirs word by word, even mid-sentence, without Claude.
-    With your API key, Claude names who is who (and which interviewer, on a panel). Lines the audio
+    side, so loudness tells your voice from theirs word by word, even mid-sentence, without the AI.
+    With an AI service, the AI names who is who (and which interviewer, on a panel). Lines the audio
     can't settle are marked **Check** on the transcript instead of being guessed. A recording made
     by the meeting service (Zoom, Teams) has both sides at the same level, so it falls back to
-    Claude reading the text. For a recording imported before this, use **Tell speakers apart from
+    the AI reading the text. For a recording imported before this, use **Tell speakers apart from
     the recording** on its page (it needs the times first: **Get times from the recording**).
   - **Telling voices apart.** Loudness misses your quiet replies (your mic level drops while the
     other person talks) and doesn't work on a meeting service's recording. Voice separation tells
@@ -719,12 +719,12 @@ and questions are tagged with them. With no interview picked, the names only hel
     voice and loudness together. Where the voice says one person and the loudness the other, the
     lines are marked **Check** so you can play them. It needs the words' times (**Get times from the
     recording** first, for an older import).
-  - **No Claude key?** The louder voice is taken to be you, which holds when you recorded the call
+  - **No AI service?** The louder voice is taken to be you, which holds when you recorded the call
     on your own computer. Use **To check** to play the lines the recording couldn't settle. If you
     already have a cleaned-up transcript that names each turn, import that instead (next point).
 - **A transcript that already names each turn** (`Name: words` lines, with or without a time, or a
   time and a name above each turn, as Teams and other meeting tools export them): its page offers
-  **Use the names in the transcript**. It needs no Claude key and sends nothing anywhere; the names
+  **Use the names in the transcript**. It needs no AI service and sends nothing anywhere; the names
   and times come out of the words, lines above the first turn go to a **Notes** speaker, and **Undo
   speaker labels** puts the text back as imported.
   - **Checking marked lines.** Click **To check** on the speaker pills to see only the marked lines.
@@ -743,7 +743,7 @@ and questions are tagged with them. With no interview picked, the names only hel
 **Profile** (your photo at the top right). Upload your CV (`.docx`, `.pdf`, `.md`, `.txt`), then use
 **Import from LinkedIn**.
 
-- **Extract facts** sends the CV text to Claude, which returns facts such as
+- **Extract facts** sends the CV text to the AI, which returns facts such as
   "Cut invoice disputes by 28% in two quarters."
 - **Import from LinkedIn** takes either file LinkedIn gives you:
   - **Data export ZIP** (recommended). On linkedin.com: Me, Settings & Privacy, Data privacy,
@@ -753,9 +753,9 @@ and questions are tagged with them. With no interview picked, the names only hel
     (profile, positions, education, skills, certifications, languages, honors, projects,
     volunteering, recommendations received). Messages, connections and ads data are skipped and
     never stored. Roles, degrees, certificates and skills become one fact each. Job descriptions
-    and your About section are split into facts by Claude if you tick the box, or line by line
+    and your About section are split into facts by the AI if you tick the box, or line by line
     on this computer if you don't.
-  - **Profile PDF.** In a browser: Me, View Profile, More, Save to PDF. Its text goes to Claude
+  - **Profile PDF.** In a browser: Me, View Profile, More, Save to PDF. Its text goes to the AI
     (email addresses, phone numbers and links are removed first). It has no recommendations.
   - Everything arrives **unverified** and marked with where it came from. Facts already in your
     profile word for word are skipped, so importing again does not double them.
@@ -765,7 +765,7 @@ and questions are tagged with them. With no interview picked, the names only hel
   (it opens inside the Profile card). Then, in **Import from GitHub and portfolio**, press **Read
   GitHub** or **Read portfolio**. GitHub is read through its public API with no sign-in (your
   profile, the repositories you own, the READMEs of the top four by stars); the portfolio is the one
-  page you saved, links on it are not followed. The text is saved under Imports and sent to Claude,
+  page you saved, links on it are not followed. The text is saved under Imports and sent to the AI,
   which pulls out facts. They arrive unverified, like a CV's. Pages drawn only by JavaScript have
   little text to read.
 - **Similar facts.** Every import that adds facts (CV, LinkedIn, playbook proof points) compares
@@ -775,10 +775,10 @@ and questions are tagged with them. With no interview picked, the names only hel
   flagged for a re-read), **Keep both** clears the flag. Until you choose, the new fact can't be
   verified, alone or in bulk. **Check for similar facts** looks through facts saved before, so
   repeats from earlier imports can be cleaned up the same way; answers citing a fact you drop
-  move to the one you keep. That check matches shared words on this computer. **Ask Claude too**
+  move to the one you keep. That check matches shared words on this computer. **Ask AI too**
   also finds the same claim worded differently ("Built the team from scratch" and "Hired the first
-  fourteen engineers"): it sends the type and text of your facts to the Claude API in one request,
-  and each repeat waits under Similar facts with Claude's reason. Nothing changes until you decide.
+  fourteen engineers"): it sends the type and text of your facts to the AI in one request,
+  and each repeat waits under Similar facts with the AI's reason. Nothing changes until you decide.
 - **Add a fact yourself** shows facts you already have that look like what you are typing, before
   you add it: add it anyway, or put your new wording on the fact you have.
 - **Verify** each fact, or tick several (or a whole group) and use **Verify selected** once you
@@ -793,7 +793,7 @@ and questions are tagged with them. With no interview picked, the names only hel
 - **Replacing a CV** keeps its name, moves the jobs that used it to the new file and deletes the
   old file. You choose what happens to the old CV's facts: keep the verified ones and delete the
   unverified ones (the default), keep them all, or delete them all. Tick **Extract facts from the
-  new CV now** to send the new text to Claude at once; facts you already have word for word are
+  new CV now** to send the new text to the AI at once; facts you already have word for word are
   skipped and look-alikes wait under Similar facts.
 - **Delete** on any import (CV, LinkedIn, playbook) asks the same question about its facts before
   deleting. Deleting a playbook keeps the questions, answers and lessons it added in your bank.
@@ -834,7 +834,7 @@ question) is different: the kinds of round you or a playbook tagged it with.
 it tests, such as Hiring, Coaching, Enablement or Demo capability. This is separate from the type
 (behavioral, situational…), which says how it is asked and scored, and from a playbook theme.
 A new vault starts with a short list; **Questions, Categories** is where you add, rename, recolor,
-describe, merge, archive or delete them. When Claude extracts questions it ticks the categories
+describe, merge, archive or delete them. When the AI extracts questions it ticks the categories
 it thinks fit (marked with a spark) and, when none fits, suggests a new name that joins your
 list only if you click **Add**. Set them per question in its panel (click the question), under **Categories, theme, rounds and
 regions**, when adding a question, or in bulk; the **Categories** column and filter show them.
@@ -869,24 +869,24 @@ has; **Replace** makes this the only place it was asked and removes earlier link
 (To do, Working on it, Ready, Skip) can be set the same way. Prep is yours to set; **Status** is
 still worked out from your practice. You confirm before anything is saved.
 
-**AI categories.** Press **AI categories** above the table to have Claude set categories instead
+**AI categories.** Press **AI categories** above the table to have the AI set categories instead
 of ticking them by hand. Pick the ticked questions, every question in the list with no category
-yet, or the whole list. Claude reads each question and the start of your own newest answer to it
+yet, or the whole list. The AI reads each question and the start of your own newest answer to it
 and adds up to three categories from your list. It never takes a category off, and by default it
 skips questions that already have one. When nothing on your list fits, it names a new category in
-the notice; tick **let Claude add a new category** to have it added to your list instead. It runs
+the notice; tick **let the AI add a new category** to have it added to your list instead. It runs
 in the background, saving as it goes. Filter **Category** by *none yet* to see what is left.
 
 **Answers.** The **Answers** column says what each question has: how many answers you gave
 (from interview transcripts and practice), whether you have a best answer (draft or verified) and
-whether Claude wrote an AI answer, with its gap count. **Answers** under a question opens them all in a full-width row below it;
+whether the AI wrote an AI answer, with its gap count. **Answers** under a question opens them all in a full-width row below it;
 **Show answers** at the top opens them for every question on the page.
 
 **AI answers.** Tick questions (or none, to use the whole list) and press **AI answers**. Pick the
 ticked questions or every question in the list, Classic STAR or Outcome first, and whether to skip questions
 that already have an AI answer. The panel shows how many answers it will write, the expected cost
 at list price (from your recent answer runs once there are some, otherwise a typical answer) and
-roughly how long it takes, before anything is sent. Claude writes each answer in your voice from
+roughly how long it takes, before anything is sent. The AI writes each answer in your voice from
 your **verified facts**, your own newest answer to the question and the question's job brief.
 Unverified facts, including those just extracted from your CV, are never used: verify them on
 Profile first. Every claim cites a fact or is outlined as a gap for you to fill. The run happens
@@ -914,7 +914,7 @@ readiness** column; click a job's readiness to open it in **Job Fit**. **Job Fit
 on the left with its readiness and shows the picked one on the right. A job with no job description
 gets an add form right there (paste, or `.txt`, `.md`, `.docx`, `.pdf`); **Add a job description**
 at the top of Jobs does the same with a job picker. A job description added with the job is
-already there. Then **Analyze with Claude**.
+already there. Then **Analyze with AI**.
 
 - Adding a job description organizes it as Markdown on your computer, with no AI and no change to its
   wording: a `.md` file is kept as written, a Word file keeps its headings, bullets, numbered lists,
@@ -923,7 +923,7 @@ already there. Then **Analyze with Claude**.
   **Download .md** always gives a Markdown file (Word and PDF uploads also keep an **Original**
   link). A job description added before v1.31.0 has an **Organize as Markdown** button.
 
-- Claude reads it, with your bank's question wording (not your answers), and returns the
+- The AI reads it, with your bank's question wording (not your answers), and returns the
   competencies it tests, how relevant each bank question is, and up to ten predicted questions you
   have not been asked yet. Those join your bank, marked as predicted.
 - **Readiness** per competency is a third for having questions that test it, a third for the share
@@ -933,7 +933,7 @@ already there. Then **Analyze with Claude**.
   closed cards in this browser. Competency names show with each word capitalized.
 - Switch between three views with the icons at the top right (hover one to see its name; the app
   remembers your pick): **Readiness** (the numbers, competencies with no questions yet, then a card
-  per competency), **Side by side** (the posting with the phrase Claude used as evidence for each
+  per competency), **Side by side** (the posting with the phrase the AI used as evidence for each
   competency marked; click a phrase or a competency to see its questions) and **Matrix** (every
   question against every competency; an empty column is a gap).
 - **Job description & competencies** has three tabs: **Posting** (the job description),
@@ -971,7 +971,7 @@ date of its last research brief. Click a company to open its page:
   from yours, the card lists it: tick the ones to use and press **Use ticked details**. Yours are
   never replaced otherwise.
 - **Interview pack**: the general guide a company gives every candidate. See below.
-- **Research brief**: ask Claude for a brief (and optionally pick the role it is for).
+- **Research brief**: ask the AI for a brief (and optionally pick the role it is for).
 
 Click a card's title to open or close it; each stays how you left it. Interview pack and Research
 brief start closed.
@@ -989,7 +989,7 @@ For the interview pack:
   sites do not let other apps show their pages: you then see the text saved from the page, and
   **Open in a new tab** shows the page itself. **Read again** fetches a link afresh. A page behind a
   sign-in cannot be read; paste its text instead.
-- **AI Assessment** sends the pack's text to Claude and lists the interview stages, what they look
+- **AI Assessment** sends the pack's text to the AI and lists the interview stages, what they look
   for, how to prepare, practical details, company facts and questions you could ask. Tick **Show the
   words each line comes from** to see the source; a line whose words are not in the pack is marked
   **Check this**. Scanned PDFs and pictures have no text, so they are skipped. **Out of date** means
@@ -1036,10 +1036,10 @@ read them, knockout risks, a check of what you said in earlier rounds, expected 
 questions to ask, industry basics and a first-90-days plan. It prints on one landscape page (Print or save as PDF).
 
 - **Who you're meeting:** on each interviewer's LinkedIn profile choose More, then Save to PDF, and
-  upload it. Email, phone and links are removed before Claude reads it. Only a short work-history
+  upload it. Email, phone and links are removed before the AI reads it. Only a short work-history
   summary is kept, never the PDF. A PDF under another name is refused.
 - **Three ways to make the sheet, picked each time:**
-  - *Generate:* Claude searches the web (up to 12 searches) for the company, the interviewers (by
+  - *Generate:* the AI searches the web (up to 12 searches) for the company, the interviewers (by
     name and public role) and what their team owns, plus the role's posted pay range and the
     company's public hiring process, then writes the sheet from your verified facts. Company research
     is reused for 7 days; a round with a new interviewer adds a short search (up to 4) on that
@@ -1064,7 +1064,7 @@ questions to ask, industry basics and a first-90-days plan. It prints on one lan
      story cards are about your own work and how many about leading, and whether technical
      sections start on.
   4. **Specification** (optional): what the work is, what interviews test, what good looks like and
-     what to leave out, in your words. This is what Claude builds the structure from.
+     what to leave out, in your words. This is what the AI builds the structure from.
   5. **Sections:** a tick and an editable line for each part: what stories are called, proof
      numbers, knockout risks, the band for hiring-manager rounds, the band for technical rounds,
      Your point of view for executive rounds, Topics and depth, Fundamentals to refresh, Compliance,
@@ -1077,12 +1077,12 @@ questions to ask, industry basics and a first-90-days plan. It prints on one lan
     jobs a copy of the structure.
   - Two update buttons appear when you change the role or industry, and in steps 4 and 5:
     **Update, keep my edits and ticks** rewrites only the lines you have not edited and leaves
-    every tick alone; **Update, overwrite everything** replaces all of it. With a Claude API key
-    the proposal is Claude's and runs in the background; without one the app's own list for the
+    every tick alone; **Update, overwrite everything** replaces all of it. With an AI service
+    the proposal is the AI's and runs in the background; without one the app's own list for the
     role is used. **Undo the last update** puts the old structure back.
   - Sheets follow the profile only after you save step 6, and an update needs a fresh save. Sheets
     already built stay as they are until you build them again. What is decided in code from the
-    saved profile, never by Claude at build time: which sections are on or off, the band's kind
+    saved profile, never by the AI at build time: which sections are on or off, the band's kind
     and heading, and the story split. The rules for figures, sources and verified facts do not
     change with a profile.
   - Two new sections can also be ticked on any sheet under Add sections: **Topics and depth** and
@@ -1100,7 +1100,7 @@ questions to ask, industry basics and a first-90-days plan. It prints on one lan
   - A section research finds nothing for is left off, and the page says "Nothing found for" with
     its name, instead of being filled with guesses. The same rules apply as elsewhere: a company
     figure needs a source, and a "Yours" line in Numbers to know needs a verified fact.
-  - Your own section's title and request go to Claude as you typed them, so keep pay and contact
+  - Your own section's title and request go to the AI as you typed them, so keep pay and contact
     details out. Its lines follow the company rules but have no checks of their own.
   - Each added section makes the page longer. The sheet warns when it runs past one printed page.
   - The prompt pack asks for the sections already added to the sheet.
@@ -1114,7 +1114,7 @@ questions to ask, industry basics and a first-90-days plan. It prints on one lan
 - **Story cards** use your verified facts and best answers only. A story the round needs that no
   fact gives prints as a card to fill in ("prepare a story: ..."). Expected questions then point at
   "Story 2" instead of repeating it.
-- **One page:** Claude is held to about 1,150 words, each page has its own line limits, and columns
+- **One page:** the AI is held to about 1,150 words, each page has its own line limits, and columns
   are evened out. If a sheet still runs long, the list above it says so.
 - **No company research:** a sheet is never printed with silently empty company sections. If the
   search finds nothing, or From what's in the app has nothing saved, the page says **No company
@@ -1140,13 +1140,13 @@ questions to ask, industry basics and a first-90-days plan. It prints on one lan
   fitting story prints as "fill in: prepare a story: ..." instead of leaning on a weaker one.
 - **The intro** is at most 55 words and two numbers, so it can be said in 20 seconds. A generated
   intro is cut at a sentence end; one you wrote or imported is never cut, only flagged.
-- **Lines to check:** after each build one small Claude check, plus checks the app runs itself,
+- **Lines to check:** after each build one small AI check, plus checks the app runs itself,
   list above the sheet any figure about you that no cited fact gives (also when reworded, such as
   "nearly 60%"), personal topics used as common ground, and an intro that runs long. Nothing is
   rewritten for you.
 - **Second logistics line:** how the round is held and for how long, the company's office, and the
   posted pay range when research found one on the company's own job post. It comes from the app's
-  records and is never sent to Claude. Your own pay notes never appear.
+  records and is never sent to the AI. Your own pay notes never appear.
 - **Marks:** a gray "fill in" tag is a claim about you with no verified fact behind it. On imported
   sheets, "not from a verified fact" and "no source" mark lines to check. Generated sheets leave out
   company figures that have no source. Small numbers point to the sources in the footer.
@@ -1191,7 +1191,7 @@ Star an answer as **Useful** (in What they said) to mark one worth reusing in yo
   **Untick all** work on the whole list or one sheet) and **Import ticked questions**.
 - Questions on an interview that are not in the library can be saved to it from the interview
   page, tagged with the company, the interview and the interviewers' roles.
-- Everything here runs on this computer; nothing is sent to Claude.
+- Everything here runs on this computer; nothing is sent to the AI.
 
 ### Step 7. Write your best answers
 
@@ -1205,7 +1205,7 @@ library as a draft (one per question per methodology).
 - **Seed from a document** imports answers you already wrote (an interview playbook, for example),
   keeps your wording, links claims to verified facts, and adds them as drafts after you review them.
 - A playbook saved as a single **.html page** (sections of questions, each with a model answer and,
-  optionally, an outcome-first version) is read on this computer instead, with no Claude call. Each
+  optionally, an outcome-first version) is read on this computer instead, with no AI call. Each
   question keeps its theme, the rounds it came up in and its coaching notes. The answer becomes a
   Classic draft and the outcome-first version an Outcome first draft. Nothing is linked to a fact yet, so every
   claim is a gap until you link one. Importing a newer copy matches the questions you already have.
@@ -1219,7 +1219,7 @@ library as a draft (one per question per methodology).
   every job page. Each item can be left out on its own, and anything like what you already have is
   pointed out first: a proof point like one of your facts (word-for-word repeats are skipped, look-alikes
   wait under Similar facts on your Profile), a lesson like one of yours (keep yours, use the new one
-  instead, or keep both), and an upgrade that would replace the one a question has. After saving, **Link my facts** asks Claude which verified facts back each imported
+  instead, or keep both), and an upgrade that would replace the one a question has. After saving, **Link my facts** asks the AI which verified facts back each imported
   sentence. It never changes the wording.
 - **Lessons followed.** On **Interviews, Lessons learned** open a lesson and give it a check: what
   counts as kept, what counts as missed, which answers it applies to, and whether it is judged in each
@@ -1243,13 +1243,13 @@ library as a draft (one per question per methodology).
   count is shown but not credited as kept.
 - **Possible lessons.** The right column of **Lessons learned** shows what your own calls suggest you
   add, with no AI: counts that go past their limit, rubric parts that average under 3 of 5 on answers
-  already scored (your own score wins where you changed Claude's), and do-better points from your
+  already scored (your own score wins where you changed the AI's), and do-better points from your
   debriefs. A count or a score must show in two calls; one seen once waits under **Seen in one call
   only**. Open a row for each call's number and where it showed. **Add** makes it a lesson: a counted
-  one starts at once with the number shown, one for Claude to judge arrives with scoring off. **Same
+  one starts at once with the number shown, one for the AI to judge arrives with scoring off. **Same
   as** marks it as covered by a lesson you have. **X** dismisses it, and a count or score comes back
   only when it gets a quarter worse. A debrief point dismissed here is kept for its job only, as on
-  the job's Lessons tab. **Look deeper with AI** is optional: Claude reads your own answers from up to
+  the job's Lessons tab. **Look deeper with AI** is optional: the AI reads your own answers from up to
   six recent labeled calls for habits counting can't find. Each finding must point at a real answer,
   and running it again replaces the ones you haven't decided on.
 - **Lessons on a job.** A job's **Lessons** tab opens with four cards: lessons followed in this job,
@@ -1276,7 +1276,7 @@ limited to one targeted role.
   questions. Short or opinion answers are fine as answers, but they are not stories.
 - **Questions, Stories** is where you keep them. Write one with **New story**, start one from an
   achievement on your Profile with **Draft from an achievement**, or press **Draft from my answers**:
-  Claude reads your best answers that tell no story yet and are at least 60 words long and proposes
+  The AI reads your best answers that tell no story yet and are at least 60 words long and proposes
   stories, or says an answer tells a story you already have. Nothing is saved until you press Save, and
   your answers don't change. Each story shows how finished it is: Complete, a part missing, No number
   in the result, or Only a title so far. Link the answers that tell each story under the editor.
@@ -1297,19 +1297,19 @@ are described in [rubrics/README.md](../rubrics/README.md).
 **Review scores (the quick part)**
 
 1. Answers from imported interviews wait unscored. Press **Score all**: the card shows how many,
-   the estimated cost and time first. Claude scores each with the newest Classic rubric for its
+   the estimated cost and time first. The AI scores each with the newest Classic rubric for its
    question type, a few at a time, in the background; you can leave the page.
-2. Open **Review the next answer**. Each dimension shows Claude's score and reason in a dashed box,
-   with your score preset to Claude's. Change any you disagree with and add a short note on why.
-   **Agree with all and next** (or the A key) keeps Claude's scores; **Save and next** (S) saves
+2. Open **Review the next answer**. Each dimension shows the AI's score and reason in a dashed box,
+   with your score preset to the AI's. Change any you disagree with and add a short note on why.
+   **Agree with all and next** (or the A key) keeps the AI's scores; **Save and next** (S) saves
    your changes. The metric cards count what is waiting, agreed and changed.
 3. Each answer shows its **Delivery facts** beside the rubric, and the list has columns for
    fillers, length, lead-in, hedges, I vs we and numbers, with filters such as **Fillers over
    target** and **No numbers**. Imported answers are counted as written, since transcripts often
    leave out um and uh.
-4. **Clean up this answer** (on an answer's page) asks Claude to rebuild it from your own key
+4. **Clean up this answer** (on an answer's page) asks the AI to rebuild it from your own key
    points in the shape of Classic (STAR) or Outcome first, at a spoken length. Every sentence is
-   marked: your point reworded, from a verified fact, added by Claude, or a gap you must fill (a
+   marked: your point reworded, from a verified fact, added by the AI, or a gap you must fill (a
    missing number is never guessed). The app checks each mark itself: words said to be yours must
    be in your answer, and any number must be in your answer or a cited fact. **Save as my best
    answer** keeps it as a Draft best answer until verified facts back each sentence. Your answer
@@ -1318,11 +1318,11 @@ are described in [rubrics/README.md](../rubrics/README.md).
 **Check the scorer (the blind part)**
 
 1. Leave about 5 answers of each question type you care about unreviewed: once you have seen
-   Claude's score you can't judge it fairly, so reviewed answers drop out of this list.
+   the AI's score you can't judge it fairly, so reviewed answers drop out of this list.
 2. Grade those answers from 1 to 5 on each rubric dimension (at least 2 dimensions per answer),
-   without seeing Claude's score. Classic and Outcome first are graded separately (switch at the top of the
+   without seeing the AI's score. Classic and Outcome first are graded separately (switch at the top of the
    page). **Grade the next answer** picks from the type with the fewest blind grades. After you
-   save, the page shows your grade beside Claude's; a regrade made after that no longer counts.
+   save, the page shows your grade beside the AI's; a regrade made after that no longer counts.
 3. **Run the agreement check** once you have at least 10 blind grades. The app scores the same
    answers and counts an answer as agreeing when every gated dimension you graded is within one
    point of you. Classic rubrics gate on every dimension; Outcome first rubrics leave delivery (and a few
@@ -1341,7 +1341,7 @@ are described in [rubrics/README.md](../rubrics/README.md).
 
 1. The **Rubrics** tab lists the twelve rubrics (six question types, Classic and Outcome first). Open one
    to see its weights, the 1/3/5 anchors, the targets, which dimensions are in the check and
-   whether it is calibrated. The last column shows how often you changed Claude's score on each
+   whether it is calibrated. The last column shows how often you changed the AI's score on each
    dimension, with your notes: a dimension you keep changing is the one to reword.
 2. **Make my version** opens a copy you can edit: names, weights (whole percent, adding up to
    100), anchors, red flags, targets, and **In the check** per dimension. For example, on a Classic
@@ -1387,7 +1387,7 @@ or interviewer.
 order: a motivation opener, core questions across the role's competencies, a curveball, and a
 closing question.
 
-- After an answer, Claude may ask one short follow-up, up to 3 per interview.
+- After an answer, the AI may ask one short follow-up, up to 3 per interview.
 - Scoring happens once, at the end, followed by a debrief: how it would land, three fixes, what to
   keep doing, and which competencies the interview showed.
 - It needs at least three questions in your bank (for the chosen role, if you pick one).
@@ -1440,15 +1440,15 @@ sheet, or click the interview on Home. It has three tabs.
 under it: how it went, what they asked and what you discussed, what went well, what to do better,
 and next steps.
 
-- **Fill in from the transcript** (once a transcript or notes are attached) has Claude write what
+- **Fill in from the transcript** (once a transcript or notes are attached) has the AI write what
   they asked grouped by topic, a heading with a few points under it, plus what went well and what
-  to do better, each tied to a moment in the call. Empty boxes take Claude's text as a draft; a box
-  you already wrote keeps your words and shows Claude's version beside it to use, add below yours,
+  to do better, each tied to a moment in the call. Empty boxes take the AI's text as a draft; a box
+  you already wrote keeps your words and shows the AI's version beside it to use, add below yours,
   or dismiss. Nothing is kept until you **Save debrief**.
 - Tick **Also import what they asked as interview notes** to send the topics to Sources, tagged
   with the company, role and interviewers, ready to extract questions into your bank.
-- **Thank-you notes** sit under each interview. **Draft with Claude** writes one short note per
-  interviewer from your debrief and the job's brief; **Write my own** adds blank ones. Claude only
+- **Thank-you notes** sit under each interview. **Draft with AI** writes one short note per
+  interviewer from your debrief and the job's brief; **Write my own** adds blank ones. The AI only
   refers to topics in your notes and leaves [placeholders] for anything it does not know. Copy each
   into your own mail and **Mark as sent**; the app sends nothing. Drafting again rewrites only notes
   not yet marked sent.
@@ -1508,7 +1508,7 @@ the data that was there is moved to `data\pre-restore-<date>\` rather than delet
 **Questions and answers outside the app.** The same page exports your question bank as Markdown,
 CSV or JSON: each question with its type, your categories, theme, regions, other wordings, the
 questions asked together with it, the jobs and people who asked it, your best answers, and (each
-ticked by default) Claude's draft answers, practice answers, your questions to ask with what
+ticked by default) the AI's draft answers, practice answers, your questions to ask with what
 interviewers said back, lessons learned and stories. CSV with any of those last three ticked
 downloads as a ZIP of CSV files. That file is not encrypted, so keep it somewhere private.
 
@@ -1538,16 +1538,16 @@ organization at [Anthropic's API prices](https://www.anthropic.com/pricing#api).
 another online service is billed by that service, and one you give to a model on this computer costs
 nothing per use. The table assumes Claude.
 
-| Action | Sends to Claude | Relative cost |
+| Action | Sends to the AI | Relative cost |
 | --- | --- | --- |
 | Extract questions | The transcript or notes text | Medium, once per source |
 | Extract facts | Your CV or LinkedIn profile PDF text | Medium, once per document |
-| Import a LinkedIn ZIP, with the Claude box ticked | Your job descriptions and About section only | Small, once per import |
+| Import a LinkedIn ZIP, with the AI box ticked | Your job descriptions and About section only | Small, once per import |
 | Score a practice answer, with a suggested answer | Question, your transcript, delivery figures, verified facts | Small, every answer: your main cost |
 | Analyze a job description | The job description and your bank's question wording | Medium, once per role |
 | Seed the library from a document | The document, verified facts, question wording (a playbook .html page sends nothing) | Medium, once |
 | Link my facts (after a playbook import) | The imported answers' sentences and your verified facts | Small, about one request per 8 answers |
-| Ask Claude too (Similar facts on Profile) | The type and text of your profile facts | Small, one request |
+| Ask AI too (Similar facts on Profile) | The type and text of your profile facts | Small, one request |
 | Mock interview | Each answer to decide on a follow-up, then everything for the debrief | Larger, per interview |
 | Company brief | Company name and role title; up to 5 web searches | About $0.05 for searches plus tokens |
 | Interview pack, AI Assessment | The company's name and the pack's text | Small to medium, once per pack |
@@ -1560,7 +1560,7 @@ nothing per use. The table assumes Claude.
 | Agreement check | The answers you graded, scored again | Medium, each run |
 | Thank-you drafts | The job's brief, the interview name and date, interviewer names, your debrief notes | Small, per interview |
 | Debrief, Fill in from the transcript | The interview's name, its interviewers and its transcript or notes | Small to medium, per interview |
-| Rounds, Ask Claude to read the process | The job's rounds, its transcripts and notes, your debriefs' next steps and any text you paste | Small to medium, per read |
+| Rounds, Ask the AI to read the process | The job's rounds, its transcripts and notes, your debriefs' next steps and any text you paste | Small to medium, per read |
 | Suggest prep questions | The job's brief, the round's name, interviewers' roles and the questions asked (not your answers) | Small, per interview |
 | Draft best answers (on an interview) | Each question, your answer and your verified facts | Small, per question |
 | Cheat sheet import of a PDF or plain text | The sheet's text, to sort it into sections | A few cents |
@@ -1570,11 +1570,11 @@ nothing per use. The table assumes Claude.
 | Check a call against your lessons | Your lessons and the call's transcript | Small to medium, per call |
 | Dig deeper, or Fill details, on a company | The company's name and the topic; web searches | Searches plus tokens |
 
-[SECURITY.md](../SECURITY.md#what-is-sent-to-claude) has the complete list, with exactly what each
+[SECURITY.md](../SECURITY.md#what-is-sent-to-the-ai) has the complete list, with exactly what each
 one sends.
 
 When a practice session, mock interview or thank-you draft is for a job, that job's brief (see
-Step 1, "What Claude sees") goes with it. Scoring itself never gets the brief, so scores stay
+Step 1, "What the AI sees") goes with it. Scoring itself never gets the brief, so scores stay
 comparable across jobs and with your agreement check.
 
 To spend less, switch to Sonnet 5.5 in Settings for everyday practice.
@@ -1593,9 +1593,9 @@ plan credits or discounts change what you are billed, so your actual bill is on 
 - **Stays on your computer, encrypted:** the database, every uploaded file and recording, your notes,
   briefs, cheat sheets, job details (pay, cover letters, interview dates), the AI usage log,
   your AI service keys and calendar links. Audio is never sent anywhere when a local speech model is set up.
-- **Sent to Claude, only when you press the button for it:** the text listed in the table above.
-  Anthropic handles it under its API data-retention policy. [SECURITY.md](../SECURITY.md#what-is-sent-to-claude)
-  lists every Claude call and marks which are optional.
+- **Sent to the AI, only when you press the button for it:** the text listed in the table above.
+  For Claude, Anthropic handles it under its API data-retention policy. [SECURITY.md](../SECURITY.md#what-is-sent-to-the-ai)
+  lists every AI call and marks which are optional.
 - **Sent to another AI service, only if you add one:** the text of the tasks you give to it, under
   that service's own terms. A model on this computer (Ollama, LM Studio) keeps that text here.
 - **Prompt packs** for cheat sheets are not sent by the app: you paste them into claude.ai, where
@@ -1605,7 +1605,7 @@ plan credits or discounts change what you are billed, so your actual bill is on 
 - **Web searches** for company research and cheat sheets run on the side of the AI service that does the
   task (Anthropic for Claude); its search provider sees the queries.
 - **Calendar feeds** (only if you connect one): your computer downloads each calendar from Google or
-  Microsoft when you unlock and when you click Refresh. Nothing from a calendar goes to Claude.
+  Microsoft when you unlock and when you click Refresh. Nothing from a calendar goes to the AI.
 - **Browser captions** (only when no local speech model is set up): Chrome sends the audio to
   Google, Edge to Microsoft.
 
@@ -1624,7 +1624,7 @@ See [SECURITY.md](../SECURITY.md) for the encryption design and its known limits
 | `npm run setup` shows `[FAIL] Native packages` | A download was cut off, or antivirus held a file | Run `npm run setup` again; if it still fails, delete `node_modules` and retry |
 | `npm run setup:update` says the app is running | Port 3000 is in use | Stop the app with `Ctrl+C`, then run it again |
 | Back at the unlock screen | Auto-lock after idle time, or the server restarted | Unlock again; adjust `CALLBACKIQ_IDLE_LOCK_MINUTES` |
-| A page asks for a Claude API key | No AI service is connected, or none is picked for your tasks | Under Settings, AI models and usage, add a Claude key, or add another service and pick it under **Model for each task** |
+| A page asks you to connect an AI service | No AI service is connected, or none is picked for your tasks | Under Settings, AI models and usage, add a Claude key, or add another service and pick it under **Model for each task** |
 | Key check fails | Key revoked, no credits, or a typo | Check the key and billing on the AI service's website (for Claude, the Claude Console) |
 | Speech page finds no models | Handy has not downloaded one, or a custom folder | Settings, Speech model, Download beside Parakeet Unified English, or download Parakeet in Handy |
 | Transcription fails with an ffmpeg error | ffmpeg not on PATH | Install ffmpeg (see [1.1](#11-prerequisites)) and reopen the terminal, or set `FFMPEG_PATH` |

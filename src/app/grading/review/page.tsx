@@ -32,7 +32,7 @@ const SCORE_ALL_CONCURRENCY = 3;
 /** Hover text for the table's column headers: what each shows, an example where it helps, and what it measures. */
 const COLUMN_HINTS = {
   score:
-    "Claude's overall score, 0 to 100, against the rubric for this question type.\nUncalibrated means the scorer check has not passed yet for that rubric, so treat the number as a first opinion.",
+    "The AI's overall score, 0 to 100, against the rubric for this question type.\nUncalibrated means the scorer check has not passed yet for that rubric, so treat the number as a first opinion.",
   fillers:
     "Filler words such as um, uh, like and you know (Settings, Words counted), with the count per minute.\nImported transcripts often drop um and uh, so those count as written. Highlighted means over the target.",
   length: "How long the answer runs. ≈ means estimated from the word count at 150 words a minute, when there is no recording.\nHighlighted means outside the target for this question type.",
@@ -41,7 +41,7 @@ const COLUMN_HINTS = {
   iwe:
     "How often you say I, me or my against we, us or our.\nExample: \"I led the rollout and we cut costs 30%\" is 1\u00a0:\u00a01.\nIt measures ownership: behavioral answers should lean on I, so the interviewer hears what you did.",
   numbers: "Figures, amounts and counts in the answer, such as 30%, $2M or 12 people.\nHighlighted at 0: a number makes the result concrete.",
-  status: "Waiting: you have not looked at Claude's score yet.\nAgreed: you kept every score.\nChanged N: you changed N of the rubric's dimensions.",
+  status: "Waiting: you have not looked at the AI's score yet.\nAgreed: you kept every score.\nChanged N: you changed N of the rubric's dimensions.",
 } as const;
 
 export default async function ReviewScoresPage({ searchParams }: { searchParams: Promise<{ error?: string; method?: string; done?: string; f?: string }> }) {
@@ -95,7 +95,7 @@ export default async function ReviewScoresPage({ searchParams }: { searchParams:
   return (
     <>
       <PageHeader title="Scoring">
-        Claude scores your answers first. Go through them and agree, or change a score and say why. It is quicker than
+        The AI scores your answers first. Go through them and agree, or change a score and say why. It is quicker than
         grading from scratch, and your changes show where a rubric needs work.
       </PageHeader>
       <ScoringTabs active="review" />
@@ -121,21 +121,21 @@ export default async function ReviewScoresPage({ searchParams }: { searchParams:
           label="Scored · waiting"
           value={`${summary.scored} · ${summary.waiting}`}
           tone={summary.waiting ? "warn" : undefined}
-          title="Answers Claude scored, and how many of them still wait for your review"
+          title="Answers the AI scored, and how many of them still wait for your review"
         />
         <MetricCard
           icon={<CheckCheck />}
           label="Agreed · changed"
           value={`${summary.agreed} · ${summary.changed}`}
           detail={below(summary.changed ? "Changes are rubric hints" : undefined)}
-          title="Of the answers you reviewed: how many you left as Claude scored them, and how many you changed"
+          title="Of the answers you reviewed: how many you left as the AI scored them, and how many you changed"
         />
         <MetricCard
           icon={<Scale />}
           label="Average score"
           value={averages ? `${Math.round(averages.claude)} · ${Math.round(averages.you)}` : "—"}
-          detail={below(averages ? `Claude · you, ${averages.count} reviewed` : "Review an answer to compare")}
-          title="Average 0-100 score, Claude's against yours, over the answers you reviewed. Answers you agreed with count the same for both."
+          detail={below(averages ? `The AI · you, ${averages.count} reviewed` : "Review an answer to compare")}
+          title="Average 0-100 score, the AI's against yours, over the answers you reviewed. Answers you agreed with count the same for both."
         />
         <MetricCard
           icon={<MessageCircleWarning />}
@@ -172,7 +172,7 @@ export default async function ReviewScoresPage({ searchParams }: { searchParams:
             <form action={scoreAllAction} className="space-y-3">
               <p className="text-sm text-text">
                 {unscored.length} {unscored.length === 1 ? "answer" : "answers"} from imported interviews {unscored.length === 1 ? "has" : "have"} no score yet.
-                Claude scores each against the newest Classic rubric for its question type, a few at a time, in the background.
+                The AI scores each against the newest Classic rubric for its question type, a few at a time, in the background.
               </p>
               <p className="text-sm text-muted">
                 {estimate
@@ -182,16 +182,16 @@ export default async function ReviewScoresPage({ searchParams }: { searchParams:
               </p>
               {!claude.ready ? (
                 <p className="text-sm text-muted">
-                  Needs a Claude API key.{" "}
+                  Needs an AI service.{" "}
                   <Link href="/settings" className="font-bold text-accent-text underline">
-                    Add it in Settings
+                    Connect one in Settings
                   </Link>
                   .
                 </p>
               ) : null}
               <SubmitButton
                 lastRun={aiLastRun("score-all")}
-                title="Scores every unscored answer from your imported interviews with Claude (uses your API key)"
+                title="Scores every unscored answer from your imported interviews with the AI (uses your AI service)"
                 icon={<Sparkles />}
                 disabled={!claude.ready}
                 pending="Scoring…"
@@ -203,8 +203,8 @@ export default async function ReviewScoresPage({ searchParams }: { searchParams:
         </Card>
         <Card title="Keep some blind" icon={<ClipboardCheck />}>
           <p className="text-sm text-text">
-            Reviewing is fast, but once you have seen Claude&apos;s score you can&apos;t judge it fairly. So the scorer check uses
-            only answers you grade <strong>before</strong> seeing Claude&apos;s score. Leave about {MIN_ANSWERS_PER_RUBRIC} answers
+            Reviewing is fast, but once you have seen the AI&apos;s score you can&apos;t judge it fairly. So the scorer check uses
+            only answers you grade <strong>before</strong> seeing the AI&apos;s score. Leave about {MIN_ANSWERS_PER_RUBRIC} answers
             of each question type you care about for{" "}
             <Link href={`/grading${q}`} className="font-semibold text-accent-text underline">
               Check the scorer
@@ -243,12 +243,12 @@ export default async function ReviewScoresPage({ searchParams }: { searchParams:
       {list.length ? (
         <SortableTable
           id="reviews"
-          caption="Answers Claude scored"
+          caption="Answers the AI scored"
           columns={[
             { key: "question", label: "Answer to" },
             { key: "type", label: "Type" },
             { key: "from", label: "From", tdClassName: "text-muted" },
-            { key: "score", label: "Claude", hint: COLUMN_HINTS.score },
+            { key: "score", label: "AI", hint: COLUMN_HINTS.score },
             { key: "fillers", label: "Fillers", hint: COLUMN_HINTS.fillers },
             { key: "length", label: "Length", hint: COLUMN_HINTS.length },
             { key: "leadIn", label: "Lead-in", hint: COLUMN_HINTS.leadIn },

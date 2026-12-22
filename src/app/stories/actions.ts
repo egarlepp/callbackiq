@@ -96,7 +96,7 @@ export async function linkAnswerAction(form: FormData): Promise<void> {
 export async function draftStoriesAction(): Promise<void> {
   const ctx = await requireUnlocked();
   const client = await claudeClient();
-  if (!client) redirect(withParam(DRAFTS, "error", "Add your Claude API key in Settings first."));
+  if (!client) redirect(withParam(DRAFTS, "error", "Connect an AI service in Settings first."));
   const n = draftableAnswers(ctx.database.db).sendable.length;
   if (!n) redirect(withParam(DRAFTS, "error", "No best answer without a story is long enough to hold one."));
   const run = startBackgroundRun(

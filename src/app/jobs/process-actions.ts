@@ -237,7 +237,7 @@ export async function linkStepAction(roleId: string, stepId: string, form: FormD
 export async function readProcessAction(roleId: string, form: FormData): Promise<void> {
   const ctx = await requireUnlocked();
   const client = await claudeClient({ roleId });
-  if (!client) redirect(`${jobPath(roleId)}?error=${encodeURIComponent("Add your Claude API key in Settings first.")}#rounds`);
+  if (!client) redirect(`${jobPath(roleId)}?error=${encodeURIComponent("Connect an AI service in Settings first.")}#rounds`);
   const db = ctx.database.db;
   const pasted = str(form, "pasted") || null;
   const today = localIsoDate(new Date());
@@ -245,8 +245,8 @@ export async function readProcessAction(roleId: string, form: FormData): Promise
   startBackgroundRun(ctx, { feature: "hiring-process", key: `hiring-process:${roleId}`, label: `Hiring process read: ${jobLabel(db, roleId)}`, href }, async () => {
     const found = await readProcessWithClaude(db, client, roleId, pasted, today);
     const note = found
-      ? `Claude found ${found} new ${found === 1 ? "round" : "rounds"}. Check them below, then add the ones you want.`
-      : "Claude found no new rounds. Check what it matched below.";
+      ? `The AI found ${found} new ${found === 1 ? "round" : "rounds"}. Check them below, then add the ones you want.`
+      : "The AI found no new rounds. Check what it matched below.";
     return { message: note, href: back(roleId, null, note) };
   });
   redirect(href);
@@ -264,7 +264,7 @@ export async function applyProposalAction(roleId: string, form: FormData): Promi
         : [],
     );
     added = applyProposal(db, roleId, picks);
-    if (added) logJobActivity(db, roleId, `Added ${added} ${added === 1 ? "round" : "rounds"} from Claude's read of the process`);
+    if (added) logJobActivity(db, roleId, `Added ${added} ${added === 1 ? "round" : "rounds"} from the AI's read of the process`);
   } catch (err) {
     redirect(failed(roleId, err));
   }

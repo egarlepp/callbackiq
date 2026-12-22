@@ -40,15 +40,15 @@ export function SimilarFacts({ pairs, hasFacts, hasKey, factCount }: { pairs: re
           lastRun={aiLastRun("similar-facts")}
           variant="ghost"
           icon={<Sparkles />}
-          pending="Claude is reading your facts…"
+          pending="The AI is reading your facts…"
           disabled={!hasKey || factCount < 2}
           title={
             hasKey
-              ? `Sends the type and text of your ${factCount} facts to the Claude API in one request, to find repeats worded differently. Nothing is changed until you decide.`
-              : "Add a Claude API key in Settings first."
+              ? `Sends the type and text of your ${factCount} facts to the AI in one request, to find repeats worded differently. Nothing is changed until you decide.`
+              : "Connect an AI service in Settings first."
           }
         >
-          Ask Claude too
+          Ask AI too
         </SubmitButton>
       </form>
     </div>
@@ -58,8 +58,8 @@ export function SimilarFacts({ pairs, hasFacts, hasKey, factCount }: { pairs: re
       <Card id="similar" title="Similar facts" icon={<GitCompareArrows />} actions={check} className="mb-6">
         <p className="text-sm text-muted">
           Nothing waiting. Imports point out facts that look like ones you have. Check for similar facts looks through the ones already saved on
-          this computer, matching shared words. Ask Claude too also catches the same claim in different words; it sends the type and text of
-          your facts to the Claude API in one request.
+          this computer, matching shared words. Ask AI too also catches the same claim in different words; it sends the type and text of
+          your facts to the AI in one request.
         </p>
       </Card>
     );
@@ -77,7 +77,7 @@ export function SimilarFacts({ pairs, hasFacts, hasKey, factCount }: { pairs: re
               {p.score === null ? (
                 <>
                   <Sparkles className="size-3.5" aria-hidden />
-                  Claude: {p.note ?? "these say the same thing."}
+                  The AI: {p.note ?? "these say the same thing."}
                 </>
               ) : (
                 similarityLabel(p.score)

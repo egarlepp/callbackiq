@@ -97,9 +97,9 @@ export function LessonsTab({
         disabled={!hasKey || toCheck === 0}
         title={
           !hasKey
-            ? "Add your Claude API key in Settings first"
+            ? "Connect an AI service in Settings first"
             : toCheck
-              ? `Checks the ${toCheck} ${toCheck === 1 ? "round" : "rounds"} with a labeled transcript and no current check against your scored lessons. Rounds already checked are skipped (sends your answers, what was said just before each, and those lessons; uses your API key)`
+              ? `Checks the ${toCheck} ${toCheck === 1 ? "round" : "rounds"} with a labeled transcript and no current check against your scored lessons. Rounds already checked are skipped (sends your answers, what was said just before each, and those lessons; uses your AI service)`
               : "Every done round with a labeled transcript is already checked. A round is checked again only when its transcript or your lessons change."
         }
         icon={<RefreshCw />}

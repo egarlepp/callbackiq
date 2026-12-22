@@ -52,8 +52,8 @@ export function ExtractButton({ item, hasKey }: { item: JobImport; hasKey: boole
         disabled={!hasKey}
         title={
           hasKey
-            ? `Claude pulls the interview questions out of this import (uses your API key). ${aiLastRun(`extract-questions:${item.id}`)}`.trim()
-            : "Add your Claude API key in Settings to extract"
+            ? `The AI pulls the interview questions out of this import (uses your AI service). ${aiLastRun(`extract-questions:${item.id}`)}`.trim()
+            : "Connect an AI service in Settings to extract"
         }
         className={`${smallButton} disabled:cursor-not-allowed disabled:opacity-50`}
       >

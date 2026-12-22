@@ -27,7 +27,7 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
-    version: "1.75.2",
+    version: "1.76.0",
     date: "2026-12-22",
     summary: "Long cheat sheets attach, and any sheet's file can open in its own browser tab.",
     groups: [
@@ -35,9 +35,25 @@ export const RELEASES: readonly Release[] = [
         area: "Cheat sheets",
         items: [
           "A sheet is no longer refused for being long. One that does not fit the one-page layout opens as the file you attached, with nothing left out, and says why.",
-          "Open in a browser tab shows a sheet's file in its own tab. The file stays in the app; an HTML file's buttons, filters, flash cards and quizzes work there, cut off from your data and the internet. Saved scores are not kept.",
+          "Open in a browser tab shows a sheet's file in its own tab. The file stays in the app; an HTML file's buttons, filters, flash cards and quizzes work there, cut off from your data, with internet requests blocked. Saved scores are not kept.",
           "Inside the app, a sheet with scripts says they are switched off, why, and what won't work.",
           "A file over 5 MB is still refused, and the message now says its size, the limit and what to do instead.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "1.75.2",
+    date: "2026-12-22",
+    summary: "The app's wording fits whichever AI you connect, not only Claude.",
+    groups: [
+      {
+        area: "AI",
+        items: [
+          "Messages that asked for a Claude API key now ask you to connect an AI service: Claude, another online service or a model on your computer",
+          "Buttons and labels say AI: What the AI sees, Ask AI too, Draft with AI, Analyze with AI, Label speakers with AI",
+          "When an AI request fails in the background and the app no longer knows which service it was, the message no longer blames Claude",
+          "Claude is still named where only Claude is meant: its key, its models and its prices in Settings",
         ],
       },
     ],

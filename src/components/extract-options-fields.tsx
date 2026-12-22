@@ -65,7 +65,7 @@ export function ExtractOptionsFields({
         ))}
       </ul>
       <p className="mt-1.5 text-xs text-muted">
-        {available ? "Each tick is one more Claude call, a few cents each." : unavailableNote}
+        {available ? "Each tick is one more AI call, a few cents each." : unavailableNote}
       </p>
     </fieldset>
   );

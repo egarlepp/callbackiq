@@ -76,7 +76,7 @@ export async function saveLessonCheckAction(id: string, form: FormData): Promise
 export async function draftChecksAction(): Promise<void> {
   const ctx = await requireUnlocked();
   const client = await claudeClient();
-  if (!client) redirect(`/lessons?error=${encodeURIComponent("Add a Claude API key in Settings to draft checks.")}`);
+  if (!client) redirect(`/lessons?error=${encodeURIComponent("Connect an AI service in Settings to draft checks.")}`);
   const { db } = ctx.database;
   startBackgroundRun(ctx, { feature: "lesson-checks", key: "lesson-checks", label: "Draft checks for your lessons", href: "/lessons" }, async () => {
     const n = await draftMissingChecks(db, client);
@@ -146,7 +146,7 @@ export async function reopenPossibleLessonAction(key: string): Promise<void> {
 export async function lookDeeperAction(): Promise<void> {
   const ctx = await requireUnlocked();
   const client = await claudeClient();
-  if (!client) redirect(possibleError(new Error("Add a Claude API key in Settings to look deeper with AI.")));
+  if (!client) redirect(possibleError(new Error("Connect an AI service in Settings to look deeper with AI.")));
   const { db } = ctx.database;
   const href = "/lessons#possible";
   startBackgroundRun(ctx, { feature: "lesson-suggestions", key: "lesson-suggestions", label: "Look for lessons in your calls", href }, async () => {

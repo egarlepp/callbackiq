@@ -418,12 +418,12 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
       ) : null}
       {sp.aiStarted ? (
         <Banner tone="ok">
-          Claude is writing AI answers for {sp.aiStarted} {sp.aiStarted === "1" ? "question" : "questions"} in the background. You can keep working; a notice shows when it ends.
+          Writing AI answers for {sp.aiStarted} {sp.aiStarted === "1" ? "question" : "questions"} in the background. You can keep working; a notice shows when it ends.
         </Banner>
       ) : null}
       {sp.catStarted ? (
         <Banner tone="ok">
-          Claude is setting categories for {sp.catStarted} {sp.catStarted === "1" ? "question" : "questions"} in the background. You can keep working; a notice shows when it ends.
+          Setting categories for {sp.catStarted} {sp.catStarted === "1" ? "question" : "questions"} in the background. You can keep working; a notice shows when it ends.
         </Banner>
       ) : null}
       {sp.catRunning ? <Banner tone="info">Categories are already being set. Nothing new was started; wait for that run to finish.</Banner> : null}

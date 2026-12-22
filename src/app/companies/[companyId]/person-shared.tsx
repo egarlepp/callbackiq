@@ -63,8 +63,8 @@ export function PersonShared({ companyId, personId, name, details }: { companyId
                         type="submit"
                         title={
                           d.useInNotes
-                            ? "Claude may use this line when drafting a thank-you note to them. Click to stop that."
-                            : "Claude doesn't see this line. Click to let Claude use it when drafting a thank-you note to them."
+                            ? "The AI may use this line when drafting a thank-you note to them. Click to stop that."
+                            : "The AI doesn't see this line. Click to let the AI use it when drafting a thank-you note to them."
                         }
                         className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${d.useInNotes ? "bg-people-soft text-people" : "border border-line text-muted hover:border-accent"}`}
                       >
@@ -85,7 +85,7 @@ export function PersonShared({ companyId, personId, name, details }: { companyId
         </div>
       ) : (
         <p className="mt-1 text-xs text-muted">
-          Nothing yet. On a transcript, use About the people to have Claude find what they said about themselves, or Keep about them on a part of Who
+          Nothing yet. On a transcript, use About the people to have the AI find what they said about themselves, or Keep about them on a part of Who
           said what. You can also add a line here.
         </p>
       )}
@@ -114,7 +114,7 @@ export function PersonShared({ companyId, personId, name, details }: { companyId
           </SubmitButton>
           <label className="flex items-center gap-2 text-xs text-muted md:col-span-3">
             <input type="checkbox" name="useInNotes" className="size-4" />
-            Claude may use it in thank-you notes to them
+            The AI may use it in thank-you notes to them
           </label>
         </form>
       </details>

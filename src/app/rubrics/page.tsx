@@ -37,7 +37,7 @@ export default async function RubricsPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader title="Scoring">
-        How Claude scores each type of answer. The built-in rubrics are read only; <strong>Make my version</strong> copies
+        How the AI scores each type of answer. The built-in rubrics are read only; <strong>Make my version</strong> copies
         one into your vault so you can change it. New scores use the newest version of each.
       </PageHeader>
       <ScoringTabs active="rubrics" />
@@ -139,7 +139,7 @@ export default async function RubricsPage({ searchParams }: { searchParams: Prom
                   <th className="px-3 py-2 font-semibold">3</th>
                   <th className="px-3 py-2 font-semibold">5</th>
                   <th className="px-3 py-2 font-semibold">In the check</th>
-                  <th className="px-3 py-2 font-semibold">You changed Claude</th>
+                  <th className="px-3 py-2 font-semibold">You changed the AI score</th>
                 </tr>
               </thead>
               <tbody>
@@ -176,7 +176,7 @@ export default async function RubricsPage({ searchParams }: { searchParams: Prom
           {selected.methodology === DEFAULT_METHODOLOGY && gate.has("delivery") ? (
             <p className="mt-3 flex gap-2 text-sm text-muted">
               <Lightbulb className="mt-0.5 size-4 shrink-0 text-accent-text" aria-hidden />
-              On spoken practice Claude gets your measured length, pace and fillers for Delivery; on imported or typed answers it
+              On spoken practice the AI gets your measured length, pace and fillers for Delivery; on imported or typed answers it
               can only judge from the text. Your own version can take Delivery out of the agreement check, as the Outcome first rubrics do.
             </p>
           ) : null}

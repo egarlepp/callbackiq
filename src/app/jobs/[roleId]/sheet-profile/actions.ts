@@ -175,13 +175,13 @@ export async function updateStructureAction(key: string, mode: UpdateMode, form:
     const client = await claudeClient({ roleId: jobId });
     if (!client) {
       await updateStructure(db, null, t, mode);
-      href = at(t, 5, { ok: `Claude is not set up, so the structure came from the app's own list for this role. ${kept} ${review}` });
+      href = at(t, 5, { ok: `The AI is not set up, so the structure came from the app's own list for this role. ${kept} ${review}` });
     } else {
       const label = jobId ? jobLabel(db, jobId) : `role ${getSavedProfile(db, t.id)?.name ?? ""}`.trim();
       startBackgroundRun(ctx, { feature: "role-structure", key: `role-structure:${key}`, label: `Cheat sheet structure: ${label}`, href }, async () => {
         await updateStructure(db, client, t, mode);
-        logOn(db, t, "Updated the cheat sheet structure with Claude");
-        const note = `Claude updated the structure. ${kept} ${review}`;
+        logOn(db, t, "Updated the cheat sheet structure with AI");
+        const note = `The AI updated the structure. ${kept} ${review}`;
         return { message: note, href: at(t, 5, { ok: note }) };
       });
     }
