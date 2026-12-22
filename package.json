@@ -1,6 +1,6 @@
 {
   "name": "callbackiq",
-  "version": "1.77.5",
+  "version": "1.77.6",
   "private": true,
   "description": "Local, encrypted interview-practice app: extract questions from transcripts, practice out loud, get rubric-based feedback.",
   "license": "SEE LICENSE IN LICENSE",
@@ -19,6 +19,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:uploads": "tsx scripts/upload-check.ts",
     "db:generate": "drizzle-kit generate",
     "prepare": "git config core.hooksPath .githooks || true",
     "spike:extract": "tsx scripts/spike-extract.ts",

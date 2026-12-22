@@ -27,6 +27,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.77.6",
+    date: "2026-12-22",
+    summary: "Uploads over 10 MB work again.",
+    groups: [
+      {
+        area: "Fixes",
+        items: [
+          "Restoring a backup, importing a recording and uploading a file work again above 10 MB. Versions 1.77.1 to 1.77.5 cut them short.",
+          "Backups made with those versions are complete and can be restored.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.77.5",
     date: "2026-12-22",
     summary: "What's new is shorter: it lists the last 10 versions.",
