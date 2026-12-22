@@ -114,7 +114,7 @@ export async function attachSheetAction(form: FormData): Promise<void> {
   startBackgroundRun(
     ctx,
     { feature: "sheet-sort", key: `sheet-attach:${roundId ?? pick.stepId ?? roleId ?? details.company ?? "none"}`, label: `Cheat sheet import: ${label}`, href: back },
-    async () => ({ message: "Claude sorted the sheet into sections.", href: await run() }),
+    async () => ({ message: "The AI sorted the sheet into sections.", href: await run() }),
   );
   redirect(back);
 }

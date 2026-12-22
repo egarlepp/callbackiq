@@ -199,7 +199,7 @@ export async function saveBriefAction(roleId: string, form: FormData): Promise<v
       // The company brief's sections: every one the form listed, less the ones still ticked.
       ...(form.has("research-key") ? { researchOff: strs(form, "research-key").filter((k) => !strs(form, "research-on").includes(k)) } : {}),
     });
-    logJobActivity(ctx.database.db, roleId, "Edited what Claude sees");
+    logJobActivity(ctx.database.db, roleId, "Edited what the AI sees");
   } catch (err) {
     redirect(withError(roleId, friendlyError(err)));
   }
@@ -232,9 +232,9 @@ async function startDigestRun(ctx: Awaited<ReturnType<typeof requireUnlocked>>, 
   if (!due) return "nothing due";
   const client = await claudeClient({ roleId });
   if (!client) return "no claude";
-  startBackgroundRun(ctx, { feature: "brief-digest", key: `brief-digest:${roleId}`, label: `Digests for What Claude sees: ${jobLabel(db, roleId)}`, href: `${jobPath(roleId)}#brief` }, async () => {
+  startBackgroundRun(ctx, { feature: "brief-digest", key: `brief-digest:${roleId}`, label: `Digests for What the AI sees: ${jobLabel(db, roleId)}`, href: `${jobPath(roleId)}#brief` }, async () => {
     const n = await writeBriefDigests(db, client, roleId);
-    if (n) logJobActivity(db, roleId, `Wrote ${n} ${n === 1 ? "digest" : "digests"} for What Claude sees`);
+    if (n) logJobActivity(db, roleId, `Wrote ${n} ${n === 1 ? "digest" : "digests"} for What the AI sees`);
     return { message: n ? `${n} ${n === 1 ? "digest" : "digests"} written.` : "Nothing new to digest.", href: `${jobPath(roleId)}#brief` };
   });
   return "started";
@@ -243,7 +243,7 @@ async function startDigestRun(ctx: Awaited<ReturnType<typeof requireUnlocked>>, 
 /** Writes the missing and out-of-date digests now (the Write digests button). */
 export async function writeDigestsAction(roleId: string): Promise<void> {
   const ctx = await requireUnlocked();
-  if ((await startDigestRun(ctx, roleId)) === "no claude") redirect(withError(roleId, "Add a Claude API key in Settings to write digests.", "#brief"));
+  if ((await startDigestRun(ctx, roleId)) === "no claude") redirect(withError(roleId, "Connect an AI service in Settings to write digests.", "#brief"));
   redirect(`${jobPath(roleId)}#brief`);
 }
 
@@ -252,7 +252,7 @@ export async function editDigestAction(roleId: string, key: string, form: FormDa
   const ctx = await requireUnlocked();
   try {
     saveDigestEdit(ctx.database.db, roleId, key, str(form, "digest"));
-    logJobActivity(ctx.database.db, roleId, "Edited a digest in What Claude sees");
+    logJobActivity(ctx.database.db, roleId, "Edited a digest in What the AI sees");
   } catch (err) {
     redirect(withError(roleId, friendlyError(err), "#brief"));
   }
@@ -263,7 +263,7 @@ export async function editDigestAction(roleId: string, key: string, form: FormDa
 export async function debriefSynopsisAction(roleId: string, roundId: string, form?: FormData): Promise<void> {
   const ctx = await requireUnlocked();
   const client = await claudeClient({ roleId });
-  if (!client) redirect(errorPath(roleId, "Add a Claude API key in Settings to fill in the debrief.", form));
+  if (!client) redirect(errorPath(roleId, "Connect an AI service in Settings to fill in the debrief.", form));
   const db = ctx.database.db;
   const page = returnTo(roleId, form);
   const href = page ? `${page}?tab=after#debrief` : `${jobPath(roleId)}?open=debrief-${roundId}#debrief-${roundId}`;

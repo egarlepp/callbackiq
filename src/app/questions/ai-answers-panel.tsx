@@ -52,7 +52,7 @@ export function AiAnswersPanel({ info, checkedIds, allIds, onClose }: { info: Ai
         <input key={id} type="hidden" name="aiQuestionId" value={id} />
       ))}
       <p className="text-text">
-        Claude writes an answer for each question in your voice, from your <strong>verified facts</strong>, your own newest answer to it (from an interview
+        The AI writes an answer for each question in your voice, from your <strong>verified facts</strong>, your own newest answer to it (from an interview
         transcript or practice) and the question&apos;s job brief. Any claim no verified fact backs is marked as a gap for you to fill, never made up. Answers
         land beside your own under each question, and you can save one to My best answers as a draft.
       </p>
@@ -121,7 +121,7 @@ export function AiAnswersPanel({ info, checkedIds, allIds, onClose }: { info: Ai
       <div className="flex flex-wrap items-center gap-2">
         {info.hasKey ? (
           <SubmitButton
-            title="Send the picked questions, your verified facts, your own answers and the job brief to Claude to write AI answers"
+            title="Send the picked questions, your verified facts, your own answers and the job brief to the AI to write AI answers"
             lastRun={info.lastRun[method]}
             icon={<Sparkles />}
             pending="Starting…"
@@ -132,7 +132,7 @@ export function AiAnswersPanel({ info, checkedIds, allIds, onClose }: { info: Ai
           </SubmitButton>
         ) : (
           <Link href="/settings" className="font-bold text-accent-text underline">
-            Add your Claude API key in Settings first
+            Connect an AI service in Settings first
           </Link>
         )}
         <button title="Close without writing anything" type="button" onClick={onClose} className={buttonClass("ghost", "min-h-9 px-3 text-[13px]")}>

@@ -38,8 +38,8 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
 | `data/keyfile.json` | Contains only wrapped keys, salts and a one-way key check |
 | Claude API key, calendar feed links and kept calendar invites (`data/settings/*.json`) | AES-256-GCM under a subkey of the file-encryption key; unreadable while locked |
 | Cheat sheets, interviewer profiles, debriefs, thank-you notes, company research | Rows in the encrypted database. An imported cheat sheet's original file is kept as an encrypted file and shown in a sandboxed frame with scripts off |
-| Profile photo | Checked by its first bytes (PNG, JPEG or WebP, 20 MB at most), then turned upright, cropped square and scaled to 512 px locally with sharp; the stored copy has no metadata (no GPS, camera or date). Stored as an encrypted file, served decrypted only to the app's own pages with no caching. Never sent to Claude |
-| Claude usage log | Rows in the encrypted database. Counts only (feature, model, tokens, searches, duration, estimated cost), never prompts or replies |
+| Profile photo | Checked by its first bytes (PNG, JPEG or WebP, 20 MB at most), then turned upright, cropped square and scaled to 512 px locally with sharp; the stored copy has no metadata (no GPS, camera or date). Stored as an encrypted file, served decrypted only to the app's own pages with no caching. Never sent to the AI |
+| AI usage log | Rows in the encrypted database. Counts only (feature, model, tokens, searches, duration, estimated cost), never prompts or replies |
 | Speech run log | Rows in the encrypted database. What the run was for, the model, audio length, duration and a short error, never audio or transcript text |
 | Backups (`*.ciqbackup`, Settings > Backup and export) | A tar of the files above exactly as stored, so still encrypted; the database is a `VACUUM INTO` snapshot under the same SQLCipher key. Opens only with the passphrase in use when it was made, or the recovery key. A plain-JSON header and manifest list the app version, date, entry names, sizes and SHA-256 hashes |
 
@@ -86,16 +86,17 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
 - **Browser audio.** The recording is held in browser memory until it is
   uploaded to the local server at 127.0.0.1. The upload endpoint refuses
   cross-site requests.
-- **Claude API.** Text sent to Claude is encrypted in transit but readable by
-  Anthropic under its API data-retention policy. Local encryption does not
+- **The AI service.** Text sent to an online AI service is encrypted in transit but
+  readable by the company that runs it: by Anthropic, under its API data-retention
+  policy, for tasks on Claude, which is the default. Local encryption does not
   change that. Every call is listed under
-  [What is sent to Claude](#what-is-sent-to-claude). Each happens only when you
+  [What is sent to the AI](#what-is-sent-to-the-ai). Each happens only when you
   press the button for it. Audio is never sent.
 - **Other AI services.** In Settings, AI models and usage you can add other services
   with an OpenAI-style API (OpenAI, OpenRouter, Groq, Gemini, xAI, or a server
   of your own) and models on this computer (Ollama, LM Studio), then pick a
   model for each task. A task sent to one of them sends that service exactly
-  what the table below lists for Claude, instead of Claude; a model on this
+  what the table below lists, instead of Claude; a model on this
   computer keeps it on this computer. Their keys are sealed with the Claude
   key in `data/settings/claude.json`, are sent only to the address you gave,
   and are never sent over plain http except to this computer (localhost or
@@ -136,7 +137,7 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   every read, so cancelled or removed invites drop out, and a calendar's
   entries go when you remove it. Every other event stays in memory only and
   is dropped on the next read or on lock. Nothing from a calendar is sent to
-  Claude.
+  the AI.
 - **GitHub and portfolio.** Only when you press Read GitHub or Read portfolio
   on Profile. GitHub is read through its public API with no sign-in (at most 7
   requests); the portfolio is the one page at the address you saved, links on
@@ -167,7 +168,7 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   encrypted with the transcript.
 - **Interviewers' data.** An interviewer's LinkedIn PDF is a third party's
   personal data. Email addresses, phone numbers and links are removed before
-  the text is sent; Claude is told to keep work history only; the summary is
+  the text is sent; the AI is told to keep work history only; the summary is
   capped and the PDF itself is never stored. A PDF whose name does not match
   the interviewer is refused, and a profile can be removed at any time.
 - **Imported HTML.** Playbooks and cheat sheets saved as HTML are parsed for
@@ -181,29 +182,29 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   could read its memory.
 - **Logs.** The app never logs transcripts, answers, profile facts or keys.
 
-## What is sent to Claude
+## What is sent to the AI
 
-Every Claude call names one of the features in `src/lib/ai/features.ts`, and
+Every AI call names one of the features in `src/lib/ai/features.ts`, and
 the same names appear on the Usage tab of Settings, AI models and usage. When a call is for a job, that
-job's short brief (What Claude sees, on the job page, which you can read, weigh
+job's short brief (What the AI sees, on the job page, which you can read, weigh
 Off/Low/Normal/High by section and set to a digest or the full text) goes with it. Answer scoring never gets the brief.
 Pay, cover letters, the CV picked for a job, calendar data and the card at the
 top of your Profile (photo, name, headline, location, regions, About me and
-the GitHub and portfolio links themselves) are never sent. (A CV's text goes to Claude only through Extract facts on Profile.)
+the GitHub and portfolio links themselves) are never sent. (A CV's text goes to the AI only through Extract facts on Profile.)
 
 | Feature | Sent | Optional? |
 | --- | --- | --- |
-| Question extraction | The transcript or notes text, and the names and descriptions of your question categories. Claude also returns the questions you asked the interviewers with a short summary of what they said, and up to five questions you could have asked; for a transcript filed under an interview these show on the interview page | Needed to fill the bank from a transcript |
+| Question extraction | The transcript or notes text, and the names and descriptions of your question categories. The AI also returns the questions you asked the interviewers with a short summary of what they said, and up to five questions you could have asked; for a transcript filed under an interview these show on the interview page | Needed to fill the bank from a transcript |
 | Answer extraction (seed the library) | The answers document, your verified facts, your bank's question wording. A playbook `.html` page is read locally and sends nothing | Yes |
 | Profile facts | CV text, or LinkedIn profile PDF text with contact details removed. For a LinkedIn ZIP, only job descriptions and About, and only if you tick the box | ZIP split is optional |
 | Fact linking (Link my facts) | Imported answer sentences and your verified facts | Yes |
-| Similar facts check (Ask Claude too) | The type and text of your profile facts | Yes |
+| Similar facts check (Ask AI too) | The type and text of your profile facts | Yes |
 | Answer scoring (practice, Score all) | The question, your transcript, delivery figures (practice only), counts of fillers, hedges, numbers and I vs we made on this computer from the transcript, what the interviewer said just before (imported answers) | Needed to score; Score all runs only when you press it on Review scores |
 | Suggested answer, Draft best answers | The question, your answer, your verified facts (never unverified ones) | Comes with scoring; drafting on an interview is optional |
 | Clean up an answer (Clean up with AI) | The question, the answer, what the interviewer said just before (imported answers), the scorer's weak dimensions with its reasons, your verified facts (never unverified ones) and the job brief of the job it was asked for. Every sentence that comes back is checked on this computer: words said to be yours must be in your answer, facts must be verified ones, and a number found in neither becomes a gap | Yes, only when you press Clean up with AI on a scored answer |
 | Question bank AI answers | Each picked question, your newest answer to it (interview transcript or practice), your verified facts (never unverified ones) and the job brief of the job it was last asked for | Yes, only when you press Write on the AI answers panel |
 | Job targeting | The job description and your bank's question wording, not your answers | Yes |
-| Digests for What Claude sees | One long source of one job (a debrief, the questions asked in that job's interviews, or its company research brief with the sections Dig deeper added, less the sections you switched off for the job and without the sources list), plus the job title, company and round name. Never pay, the cover letter, What's in it for me or other jobs; the digest is saved on the job and you can edit it | Yes; written in the background when you save a debrief or the What Claude sees settings with a section set to Digest, or press Write digests. Set a section to Full to send the tidied full text with no AI |
+| Digests for What the AI sees | One long source of one job (a debrief, the questions asked in that job's interviews, or its company research brief with the sections Dig deeper added, less the sections you switched off for the job and without the sources list), plus the job title, company and round name. Never pay, the cover letter, What's in it for me or other jobs; the digest is saved on the job and you can edit it | Yes; written in the background when you save a debrief or the What the AI sees settings with a section set to Digest, or press Write digests. Set a section to Full to send the tidied full text with no AI |
 | Company research | Company name, role title, and any extra topics you ticked and the phrase you typed under Dig deeper; web searches. Nothing else is sent; the brief comes back with the About card details it found (HQ, website, space, what they do, founded, size, ownership, CEO), which fill only empty details | Yes |
 | Company details (Fill details on the About card) | Company name only; web searches. The details found (what they do, HQ, website, space, founded, size, ownership, CEO) fill only empty ones; any that differ are listed for you to tick | Yes, only when you press Fill details |
 | Company research, added topics (Add to this brief) | Company name, the brief's role title, and the topics you ticked and the phrase you typed; web searches. Nothing else is sent; the new sections come back and are added to the brief | Yes, only when you press Add to this brief |
@@ -211,16 +212,16 @@ the GitHub and portfolio links themselves) are never sent. (A CV's text goes to 
 | Mock interview follow-up and debrief | Each answer and question; at the end the interview's questions, answers, scores and the role's competencies. For a mock of one round, also the round's name, kind, who it is with (as you typed it), what it tests, its parts and minutes, and its "What they judge" lines in place of the competencies. No profile facts | Yes |
 | Prep questions | The job brief, the round's name, interviewers' roles and the questions asked, not your answers | Yes |
 | Debrief fill-in | The round's name, its interviewers, its transcript or notes, the questions you prepared to ask in it and the length the call was booked for. Not the job brief | Yes |
-| Suggest question categories | The questions on the review screen (or the one you are adding), or the bank questions you pick under AI categories; the first 600 characters of your answer to each when there is one (on the bank, your newest interview answer, else your newest practice answer); and the names and descriptions of your question categories. Claude returns category names only | Yes, only when you press Suggest categories or Categorize on AI categories |
-| Your questions from a transcript | The round's name, its interviewers, the questions you prepared to ask in it and its transcript or notes. Claude returns the questions you asked with a short summary of what was said back, and up to five you could have asked | Yes, only when you press Read my questions from the transcript |
-| Speaker labels | The transcript (your edited text, once you have fixed any words), split into numbered sentences with the paragraph breaks marked; the company, job title and round name; and the names of the interview's panel (or the names typed at import) with their interview role and job title. Claude answers only with where each turn starts and who is speaking, never the words, so the labeled transcript keeps exactly the transcript's words | Yes |
-| Run of show from a transcript | The labeled transcript as numbered parts, each with its start time and the speaker's name; the round's name; and the run of show you planned for the interview (titles, minutes and what to land). Claude answers with where each section starts, a short title, which planned part it was and one sentence on what happened, never the transcript's words | Yes |
+| Suggest question categories | The questions on the review screen (or the one you are adding), or the bank questions you pick under AI categories; the first 600 characters of your answer to each when there is one (on the bank, your newest interview answer, else your newest practice answer); and the names and descriptions of your question categories. The AI returns category names only | Yes, only when you press Suggest categories or Categorize on AI categories |
+| Your questions from a transcript | The round's name, its interviewers, the questions you prepared to ask in it and its transcript or notes. The AI returns the questions you asked with a short summary of what was said back, and up to five you could have asked | Yes, only when you press Read my questions from the transcript |
+| Speaker labels | The transcript (your edited text, once you have fixed any words), split into numbered sentences with the paragraph breaks marked; the company, job title and round name; and the names of the interview's panel (or the names typed at import) with their interview role and job title. The AI answers only with where each turn starts and who is speaking, never the words, so the labeled transcript keeps exactly the transcript's words | Yes |
+| Run of show from a transcript | The labeled transcript as numbered parts, each with its start time and the speaker's name; the round's name; and the run of show you planned for the interview (titles, minutes and what to land). The AI answers with where each section starts, a short title, which planned part it was and one sentence on what happened, never the transcript's words | Yes |
 | Lessons followed in a call | Your own answers from the labeled transcript (each with its start time, length and word count, and the interviewer's words just before it, up to 600 characters), the round's name, and each lesson you turned scoring on for: its headline, detail and check. Not the rest of the transcript, the speakers' names, your profile facts or the job brief. The model answers with which answers kept or missed each lesson and short quotes; a quote is shown only when your transcript really says it | Yes, only when you press Check this call against your lessons on an interview, or Check N rounds on a job's Lessons tab (the same request once per round still to check; rounds already checked are skipped) |
 | Lesson check drafts | The headline and detail of each lesson that has no check yet. Nothing else. Drafted checks are saved switched off until you turn them on | Yes, only when you press Draft checks |
 | Possible lessons from your calls | Your own answers from your most recent labeled calls (up to six calls and about two hours of speech: each answer with its length and word count, and the interviewer's words just before it, up to 600 characters), each call's round name, and the headlines of your lessons and of the possible lessons already found or dismissed, so they are not repeated. Not the rest of the transcripts, the speakers', companies' or jobs' names as fields, your profile facts or the job brief. A quote is kept only when your transcript really says it. Filler words, run-ups, answer length, hedges and figures are counted on your computer and need no AI | Yes, only when you press Look deeper with AI on the Lessons learned page |
 | Hiring process read | The job's title and company, its rounds (names, kinds, who, done or not), its transcripts and notes, the next steps in your debriefs, and any text you paste. Not pay, the cover letter or What's in it for me | Yes |
-| What interviewers shared | The transcript or notes as numbered parts, each with its start time and, when labeled, the speaker's name; the round's name, the company's name and the names of the interview's panel and the company's people. Claude answers with short lines about what each interviewer said about themselves (background, priorities, common ground, follow-ups, personal) and the words that show each; a line whose words are not really in that part, or that came from you, is dropped. It is told never to pull out health, religion, politics or similar topics. Nothing is kept until you tick it, and kept lines stay in the vault on that person | Yes, only when you press Find personal details with Claude |
-| Stories drafted from your answers | Your best answers that tell no story yet and are at least 60 words long (the newest 60 per run), each with the question it answers; the titles and headlines of your stories; your achievement and metric facts; and the competency names on your jobs. Not your shorter answers, transcripts, pay or other Profile facts. Claude answers with proposed stories (Situation, Task, Action, Result from what the answers say), the facts each proves, and answers that tell a story you already have. Nothing is saved until you press Save, and your answers are not changed | Yes, only when you press Draft stories |
+| What interviewers shared | The transcript or notes as numbered parts, each with its start time and, when labeled, the speaker's name; the round's name, the company's name and the names of the interview's panel and the company's people. The AI answers with short lines about what each interviewer said about themselves (background, priorities, common ground, follow-ups, personal) and the words that show each; a line whose words are not really in that part, or that came from you, is dropped. It is told never to pull out health, religion, politics or similar topics. Nothing is kept until you tick it, and kept lines stay in the vault on that person | Yes, only when you press Find personal details with AI |
+| Stories drafted from your answers | Your best answers that tell no story yet and are at least 60 words long (the newest 60 per run), each with the question it answers; the titles and headlines of your stories; your achievement and metric facts; and the competency names on your jobs. Not your shorter answers, transcripts, pay or other Profile facts. The AI answers with proposed stories (Situation, Task, Action, Result from what the answers say), the facts each proves, and answers that tell a story you already have. Nothing is saved until you press Save, and your answers are not changed | Yes, only when you press Draft stories |
 | Round requirements from documents | The job's title and company, the round's name, kind, who it is with, format and length, the requirements the round shows now, your notes on the round, and the text of the documents attached to that round (a case study brief, an invitation, instructions). Not other rounds' documents, your CV, transcripts, pay or the cover letter. The AI answers with lines that replace a typical line, lines to add or take off, each with the words it rests on, plus the round's agenda with minutes, what it tests, its length and format, questions to expect and what the documents leave open; a line whose words are not really in what it read is marked as a suggestion and starts unticked. Nothing changes on the round until you tick and apply it | Yes, only when you press Adapt from documents on a round |
 | Thank-you note | The job brief, the round, interviewer names, your debrief notes, and the lines on each interviewer's card you marked In thank-you notes (follow-ups start marked; everything else starts unmarked) | Yes |
 | GitHub and portfolio facts | The text read from your public GitHub profile (profile, repositories you own, top four READMEs) or the one portfolio page you saved. The prompt marks it as untrusted page content; facts land unverified | Yes |
@@ -231,7 +232,7 @@ the GitHub and portfolio links themselves) are never sent. (A CV's text goes to 
 | Cheat sheet import | The text of a sheet that is not already structured (a PDF, for example) | Yes |
 
 Not sent at all: questions-to-ask suggestions, the Stories page and story map, progress, look-alike
-checks (other than Ask Claude too), playbook HTML import, LinkedIn ZIP reading,
+checks (other than Ask AI too), playbook HTML import, LinkedIn ZIP reading,
 backups and exports. These run on your computer.
 
 ## Keeping the repository clean

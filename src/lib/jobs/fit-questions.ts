@@ -10,7 +10,7 @@ export const FIT_LISTS = [
   { id: "all", label: "All", title: "Every question that tests this job's competencies" },
   { id: "never", label: "Never practiced", title: "Questions you have not practiced yet" },
   { id: "nobest", label: "No best answer", title: "Questions with no verified, up-to-date best answer" },
-  { id: "predicted", label: "Predicted", title: "Questions Claude predicted from the job description" },
+  { id: "predicted", label: "Predicted", title: "Questions the AI predicted from the job description" },
 ] as const;
 export type FitList = (typeof FIT_LISTS)[number]["id"];
 

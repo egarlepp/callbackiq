@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.75.2",
+    date: "2026-12-22",
+    summary: "The app's wording fits whichever AI you connect, not only Claude.",
+    groups: [
+      {
+        area: "AI",
+        items: [
+          "Messages that asked for a Claude API key now ask you to connect an AI service: Claude, another online service or a model on your computer",
+          "Buttons and labels say AI: What the AI sees, Ask AI too, Draft with AI, Analyze with AI, Label speakers with AI",
+          "When an AI request fails in the background and the app no longer knows which service it was, the message no longer blames Claude",
+          "Claude is still named where only Claude is meant: its key, its models and its prices in Settings",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.75.1",
     date: "2026-12-22",
     summary: "The Guide page matches the app as it is today.",

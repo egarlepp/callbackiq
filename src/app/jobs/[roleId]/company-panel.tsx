@@ -165,7 +165,7 @@ export function CompanyPanel({ job, about }: { job: JobProject; about: CompanyAb
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="min-w-0 space-y-5">
           <div>
-            <Heading icon={<NotebookPen />} aside="your notes; Claude can see them">
+            <Heading icon={<NotebookPen />} aside="your notes; the AI can see them">
               About the company
             </Heading>
             {c.notes ? (
@@ -199,7 +199,7 @@ export function CompanyPanel({ job, about }: { job: JobProject; about: CompanyAb
                   />
                 </div>
                 <p className="mt-2 text-xs text-muted">
-                  The two switches on each section are for this job only. <b className="text-ink">Claude sees</b> sends the section with this job&apos;s
+                  The two switches on each section are for this job only. <b className="text-ink">The AI sees</b> sends the section with this job&apos;s
                   answers, mock follow-ups and drafts; <b className="text-ink">Cheat sheets</b> lets a sheet for this job draw on it. Sections Dig deeper
                   added are marked with the day they were added.
                 </p>
@@ -213,7 +213,7 @@ export function CompanyPanel({ job, about }: { job: JobProject; about: CompanyAb
               <p className="text-muted">
                 No research brief yet.{" "}
                 <Link href={`${href}#research`} className="font-semibold text-accent-text underline">
-                  Research the company with Claude
+                  Research the company with AI
                 </Link>
               </p>
             )}

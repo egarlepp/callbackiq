@@ -86,7 +86,7 @@ export function CalendarSetupHelp() {
             <strong className="font-bold text-white">If it leaks, reset it.</strong> Google: same <strong className="font-bold text-white">Integrate calendar</strong> page, click <strong className="font-bold text-white">Reset</strong> next to the secret address. Outlook: <strong className="font-bold text-white">Unpublish</strong>, then publish again
             for a new link. Then remove the calendar here and connect it with the new link.
           </li>
-          <li>Events are read when you unlock and when you click Refresh. Only events you assign to a job are kept; nothing from your calendar is sent to Claude.</li>
+          <li>Events are read when you unlock and when you click Refresh. Only events you assign to a job are kept; nothing from your calendar is sent to the AI.</li>
         </ul>
       </section>
     </div>

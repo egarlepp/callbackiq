@@ -129,7 +129,7 @@ export function DeliveryFactsPanel({ view, bare = false }: { view: FactsView; ba
         </Fact>
       </div>
       <p className="mt-3 text-xs text-muted">
-        Claude gets these counts with the answer when it scores, so its Delivery score rests on them. Counts are blunt: &quot;like&quot; in
+        The AI gets these counts with the answer when it scores, so its Delivery score rests on them. Counts are blunt: &quot;like&quot; in
         &quot;I like the team&quot; still counts. Your word lists are in Settings, Words counted.
       </p>
     </section>

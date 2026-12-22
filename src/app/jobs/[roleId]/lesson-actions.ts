@@ -27,7 +27,7 @@ const withError = (roleId: string, err: unknown, anchor = "") => tabPath(roleId,
 export async function checkJobRoundsAction(roleId: string): Promise<void> {
   const ctx = await requireUnlocked();
   const client = await claudeClient({ roleId });
-  if (!client) redirect(withError(roleId, new Error("Add a Claude API key in Settings to check your calls."), "#lessons-rounds"));
+  if (!client) redirect(withError(roleId, new Error("Connect an AI service in Settings to check your calls."), "#lessons-rounds"));
   const { db } = ctx.database;
   const href = tabPath(roleId, "", "#lessons-rounds");
   startBackgroundRun(ctx, { feature: "lesson-score", key: `lesson-score-job:${roleId}`, label: `Lessons check: ${jobLabel(db, roleId)}`, href }, async () => {

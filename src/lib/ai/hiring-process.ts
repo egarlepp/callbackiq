@@ -159,7 +159,7 @@ export function resolveProcess(output: ProcessOutput, req: ProcessRequest): Prop
       when: oneLine(s.when, MAX_WHEN),
       format: FORMATS.has(s.format.trim().toLowerCase()) ? s.format.trim().toLowerCase() : null,
       quote: quoteFound ? quote : "",
-      source: quoteFound && titles.has(s.source.trim()) ? s.source.trim() : quoteFound ? "What Claude read" : "",
+      source: quoteFound && titles.has(s.source.trim()) ? s.source.trim() : quoteFound ? "What the AI read" : "",
       quoteFound,
       matchesStepId,
       afterStepId: matchesStepId ? null : lastMatched,

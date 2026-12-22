@@ -81,7 +81,7 @@ function Interviewer({ roleId, roundId, p, hasKey }: { roleId: string; roundId: 
           </Field>
           <SubmitButton
             lastRun={aiLastRun(`interviewer-profile:person:${p.id}`)}
-            title="Read the interviewer's LinkedIn PDF into a short profile (uses your API key)"
+            title="Read the interviewer's LinkedIn PDF into a short profile (uses your AI service)"
             icon={<UserSearch />}
             variant="secondary"
             disabled={!hasKey}
@@ -161,14 +161,14 @@ function BuildOptions({ roleId, roundId, ai, hasCompany, prompt, stored, rebuild
           ) : null}
           <SubmitButton
             lastRun={aiLastRun(`sheet-build:${roundId}`)}
-            title={`${research.name} researches ${writer.name === research.name ? "and writes the cheat sheet" : `and ${writer.name} writes the cheat sheet`} (uses your API key)`}
+            title={`${research.name} researches ${writer.name === research.name ? "and writes the cheat sheet" : `and ${writer.name} writes the cheat sheet`} (uses your AI service)`}
             icon={<Sparkles />}
             disabled={!canGenerate || !hasCompany}
             pending="Researching and writing… 2 to 5 minutes"
           >
             {rebuild ? "Generate again" : "Generate sheet"}
           </SubmitButton>
-          {!canGenerate ? <p className="text-xs text-muted">Add your Claude API key in Settings to use this, or pick other models there for Cheat sheet research and writing.</p> : null}
+          {!canGenerate ? <p className="text-xs text-muted">Connect an AI service in Settings to use this, or pick other models there for Cheat sheet research and writing.</p> : null}
           {canGenerate && !hasCompany ? <p className="text-xs text-muted">Add the company to this job first.</p> : null}
         </form>
       </div>
@@ -331,7 +331,7 @@ export default async function CheatSheetPage({
         {people.length ? (
           <>
             <p className="mb-3 text-sm text-muted">
-              On their LinkedIn profile, choose More, then Save to PDF, and upload the file here. Email, phone and links are removed before Claude reads it; only a
+              On their LinkedIn profile, choose More, then Save to PDF, and upload the file here. Email, phone and links are removed before the AI reads it; only a
               short work-history summary is kept, never the PDF.
             </p>
             <ul className="grid gap-3 md:grid-cols-2">
@@ -384,7 +384,7 @@ export default async function CheatSheetPage({
                   <input type="hidden" name="refresh" value="1" />
                   <SubmitButton
                     lastRun={aiLastRun(`sheet-build:${roundId}`)}
-                    title="Search the web for the company and write the sheet again (uses your API key)"
+                    title="Search the web for the company and write the sheet again (uses your AI service)"
                     icon={<Sparkles />}
                     disabled={!ai["sheet-research"].ready || !ai["sheet-compose"].ready || !round.companyId}
                     pending="Researching and writing… 1 to 3 minutes"

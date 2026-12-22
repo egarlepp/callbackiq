@@ -50,7 +50,7 @@ export default async function MockSessionPage({
   const turn = ensureMockTurn(db, sessionId);
   const finishForm = (label: string, variant: "primary" | "secondary") => (
     <form action={finishMockAction.bind(null, sessionId)}>
-      <SubmitButton title="Score every answer and write the debrief (uses your API key)" icon={<Flag />} variant={variant} disabled={!hasKey} pending="Scoring every answer and writing the debrief… (a few minutes)">
+      <SubmitButton title="Score every answer and write the debrief (uses your AI service)" icon={<Flag />} variant={variant} disabled={!hasKey} pending="Scoring every answer and writing the debrief… (a few minutes)">
         {label}
       </SubmitButton>
     </form>
@@ -65,7 +65,7 @@ export default async function MockSessionPage({
         {error ? <Banner tone="error">{friendlyError(error)}</Banner> : null}
         {!hasKey ? (
           <Banner tone="warn">
-            The debrief needs a Claude API key. <Link href="/settings" className="font-bold underline">Add it in Settings</Link>, then come back.
+            The debrief needs an AI service. <Link href="/settings" className="font-bold underline">Connect one in Settings</Link>, then come back.
           </Banner>
         ) : null}
         <div className="mb-10">{finishForm("Score my answers and debrief me", "primary")}</div>

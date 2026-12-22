@@ -27,7 +27,7 @@ const SOURCE_STYLE: Record<CleanSource, string> = {
 const SOURCE_LEGEND: [CleanSource, string][] = [
   ["answer", "Your point, reworded"],
   ["fact", "From a verified fact"],
-  ["added", "Added by Claude, not in your answer"],
+  ["added", "Added by the AI, not in your answer"],
   ["gap", "Gap: you need to supply this"],
 ];
 
@@ -38,9 +38,9 @@ function sentenceTitle(s: CleanSentence, factText: Map<string, string>): string 
     case "fact":
       return `From your verified facts: ${s.factIds.map((id) => factText.get(id) ?? "a fact").join(" · ")}`;
     case "added":
-      return `Added by Claude. You did not say this.${s.note ? ` ${s.note}` : ""} Keep it only if it is true for you.`;
+      return `Added by the AI. You did not say this.${s.note ? ` ${s.note}` : ""} Keep it only if it is true for you.`;
     case "gap":
-      return `Gap. ${s.note ?? "Supply this yourself."} Claude will not guess it.`;
+      return `Gap. ${s.note ?? "Supply this yourself."} The AI will not guess it.`;
   }
 }
 
@@ -87,7 +87,7 @@ export async function CleanupStart({ db, attemptId, answer, reviewMethodology, c
     >
       <div className="flex flex-col gap-3">
         <p className="text-sm text-text">
-          Claude rebuilds your answer from <span className="font-bold text-ink">your own key points</span> in the shape you pick. Anything it
+          The AI rebuilds your answer from <span className="font-bold text-ink">your own key points</span> in the shape you pick. Anything it
           adds is marked, and a claim nothing backs is shown as a gap, never filled in.
         </p>
         <form action={run} className="flex flex-wrap items-center gap-3">
@@ -104,7 +104,7 @@ export async function CleanupStart({ db, attemptId, answer, reviewMethodology, c
             ))}
           </div>
           <SubmitButton
-            title="Sends the question, this answer, the scorer's fixes and your verified facts to Claude (uses your API key), then marks every sentence with where it came from"
+            title="Sends the question, this answer, the scorer's fixes and your verified facts to the AI (uses your AI service), then marks every sentence with where it came from"
             icon={<Sparkles />}
             disabled={!claude.ready || tooShort}
             pending="Starting…"
@@ -120,9 +120,9 @@ export async function CleanupStart({ db, attemptId, answer, reviewMethodology, c
         </p>
         {!claude.ready ? (
           <p className="text-xs text-muted">
-            Needs a Claude API key.{" "}
+            Needs an AI service.{" "}
             <Link href="/settings" className="font-bold text-accent-text underline">
-              Add it in Settings
+              Connect one in Settings
             </Link>
             .
           </p>
@@ -179,7 +179,7 @@ export async function CleanupResult({ db, attemptId, answer, reviewMethodology, 
           />
           <MetricCard
             icon={<Sparkles />}
-            label="Added by Claude"
+            label="Added by the AI"
             value={stats.added}
             tone={stats.added ? "warn" : undefined}
             title="Sentences you did not say: links between parts, or framing. Keep one only if it is true for you."
@@ -234,10 +234,10 @@ export async function CleanupResult({ db, attemptId, answer, reviewMethodology, 
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-muted">Claude listed no key points.</p>
+              <p className="text-sm text-muted">The AI listed no key points.</p>
             )}
           </Card>
-          <Card title="What Claude changed" icon={<ArrowLeftRight />} tone="plain">
+          <Card title="What the AI changed" icon={<ArrowLeftRight />} tone="plain">
             {cleanup.changes.length ? (
               <ul className="list-disc space-y-1 pl-5 text-sm text-text">
                 {cleanup.changes.map((c, i) => (
@@ -279,7 +279,7 @@ export async function CleanupResult({ db, attemptId, answer, reviewMethodology, 
             Try {METHODOLOGY_LABELS[other]}
           </Link>
           <span className="basis-full text-xs text-muted">
-            Saving keeps the marks: your words and Claude&apos;s additions show as gaps until a verified fact backs them, so the answer stays Draft.
+            Saving keeps the marks: your words and the AI&apos;s additions show as gaps until a verified fact backs them, so the answer stays Draft.
           </span>
         </form>
         <p className="mt-2 text-xs text-muted">Cleaned up {cleanup.createdAt.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}{cleanup.model ? ` with ${cleanup.model}` : ""}.</p>

@@ -687,7 +687,7 @@ function AskedBackCard({ p, ask, hasKey }: { p: InterviewPage; ask: AskExtras; h
               disabled={!hasKey}
               icon={<WandSparkles />}
               pending="Starting…"
-              title={hasKey ? "Claude reads this interview's transcript for the questions you asked, what they said, and questions you could have asked (sends the round's name, its interviewers, your prepared questions and the transcript; uses your API key)" : "Add your Claude API key in Settings first"}
+              title={hasKey ? "The AI reads this interview's transcript for the questions you asked, what they said, and questions you could have asked (sends the round's name, its interviewers, your prepared questions and the transcript; uses your AI service)" : "Connect an AI service in Settings first"}
             >
               {fromCall ? "Read the transcript again" : "Read my questions from the transcript"}
             </SubmitButton>
@@ -777,7 +777,7 @@ function ActualRunOfShow({ p, shows, hasKey }: { p: InterviewPage; shows: readon
     >
       {shows.length === 0 ? (
         <p className="text-sm text-muted">
-          Attach the call&apos;s transcript or recording below. Once who said what is labeled, Claude can split the call into the sections it actually had and set them beside your plan.
+          Attach the call&apos;s transcript or recording below. Once who said what is labeled, the AI can split the call into the sections it actually had and set them beside your plan.
         </p>
       ) : (
         <div className="space-y-6">
@@ -805,11 +805,11 @@ function ActualRunOfShow({ p, shows, hasKey }: { p: InterviewPage; shows: readon
                     lastRun={aiLastRun(`transcript-sections:${show.docId}`)}
                     variant={show.sections ? "ghost" : "primary"}
                     disabled={!hasKey}
-                    title={hasKey ? "Claude splits the call into its sections and compares them with your plan (sends the labeled transcript, the speakers' names and the plan; uses your API key)" : "Add your Claude API key in Settings first"}
+                    title={hasKey ? "The AI splits the call into its sections and compares them with your plan (sends the labeled transcript, the speakers' names and the plan; uses your AI service)" : "Connect an AI service in Settings first"}
                     icon={<ListTree />}
                     pending="Starting…"
                   >
-                    {show.sections ? "Split again with Claude" : "Compare the call with your plan"}
+                    {show.sections ? "Split again with AI" : "Compare the call with your plan"}
                   </SubmitButton>
                 </form>
               )}
@@ -878,7 +878,7 @@ function LessonsInCall({ p, lessons, times, hasKey }: { p: InterviewPage; lesson
               lastRun={aiLastRun(`lesson-score:${p.round.id}`)}
               variant={lessons.aiChecked && !stale ? "ghost" : "primary"}
               disabled={!hasKey}
-              title={hasKey ? "Checks your answers in this call against the lessons you turned scoring on for (sends your answers, what was said just before each, and those lessons; uses your API key)" : "Add your Claude API key in Settings first"}
+              title={hasKey ? "Checks your answers in this call against the lessons you turned scoring on for (sends your answers, what was said just before each, and those lessons; uses your AI service)" : "Connect an AI service in Settings first"}
               icon={<Lightbulb />}
               pending="Starting…"
             >

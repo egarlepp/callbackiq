@@ -21,9 +21,9 @@ export function AnswersDocumentForm() {
         <textarea name="text" rows={8} className={inputClass} />
       </Field>
       <p className="text-xs text-muted">
-        The document is encrypted on this computer. Nothing is sent to Claude until you choose to pull the answers out. A playbook
+        The document is encrypted on this computer. Nothing is sent to the AI until you choose to pull the answers out. A playbook
         saved as an .html page is read on this computer instead, with its themes, rounds and Article way answers, and never goes to
-        Claude.
+        the AI.
       </p>
       <SubmitButton title="Encrypt the document so you can pull answers from it" icon={<FileUp />} pending="Encrypting…">Add document</SubmitButton>
     </form>

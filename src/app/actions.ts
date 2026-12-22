@@ -311,7 +311,7 @@ export async function scoreAllAction(): Promise<void> {
   startBackgroundRun(ctx, { feature: "score-answer", key: "score-all", label: `Score ${count} answer${count === 1 ? "" : "s"}`, href }, async () => {
     const { scored, failed } = await scoreAllUnscored(ctx, client, rubrics());
     const failNote = failed ? ` ${failed} could not be scored; press Score all again to retry them.` : "";
-    return { message: `Claude scored ${scored} answer${scored === 1 ? "" : "s"}. Review them on Review scores.${failNote}` };
+    return { message: `The AI scored ${scored} answer${scored === 1 ? "" : "s"}. Review them on Review scores.${failNote}` };
   });
   redirect(href);
 }
@@ -444,7 +444,7 @@ export async function calibrateAction(methodologyInput: string): Promise<void> {
   if (!client) redirect(withQuery("/grading", methodQuery(methodology), "error=NO_API_KEY"));
   startBackgroundRun(ctx, { feature: "score-answer", key: `calibrate:${methodology}`, label: "Scorer agreement check", href }, async () => {
     await runCalibration(ctx, client, rubrics(), methodology);
-    return { message: "Claude scored your graded answers. The agreement is on Check the scorer." };
+    return { message: "The AI scored your graded answers. The agreement is on Check the scorer." };
   });
   redirect(href);
 }
@@ -491,13 +491,13 @@ export async function importLinkedInAction(_prev: LinkedInImportState, form: For
   if (!isZip && !lower.endsWith(".pdf")) return { error: "Choose the .zip from Get a copy of your data, or the .pdf from Save to PDF." };
   const useClaude = str(form, "useClaude") === "on";
   const client = isZip && !useClaude ? null : await claudeClient();
-  if (!isZip && !client) return { error: "Reading the PDF needs your Claude API key. The ZIP works without it." };
+  if (!isZip && !client) return { error: "Reading the PDF needs an AI service. The ZIP works without it." };
   const data = Buffer.from(await file.arrayBuffer());
   const run = async () => {
     let result;
     if (isZip) result = await importLinkedInExport(ctx, { fileName: file.name, data: new Uint8Array(data) }, client);
     else if (client) result = await importLinkedInPdf(ctx, { fileName: file.name, data }, client);
-    else throw new Error("Reading the PDF needs your Claude API key. The ZIP works without it.");
+    else throw new Error("Reading the PDF needs an AI service. The ZIP works without it.");
     const query = `li_added=${result.added}&li_skipped=${result.skipped}&li_similar=${result.similar}${result.claudeFailed ? "&li_claude=failed" : ""}${useClaude && isZip && !client ? "&li_claude=nokey" : ""}`;
     return { result, href: `/profile?${query}#facts` };
   };

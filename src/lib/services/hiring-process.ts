@@ -93,8 +93,8 @@ const MESSAGES: Record<ProcessErrorCode, string> = {
   ROUND_TAKEN: "That interview already belongs to another round.",
   ROUND_OTHER_JOB: "That interview is on a different job.",
   ALREADY_BOOKED: "This round is already booked. Edit or reschedule its interview instead.",
-  NO_SOURCES: "Claude has nothing to read yet. Attach a transcript, write a debrief with next steps, or paste an email about the process.",
-  NO_PROPOSAL: "There is nothing from Claude to add. Ask Claude to read the process again.",
+  NO_SOURCES: "The AI has nothing to read yet. Attach a transcript, write a debrief with next steps, or paste an email about the process.",
+  NO_PROPOSAL: "There is nothing from the AI to add. Ask the AI to read the process again.",
 };
 
 export class ProcessError extends Error {
@@ -679,7 +679,7 @@ export function applyProposal(db: AppDatabase, roleId: string, picks: readonly P
         const add = [s.detail, s.when ? `Timing: ${s.when}` : ""].filter(Boolean).join(". ");
         tx.update(hiringSteps)
           .set({
-            notes: add ? [row.notes, `From Claude: ${add}`].filter(Boolean).join("\n").slice(0, 2000) : row.notes,
+            notes: add ? [row.notes, `From the AI: ${add}`].filter(Boolean).join("\n").slice(0, 2000) : row.notes,
             who: row.who || (row.interviewRoundId ? null : s.who) || null,
             format: row.format || s.format,
             kind: row.kind ?? s.kind,
@@ -702,7 +702,7 @@ export function applyProposal(db: AppDatabase, roleId: string, picks: readonly P
         ...v,
         source: "claude",
         sourceQuote: s.quote || null,
-        sourceLabel: s.source || (s.quoteFound ? null : "Claude's guess, no source"),
+        sourceLabel: s.source || (s.quoteFound ? null : "The AI's guess, no source"),
       });
       prev = id;
       prevIsNew = true;

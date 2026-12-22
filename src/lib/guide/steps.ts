@@ -128,7 +128,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     p: "prepare",
     title: "Add the job, then its interviews",
     short: "Job",
-    unlocks: "The job page, its prep steps and the What Claude sees brief.",
+    unlocks: "The job page, its prep steps and the What the AI sees brief.",
     href: "/jobs/new",
     action: "Add a job",
     what: "Add each job first: company, role title, links to the company and the posting, onsite, remote or hybrid, pay, what the job is about and what is in it for you, plus the job description and the cover letter you sent. Then add its interviews on the job's page (or the Add an interview button at the top of Home). Everything you import or create for that job collects on its page.",
@@ -138,7 +138,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
       "When a process stalls, pause the round or the whole job. It keeps everything and stops asking for prep until you resume.",
       "Give each interviewer a role (Recruiter, Hiring manager, Peer…); a role you type is offered on every job after that.",
       "Add each later round (hiring manager, panel, onsite) to the same job.",
-      "Read and edit What Claude sees on the job's page: the short brief sent with that job's AI requests.",
+      "Read and edit What the AI sees on the job's page: the short brief sent with that job's AI requests.",
     ],
   },
   {

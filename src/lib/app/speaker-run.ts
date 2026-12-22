@@ -12,7 +12,7 @@ export function labelMessage(outcome: LabelOutcome): string {
     outcome.method === "audio"
       ? " from the recording"
       : outcome.method === "audio+claude"
-        ? " (the recording said who spoke, Claude named them)"
+        ? " (the recording said who spoke, the AI named them)"
         : outcome.method === "text"
           ? " from the names in the transcript"
           : "";

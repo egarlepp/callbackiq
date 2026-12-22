@@ -45,7 +45,7 @@ export async function draftThankYouAction(roundId: string, back: string): Promis
   const db = ctx.database.db;
   const roleId = db.select({ roleId: interviewRounds.roleId }).from(interviewRounds).where(eq(interviewRounds.id, roundId)).get()?.roleId ?? null;
   const client = await claudeClient({ roleId });
-  if (!client) redirect(withParam(back, "error", "Add a Claude API key in Settings to draft thank-you notes."));
+  if (!client) redirect(withParam(back, "error", "Connect an AI service in Settings to draft thank-you notes."));
   startBackgroundRun(ctx, { feature: "thank-you", key: `thank-you:${roundId}`, label: `Thank-you notes: ${roundLabel(db, roundId)}`, href: back }, async () => {
     const n = await writeThankYou(db, client, roundId);
     logRoundActivity(db, roundId, `Drafted ${n} thank-you ${n === 1 ? "note" : "notes"}`);

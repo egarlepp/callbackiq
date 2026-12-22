@@ -166,7 +166,7 @@ export async function importWebProfileAction(source: "github" | "portfolio"): Pr
               message: `${x.added} new ${x.added === 1 ? "fact" : "facts"} from your ${name} to verify.`,
               href: `/profile?web=${source}&cv_added=${x.added}&cv_same=${x.same}&cv_similar=${x.similar}#facts`,
             }
-          : { failed: true, message: `Your ${name} was read and saved under Imports, but Claude could not pull facts from it: ${friendlyError(x.code)}`, href: "/profile#imports" };
+          : { failed: true, message: `Your ${name} was read and saved under Imports, but the AI could not pull facts from it: ${friendlyError(x.code)}`, href: "/profile#imports" };
       } catch (err) {
         if (err instanceof WebProfileError) return { failed: true, message: err.message, href: "/profile#web-links" };
         throw err;

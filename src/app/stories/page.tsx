@@ -35,7 +35,7 @@ export default async function StoryMapPage({ searchParams }: { searchParams: Pro
       >
         A job&apos;s competencies against your stories. A story proves a competency when you tagged it, or when an answer that tells it
         answers a question tied to that competency. Answers that tell no story are not on the map. Worked out on this computer; nothing
-        is sent to Claude.
+        is sent to the AI.
       </PageHeader>
 
       {targets.length === 0 ? (
@@ -103,7 +103,7 @@ function MapView({ map, picked }: { map: StoryMap; picked: string | undefined })
             </span>{" "}
             <span className="text-muted">That&apos;s fine for short or opinion answers; they stay in My best answers and are not on this map.</span>
           </span>
-          <ButtonLink title="Have Claude propose stories from your longer answers" href="/stories/library/draft" variant="secondary" icon={<Sparkles />}>
+          <ButtonLink title="Have the AI propose stories from your longer answers" href="/stories/library/draft" variant="secondary" icon={<Sparkles />}>
             Draft from my answers
           </ButtonLink>
         </div>

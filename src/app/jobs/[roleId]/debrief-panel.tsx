@@ -53,14 +53,14 @@ export function DebriefPanel({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface-2 p-3">
           <p className="max-w-xl text-sm text-muted">
             {draft
-              ? "Claude filled this in from the transcript: what they asked, grouped by topic, plus what went well and what to do better. Boxes you had already written keep your text, with Claude's version beside them. Check it all, then Save debrief."
-              : "Have Claude read the transcript and fill in what they asked (grouped by topic), what went well and what to do better. Anything you have already written is kept; Claude's version shows beside it."}
+              ? "The AI filled this in from the transcript: what they asked, grouped by topic, plus what went well and what to do better. Boxes you had already written keep your text, with the AI's version beside them. Check it all, then Save debrief."
+              : "Have the AI read the transcript and fill in what they asked (grouped by topic), what went well and what to do better. Anything you have already written is kept; the AI's version shows beside it."}
           </p>
           <form action={debriefSynopsisAction.bind(null, roleId, round.id)}>
             {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
             <SubmitButton
               lastRun={aiLastRun(`debrief-synopsis:${round.id}`)}
-              title="Claude reads this interview's transcript and fills in the debrief (uses your API key)"
+              title="The AI reads this interview's transcript and fills in the debrief (uses your AI service)"
               icon={<WandSparkles />}
               variant={filled ? "secondary" : "primary"}
               disabled={!hasKey}
@@ -71,7 +71,7 @@ export function DebriefPanel({
           </form>
         </div>
       ) : null}
-      {hasTranscript && !hasKey ? <p className="text-xs text-muted">Add a Claude API key in Settings to fill it in.</p> : null}
+      {hasTranscript && !hasKey ? <p className="text-xs text-muted">Connect an AI service in Settings to fill it in.</p> : null}
       <form action={saveDebriefAction.bind(null, roleId, round.id)} className="space-y-4">
         {returnTo ? <input type="hidden" name="returnTo" value={returnTo} /> : null}
         <fieldset>
@@ -117,7 +117,7 @@ export function DebriefPanel({
             placeholder="- Have a salary range ready"
           />
           {draft && !draft.improve?.trim() && !d?.improve?.trim() ? (
-            <p className="text-xs text-product md:col-start-2">Claude came back with nothing for this box. Fill in again from the transcript, or write your own.</p>
+            <p className="text-xs text-product md:col-start-2">The AI came back with nothing for this box. Fill in again from the transcript, or write your own.</p>
           ) : null}
         </div>
         <Field label="Next steps they mentioned">

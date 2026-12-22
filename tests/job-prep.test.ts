@@ -78,7 +78,7 @@ describe("job brief", () => {
     expect(brief.text).toContain("### Your interview debriefs [you]\n**Recruiter screen (2026-12-15)**");
     expect(brief.text).toContain("- Went well: clear story");
     expect(brief.text).toContain("- To do better: shorter answers");
-    expect(brief.text).toContain("### Your notes for Claude [you]\nThey care most about forecasting.");
+    expect(brief.text).toContain("### Your notes for the AI [you]\nThey care most about forecasting.");
     expect(researchTakeaways(BASE.researchMarkdown ?? "")).toEqual(["They are scaling the SE team.", "Expect forecasting questions."]);
   });
 

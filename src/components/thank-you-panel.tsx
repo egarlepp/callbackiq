@@ -60,13 +60,13 @@ export function ThankYouPanel({
           <form action={draftThankYouAction.bind(null, roundId, back)}>
             <SubmitButton
               lastRun={aiLastRun(`thank-you:${roundId}`)}
-              title="Claude drafts a thank-you note from this interview (uses your API key)"
+              title="The AI drafts a thank-you note from this interview (uses your AI service)"
               icon={<Sparkles />}
               variant={list.length ? "secondary" : "primary"}
               disabled={!hasKey || !canDraft || allSent}
               pending="Drafting…"
             >
-              {list.length ? "Draft again with Claude" : "Draft with Claude"}
+              {list.length ? "Draft again with AI" : "Draft with AI"}
             </SubmitButton>
           </form>
           <form action={startThankYouAction.bind(null, roundId, back)}>
@@ -78,12 +78,12 @@ export function ThankYouPanel({
       </div>
       {!hasKey ? (
         <p className="mt-2 text-xs text-muted">
-          Add a Claude API key in Settings to draft them.
+          Connect an AI service in Settings to draft them.
         </p>
       ) : null}
       {hasKey && !canDraft ? (
         <p className="mt-2 text-xs text-muted">
-          Write or fill in the debrief first, so Claude has something to draft
+          Write or fill in the debrief first, so the AI has something to draft
           from.
         </p>
       ) : null}

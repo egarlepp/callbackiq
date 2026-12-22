@@ -115,7 +115,7 @@ export function CategoryPicker({
             {opt ? <CategoryDot hex={opt.hex} /> : <Plus className="size-3 text-process" aria-hidden />}
             {text}
             {isNew ? <span className="text-[10px] font-bold text-process">new</span> : null}
-            {opt && suggested.includes(opt.id) ? <Sparkles className="size-3 text-accent-text" aria-label="Suggested by Claude" /> : null}
+            {opt && suggested.includes(opt.id) ? <Sparkles className="size-3 text-accent-text" aria-label="Suggested by the AI" /> : null}
             <input type="hidden" name={name} value={value} />
             <button type="button" onClick={() => remove(value)} title={`Take "${text}" off`} className="text-muted hover:text-danger">
               <X className="size-3" aria-hidden />
@@ -127,7 +127,7 @@ export function CategoryPicker({
         <span key={`offer-${n}`} className="inline-flex items-center gap-1 rounded-full border border-dashed border-line-2 bg-surface px-2.5 py-0.5 text-xs text-muted">
           <Sparkles className="size-3 text-accent-text" aria-hidden />
           {n}
-          <span className="text-[10px] font-bold text-accent-text">Claude suggests, not on your list</span>
+          <span className="text-[10px] font-bold text-accent-text">The AI suggests, not on your list</span>
           <button
             type="button"
             onClick={() => acceptProposed(n)}

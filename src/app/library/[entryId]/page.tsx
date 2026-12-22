@@ -100,7 +100,7 @@ export default async function LibraryEntryPage({ params, searchParams }: { param
           </p>
         ) : null}
         {entry.origin === "imported" ? <p>Imported from your own document of answers.</p> : null}
-        {entry.origin === "ai" ? <p>Written with Claude (AI answers in the Question bank, or Clean up with AI on a scored answer). Check every line and fill the gaps before you verify it.</p> : null}
+        {entry.origin === "ai" ? <p>Written with AI (AI answers in the Question bank, or Clean up with AI on a scored answer). Check every line and fill the gaps before you verify it.</p> : null}
       </section>
 
       <details>

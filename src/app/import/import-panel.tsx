@@ -345,8 +345,8 @@ export function ImportPanel({
               Label speakers after transcribing.{" "}
               <span className="text-muted">
                 {claudeReady
-                  ? "How loud each word is tells your voice from the other side (measured on this computer), and Claude names who is who: it gets the transcript and the panel's names. The words stay exactly as transcribed, and you can rename anyone on the transcript's page."
-                  : "How loud each word is tells your voice from the other side, measured on this computer. With no Claude key the louder voice is taken to be you, which holds when you recorded the call on your own computer, and lines the recording can't settle are marked for you to check. If you have a cleaned-up transcript that already names each turn, import that instead. Add your Claude API key in Settings to have Claude name who is who; you can always name speakers yourself on the transcript's page."}
+                  ? "How loud each word is tells your voice from the other side (measured on this computer), and the AI names who is who: it gets the transcript and the panel's names. The words stay exactly as transcribed, and you can rename anyone on the transcript's page."
+                  : "How loud each word is tells your voice from the other side, measured on this computer. With no AI service the louder voice is taken to be you, which holds when you recorded the call on your own computer, and lines the recording can't settle are marked for you to check. If you have a cleaned-up transcript that already names each turn, import that instead. Connect an AI service in Settings to have the AI name who is who; you can always name speakers yourself on the transcript's page."}
               </span>
             </span>
           </label>
@@ -354,7 +354,7 @@ export function ImportPanel({
         <p className="text-xs text-muted">
           {recording
             ? "Transcription runs on this computer and splits the text into short paragraphs. An hour of audio can take several minutes to transcribe."
-            : "Importing encrypts the text on this computer. Nothing is sent to Claude until you choose to extract questions. A transcript that already names each turn (\"Name: words\" lines, as meeting tools export them) can use those names, with no Claude key."}
+            : "Importing encrypts the text on this computer. Nothing is sent to the AI until you choose to extract questions. A transcript that already names each turn (\"Name: words\" lines, as meeting tools export them) can use those names, with no AI service."}
         </p>
         {recording ? (
           <button

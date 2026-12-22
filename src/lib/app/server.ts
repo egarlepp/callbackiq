@@ -189,7 +189,7 @@ const VAULT_MESSAGES: Partial<Record<VaultError["code"], string>> = {
 };
 
 const AI_MESSAGES: Partial<Record<string, string>> = {
-  NO_API_KEY: "Claude rejected the API key, or none is set. Add your key in Settings, Claude API.",
+  NO_API_KEY: "Claude rejected the API key, or none is set. Add your key in Settings, AI models, or pick another AI service for this task there.",
   RATE_LIMITED: "Claude is rate limiting requests. Wait a minute and try again.",
   NETWORK: "Could not reach the Claude API. Check your connection.",
   TRUNCATED: "The response was cut off. Try splitting the transcript into two parts.",
@@ -222,6 +222,26 @@ function connectionMessage(code: AiError["code"], n: string): string {
   }
 }
 
+/** What to say for a bare error code, where which AI service failed is no longer known. */
+function codeMessage(code: string): string {
+  switch (code) {
+    case "NO_API_KEY":
+      return "No AI service is connected for this, or it rejected the key. Check Settings, AI models.";
+    case "RATE_LIMITED":
+      return "The AI service is rate limiting requests. Wait a minute and try again.";
+    case "NETWORK":
+      return "Could not reach the AI service. Check your connection, or its server if it runs on this computer.";
+    case "INVALID_OUTPUT":
+      return "The AI returned something unexpected. Try again.";
+    case "REFUSED":
+      return "The AI declined this request.";
+    case "API_ERROR":
+      return "The AI service returned an error. Try again.";
+    default:
+      return AI_MESSAGES[code] ?? code;
+  }
+}
+
 export function friendlyError(err: unknown): string {
   if (err instanceof VaultError) return VAULT_MESSAGES[err.code] ?? "Vault error.";
   if (err instanceof AiError && err.provider) {
@@ -230,7 +250,7 @@ export function friendlyError(err: unknown): string {
     return connectionMessage(err.code, err.provider);
   }
   if (err instanceof AiError) return AI_MESSAGES[err.code] ?? "Claude API error.";
-  if (typeof err === "string") return AI_MESSAGES[err] ?? err;
+  if (typeof err === "string") return codeMessage(err);
   if (err instanceof UnsupportedFileError || err instanceof LinkedInExportError) return err.message;
   if (err instanceof ZodError) return err.issues[0]?.message ?? "Some fields are not valid.";
   if (err instanceof Error) return err.message;

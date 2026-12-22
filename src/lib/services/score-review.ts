@@ -177,7 +177,7 @@ export function saveScoreReview(
     .get();
   if (!a) throw new Error("Answer not found");
   if (!a.dimensions?.length || !a.rubricId || a.rubricVersion === null || (a.scoreMethodology ?? DEFAULT_METHODOLOGY) !== methodology) {
-    throw new Error("Claude has not scored this answer under this method yet");
+    throw new Error("The AI has not scored this answer under this method yet");
   }
   const valid = reviewInput.parse(input);
   const claudeScores = Object.fromEntries(a.dimensions.map((d) => [d.key, d.score]));

@@ -5,8 +5,8 @@ import { Field, inputClass, selectClass } from "@/components/ui";
 import type { CountMetric, LessonCheckKind } from "@/lib/db/schema";
 
 const KIND_LABELS: Record<LessonCheckKind, string> = {
-  answer: "Each answer, judged by Claude",
-  call: "Across the whole call, judged by Claude",
+  answer: "Each answer, judged by the AI",
+  call: "Across the whole call, judged by the AI",
   count: "Counted by the app, no AI",
   reminder: "Reminder only, never scored",
 };

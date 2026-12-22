@@ -41,7 +41,7 @@ export const AI_FEATURES = {
   "lesson-checks": "Lesson check drafts",
   "lesson-suggestions": "Possible lessons from your calls",
   "person-details": "What interviewers shared",
-  "brief-digest": "Digests for What Claude sees",
+  "brief-digest": "Digests for What the AI sees",
   "round-adapt": "Round requirements from documents",
   "pack-highlights": "Interview pack highlights",
   "draft-stories": "Stories drafted from your answers",

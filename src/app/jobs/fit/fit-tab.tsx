@@ -260,14 +260,14 @@ function JobPane(p: FitTabProps & { selected: JobSummary }) {
               <SubmitButton
                 lastRun={aiLastRun(`analyze-job:${j.id}`)}
                 title={
-                  p.hasKey ? "Claude reads the job description and lists its competencies (uses your API key)" : "Add a Claude API key in Settings to analyze"
+                  p.hasKey ? "The AI reads the job description and lists its competencies (uses your AI service)" : "Connect an AI service in Settings to analyze"
                 }
                 icon={<Sparkles />}
                 pending="Starting…"
                 disabled={!p.hasKey}
                 variant={t.role.analyzedAt ? "secondary" : "primary"}
               >
-                {t.role.analyzedAt ? "Analyze again" : "Analyze with Claude"}
+                {t.role.analyzedAt ? "Analyze again" : "Analyze with AI"}
               </SubmitButton>
             </form>
           ) : null}
@@ -282,9 +282,9 @@ function JobPane(p: FitTabProps & { selected: JobSummary }) {
       ) : !readiness ? (
         <FoldCard storageKey="job-fit:jd-added" title={`Job description added ${dateFmt.format(t.jobDescription.addedAt)}`} icon={<FileText />}>
           <p className="text-sm text-muted">
-            Not analyzed yet. Analyze with Claude sends the job description and your bank&apos;s question wording (not your answers) to the Claude API. It lists
+            Not analyzed yet. Analyze with AI sends the job description and your bank&apos;s question wording (not your answers) to the AI. It lists
             the competencies the interviews will test, rates your questions against them and predicts up to ten you don&apos;t have yet.
-            {!p.hasKey ? " Add a Claude API key in Settings to analyze." : ""}
+            {!p.hasKey ? " Connect an AI service in Settings to analyze." : ""}
           </p>
           {t.role.analyzedAt && !t.role.competencies.length ? (
             <p className="mt-2 text-sm text-muted">The last analysis found no competencies. Add your own on the Competencies tab below, or analyze again.</p>

@@ -59,7 +59,7 @@ export function CompetencyEditor({
       <div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted">
-            From Analyze with Claude: each competency the posting asks for, its weight, and the posting&apos;s words behind it.
+            From Analyze with AI: each competency the posting asks for, its weight, and the posting&apos;s words behind it.
           </p>
           <button
             type="button"

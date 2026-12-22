@@ -198,7 +198,7 @@ export async function readOwnQuestionsAction(roleId: string, roundId: string): P
   const ctx = await requireUnlocked();
   const client = await claudeClient({ roleId });
   const href = `${pagePath(roleId, roundId)}?tab=after#asked-back`;
-  if (!client) redirect(`${withError(roleId, roundId, new Error("Add a Claude API key in Settings to read the transcript."))}&tab=after#asked-back`);
+  if (!client) redirect(`${withError(roleId, roundId, new Error("Connect an AI service in Settings to read the transcript."))}&tab=after#asked-back`);
   const { db } = ctx.database;
   startBackgroundRun(ctx, { feature: "own-questions", key: `own-questions:${roundId}`, label: `Your questions: ${roundLabel(db, roundId)}`, href }, async () => {
     const n = await readRoundOwnQuestions(db, client, roundId);
@@ -213,7 +213,7 @@ export async function scoreLessonsAction(roleId: string, roundId: string): Promi
   const ctx = await requireUnlocked();
   const client = await claudeClient({ roleId });
   const href = `${pagePath(roleId, roundId)}?tab=after#lessons`;
-  if (!client) redirect(`${withError(roleId, roundId, new Error("Add a Claude API key in Settings to check the call."))}&tab=after#lessons`);
+  if (!client) redirect(`${withError(roleId, roundId, new Error("Connect an AI service in Settings to check the call."))}&tab=after#lessons`);
   const { db } = ctx.database;
   startBackgroundRun(ctx, { feature: "lesson-score", key: `lesson-score:${roundId}`, label: `Lessons followed: ${roundLabel(db, roundId)}`, href }, async () => {
     const followed = await scoreRoundLessons(db, client, roundId);

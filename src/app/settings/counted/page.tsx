@@ -35,7 +35,7 @@ export default async function CountedWordsPage({ searchParams }: { searchParams:
               <MessageCircleWarning className="size-4 shrink-0" aria-hidden />
               <span>
                 Up to {MAX_LIST_WORDS} per list, and a phrase can be in one list only. &quot;Like&quot; is not counted after words such as
-                &quot;would&quot;, &quot;feel&quot; or &quot;looks&quot;. These lists change what you see. Claude&apos;s scorer always gets
+                &quot;would&quot;, &quot;feel&quot; or &quot;looks&quot;. These lists change what you see. The AI&apos;s scorer always gets
                 the counts from the default lists, so your scores do not move when you edit them.
               </span>
             </p>

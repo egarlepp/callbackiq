@@ -39,7 +39,7 @@ export function PeopleCard({
       {title}
       <p className="mt-1 mb-4 text-sm text-muted">
         Things the interviewers said about themselves: their background, what they care about at work, common ground with you, what you promised to follow
-        up on, and personal things they chose to share. Claude never pulls out health, religion, politics or similar topics, and nothing you said is given to
+        up on, and personal things they chose to share. The AI never pulls out health, religion, politics or similar topics, and nothing you said is given to
         an interviewer. Nothing is kept until you tick it; kept lines go on that person in the company&rsquo;s people.
       </p>
       {justKept !== null ? (
@@ -106,7 +106,7 @@ export function PeopleCard({
               <SubmitButton
                 formAction={discardFindingsAction.bind(null, docId)}
                 variant="danger"
-                title="Throw away everything Claude found here without keeping any of it"
+                title="Throw away everything the AI found here without keeping any of it"
                 icon={<Trash2 />}
                 pending="Clearing…"
               >
@@ -139,13 +139,13 @@ export function PeopleCard({
             disabled={!hasKey}
             title={
               hasKey
-                ? "Claude reads this call for what the interviewers said about themselves (sends the transcript, the speakers' names and the panel's names; uses your API key)"
-                : "Add your Claude API key in Settings first"
+                ? "The AI reads this call for what the interviewers said about themselves (sends the transcript, the speakers' names and the panel's names; uses your AI service)"
+                : "Connect an AI service in Settings first"
             }
             icon={<Sparkles />}
             pending="Starting…"
           >
-            {kept.length ? "Find more with Claude" : "Find personal details with Claude"}
+            {kept.length ? "Find more with AI" : "Find personal details with AI"}
           </SubmitButton>
         </form>
       )}
