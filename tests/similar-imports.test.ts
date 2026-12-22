@@ -31,7 +31,7 @@ describe("local similarity", () => {
   });
 
   it("ranks identical wording first as the same, ignoring case and punctuation", () => {
-    const ranked = rankSimilar("Lead with the outcome.", ["lead with the OUTCOME", "Lead with the outcome, then the method", "Lock your numbers"], (s) => s);
+    const ranked = rankSimilar("Lead with the outcome.", ["lead with the OUTCOME", "Lead with the outcome, then the method", "Keep your figures steady"], (s) => s);
     expect(ranked.map((r) => r.level)).toEqual(["same", "similar"]);
     expect(ranked[0]?.score).toBe(1);
   });
@@ -211,7 +211,7 @@ describe("similar items on the playbook review", () => {
 
   it("points out similar lessons and upgrades, and applies the choice made for each", async () => {
     const { db } = ctx.database;
-    const kept = addLesson(db, { title: "Lock your numbers before the panel.", text: "One figure per count." });
+    const kept = addLesson(db, { title: "Keep your figures steady before the panel.", text: "One figure per count." });
     const about = db.insert(questions).values({ text: "Tell me about yourself.", category: "behavioral", upgrade: { whatHappened: "x", stronger: "Lead with the team growth.", askedIn: [] } }).returning().get();
     const docId = await store();
     const review = getAnswerImport(db, docId)!;
@@ -223,8 +223,8 @@ describe("similar items on the playbook review", () => {
     const result = saveAnswerImport(db, docId, decisions, { lessons: ["add", "replace"], upgrades: [], proof: [1] });
     expect(result).toMatchObject({ lessons: 2, upgrades: 0, facts: 1 });
     expect(listLessons(db).map((l) => [l.id === kept, l.title])).toEqual([
-      [true, "Lock your numbers."],
-      [false, "Technical depth decides close calls."],
+      [true, "Keep your figures steady."],
+      [false, "Short demos beat long ones."],
     ]);
     expect(db.select().from(questions).where(eq(questions.id, about.id)).get()?.upgrade?.stronger).toBe("Lead with the team growth.");
     expect(listFacts(db).map((f) => f.text)).toEqual(["Recognition: Named field leader of the year at Orchard Robotics"]);

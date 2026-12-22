@@ -22,7 +22,7 @@ const HEADER = [
   "Headquarters: Lisbon, Portugal",
   "Website: quillmark.example",
   "Industry: Legal",
-  "What they do: Contract review software for law firms.",
+  "What they do: Court filing software for small practices.",
   "Founded: 2017",
   "Employees: about 400 (2026)",
   "Ownership: Private; Series C in 2025 led by Fictional Ventures",
@@ -55,7 +55,7 @@ describe("details at the top of a brief", () => {
       hq: "Lisbon, Portugal",
       website: "https://quillmark.example/",
       industry: "scale",
-      summary: "Contract review software for law firms.",
+      summary: "Court filing software for small practices.",
       founded: "2017",
       employees: "about 400 (2026)",
       ownership: "Private; Series C in 2025 led by Fictional Ventures",
@@ -158,7 +158,7 @@ describe("research with details and additions", () => {
       ceo: "Sam Typed",
       website: "https://quillmark.example/",
       icon: "scale",
-      summary: "Contract review software for law firms.",
+      summary: "Court filing software for small practices.",
       founded: "2017",
       employees: "about 400 (2026)",
     });
@@ -187,7 +187,7 @@ describe("research with details and additions", () => {
     const sent = JSON.stringify(create.mock.calls[0]?.[0]);
     expect(sent).toContain("Quillmark");
     expect(sent).not.toContain("Sam Typed");
-    expect(companyRow(id)).toMatchObject({ ceo: "Sam Typed", founded: "2017", summary: "Contract review software for law firms." });
+    expect(companyRow(id)).toMatchObject({ ceo: "Sam Typed", founded: "2017", summary: "Court filing software for small practices." });
 
     const found = foundDetailsFor(db, id)!;
     expect(found.details.ceo).toBe("Dana Okafor");

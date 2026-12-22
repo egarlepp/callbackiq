@@ -70,7 +70,7 @@ export interface StageRound {
 export interface StageMap {
   /** The stages, in process order: the stage tags in use, plus a stage for each interview coming up that fits none. */
   stages: string[];
-  /** The stage a question's tag belongs to: a tag naming one interview, such as "Sami Hamdan - Hiring manager interview", belongs to that interview's stage. */
+  /** The stage a question's tag belongs to: a tag naming one interview, such as "Dana Lee - Hiring manager interview", belongs to that interview's stage. */
   stageOfTag: (tag: string) => string;
   /** The stage of each interview, by round id. */
   roundStage: ReadonlyMap<string, string>;

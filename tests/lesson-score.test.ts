@@ -36,7 +36,7 @@ const SPEAKERS: TranscriptSpeakers = {
 
 const LESSONS: ScoredLesson[] = [
   { id: "a", title: "Keep answers to 60 to 90 seconds", text: "", kind: "answer", keptWhen: "The answer runs 60 to 90 seconds.", missedWhen: "It runs past 90 seconds.", appliesTo: "" },
-  { id: "b", title: "Lock your numbers", text: "", kind: "call", keptWhen: "Every figure is said the same way each time.", missedWhen: "", appliesTo: "" },
+  { id: "b", title: "Keep your figures steady", text: "", kind: "call", keptWhen: "Every figure is said the same way each time.", missedWhen: "", appliesTo: "" },
   { id: "c", title: "Use product specifics", text: "", kind: "answer", keptWhen: "Names the product.", missedWhen: "", appliesTo: "Technical questions" },
 ];
 
@@ -67,7 +67,7 @@ describe("what the model's lesson answer becomes", () => {
   it("sends the lessons with their checks and the measured answers", () => {
     const input = lessonScoreInput({ ...req, exact: true, round: "Hiring manager" });
     expect(input).toContain("[L0] (each answer) Keep answers to 60 to 90 seconds");
-    expect(input).toContain("[L1] (whole call) Lock your numbers");
+    expect(input).toContain("[L1] (whole call) Keep your figures steady");
     expect(input).toContain("Applies to: Technical questions");
     expect(input).toContain("[A0] at 0:10, 2 min 00 s");
     expect(input).not.toContain("Mara Venn");
@@ -162,7 +162,7 @@ describe("checking a call against the lessons", () => {
     const docId = await importSource(ctx, { title: "HM call", kind: "transcript", text: SPEAKERS.parts.map((p) => p.text).join(" "), fileName: null, interviewDate: null, consentConfirmed: true, roleId, roundId });
 
     const length = addLesson(db, { title: "Keep answers to 60 to 90 seconds" });
-    const belief = addLesson(db, { title: "Technical depth decides close calls" });
+    const belief = addLesson(db, { title: "Short demos beat long ones" });
     const draft = addLesson(db, { title: "Lead with recent work" });
     expect(() => saveLessonCheck(db, length, { kind: "answer", on: true })).toThrow();
     saveLessonCheck(db, length, { kind: "answer", missedWhen: "It runs past 90 seconds.", on: true });
@@ -192,7 +192,7 @@ describe("checking a call against the lessons", () => {
     db.update(sourceDocuments).set({ speakers: SPEAKERS }).where(eq(sourceDocuments.id, docId)).run();
     expect(await scoreRoundLessons(db, client, roundId)).toMatchObject({ percent: 50, counted: 1, fullyKept: 0 });
     expect(sent).toContain("Keep answers to 60 to 90 seconds");
-    expect(sent).not.toContain("Technical depth decides close calls");
+    expect(sent).not.toContain("Short demos beat long ones");
     expect(sent).not.toContain("Lead with recent work");
 
     const view = roundLessonCheck(db, roundId);
@@ -229,7 +229,7 @@ describe("checking a call against the lessons", () => {
     const client = {} as ClaudeClient;
     await expect(scoreRoundLessons(db, client, roundId)).rejects.toBeInstanceOf(LessonScoreError);
     await expect(scoreRoundLessons(db, client, roundId)).rejects.toMatchObject({ code: "NO_LESSONS" });
-    saveLessonCheck(db, addLesson(db, { title: "Lock your numbers" }), { kind: "call", keptWhen: "Figures match.", on: true });
+    saveLessonCheck(db, addLesson(db, { title: "Keep your figures steady" }), { kind: "call", keptWhen: "Figures match.", on: true });
     db.update(sourceDocuments).set({ speakers: { ...SPEAKERS, parts: SPEAKERS.parts.filter((p) => p.speaker === "s2") } }).where(eq(sourceDocuments.id, docId)).run();
     await expect(scoreRoundLessons(db, client, roundId)).rejects.toMatchObject({ code: "NO_ANSWERS" });
   });

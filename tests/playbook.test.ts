@@ -76,7 +76,7 @@ describe("JavaScript literal reader", () => {
 describe("playbook text helpers", () => {
   it("separates the spoken answer from the coaching note after it", () => {
     expect(splitSpoken(`"I did it. Then more." Keep it short.`)).toEqual({ spoken: "I did it. Then more.", note: "Keep it short." });
-    expect(splitSpoken("Always have three.")).toEqual({ spoken: "Always have three.", note: "" });
+    expect(splitSpoken("Bring three questions.")).toEqual({ spoken: "Bring three questions.", note: "" });
   });
 
   it("splits sentences but never inside a placeholder", () => {
@@ -99,7 +99,7 @@ describe("playbook text helpers", () => {
     expect(guessCategory("Why this company?", "Motivation and fit")).toBe("motivation");
     expect(guessCategory("Tell me about a time you failed.", "Leadership")).toBe("behavioral");
     expect(guessCategory("What would you prioritize in your first 90 days?", "Strategy")).toBe("situational");
-    expect(guessCategory("How deep should a VP go?", "Technical depth and product")).toBe("technical");
+    expect(guessCategory("How hands-on should a leader be?", "Technical depth and product")).toBe("technical");
   });
 
   it("tells detail placeholders from tailoring placeholders", () => {
@@ -120,22 +120,22 @@ describe("playbook HTML reader", () => {
       ["Tell me about yourself.", "Motivation and fit", ["Every round"], "motivation"],
       ["Why this company, and why this role now?", "Motivation and fit", ["Executive round", "Sales round"], "motivation"],
       ["What questions do you have for me?", "Motivation and fit", ["Every interviewer"], "closing"],
-      ["How do you know when someone isn't working out?", "Leadership and hiring", ["Leadership round"], "behavioral"],
+      ["How do you spot a struggling engineer early?", "Leadership and hiring", ["Leadership round"], "behavioral"],
       ["What would you prioritize in your first 30, 60 and 90 days?", "Leadership and hiring", ["Final round"], "situational"],
-      ["Tell me about a deal you lost, where the lesson became a rule.", "Stories to tell", ["Behavioral"], "behavioral"],
+      ["Tell me about a trial that dragged on, and what you changed.", "Stories to tell", ["Behavioral"], "behavioral"],
     ]);
 
     const about = pb.questions[0]!;
     expect(about.classic.map((s) => s.text)).toEqual([
-      "I build solutions engineering teams that win technical deals.",
+      "I lead solutions engineering teams that keep trials short.",
       "At Halcyon Freight I grew the team from 6 to 14 engineers.",
-      "[Tailor: one line on why this company.]",
+      "[Tailor: one reason to join this company.]",
     ]);
     // Nothing arrives linked to a fact: claims are gaps, placeholders say what to fill in.
     expect(about.classic[0]).toMatchObject({ factIds: [], gap: DEFAULT_GAP, framing: false });
-    expect(about.classic[2]?.gap).toBe("Tailor for each company: one line on why this company.");
+    expect(about.classic[2]?.gap).toBe("Tailor for each company: one reason to join this company.");
     expect(about.demo?.map((s) => s.part)).toEqual(["headline", "proof", "handoff"]);
-    expect(about.tips).toEqual(["Stop at 60 seconds.", "Skip the early-career history unless they ask."]);
+    expect(about.tips).toEqual(["Stop at 60 seconds.", "Leave out the first jobs unless they ask."]);
     expect(pb.questions[1]!.demo).toBeNull();
 
     const story = pb.questions[5]!;
@@ -147,8 +147,8 @@ describe("playbook HTML reader", () => {
     const demo = story.demo!;
     expect(demo[0]).toMatchObject({ part: "headline" });
     expect(demo.map((s) => s.text)).not.toContain("Trial win rate rose from [Your detail: X%] to [Your detail: Y%].");
-    const lesson = demo.findIndex((s) => s.text === "A technical win does not create budget.");
-    expect(demo[lesson + 1]).toMatchObject({ part: "handoff", text: "I can walk through the rule, or what it changed." });
+    const lesson = demo.findIndex((s) => s.text === "A long trial hides a slow decision.");
+    expect(demo[lesson + 1]).toMatchObject({ part: "handoff", text: "I can share the new trial plan, or the numbers." });
     expect(demo.at(-1)).toMatchObject({ part: "handoff", text: "[Callback: tie it to their own loss reasons.]" });
     expect(demo.find((s) => s.text.startsWith("So every trial"))?.part).toBe("proof");
   });
@@ -199,7 +199,7 @@ describe("playbook import", () => {
 
     const about = db.select().from(questions).where(eq(questions.text, "Tell me about yourself.")).get()!;
     expect(about).toMatchObject({ isSynthetic: true, theme: "Motivation and fit", askedIn: ["Every round"], category: "motivation" });
-    expect(about.tip).toBe("Stop at 60 seconds.\nSkip the early-career history unless they ask.");
+    expect(about.tip).toBe("Stop at 60 seconds.\nLeave out the first jobs unless they ask.");
     const slots = db.select().from(answerLibrary).where(eq(answerLibrary.questionId, about.id)).all();
     expect(slots.map((s) => [s.methodology, s.status, s.origin]).sort()).toEqual([
       ["classic", "draft", "imported"],
@@ -219,7 +219,7 @@ describe("playbook import", () => {
     updateLibraryAnswer(db, entry.id, [{ text: "This is the role I want.", factIds: [], gap: null, framing: true, part: null }]);
     verifyLibraryAnswer(db, entry.id);
 
-    const newer = FIXTURE.replace("src:`Executive and sales rounds`", "src:`SE team panel`").replace("Have a crisp thesis ready.", "Updated.");
+    const newer = FIXTURE.replace("src:`Executive and sales rounds`", "src:`SE team panel`").replace("Know your reasons.", "Updated.");
     const { review, result } = await importAll(newer);
     expect(review.items.every((i) => i.matchedQuestion !== null)).toBe(true);
     expect(review.items[1]?.existing).toBe("verified");
@@ -237,24 +237,24 @@ describe("playbook import", () => {
 
     expect(filterOptions(db).themes).toEqual(["Motivation and fit", "Leadership and hiring", "Stories to tell"]);
     expect(filterOptions(db).askedIn).toContain("Final round");
-    expect(texts({ theme: "Stories to tell" })).toEqual(["Tell me about a deal you lost, where the lesson became a rule."]);
+    expect(texts({ theme: "Stories to tell" })).toEqual(["Tell me about a trial that dragged on, and what you changed."]);
     expect(texts({ askedIn: "Executive round" })).toEqual(["Why this company, and why this role now?"]);
     expect(texts({ needsDetail: true })).toEqual([
-      "How do you know when someone isn't working out?",
-      "Tell me about a deal you lost, where the lesson became a rule.",
+      "How do you spot a struggling engineer early?",
+      "Tell me about a trial that dragged on, and what you changed.",
     ]);
     expect(texts({ tailor: true })).toEqual([
       "Tell me about yourself.",
       "Why this company, and why this role now?",
-      "Tell me about a deal you lost, where the lesson became a rule.",
+      "Tell me about a trial that dragged on, and what you changed.",
     ]);
-    expect(texts({ search: "orchard robotics" })).toEqual(["How do you know when someone isn't working out?"]);
+    expect(texts({ search: "orchard robotics" })).toEqual(["How do you spot a struggling engineer early?"]);
 
     // Filling in the detail clears the flag.
-    const q = db.select().from(questions).where(eq(questions.text, "How do you know when someone isn't working out?")).get()!;
+    const q = db.select().from(questions).where(eq(questions.text, "How do you spot a struggling engineer early?")).get()!;
     const entry = db.select().from(answerLibrary).where(eq(answerLibrary.questionId, q.id)).get()!;
     updateLibraryAnswer(db, entry.id, [{ text: "I coached three engineers back on track.", factIds: [], gap: null, framing: false, part: null }]);
-    expect(texts({ needsDetail: true })).toEqual(["Tell me about a deal you lost, where the lesson became a rule."]);
+    expect(texts({ needsDetail: true })).toEqual(["Tell me about a trial that dragged on, and what you changed."]);
 
     expect(candidatesFor(db, { theme: "Leadership and hiring" }, new Set()).map((c) => c.questionId)).toHaveLength(2);
   });
@@ -269,18 +269,18 @@ describe("playbook extras", () => {
       { label: "Team growth", text: "6 to 14 engineers at Halcyon Freight", isNew: true },
       { label: "Recognition", text: "Named field leader of the year at Orchard Robotics", isNew: false },
     ]);
-    expect(pb.lessons.map((l) => l.title)).toEqual(["Technical depth decides close calls.", "Lock your numbers."]);
+    expect(pb.lessons.map((l) => l.title)).toEqual(["Short demos beat long ones.", "Keep your figures steady."]);
     expect(pb.upgrades[0]).toEqual({
       question: "Tell me about yourself",
       askedIn: ["Every round"],
-      whatHappened: "Ran past three minutes with early-career history",
-      stronger: "Lead with the win rate, then the team growth, and stop at 60 seconds",
+      whatHappened: "Took four minutes and started with the first job",
+      stronger: "Lead with the trial length, then the team growth, and stop at 60 seconds",
     });
   });
 
   it("matches an upgrade to the question that holds most of its words", () => {
-    const qs = ["How did you get up to speed on the Acme offerings? Tell me about some of them.", "What motivates you?"];
-    expect(matchUpgradeQuestion("Tell me about the Acme offerings", qs)).toBe(0);
+    const qs = ["How did you learn the Acme product line? Describe two of them.", "What motivates you?"];
+    expect(matchUpgradeQuestion("Describe the Acme product line", qs)).toBe(0);
     expect(matchUpgradeQuestion("What motivates you", qs)).toBe(1);
     expect(matchUpgradeQuestion("Their business numbers", qs)).toBe(-1);
   });
@@ -352,10 +352,10 @@ describe("playbook extras import", () => {
       expect.objectContaining({ type: "metric", similarToId: typed, sourceDocId: first.docId }),
       expect.objectContaining({ type: "achievement", text: "Recognition: Named field leader of the year at Orchard Robotics", sourceDocId: first.docId, similarToId: null }),
     ]);
-    expect(listLessons(db).map((l) => l.title)).toEqual(["Technical depth decides close calls.", "Lock your numbers."]);
+    expect(listLessons(db).map((l) => l.title)).toEqual(["Short demos beat long ones.", "Keep your figures steady."]);
 
     const about = db.select().from(questions).where(eq(questions.text, "Tell me about yourself.")).get()!;
-    expect(about.upgrade).toEqual({ whatHappened: "Ran past three minutes with early-career history", stronger: expect.stringContaining("Lead with the win rate"), askedIn: ["Every round"] });
+    expect(about.upgrade).toEqual({ whatHappened: "Took four minutes and started with the first job", stronger: expect.stringContaining("Lead with the trial length"), askedIn: ["Every round"] });
     const created = db.select().from(questions).where(eq(questions.text, "Have you used our product?")).get()!;
     expect(created).toMatchObject({ theme: "Answer upgrades", askedIn: ["SE team panel"], isSynthetic: true });
     expect(listQuestions(db, {}).find((q) => q.id === about.id)?.hasUpgrade).toBe(true);

@@ -461,7 +461,7 @@ export async function composeSheet(
 const CHECK_SYSTEM = `You check a finished one-page interview cheat sheet. You never rewrite it: you only list problems, and an empty list is a good answer.
 
 Each line is given as "section.number: text", followed by the verified facts it cites. Report a line only for one of these:
-- number: a line about the candidate states a figure, in digits or in words ("nearly 60%", "doubled", "a dozen"), that none of its cited facts gives. A rounded or reworded figure that changes the value counts. Ignore lines marked (fill in) and figures that are not claims about the candidate, such as a year in a question.
+- number: a line about the candidate states a figure, in digits or in words ("nearly 50%", "doubled", "a dozen"), that none of its cited facts gives. A rounded or reworded figure that changes the value counts. Ignore lines marked (fill in) and figures that are not claims about the candidate, such as a year in a question.
 - topic: a common-ground or read line that leans on politics, religion, family, health or age. Working in an industry such as healthcare is professional and fine.
 - intro: the intro lines together run past ${INTRO_MAX_WORDS} words or use more than ${INTRO_MAX_NUMBERS} numbers.
 

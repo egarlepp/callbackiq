@@ -171,7 +171,7 @@ const DRAFT_SYSTEM = `A job candidate keeps a list of "lessons learned" from pas
 
 For every lesson return:
 - lesson: its number.
-- kind: "answer" when each answer can be judged on its own (how an answer opens, how long it is, whether it has a number or a named product). "call" when it can only be judged across the whole call (saying the same figure the same way every time, something that should never happen even once). "reminder" when it is a belief or a piece of advice about preparing that no transcript can show (such as "technical depth decides close calls").
+- kind: "answer" when each answer can be judged on its own (how an answer opens, how long it is, whether it has a number or a named product). "call" when it can only be judged across the whole call (saying the same figure the same way every time, something that should never happen even once). "reminder" when it is a belief or a piece of advice about preparing that no transcript can show (such as "short demos beat long ones").
 - keptWhen: one sentence saying what is seen in the answer or call when the lesson is kept. Observable and specific: use the numbers and words the lesson itself gives. Empty for a reminder.
 - missedWhen: one sentence saying what is seen when it is missed. Empty for a reminder.
 - appliesTo: the kind of question it applies to, in a few words ("Technical questions", "Behavioral and leadership questions"), or an empty string when it applies to every answer or to the whole call.

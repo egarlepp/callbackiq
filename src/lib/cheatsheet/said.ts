@@ -3,7 +3,7 @@ import { hasNumber } from "./model";
 /*
  * What the candidate said in earlier rounds of the same job, picked out of
  * their transcripts' extracted answers so a new sheet can check it against the
- * verified facts ("The transcript has 57%; the verified figure is 58%").
+ * verified facts ("The transcript has 43%; the verified figure is 44%").
  *
  * Everything here is code: the answers were already copied word for word when
  * the transcript was imported. Sentences about pay are never passed on.
@@ -57,7 +57,7 @@ const short = (text: string, max: number): string => {
 /**
  * The claims worth checking, newest round first as given: every sentence with
  * a figure (up to MAX_NUMERIC_CLAIMS), then as much of the rest of each answer
- * as fits, so claims without a number ("I sold to law firms") are checked too.
+ * as fits, so claims without a number ("I sold to hospitals") are checked too.
  */
 export function earlierClaims(answers: readonly EarlierAnswer[], maxChars: number = MAX_CLAIM_CHARS): EarlierClaim[] {
   const numeric: EarlierClaim[] = [];
@@ -97,7 +97,7 @@ export function claimsBlock(claims: readonly EarlierClaim[]): string[] {
   ];
 }
 
-/** The figures in a line, without thousands separators: "1,200 deals at 58%" gives 1200 and 58. */
+/** The figures in a line, without thousands separators: "1,200 deals at 44%" gives 1200 and 44. */
 export function numbersIn(text: string): string[] {
   return [...text.matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => m[0].replace(/,/g, "").replace(/\.0+$/, ""));
 }

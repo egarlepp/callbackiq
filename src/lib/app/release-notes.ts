@@ -27,6 +27,17 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.76.2",
+    date: "2026-12-22",
+    summary: "Fresh made-up examples in the guide, the code and the tests. Nothing in the app works differently.",
+    groups: [
+      {
+        area: "Behind the scenes",
+        items: ["Reworded the sample answers, headings and figures used as examples in the guide, the AI instructions and the tests"],
+      },
+    ],
+  },
+  {
     version: "1.76.1",
     date: "2026-12-22",
     summary: "The setup guide no longer says live scoring and transcription are untested.",
@@ -3749,7 +3760,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * The highest minor number. A feature release after x.99.y is (x+1).0.0, never x.100.0,
- * so v0.99.0 is followed by v1.0.0 (Eric's rule, Dec 2026).
+ * so v0.99.0 is followed by v1.0.0 (project rule, Dec 2026).
  */
 export const MAX_MINOR = 99;
 

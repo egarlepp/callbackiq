@@ -190,7 +190,7 @@
 
 /*
  * Every delete in the app reads red: a trash icon is always drawn in the danger color, whatever button, link or
- * summary it sits in (Eric, 2026-12-14). Delete buttons with text also use the "danger" button variant.
+ * summary it sits in (2026-12-14). Delete buttons with text also use the "danger" button variant.
  */
 .lucide-trash-2,
 .lucide-trash {
@@ -208,7 +208,7 @@
 }
 
 /*
- * Card title bars (Eric, 2026-12-17). Settings, Colors picks the style:
+ * Card title bars (2026-12-17). Settings, Colors picks the style:
  *   dark   - the title row is a bar in the theme color (default)
  *   subtle - a few shades lighter, still with white text
  *   light  - a pale tint of the theme color with dark text

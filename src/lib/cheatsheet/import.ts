@@ -217,7 +217,7 @@ export function linesToSheet(lines: readonly string[], factIds: readonly string[
     if (heading) {
       const h = (heading[2] ?? "").trim();
       const key = sectionForHeading(h);
-      // A sub-heading no section claims (such as "How a firm makes money" under
+      // A sub-heading no section claims (such as "How a carrier makes money" under
       // industry basics) labels the lines under it, in the section it sits in.
       if ((!key || key === current) && current && current !== "sources" && (heading[1] ?? "").length >= 3) {
         subLabel = clip(h, 120);
