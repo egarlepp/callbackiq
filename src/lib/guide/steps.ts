@@ -438,10 +438,10 @@ export function nextSteps(steps: readonly GuideStepView[]): GuideStepView[] {
 }
 
 /**
- * Home shows its Setup and progress card until every required step of Set up and Prepare is done. Practice and
- * Prove keep going for as long as you interview, so they never keep the card up on their own.
+ * Home shows its Setup and progress row until every required step of Set up and Prepare is done. Practice and
+ * Prove keep going for as long as you interview, so they never keep the row up on their own.
  */
-export function homeSetupCardShown(steps: readonly GuideStepView[]): boolean {
+export function homeSetupShown(steps: readonly GuideStepView[]): boolean {
   return steps.some((s) => (phaseOf(s) === "setup" || phaseOf(s) === "prepare") && isRequired(s) && s.state !== "done");
 }
 

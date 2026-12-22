@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { GUIDE_STEPS, guideCounts, guideProgress, homeSetupCardShown, nextSteps, phaseProgress, type GuideSnapshot } from "@/lib/guide/steps";
+import { GUIDE_STEPS, guideCounts, guideProgress, homeSetupShown, nextSteps, phaseProgress, type GuideSnapshot } from "@/lib/guide/steps";
 
 const EMPTY: GuideSnapshot = {
   unlocked: true,
@@ -140,8 +140,8 @@ describe("guide progress helpers", () => {
     expect(phases.reduce((n, p) => n + p.steps.length, 0)).toBe(GUIDE_STEPS.length);
   });
 
-  it("hides Home's card once Set up and Prepare are done, whatever is left in Practice and Prove", () => {
-    expect(homeSetupCardShown(steps)).toBe(true);
+  it("hides Home's setup row once Set up and Prepare are done, whatever is left in Practice and Prove", () => {
+    expect(homeSetupShown(steps)).toBe(true);
     const prepared = guideProgress({
       ...EMPTY,
       claudeKey: true,
@@ -157,7 +157,7 @@ describe("guide progress helpers", () => {
       verifiedLibraryAnswers: 1,
     });
     expect(nextSteps(prepared).length).toBeGreaterThan(0);
-    expect(homeSetupCardShown(prepared)).toBe(false);
-    expect(homeSetupCardShown(guideProgress({ ...EMPTY, unlocked: false }))).toBe(true);
+    expect(homeSetupShown(prepared)).toBe(false);
+    expect(homeSetupShown(guideProgress({ ...EMPTY, unlocked: false }))).toBe(true);
   });
 });

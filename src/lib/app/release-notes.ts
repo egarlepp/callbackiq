@@ -27,6 +27,20 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.65.0",
+    date: "2026-12-21",
+    summary: "Setup and progress moves to the top of Home.",
+    groups: [
+      {
+        area: "Home",
+        items: [
+          "Setup and progress is now a row in the banner, above Readiness, Pipeline and Momentum, instead of a card at the bottom of the page. It shows your progress and the next step, with Do it to open it.",
+          "It shows whenever a Set up or Prepare step is left, even with your numbers hidden, and goes away once they are all done.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.64.0",
     date: "2026-12-21",
     summary: "Possible lessons from your own calls, and lessons the app counts by itself with no AI.",
