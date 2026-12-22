@@ -402,6 +402,16 @@ function StepPanel({
                 <ClipboardList aria-hidden />
                 {p.sheets.has(iv.id) ? "Cheat sheet" : "Build a cheat sheet"}
               </Link>
+              {p.sheets.has(iv.id) ? null : (
+                <Link
+                  href={`/jobs/${p.roleId}?tab=artifacts&attach=1&tie=${encodeURIComponent(`round:${iv.id}`)}#cheat-sheets`}
+                  title="Attach a cheat sheet you already have to this interview instead of building one"
+                  className={linkClass}
+                >
+                  <Paperclip aria-hidden />
+                  Add a cheat sheet you have
+                </Link>
+              )}
               <Link href={`/jobs/${p.roleId}?open=round-${iv.id}#round-${iv.id}`} className={linkClass}>
                 <Pencil aria-hidden />
                 Edit or reschedule
