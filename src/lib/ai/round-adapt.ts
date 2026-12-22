@@ -106,8 +106,9 @@ export class RoundAdaptError extends Error {
   }
 }
 
-const clip = (s: string, n: number) => s.replace(/\s+/g, " ").trim().slice(0, n);
-const comparable = (s: string) =>
+export const clip = (s: string, n: number) => s.replace(/\s+/g, " ").trim().slice(0, n);
+/** Text as compared when looking a quote up: case, quote marks, punctuation and spacing ignored. */
+export const comparable = (s: string) =>
   s
     .toLowerCase()
     .replace(/[\u2018\u2019]/g, "'")

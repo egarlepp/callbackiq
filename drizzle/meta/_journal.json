@@ -484,6 +484,13 @@
       "when": 1797896575950,
       "tag": "0068_possible_lessons",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "6",
+      "when": 1797956378540,
+      "tag": "0069_company_pack",
+      "breakpoints": true
     }
   ]
 }

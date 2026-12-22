@@ -207,6 +207,8 @@ export const BACKUP_ONLY_TABLES: Record<string, string> = {
   question_stats: "derived practice counters",
   research_briefs: "company research",
   research_brief_additions: "company research",
+  company_pack_items: "company interview packs",
+  company_pack_assessments: "highlights from company interview packs",
   human_grades: "scorer calibration data",
   score_reviews: "your reviews of Claude's scores",
   answer_cleanups: "Claude's cleaned-up versions of your answers: save one as a best answer to export it",

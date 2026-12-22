@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { FOLD_OPEN_EVENT } from "./fold";
 import type { CardTone } from "./ui";
@@ -22,6 +23,17 @@ function writeStored(key: string, open: boolean): void {
     window.localStorage.setItem(STORAGE_PREFIX + key, open ? "1" : "0");
   } catch {
     // Storage can be off (private window); the card still opens and closes.
+  }
+}
+
+/** Whether a "#…" points at this element or something in it. */
+function pointsInside(el: HTMLElement | null, hash: string): boolean {
+  if (!el || hash.length < 2) return false;
+  try {
+    const target = document.getElementById(decodeURIComponent(hash.slice(1)));
+    return target !== null && el.contains(target);
+  } catch {
+    return false;
   }
 }
 
@@ -68,19 +80,11 @@ export function FoldCard({
   const bodyId = useId();
 
   const sectionRef = useRef<HTMLElement>(null);
+  const search = useSearchParams();
 
   useEffect(() => {
     // A link to this card, or to something inside it (such as #thanks-…), opens it.
-    const targetsMe = () => {
-      const hash = window.location.hash.slice(1);
-      if (!hash || !sectionRef.current) return false;
-      try {
-        const target = document.getElementById(decodeURIComponent(hash));
-        return target !== null && sectionRef.current.contains(target);
-      } catch {
-        return false;
-      }
-    };
+    const targetsMe = () => pointsInside(sectionRef.current, window.location.hash);
     const stored = readStored(storageKey);
     if (targetsMe()) setOpen(true);
     else if (stored !== null) setOpen(stored);
@@ -88,15 +92,27 @@ export function FoldCard({
     const onHash = () => {
       if (targetsMe()) setOpen(true);
     };
+    // Links within the page go through the router, which fires no hashchange.
+    const onClick = (e: MouseEvent) => {
+      const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>("a[href*='#']") : null;
+      if (link && link.pathname === window.location.pathname && pointsInside(sectionRef.current, link.hash)) setOpen(true);
+    };
     const onOpen = () => setOpen(true);
     const section = sectionRef.current;
     window.addEventListener("hashchange", onHash);
+    document.addEventListener("click", onClick);
     section?.addEventListener(FOLD_OPEN_EVENT, onOpen);
     return () => {
       window.removeEventListener("hashchange", onHash);
+      document.removeEventListener("click", onClick);
       section?.removeEventListener(FOLD_OPEN_EVENT, onOpen);
     };
   }, [storageKey]);
+
+  useEffect(() => {
+    // A form or link inside the card that leads back to it (such as ?edit=about#about) shows its result.
+    if (pointsInside(sectionRef.current, window.location.hash)) setOpen(true);
+  }, [search]);
 
   const toggle = () => {
     setOpen((was) => {
@@ -113,7 +129,7 @@ export function FoldCard({
           onClick={toggle}
           aria-expanded={open}
           aria-controls={bodyId}
-          className={`-m-1 flex min-w-0 flex-1 items-center gap-3 rounded-md p-1 text-left hover:bg-surface-2`}
+          className={`-m-1 flex min-w-0 ${!open && summary ? "flex-1" : "flex-auto"} items-center gap-3 rounded-md p-1 text-left hover:bg-surface-2`}
         >
           <ChevronDown
             className={`size-5 shrink-0 transition-transform text-muted ${open ? "" : "-rotate-90"}`}

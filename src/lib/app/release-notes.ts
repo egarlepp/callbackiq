@@ -27,6 +27,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.66.0",
+    date: "2026-12-22",
+    summary: "Company interview packs: keep the guide a company gives every candidate, open it in the app, and have Claude pull out the highlights.",
+    groups: [
+      {
+        area: "Companies",
+        items: [
+          "Interview pack: a new section on each company page for its general candidate guide. Add documents, links or pasted text, and click one to open it right there: PDFs, pictures, web pages and text.",
+          "Some sites don't let other apps show their pages. For those you see the text saved from the page, with a button to open it in a new tab.",
+          "AI Assessment reads the pack and lists the interview stages and what to bring, what they look for, how to prepare, practical details, company facts and questions you could ask. Show the words each line comes from with one tick.",
+          "The Companies table has an Interview pack column with a button that opens the pack.",
+          "The cards on a company page now open and close, and stay how you left them. Interview pack and Research brief start closed.",
+        ],
+      },
+      {
+        area: "Jobs",
+        items: ["A company's interview pack shows in the Documents of each of its jobs, on the Artifacts tab, and opens there too."],
+      },
+    ],
+  },
+  {
     version: "1.65.1",
     date: "2026-12-22",
     summary: "The section titles inside a round follow your card title bar style, so they stand out.",
