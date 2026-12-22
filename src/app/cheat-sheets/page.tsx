@@ -258,6 +258,7 @@ function SheetTable({ id, caption, rows, today, empty, hideJob }: { id: string; 
               made: r.sheet ? (
                 <>
                   {MODE_SHORT[r.sheet.mode]}
+                  {r.sheet.shortened ? ", shortened by AI" : null}
                   <span className="block text-xs text-muted">{formatDate(r.sheet.updatedAt.toISOString().slice(0, 10), true)}</span>
                 </>
               ) : (

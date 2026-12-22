@@ -1957,9 +1957,11 @@ export interface CheatSheetContent {
    * For a sheet read from a file or pasted text: how many lines it had, how
    * many the sections hold, and whether the page has scripts (which never
    * run inside the app). `fileOnly` and `chars` say why no sections were made
-   * and how much text it has. Set in code; absent on built sheets and on ones imported before.
+   * and how much text it has. `shortened` is the model that shortened the file
+   * to this one-page version, when the user asked for that. Set in code;
+   * absent on built sheets and on ones imported before.
    */
-  imported?: { lines: number; kept: number; scripts: boolean; fileOnly?: "long" | "no_text"; chars?: number };
+  imported?: { lines: number; kept: number; scripts: boolean; fileOnly?: "long" | "no_text"; chars?: number; shortened?: string };
   /**
    * What the check after a build found that code cannot see (see
    * lib/cheatsheet/checks.ts). Shown as warnings; nothing is rewritten.

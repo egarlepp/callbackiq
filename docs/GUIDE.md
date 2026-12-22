@@ -1052,6 +1052,13 @@ questions to ask, industry basics and a first-90-days plan. It prints on one lan
   - *Prompt pack for claude.ai:* copy the prompt into claude.ai, then paste the reply (or upload the
     HTML or PDF it made) back. This also imports cheat sheets you made before.
   - *From what's in the app:* no web search; uses the company research already saved.
+- **A sheet too long for one page** (a study guide, say) opens as the file you attached, and its page
+  gives two ways to use it. **Open in a browser tab** shows the whole file with its buttons and
+  quizzes working. **Shorten to one page** has the AI pick and tighten the most useful lines from the
+  file's text into a sheet you can edit and print. Before it runs, the page says what is lost, what
+  is sent and a rough cost. The result is labeled as shortened by AI, the file is kept, and **Undo
+  last change** brings the file view back. A line with a figure the file does not have is dropped;
+  check the rest against the file before you rely on it.
 - **Structure by role:** a job's sheets can be written for the kind of job it is, instead of
   assuming a sales leadership role. On the job page, under Cheat sheets, open **Set the structure
   by role** (or the link above a sheet). Six numbered steps, closed until you open one:
@@ -1564,6 +1571,7 @@ nothing per use. The table assumes Claude.
 | Suggest prep questions | The job's brief, the round's name, interviewers' roles and the questions asked (not your answers) | Small, per interview |
 | Draft best answers (on an interview) | Each question, your answer and your verified facts | Small, per question |
 | Cheat sheet import of a PDF or plain text | The sheet's text, to sort it into sections | A few cents |
+| Shorten a long cheat sheet to one page | The text of the sheet's file and its link addresses; no scripts or pictures | About $0.10 to $0.40 by length; the page shows an estimate first |
 | Clean up with AI | One question, your answer, your key points and verified facts | Small, per answer |
 | AI answers (Question bank) | The ticked questions and your verified facts | Small, per question |
 | Draft stories | Your best answers that have no story yet | Small to medium, per run |

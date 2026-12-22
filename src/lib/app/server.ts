@@ -111,6 +111,10 @@ export interface TaskAi {
   ready: boolean;
   /** Who answers, for a sentence: "Claude", or the connection's name. */
   name: string;
+  /** The model picked for the task. */
+  model: string;
+  /** Where it runs: Claude (list prices are known), a service of the user's, or this computer. */
+  runs: "claude" | "service" | "local";
 }
 
 /** Who answers each of these tasks, and whether it can run now. */
@@ -118,7 +122,12 @@ export async function aiForTasks<F extends AiFeature>(features: readonly F[]): P
   const { apiKey, status, connections, routing } = await resolveClaude();
   const entries = features.map((f): [F, TaskAi] => {
     const t = resolveTarget(routing, f, status.model, connections);
-    return [f, t.kind === "claude" ? { ready: apiKey !== null, name: "Claude" } : { ready: true, name: t.connection.name }];
+    return [
+      f,
+      t.kind === "claude"
+        ? { ready: apiKey !== null, name: "Claude", model: t.model, runs: "claude" }
+        : { ready: true, name: t.connection.name, model: t.model, runs: t.connection.local ? "local" : "service" },
+    ];
   });
   return Object.fromEntries(entries) as Record<F, TaskAi>;
 }

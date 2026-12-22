@@ -15,6 +15,8 @@ import {
   researchExtrasForSheet,
   researchForSheet,
   researchOrgForSheet,
+  shortenSheetText,
+  MAX_SHORTEN_INPUT_CHARS,
   sortSheetText,
   uncoveredTopics,
   type ResearchAsk,
@@ -860,6 +862,10 @@ export async function importSheet(
   return { ...saved, flagged: opensAsFile(content) ? 0 : saved.flagged, reusedResearch: false, toppedUp: false, extrasSearched: false, fromBrief: false, newsSearched: false, emptyExtras: [], warning: null, problems: 0, checkFailed: false, format: read.format, unsorted: read.parsed.content.sections.other?.length ?? 0, original: read.original, long: opensAsFile(content) };
 }
 
+async function fileText(data: Buffer, name: string): Promise<string> {
+  return name.toLowerCase().endsWith(".pdf") ? (await extractDocumentText(data, name)).text : data.toString("utf8");
+}
+
 /** Reads pasted text or an uploaded file into sheet sections, with Claude sorting it only when asked and needed. */
 async function readSheetInput(
   db: AppDatabase,
@@ -871,7 +877,7 @@ async function readSheetInput(
     const name = input.file.fileName.toLowerCase();
     if (!IMPORT_EXTENSIONS.some((e) => name.endsWith(e))) throw new SheetImportError("Use an .html, .pdf, .md, .txt or .json file.");
     if (input.file.data.byteLength > MAX_IMPORT_FILE_BYTES) throw fileTooBig(input.file.data.byteLength, MAX_IMPORT_FILE_BYTES);
-    text = name.endsWith(".pdf") ? (await extractDocumentText(input.file.data, input.file.fileName)).text : input.file.data.toString("utf8");
+    text = await fileText(input.file.data, input.file.fileName);
   }
   const factIds = [...verifiedFactIds(db)];
   const read = parseSheetText(text, factIds);
@@ -889,7 +895,7 @@ async function readSheetInput(
   }
   if (read.format === "json" && !read.fileOnly) return { parsed, format, model, original: input.file ?? null };
   const kept = Object.values(parsed.content.sections).reduce((n, list) => n + list.length, 0);
-  const content: CheatSheetContent = { ...parsed.content, imported: { lines: parsed.lines, kept, scripts: read.scripts, ...(read.fileOnly ? { fileOnly: read.fileOnly, chars: read.readable.length } : {}) } };
+  const content: CheatSheetContent = { ...parsed.content, imported: { lines: parsed.lines, kept, scripts: read.scripts, chars: read.readable.length, ...(read.fileOnly ? { fileOnly: read.fileOnly } : {}) } };
   const pasted = read.fileOnly || kept < parsed.lines ? { fileName: read.format === "html" ? "Pasted sheet.html" : "Pasted sheet.txt", data: Buffer.from(text, "utf8") } : null;
   return { parsed: { content, sources: parsed.sources }, format, model, original: input.text?.trim() ? pasted : (input.file ?? null) };
 }
@@ -1112,7 +1118,7 @@ export interface SheetIndexRow {
   people: { id: string; name: string; companyId: string | null }[];
   /** Where the sheet opens (or is built, for an interview without one). */
   href: string;
-  sheet: { mode: CheatSheetMode; updatedAt: Date; marked: number } | null;
+  sheet: { mode: CheatSheetMode; updatedAt: Date; marked: number; shortened: boolean } | null;
   /**
    * The round of the job's hiring process this belongs to: the interview's
    * round for an interview, or the round an attached sheet was put on.
@@ -1200,7 +1206,7 @@ export function sheetIndex(db: AppDatabase, opts: { roleId?: string } = {}): She
     .all();
   const ids = rounds.map((r) => r.roundId);
   const steps = stepRefs(db, opts.roleId);
-  const summary = (r: { mode: CheatSheetMode; content: CheatSheetContent; updatedAt: Date }) => ({ mode: r.mode, updatedAt: r.updatedAt, marked: markedLines(r.content) });
+  const summary = (r: { mode: CheatSheetMode; content: CheatSheetContent; updatedAt: Date }) => ({ mode: r.mode, updatedAt: r.updatedAt, marked: markedLines(r.content), shortened: Boolean(r.content.imported?.shortened) });
   const sheets = new Map(
     ids.length
       ? db
@@ -1232,7 +1238,7 @@ export function sheetIndex(db: AppDatabase, opts: { roleId?: string } = {}): She
       interviewers: (people.get(r.roundId) ?? []).map((p) => p.name),
       people: people.get(r.roundId) ?? [],
       href: `/jobs/${r.roleId}/sheet/${r.roundId}`,
-      sheet: sheet ? { mode: sheet.mode, updatedAt: sheet.updatedAt, marked: sheet.marked } : null,
+      sheet: sheet ? { mode: sheet.mode, updatedAt: sheet.updatedAt, marked: sheet.marked, shortened: sheet.shortened } : null,
       step: steps.byInterview.get(r.roundId) ?? null,
     };
   });
@@ -1483,6 +1489,56 @@ export async function readOriginal(ctx: UnlockedContext, sheetId: string): Promi
     .get();
   if (!row) return null;
   return { data: await ctx.files.read(row.fileId), name: row.name, mimeType: row.mimeType };
+}
+
+/** How much text shortening this sheet would send, or null when there is no file or no text to shorten. */
+export async function shortenSize(ctx: UnlockedContext, sheet: { id: string; content: CheatSheetContent }): Promise<{ chars: number; tooLong: boolean } | null> {
+  if (!opensAsFile(sheet.content) || sheet.content.imported?.fileOnly === "no_text") return null;
+  let chars = sheet.content.imported?.chars;
+  if (chars === undefined) {
+    // Attached before the size was kept.
+    const file = await readOriginal(ctx, sheet.id);
+    if (!file) return null;
+    chars = parseSheetText(await fileText(file.data, file.name), []).readable.length;
+  }
+  return { chars, tooLong: chars > MAX_SHORTEN_INPUT_CHARS };
+}
+
+/**
+ * Replaces a long sheet's sections with a one-page version the AI makes from
+ * its file. The file stays with the sheet and Undo brings the sheet back as it
+ * was. Works for an attached sheet and for an interview's own.
+ */
+export async function shortenSheet(ctx: UnlockedContext, sheetId: string, client: ClaudeClient): Promise<{ lines: number; kept: number; dropped: number }> {
+  const { db } = ctx.database;
+  const fileIdOf = () => db.select({ fileId: cheatSheets.originalFileId }).from(cheatSheets).where(eq(cheatSheets.id, sheetId)).get()?.fileId ?? null;
+  const fileId = fileIdOf();
+  const file = await readOriginal(ctx, sheetId);
+  if (!file) throw new SheetImportError("This sheet has no file to shorten. Nothing was sent.");
+  const read = parseSheetText(await fileText(file.data, file.name), []);
+  if (read.fileOnly === "no_text") throw new SheetImportError("This file has almost no text of its own, so there is nothing to shorten. Nothing was sent.");
+  if (read.readable.length > MAX_SHORTEN_INPUT_CHARS) {
+    throw new SheetImportError(`This sheet has ${read.readable.length.toLocaleString("en-US")} characters of text, over the ${MAX_SHORTEN_INPUT_CHARS.toLocaleString("en-US")} that can be shortened at once. Nothing was sent.`);
+  }
+  const short = await shortenSheetText(client, read.readable, read.sources);
+  const pruned = pruneSources(short.content, read.sources);
+  const checked = checkSheet(db, pruned, "imported");
+  const kept = Object.values(checked.content.sections).reduce((n, list) => n + list.length, 0);
+  if (!kept) throw new SheetImportError("The AI sent back nothing that could be used, so the sheet was left as it was. Try again, or pick another model in Settings.");
+  const row = db.select().from(cheatSheets).where(eq(cheatSheets.id, sheetId)).get();
+  // Deleted, or given another file, while the AI was working.
+  if (!row || row.originalFileId !== fileId) throw new SheetImportError("The sheet was deleted or replaced while the AI was working, so the short version was not saved.");
+  const content: CheatSheetContent = {
+    ...checked.content,
+    ...(row.content.extras ? { extras: row.content.extras } : {}),
+    ...(row.content.custom ? { custom: row.content.custom } : {}),
+    imported: { lines: read.lines, kept, scripts: read.scripts, chars: read.readable.length, shortened: short.model },
+  };
+  db.update(cheatSheets)
+    .set({ content, sources: checked.sources, previous: { mode: row.mode, content: row.content, sources: row.sources } })
+    .where(eq(cheatSheets.id, sheetId))
+    .run();
+  return { lines: read.lines, kept, dropped: short.dropped };
 }
 
 function attachedRow(db: AppDatabase, sheetId: string) {

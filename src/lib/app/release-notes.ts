@@ -27,6 +27,23 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.77.0",
+    date: "2026-12-22",
+    summary: "The AI can shorten a long cheat sheet to one page.",
+    groups: [
+      {
+        area: "Cheat sheets",
+        items: [
+          "A sheet too long for the one-page layout now offers Shorten to one page: the AI picks and tightens the most useful lines into a sheet you can read here, edit and print.",
+          "Before it runs, it says what is left out, what is sent and to which AI, and roughly what it costs. Scripts and pictures are never sent.",
+          "The result is labeled as shortened by AI, on screen and in print. Your file is kept, and Undo last change brings it back as it was.",
+          "A line with a figure your file does not have is dropped, and you are told how many were.",
+          "Pick the model for it in Settings, under Cheat sheets.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.76.2",
     date: "2026-12-22",
     summary: "Fresh made-up examples in the guide, the code and the tests. Nothing in the app works differently.",

@@ -29,6 +29,7 @@ import {
   sheetOffFor,
   type RoundInterviewerView,
   saveBackMatches,
+  shortenSize,
 } from "@/lib/services/cheat-sheets";
 import {
   buildSheetAction,
@@ -45,6 +46,7 @@ import { getJobProfile } from "@/lib/services/role-profiles";
 import { PrintButton } from "@/components/sheet-print-button";
 import { SHEET_CSS, SheetView } from "@/components/sheet-view";
 import { SheetEditor } from "@/components/sheet-editor";
+import { ShortenSheet } from "@/components/sheet-shorten";
 import { SheetExtrasPicker } from "@/components/sheet-extras-picker";
 import { ImportNotice, SheetOriginal } from "@/components/sheet-original";
 
@@ -285,6 +287,7 @@ export default async function CheatSheetPage({
     .join(" · ");
   const noResearch = sheet ? researchWarning(sheet) : null;
   const asFile = Boolean(sheet && original) && opensAsFile(sheet?.content ?? {});
+  const shorten = sheet && asFile ? await shortenSize(ctx, sheet) : null;
   const problems = sheet && !asFile ? sheetProblems(db, sheet.content) : [];
   const extra = sheetLogistics(db, round);
   const expected = sheet?.content.sections.expected ?? [];
@@ -366,7 +369,7 @@ export default async function CheatSheetPage({
         <>
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
             <span>
-              {MODE_LABELS[sheet.mode]}, saved {formatDate(sheet.updatedAt.toISOString().slice(0, 10), true)}.
+              {MODE_LABELS[sheet.mode]}{sheet.content.imported?.shortened ? ", shortened by AI" : ""}, saved {formatDate(sheet.updatedAt.toISOString().slice(0, 10), true)}.
             </span>
             {flags ? <span className="font-bold text-product">{flags} marked {flags === 1 ? "line" : "lines"} to check.</span> : null}
             <span>
@@ -428,7 +431,8 @@ export default async function CheatSheetPage({
               </ul>
             </Banner>
           ) : null}
-          <ImportNotice content={sheet.content} hasFile={Boolean(original)} />
+          <ImportNotice content={sheet.content} hasFile={Boolean(original)} shortenHref={shorten ? "#shorten" : undefined} />
+          {shorten ? <ShortenSheet sheetId={sheet.id} size={shorten} lines={sheet.content.imported?.lines ?? 0} /> : null}
           {asFile && original ? (
             <>
               <SheetOriginal sheetId={sheet.id} name={original.name} mimeType={original.mimeType} open />

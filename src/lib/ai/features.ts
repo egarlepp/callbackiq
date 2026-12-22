@@ -28,6 +28,7 @@ export const AI_FEATURES = {
   "sheet-research": "Cheat sheet research",
   "sheet-compose": "Cheat sheet build",
   "sheet-sort": "Cheat sheet import",
+  "sheet-shorten": "Cheat sheet shortened to one page",
   "sheet-check": "Cheat sheet check",
   "hiring-process": "Hiring process read",
   "web-profile-facts": "GitHub and portfolio facts",
