@@ -105,7 +105,7 @@ function Box({
       aria-label={title}
       className="overflow-hidden rounded-lg border border-line bg-surface"
     >
-      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface-2 px-4 py-2 [&_svg]:size-4">
+      <div className="sub-bar flex flex-wrap items-center gap-2 border-b border-line bg-surface-2 px-4 py-2 [&_svg]:size-4">
         <span className="text-accent-text" aria-hidden>
           {icon}
         </span>
