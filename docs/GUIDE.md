@@ -42,7 +42,8 @@ Close and reopen PowerShell after installing, so the new programs are on your PA
 For the AI features you also need one AI service: a Claude API key from the
 [Claude Console](https://console.anthropic.com/settings/keys) (recommended), a key for another
 service, or a model running on this computer (see [2.2](#22-add-your-claude-api-key)). Company
-research and generated cheat sheets need the Claude key, because they search the web.
+research and generated cheat sheets search the web, so they need Claude or another online service;
+a model on this computer can't run them.
 A Claude Pro or Max chat subscription is not an API key, but some plans include monthly API credits
 you can claim into a Console organization; check claude.ai, Settings, Billing.
 
@@ -156,8 +157,12 @@ remembers which ones you closed. On **Models**, beside the Claude connection you
   offer, type a model name and press **Save models**, refresh its model list or remove it.
 - **Pick a model for each task.** Under **Model for each task**, set the default and, where you want
   something else, a model per task: for example Fable 5.2 for cheat sheets, Opus 5.5 for scoring and
-  a local model for speaker labels. Company research and cheat sheet research search the web, so
-  they only take Claude models. Compare the results and the costs on the **Usage** tab.
+  a local model for speaker labels. Company research, **Fill details** and cheat sheet research
+  search the web, so they take Claude or an online service, never a model on this computer. A service
+  uses its own web search and bills it at its own prices, which the app's cost estimates leave out. On
+  Groq only the `openai/gpt-oss` models can search; on a server of your own it works only if the server
+  has an OpenAI-style web search, and the app says so when it doesn't. When your default is a local
+  model, these tasks stay on Claude. Compare the results and the costs on the **Usage** tab.
 
 For a local model, give it a large context window: Ollama's default is small, and a long transcript
 would be cut off. Set `OLLAMA_CONTEXT_LENGTH=32768` (or more) before starting Ollama. If a model
@@ -932,7 +937,8 @@ For the interview pack:
 
 For the research brief:
 
-- Claude searches the web (up to 5 searches) and writes a brief with every source listed.
+- Claude, or the online model you picked for **Company research** in Settings, searches the web (up to 5 searches)
+  and writes a brief with every source listed. An answer that names no source is not saved.
 - **Dig deeper** (the button beside **Write a fresh brief**) opens the extra research: tick up to four topics (such as Competitors, Layoffs and restructuring, Sales and
   go-to-market) and type a phrase to search for. **Write a fresh brief** includes them as extra
   sections; **Add to this brief** researches only them and adds them to the current brief as
@@ -1523,7 +1529,8 @@ plan credits or discounts change what you are billed, so your actual bill is on 
   your claude.ai account's terms apply.
 - **Questions and answers export** (Settings, Backup and export) writes a file that is **not
   encrypted**. Keep it somewhere private and delete it when you no longer need it.
-- **Web searches** for company briefs run on Anthropic's side; the search provider sees the queries.
+- **Web searches** for company research and cheat sheets run on the side of the AI service that does the
+  task (Anthropic for Claude); its search provider sees the queries.
 - **Calendar feeds** (only if you connect one): your PC downloads each calendar from Google or
   Microsoft when you unlock and when you click Refresh. Nothing from a calendar goes to Claude.
 - **Browser captions** (only when no local speech model is set up): Chrome sends the audio to

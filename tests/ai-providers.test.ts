@@ -63,7 +63,7 @@ describe("model choices", () => {
     expect(resolveTarget(routing, "label-speakers", "claude-opus-5-5", [])).toEqual({ kind: "claude", model: "claude-opus-5-5" });
   });
 
-  it("keeps web-search tasks on Claude whatever is picked", () => {
+  it("keeps web-search tasks on Claude when a model on this computer is picked", () => {
     const routing = parseRouting(JSON.stringify({ default: connectionRef(OLLAMA.id, "qwen3:14b"), features: { "research-company": connectionRef(OLLAMA.id, "qwen3:14b") } }));
     expect(resolveTarget(routing, "research-company", "claude-opus-5-5", [OLLAMA])).toEqual({ kind: "claude", model: "claude-opus-5-5" });
     expect(resolveTarget(routing, "sheet-research", "claude-opus-5-5", [OLLAMA])).toEqual({ kind: "claude", model: "claude-opus-5-5" });

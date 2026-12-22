@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { canSearchWeb } from "./web-search";
 import { AI_FEATURES, isAiFeature, type AiFeature } from "./features";
 
 /*
@@ -42,8 +43,8 @@ export function presetById(id: string): AiPreset | undefined {
 }
 
 /**
- * Tasks that search the web. They use Claude's own web search tool, which
- * other services do not have, so they always run on Claude.
+ * Tasks that search the web. They run on Claude or on any online connection
+ * whose model can search (web-search.ts), never on a model on this computer.
  */
 export const WEB_SEARCH_FEATURES: ReadonlySet<AiFeature> = new Set<AiFeature>(["research-company", "research-more", "company-details", "sheet-research"]);
 
@@ -118,7 +119,8 @@ export type ResolvedTarget =
 /**
  * The model that answers one task. A task's own choice wins over the default;
  * a choice that names a removed connection falls back to the next level, and
- * finally to the Claude model. Web-search tasks only ever take a Claude model.
+ * finally to the Claude model. A web-search task also skips a choice that can't
+ * search, such as a model on this computer.
  */
 export function resolveTarget(
   routing: AiRouting,
@@ -126,15 +128,14 @@ export function resolveTarget(
   claudeModel: string,
   connections: readonly RouteConnection[],
 ): ResolvedTarget {
-  const webOnly = WEB_SEARCH_FEATURES.has(feature);
+  const needsWeb = WEB_SEARCH_FEATURES.has(feature);
   for (const ref of [routing.features[feature], routing.default]) {
     if (!ref) continue;
     const t = parseTargetRef(ref);
     if (!t) continue;
     if (t.kind === "claude") return { kind: "claude", model: t.model };
-    if (webOnly) continue;
     const connection = connections.find((c) => c.id === t.connectionId);
-    if (connection) return { kind: "conn", connection, model: t.model };
+    if (connection && !(needsWeb && !canSearchWeb(connection, t.model))) return { kind: "conn", connection, model: t.model };
   }
   return { kind: "claude", model: claudeModel };
 }

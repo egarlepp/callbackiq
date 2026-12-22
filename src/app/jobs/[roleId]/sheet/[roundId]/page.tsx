@@ -6,7 +6,7 @@ import { CopyButton } from "@/components/copy-button";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, Button, Card, CollapsibleCard, Field, inputClass, PageHeader, selectClass } from "@/components/ui";
 import { similarityLabel } from "@/lib/services/similar";
-import { aiLastRun, claudeStatus, requireUnlocked } from "@/lib/app/server";
+import { aiForTasks, aiLastRun, requireUnlocked, type TaskAi } from "@/lib/app/server";
 import { emptyExtras, normalizeExtras, type SheetExtras } from "@/lib/cheatsheet/extras";
 import { FLAG_LABELS, MODE_LABELS } from "@/lib/cheatsheet/model";
 import { PROBLEM_LABELS, problemPlace } from "@/lib/cheatsheet/checks";
@@ -95,10 +95,11 @@ function Interviewer({ roleId, roundId, p, hasKey }: { roleId: string; roundId: 
   );
 }
 
-function BuildOptions({ roleId, roundId, hasKey, hasCompany, prompt, stored, rebuild, extras, onFile }: {
+function BuildOptions({ roleId, roundId, ai, hasCompany, prompt, stored, rebuild, extras, onFile }: {
   roleId: string;
   roundId: string;
-  hasKey: boolean;
+  /** Who researches, writes and sorts a sheet, and whether each can run. */
+  ai: Record<"sheet-research" | "sheet-compose" | "sheet-sort", TaskAi>;
   hasCompany: boolean;
   prompt: string;
   stored: { at: Date; count: number } | null;
@@ -108,6 +109,9 @@ function BuildOptions({ roleId, roundId, hasKey, hasCompany, prompt, stored, reb
   /** The sections already added to this round's sheet, ticked by default. */
   extras: SheetExtras;
 }) {
+  const research = ai["sheet-research"];
+  const writer = ai["sheet-compose"];
+  const canGenerate = research.ready && writer.ready;
   return (
     <div className="grid gap-4 lg:grid-cols-3">
       <div className="space-y-3 rounded-lg border-2 border-accent/50 p-4">
@@ -116,9 +120,10 @@ function BuildOptions({ roleId, roundId, hasKey, hasCompany, prompt, stored, reb
           Generate (recommended)
         </div>
         <p className="text-sm text-muted">
-          Claude searches the web for the company, the interviewers (by name and public role) and their team, then writes the sheet from your verified facts.
+          {research.name} searches the web for the company, the interviewers (by name and public role) and their team, then{" "}
+          {writer.name === research.name ? "" : `${writer.name} `}writes the sheet from your verified facts.
           Anything about you without a fact becomes a &quot;fill in&quot; tag; company figures without a source are left out; a web finding about an
-          interviewer that their LinkedIn PDF does not back is marked unconfirmed. About $1.20 to $1.70, less when research from the last {RESEARCH_FRESH_DAYS} days
+          interviewer that their LinkedIn PDF does not back is marked unconfirmed. On Claude, about $1.20 to $1.70, less when research from the last {RESEARCH_FRESH_DAYS} days
           is reused (a new interviewer adds a short search). Sections you add cost a little more, mostly for their search.
         </p>
         <form action={buildSheetAction.bind(null, roleId, roundId)} className="space-y-2">
@@ -156,15 +161,15 @@ function BuildOptions({ roleId, roundId, hasKey, hasCompany, prompt, stored, reb
           ) : null}
           <SubmitButton
             lastRun={aiLastRun(`sheet-build:${roundId}`)}
-            title="Claude researches and writes the cheat sheet (uses your API key)"
+            title={`${research.name} researches ${writer.name === research.name ? "and writes the cheat sheet" : `and ${writer.name} writes the cheat sheet`} (uses your API key)`}
             icon={<Sparkles />}
-            disabled={!hasKey || !hasCompany}
+            disabled={!canGenerate || !hasCompany}
             pending="Researching and writing… 2 to 5 minutes"
           >
             {rebuild ? "Generate again" : "Generate sheet"}
           </SubmitButton>
-          {!hasKey ? <p className="text-xs text-muted">Add your Claude API key in Settings to use this.</p> : null}
-          {hasKey && !hasCompany ? <p className="text-xs text-muted">Add the company to this job first.</p> : null}
+          {!canGenerate ? <p className="text-xs text-muted">Add your Claude API key in Settings to use this, or pick other models there for Cheat sheet research and writing.</p> : null}
+          {canGenerate && !hasCompany ? <p className="text-xs text-muted">Add the company to this job first.</p> : null}
         </form>
       </div>
 
@@ -188,8 +193,8 @@ function BuildOptions({ roleId, roundId, hasKey, hasCompany, prompt, stored, reb
             <input name="file" type="file" accept=".html,.htm,.pdf,.md,.markdown,.txt,.json" className="text-sm" />
           </Field>
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" name="sort" value="1" defaultChecked={hasKey} disabled={!hasKey} className="mt-1 size-4 accent-[var(--accent)]" />
-            <span>If the file has no clear sections (a PDF, say), let Claude sort it into them, word for word. A few cents.</span>
+            <input type="checkbox" name="sort" value="1" defaultChecked={ai["sheet-sort"].ready} disabled={!ai["sheet-sort"].ready} className="mt-1 size-4 accent-[var(--accent)]" />
+            <span>If the file has no clear sections (a PDF, say), let {ai["sheet-sort"].name} sort it into them, word for word. A few cents.</span>
           </label>
           <SubmitButton
             lastRun={aiLastRun(`sheet-import:${roundId}`)}
@@ -210,8 +215,8 @@ function BuildOptions({ roleId, roundId, hasKey, hasCompany, prompt, stored, reb
           From what&apos;s in the app
         </div>
         <p className="text-sm text-muted">
-          No web search: Claude writes the sheet from your facts and the company research already saved
-          {stored ? ` (${stored.count} lines from ${formatDate(stored.at.toISOString().slice(0, 10), true)})` : ""}. About $0.25 to $0.35.
+          No web search: {writer.name} writes the sheet from your facts and the company research already saved
+          {stored ? ` (${stored.count} lines from ${formatDate(stored.at.toISOString().slice(0, 10), true)})` : ""}. On Claude, about $0.25 to $0.35.
         </p>
         {!stored ? <p className="text-sm font-bold text-product">No company research saved yet. A sheet built this way will have no company sections and will say so; Generate runs the research.</p> : null}
         <form action={buildSheetAction.bind(null, roleId, roundId)} className="space-y-2">
@@ -222,7 +227,7 @@ function BuildOptions({ roleId, roundId, hasKey, hasCompany, prompt, stored, reb
             title="Build the sheet from what the app already knows, no web search"
             icon={<Database />}
             variant="secondary"
-            disabled={!hasKey}
+            disabled={!writer.ready}
             pending="Writing… about a minute"
           >
             Build from the app
@@ -254,7 +259,7 @@ export default async function CheatSheetPage({
     if (err instanceof SheetError) notFound();
     throw err;
   }
-  const hasKey = (await claudeStatus()).keySource !== null;
+  const ai = await aiForTasks(["sheet-research", "sheet-compose", "sheet-sort", "interviewer-profile"]);
   const people = roundInterviewerViews(db, roundId);
   const sheet = getSheet(db, roundId);
   const original = sheet ? getSheetById(db, sheet.id)?.original ?? null : null;
@@ -331,7 +336,7 @@ export default async function CheatSheetPage({
             </p>
             <ul className="grid gap-3 md:grid-cols-2">
               {people.map((p) => (
-                <Interviewer key={p.id} roleId={roleId} roundId={roundId} p={p} hasKey={hasKey} />
+                <Interviewer key={p.id} roleId={roleId} roundId={roundId} p={p} hasKey={ai["interviewer-profile"].ready} />
               ))}
             </ul>
           </>
@@ -381,7 +386,7 @@ export default async function CheatSheetPage({
                     lastRun={aiLastRun(`sheet-build:${roundId}`)}
                     title="Search the web for the company and write the sheet again (uses your API key)"
                     icon={<Sparkles />}
-                    disabled={!hasKey || !round.companyId}
+                    disabled={!ai["sheet-research"].ready || !ai["sheet-compose"].ready || !round.companyId}
                     pending="Researching and writing… 1 to 3 minutes"
                   >
                     {noResearch === "no_stored_research" ? "Run research and rebuild" : "Run Generate again"}
@@ -493,7 +498,7 @@ export default async function CheatSheetPage({
 
           <CollapsibleCard title="Rebuild or import again" icon={<Sparkles />}>
             <p className="mb-3 text-sm text-muted">The current sheet is kept as the previous version, so you can undo once.</p>
-            <BuildOptions roleId={roleId} roundId={roundId} hasKey={hasKey} hasCompany={Boolean(round.companyId)} prompt={prompt} stored={stored ? { at: stored.at, count: stored.research.items.length } : null} rebuild extras={extras} onFile={onFile} />
+            <BuildOptions roleId={roleId} roundId={roundId} ai={ai} hasCompany={Boolean(round.companyId)} prompt={prompt} stored={stored ? { at: stored.at, count: stored.research.items.length } : null} rebuild extras={extras} onFile={onFile} />
           </CollapsibleCard>
 
           <div className="flex flex-wrap gap-3">
@@ -514,7 +519,7 @@ export default async function CheatSheetPage({
       ) : (
         <Card title="Build the cheat sheet" icon={<ClipboardList />}>
           <p className="mb-4 text-sm text-muted">Pick a way to make it. Each one saves here, in the same one-page layout you can edit and print.</p>
-          <BuildOptions roleId={roleId} roundId={roundId} hasKey={hasKey} hasCompany={Boolean(round.companyId)} prompt={prompt} stored={stored ? { at: stored.at, count: stored.research.items.length } : null} rebuild={false} extras={extras} onFile={onFile} />
+          <BuildOptions roleId={roleId} roundId={roundId} ai={ai} hasCompany={Boolean(round.companyId)} prompt={prompt} stored={stored ? { at: stored.at, count: stored.research.items.length } : null} rebuild={false} extras={extras} onFile={onFile} />
         </Card>
       )}
     </div>

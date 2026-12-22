@@ -2,13 +2,14 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
 import type { AiFeature } from "./features";
-import { CompatError, compatStructured, type FetchLike } from "./openai-compatible";
+import { CompatError, compatStructured, type CompatUsage, type FetchLike } from "./openai-compatible";
 import { estimateRequestCost, PRICE_TABLE_VERSION, type RequestTokens } from "./pricing";
 import type { ResolvedTarget } from "./providers";
+import { compatWebSearch } from "./web-search";
 
 export const DEFAULT_MODEL = "claude-opus-5-5";
 
-export type AiErrorCode = "NO_API_KEY" | "REFUSED" | "TRUNCATED" | "INVALID_OUTPUT" | "RATE_LIMITED" | "API_ERROR" | "NETWORK";
+export type AiErrorCode = "NO_API_KEY" | "REFUSED" | "TRUNCATED" | "INVALID_OUTPUT" | "RATE_LIMITED" | "API_ERROR" | "NETWORK" | "NO_WEB_SEARCH";
 
 /** Errors from Claude calls. Messages never include prompt or response content. */
 export class AiError extends Error {
@@ -69,14 +70,14 @@ export interface WebSearchRequest {
   feature: AiFeature;
   system: string;
   input: string;
-  /** Most searches Claude may run for this request. Each costs money on top of tokens. */
+  /** Most searches the model may run for this request. Each costs money on top of tokens. */
   maxSearches: number;
   effort?: Effort;
   maxTokens?: number;
 }
 
 export interface WebSearchResult {
-  /** Claude's answer, the text blocks joined in order. */
+  /** The answer as text. */
   text: string;
   /** Pages the answer cites, in first-cited order. */
   cited: { title: string; url: string }[];
@@ -222,7 +223,7 @@ export class ClaudeClient {
   private readonly onUsage: UsageSink | undefined;
   private readonly route: ((feature: AiFeature) => ResolvedTarget) | undefined;
   private readonly fetchImpl: FetchLike | undefined;
-  /** The Claude model: used by every task that has no other choice, and by web search. */
+  /** The Claude model: used by every task that has no other choice. */
   readonly model: string;
 
   constructor(opts: ClaudeClientOptions = {}) {
@@ -251,12 +252,6 @@ export class ClaudeClient {
   modelFor(feature: AiFeature): string {
     const t = this.targetFor(feature);
     return t.kind === "claude" ? t.model : connectionModelLabel(t.connection.name, t.model);
-  }
-
-  /** The Claude model a web-search task uses. Other services have no web search tool. */
-  private claudeModelFor(feature: AiFeature): string {
-    const t = this.targetFor(feature);
-    return t.kind === "claude" ? t.model : this.model;
   }
 
   /** Runs one app action and reports its usage, whether it succeeds or fails. */
@@ -376,13 +371,42 @@ export class ClaudeClient {
   }
 
   /**
-   * A free-text answer that may use Claude's web search tool. Search results
-   * are untrusted web content: the caller treats the text as data and shows the
-   * cited sources. Never logs prompt, result or response text.
+   * A free-text answer that may search the web, with Claude's search tool or
+   * that of the user's online connection. Search results are untrusted web
+   * content: the caller treats the text as data and shows the cited sources.
+   * Never logs prompt, result or response text.
    */
   async generateWithWebSearch(req: WebSearchRequest): Promise<WebSearchResult> {
-    const model = this.claudeModelFor(req.feature);
-    return this.tracked(req.feature, model, (tally) => this.runWebSearch(req, model, tally));
+    const target = this.targetFor(req.feature);
+    if (target.kind === "conn") {
+      const label = connectionModelLabel(target.connection.name, target.model);
+      return this.tracked(req.feature, label, (tally) => this.runCompatWebSearch(req, target, tally));
+    }
+    return this.tracked(req.feature, target.model, (tally) => this.runWebSearch(req, target.model, tally));
+  }
+
+  /** A web search on one of the user's online connections. It is not repeated on failure: every search is billed. */
+  private async runCompatWebSearch(req: WebSearchRequest, target: Extract<ResolvedTarget, { kind: "conn" }>, tally: UsageTally): Promise<WebSearchResult> {
+    const { connection } = target;
+    const compat = { name: connection.name, baseUrl: connection.baseUrl, apiKey: connection.apiKey, model: target.model };
+    const record = (model: string, u: CompatUsage, webSearches: number) =>
+      tally.addTokens(connectionModelLabel(connection.name, model), { ...u, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0, webSearches }, connection.local ? 0 : null);
+    try {
+      const { usage, model, ...answer } = await compatWebSearch(
+        compat,
+        // Reasoning counts toward the limit on most services, so a short answer still needs room to think.
+        { system: req.system, input: req.input, maxSearches: req.maxSearches, maxTokens: Math.max(req.maxTokens ?? 0, 16_000), timeoutMs: REQUEST_TIMEOUT_MS },
+        this.fetchImpl,
+      );
+      record(model, usage, answer.searchCount);
+      return { ...answer, model: connectionModelLabel(connection.name, model) };
+    } catch (err) {
+      if (!(err instanceof CompatError)) throw new AiError("API_ERROR", `Unexpected error calling ${connection.name}`, { cause: err, provider: connection.name });
+      const spent = err as CompatError & { usage?: CompatUsage; model?: string };
+      if (spent.usage) record(spent.model ?? target.model, spent.usage, 0);
+      else tally.failedRequest();
+      throw new AiError(err.code, err.message, { cause: err, retryable: err.retryable, provider: connection.name });
+    }
   }
 
   private async runWebSearch(req: WebSearchRequest, requestModel: string, tally: UsageTally): Promise<WebSearchResult> {

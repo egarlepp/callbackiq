@@ -20,7 +20,7 @@ export interface ModelChoiceGroup {
 export interface TaskRow {
   feature: string;
   label: string;
-  /** Searches the web, so only Claude models can run it. */
+  /** Searches the web, so a model on this computer can't run it. */
   webSearch: boolean;
   current: string;
 }
@@ -43,7 +43,8 @@ export function TaskModelsForm({
   defaultLabel,
   currentDefault,
   allGroups,
-  claudeGroups,
+  webGroups,
+  webDefaultLabel,
   sections,
 }: {
   action: (prev: AiFormState, form: FormData) => Promise<AiFormState>;
@@ -51,7 +52,10 @@ export function TaskModelsForm({
   defaultLabel: string;
   currentDefault: string;
   allGroups: readonly ModelChoiceGroup[];
-  claudeGroups: readonly ModelChoiceGroup[];
+  /** The models that can search the web. */
+  webGroups: readonly ModelChoiceGroup[];
+  /** What "Default" means for a task that searches the web: differs when the default can't search. */
+  webDefaultLabel: string;
   sections: readonly { title: string; rows: readonly TaskRow[] }[];
 }) {
   const [state, submit] = useActionState(action, {});
@@ -85,13 +89,13 @@ export function TaskModelsForm({
                     <label htmlFor={`task-${row.feature}`}>{row.label}</label>
                     {row.webSearch ? (
                       <div className="mt-0.5 flex items-center gap-1 text-[12px] font-normal text-muted">
-                        <Globe className="size-3.5" aria-hidden /> Searches the web: Claude only
+                        <Globe className="size-3.5" aria-hidden /> Searches the web: online models only
                       </div>
                     ) : null}
                   </div>
                   <select id={`task-${row.feature}`} name={`task:${row.feature}`} defaultValue={row.current} className={`${selectClass} w-full ${row.current ? "border-accent font-semibold" : ""}`}>
-                    <option value="">Default ({row.webSearch && !defaultLabel.startsWith("Claude") ? "the Claude model above" : defaultLabel})</option>
-                    <ChoiceOptions groups={row.webSearch ? claudeGroups : allGroups} />
+                    <option value="">Default ({row.webSearch ? webDefaultLabel : defaultLabel})</option>
+                    <ChoiceOptions groups={row.webSearch ? webGroups : allGroups} />
                   </select>
                 </div>
               ))}

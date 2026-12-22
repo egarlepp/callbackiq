@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { baseUrlProblem, compatListModels } from "@/lib/ai/openai-compatible";
 import { AI_FEATURE_IDS, isAiFeature } from "@/lib/ai/features";
+import { canSearchWeb } from "@/lib/ai/web-search";
 import { parseTargetRef, presetById, WEB_SEARCH_FEATURES, type AiRouting } from "@/lib/ai/providers";
 import { claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { getAiRouting, setAiRouting } from "@/lib/services/settings";
@@ -155,19 +156,18 @@ export async function removeConnectionAction(form: FormData): Promise<void> {
 /**
  * Saves the model for each task. Every choice must be a Claude model from the
  * list or a model offered on one of the user's connections; web-search tasks
- * only take Claude models.
+ * only take models that can search.
  */
 export async function saveTaskModelsAction(_prev: AiFormState, form: FormData): Promise<AiFormState> {
   const ctx = await requireUnlocked();
   const settings = await ctx.settings.read();
   const status = await claudeStatus();
   const claudeIds = new Set<string>([...CLAUDE_MODELS.map((m) => m.id), status.model]);
-  const valid = (ref: string, webOnly: boolean): boolean => {
+  const valid = (ref: string, needsWeb: boolean): boolean => {
     const t = parseTargetRef(ref);
     if (!t) return false;
     if (t.kind === "claude") return claudeIds.has(t.model);
-    if (webOnly) return false;
-    return settings.connections.some((c) => c.id === t.connectionId && c.models.includes(t.model));
+    return settings.connections.some((c) => c.id === t.connectionId && c.models.includes(t.model) && (!needsWeb || canSearchWeb(c, t.model)));
   };
 
   const routing: AiRouting = { default: null, features: {} };

@@ -53,6 +53,7 @@ const STATUS_LABELS: Record<string, string> = {
   API_ERROR: "API error",
   NETWORK: "No connection",
   NO_API_KEY: "Key rejected",
+  NO_WEB_SEARCH: "No web search",
 };
 
 const n = (v: number) => v.toLocaleString("en-US");

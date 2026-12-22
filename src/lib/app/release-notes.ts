@@ -27,6 +27,33 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.74.0",
+    date: "2026-12-22",
+    summary: "Company research works with every online AI service, not only Claude.",
+    groups: [
+      {
+        area: "Companies",
+        items: [
+          "Company research, Add to this brief and Fill details can run on OpenAI, Google Gemini, xAI Grok, Groq or OpenRouter, each with its own web search. No Claude key is needed then.",
+          "Sources are listed as before. Only pages the service reports having found count, and an answer without any source is not saved.",
+          "The page names the service that does the search and says what is sent to it.",
+        ],
+      },
+      {
+        area: "Cheat sheets",
+        items: ["Generate can research and write with any online service. The research and the writing can use different ones."],
+      },
+      {
+        area: "Settings",
+        items: [
+          "Under Model for each task, the tasks that search the web now offer your online services. Models on this computer can't search, so they are not listed there.",
+          "If your default model is an online service, these tasks now use it too. Pick a Claude model for them to keep them on Claude.",
+          "On Groq, only the openai/gpt-oss models can search. On a server of your own, the app tells you if it has no web search.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.73.1",
     date: "2026-12-22",
     summary: "The README and guides are up to date, with new screenshots.",

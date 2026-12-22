@@ -73,7 +73,7 @@ import {
   SectionLabel,
   selectClass,
 } from "@/components/ui";
-import { aiLastRun, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
+import { aiForTasks, aiLastRun, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { MAX_SEARCHES } from "@/lib/ai/research-company";
 import { COMPANY_TEXT_DETAILS, detailDifferences, type CompanyTextDetail } from "@/lib/companies/company-details";
 import { BRIEF_TOPIC_KEYS, BRIEF_TOPICS, MAX_TOPICS, PHRASE_MAX } from "@/lib/research/brief-topics";
@@ -133,7 +133,8 @@ export default async function CompanyPage({
   const c = getCompanyPage(db, companyId, localIsoDate(new Date()));
   const r = getCompanyResearch(db, companyId);
   if (!c || !r) notFound();
-  const hasKey = (await claudeStatus()).keySource !== null;
+  const ai = await aiForTasks(["research-company", "research-more", "company-details", "pack-highlights"]);
+  const researcher = ai["research-company"];
   const [latest, ...older] = r.briefs;
   const ageDays = latest ? Math.floor((Date.now() - latest.fetchedAt.getTime()) / DAY_MS) : null;
   const people = groupPeopleByRole(c.people).flatMap((g) => g.people);
@@ -192,7 +193,7 @@ export default async function CompanyPage({
       {sp.filled !== undefined ? (
         <Banner tone="ok">
           {Number(sp.filled) > 0
-            ? `Claude filled ${sp.filled === "1" ? "1 empty detail" : `${sp.filled} empty details`} in About ${c.name}. Check them; Edit changes any of them.`
+            ? `Filled in ${sp.filled === "1" ? "1 empty detail" : `${sp.filled} empty details`} in About ${c.name}. Check them; Edit changes any of them.`
             : `Nothing new to fill in About ${c.name}. Any details that differ from yours are listed there.`}
         </Banner>
       ) : null}
@@ -375,11 +376,11 @@ export default async function CompanyPage({
                 <span className="flex flex-wrap items-center gap-2">
                   <form action={fillDetailsAction.bind(null, c.id)}>
                     <SubmitButton
-                      title="Claude runs a few web searches for this company's details (what they do, HQ, website, space, founded, size, ownership, CEO) and fills the empty ones; differences are listed for you to pick (uses your API key)"
+                      title={`${ai["company-details"].name} runs a few web searches for this company's details (what they do, HQ, website, space, founded, size, ownership, CEO) and fills the empty ones; differences are listed for you to pick (uses your API key)`}
                       lastRun={detailsRun}
                       variant="secondary"
                       icon={<Sparkles />}
-                      disabled={!hasKey}
+                      disabled={!ai["company-details"].ready}
                       pending="Looking up…"
                     >
                       Fill details
@@ -502,7 +503,7 @@ export default async function CompanyPage({
                 ))}
                 {!c.summary && !c.founded && !c.ceo ? (
                   <p className="col-span-2 text-xs text-muted">
-                    Use <strong>Fill details</strong> and Claude looks these up and fills the empty ones; a fresh research brief fills them too. You can edit
+                    Use <strong>Fill details</strong> and {ai["company-details"].name} looks these up and fills the empty ones; a fresh research brief fills them too. You can edit
                     any of them afterwards.
                   </p>
                 ) : null}
@@ -579,13 +580,13 @@ export default async function CompanyPage({
                 <SubmitButton
                   title={
                     packReadable
-                      ? "Claude reads the text of this pack and pulls out the interview stages, what they look for, how to prepare and practical details (uses your API key)"
+                      ? `${ai["pack-highlights"].name} reads the text of this pack and pulls out the interview stages, what they look for, how to prepare and practical details (uses your API key)`
                       : "Nothing in this pack has text to read yet: add a readable file or link, or paste the text"
                   }
                   lastRun={lastRunTitle(db, `pack-highlights:${c.id}`)}
                   variant="secondary"
                   icon={<Sparkles />}
-                  disabled={!hasKey || !packReadable}
+                  disabled={!ai["pack-highlights"].ready || !packReadable}
                   pending="Reading…"
                 >
                   AI Assessment
@@ -611,7 +612,7 @@ export default async function CompanyPage({
             <div>
               <SectionLabel>Documents and links</SectionLabel>
               <PackViewer items={pack.items} readAgain={readPackLinkAgainAction.bind(null, c.id)} remove={deletePackItemAction.bind(null, c.id)} />
-              {!hasKey ? (
+              {!ai["pack-highlights"].ready ? (
                 <p className="mt-3 text-xs text-muted">
                   AI Assessment needs a Claude API key: add one in{" "}
                   <Link href="/settings" className="underline">
@@ -661,14 +662,14 @@ export default async function CompanyPage({
                   </label>
                 ) : null}
                 <SubmitButton
-                  title="Claude searches the web and writes a short brief on this company, with any Dig deeper topics and phrase you picked, and fills empty About details (uses your API key)"
+                  title={`${researcher.name} searches the web and writes a short brief on this company, with any Dig deeper topics and phrase you picked, and fills empty About details (uses your API key)`}
                   lastRun={researchRun}
                   icon={<Globe />}
                   variant={latest ? "secondary" : "primary"}
-                  disabled={!hasKey}
+                  disabled={!researcher.ready}
                   pending="Searching the web and writing… (about a minute)"
                 >
-                  {latest ? "Write a fresh brief" : "Research with Claude web search"}
+                  {latest ? "Write a fresh brief" : "Research on the web"}
                 </SubmitButton>
               </>
             }
@@ -706,22 +707,22 @@ export default async function CompanyPage({
             <div className="mt-3 flex flex-wrap items-center gap-3">
               {latest ? (
                 <SubmitButton
-                  title="Claude searches the web for the picked topics and phrase only, and adds them to this brief as new sections (uses your API key)"
+                  title={`${ai["research-more"].name} searches the web for the picked topics and phrase only, and adds them to this brief as new sections (uses your API key)`}
                   lastRun={researchRun}
                   icon={<FilePlus2 />}
                   formAction={addToBriefAction.bind(null, c.id, latest.id)}
-                  disabled={!hasKey}
+                  disabled={!ai["research-more"].ready}
                   pending="Searching and adding… (under a minute)"
                 >
                   Add to this brief
                 </SubmitButton>
               ) : null}
               <SubmitButton
-                title="Claude searches the web and writes a fresh brief on this company, including the picked topics and phrase (uses your API key)"
+                title={`${researcher.name} searches the web and writes a fresh brief on this company, including the picked topics and phrase (uses your API key)`}
                 lastRun={researchRun}
                 icon={<Globe />}
                 variant="secondary"
-                disabled={!hasKey}
+                disabled={!researcher.ready}
                 pending="Searching the web and writing… (about a minute)"
               >
                 {latest ? "Write a fresh brief with these" : "Research with these"}
@@ -729,16 +730,18 @@ export default async function CompanyPage({
             </div>
           </DigDeeper>
           <p className="max-w-3xl text-xs text-muted">
-            What leaves this computer: only the company name, the role title and any topics and phrase you picked, sent to the Claude API, which runs up to{" "}
-            {MAX_SEARCHES} web searches (a few more for extra topics). Nothing from your transcripts, answers, CV, profile, notes or people is sent. Each
-            brief costs about $0.05 in searches plus tokens, usually well under $0.50 in total on Opus.{" "}
-            {!hasKey ? (
+            What leaves this computer: only the company name, the role title and any topics and phrase you picked, sent to {researcher.name}, which runs up to{" "}
+            {MAX_SEARCHES} web searches (a few more for extra topics). Nothing from your transcripts, answers, CV, profile, notes or people is sent.{" "}
+            {researcher.name === "Claude"
+              ? "Each brief costs about $0.05 in searches plus tokens, usually well under $0.50 in total on Opus."
+              : `${researcher.name} bills the searches and tokens at its own prices.`}{" "}
+            {!researcher.ready ? (
               <>
                 Add a Claude API key in{" "}
                 <Link href="/settings" className="underline">
                   Settings
                 </Link>{" "}
-                first.
+                first, or pick another online model for Company research there.
               </>
             ) : null}
           </p>
