@@ -1,4 +1,5 @@
 import { appRuntime } from "@/lib/app/server";
+import { HTML_POLICY } from "@/lib/app/inline-file";
 import { sameOrigin } from "@/lib/app/same-origin";
 import { readOriginal } from "@/lib/services/cheat-sheets";
 
@@ -13,14 +14,6 @@ import { readOriginal } from "@/lib/services/cheat-sheets";
  */
 
 export const dynamic = "force-dynamic";
-
-const HTML_POLICY = [
-  "sandbox",
-  "default-src 'none'",
-  "style-src 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src https://fonts.gstatic.com data:",
-  "img-src data:",
-].join("; ");
 
 export async function GET(request: Request, { params }: { params: Promise<{ sheetId: string }> }): Promise<Response> {
   if (!sameOrigin(request)) return new Response("Cross-site requests are not allowed.", { status: 403 });

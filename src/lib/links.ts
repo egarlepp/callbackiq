@@ -5,6 +5,9 @@
 
 const enc = encodeURIComponent;
 
+/** The site a web address is on, without "www.". */
+export const linkHost = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+
 export const companyHref = (companyId: string) => `/companies/${enc(companyId)}`;
 export const jobHref = (roleId: string) => `/jobs/${enc(roleId)}`;
 /** The Jobs page's Job Fit tab, with a job picked (and a view, else the last one used). */

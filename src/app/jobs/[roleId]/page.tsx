@@ -17,18 +17,13 @@ import { JobRegionCell } from "@/components/job-region-cell";
 import { JobRegionFields } from "@/components/job-region-fields";
 import { RegionChips } from "@/components/region-chips";
 import {
-  BookOpenCheck,
   Route,
-  UserRound,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
   BookOpen,
   CalendarPlus,
-  Download,
   FileText,
-  FileUser,
-  FileUp,
   Layers,
   MessagesSquare,
   Newspaper,
@@ -49,7 +44,6 @@ import {
   Link2,
   CalendarDays,
   ClipboardList,
-  Paperclip,
   FolderOpen,
   Info,
   LayoutGrid,
@@ -59,16 +53,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import {
-  addJobFileAction,
   addRoundAction,
-  attachJobDescriptionAction,
-  deleteJobFileAction,
   deleteRoundAction,
   updateDetailsAction,
   updateRoundAction,
-  setJobCvAction,
   updateStatusAction,
-  setJobFileLinksAction,
 } from "../actions";
 import { SubmitButton } from "@/components/submit-button";
 import {
@@ -82,16 +71,15 @@ import {
   PageHeader,
   selectClass,
 } from "@/components/ui";
-import { companyHref, interviewHref, jobCrumbs, jobFitHref, personHref } from "@/lib/links";
+import { interviewHref, jobCrumbs, jobFitHref, personHref } from "@/lib/links";
 import {
   InterviewerRows,
   type KnownPerson,
 } from "@/components/interviewer-rows";
-import { PeoplePicker } from "@/components/people-picker";
 import { companyPeople } from "@/lib/services/companies";
 import { aiLastRun, claudeStatus, requireUnlocked } from "@/lib/app/server";
 import type { UnlockedContext } from "@/lib/app/runtime";
-import { JOB_FILE_KINDS, WORK_ARRANGEMENTS } from "@/lib/db/schema";
+import { WORK_ARRANGEMENTS } from "@/lib/db/schema";
 import {
   formatDate,
   formatTime,
@@ -111,7 +99,6 @@ import {
 import {
   getJob,
   interviewerRoleOptions,
-  JOB_FILE_PEOPLE_MAX,
   jobTimeline,
   listJobs,
   type JobFileView,
@@ -127,7 +114,7 @@ import {
   type SortDir,
 } from "@/lib/jobs/interview-sort";
 import { RoundRow } from "./round-row";
-import { ImportList, RoundImports } from "./job-imports";
+import { RoundImports } from "./job-imports";
 import { deletePreview } from "@/lib/services/source-delete";
 import { AboutTabs } from "./about-tabs";
 import { CompanyPanel, companyAbout, type CompanyAbout } from "./company-panel";
@@ -161,19 +148,18 @@ import {
 } from "@/components/best-answer-panel";
 import {
   sheetIndex,
-  stepLabel,
+  getSheetById,
   type SheetIndexRow,
 } from "@/lib/services/cheat-sheets";
 import { profileLabel } from "@/lib/cheatsheet/role-profile";
 import { getJobProfile } from "@/lib/services/role-profiles";
-import { PackViewer } from "@/components/pack-viewer";
 import { companyPack } from "@/lib/services/company-pack";
-import { FoldCard } from "@/components/fold-card";
+import { itemFromParams } from "@/lib/jobs/artifact-item";
+import { listJobLinks, type JobLinkView } from "@/lib/services/job-links";
+import { ArtifactsTab, countArtifacts } from "./artifacts-tab";
 import { jobLessons } from "@/lib/services/job-lessons";
 import { LessonsTab } from "./lessons-tab";
 import type { StepArtifact } from "./process/process-card";
-import { MODE_SHORT } from "@/lib/cheatsheet/model";
-import { AttachSheetForm } from "@/components/attach-sheet-form";
 import { listLessons } from "@/lib/services/lessons";
 import {
   kindEdits,
@@ -201,13 +187,6 @@ import { listCvOptions } from "@/lib/services/profile-imports";
 export const dynamic = "force-dynamic";
 
 const dateFmt = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" });
-
-function sizeLabel(bytes: number | null): string {
-  if (bytes === null) return "";
-  return bytes < 1024 * 1024
-    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
 
 /** Shows a stored link as its host name; stored links are always http(s), checked when saved. */
 function hostOf(url: string): string {
@@ -328,7 +307,7 @@ function DetailsCard({
                             originalName={job.jobDescription?.fileName ?? null}
                             originalHref={
                               job.jobDescription?.fileId
-                                ? `/api/jobs/${job.id}/files/${job.jobDescription.fileId}`
+                                ? `/api/jobs/${job.id}/files/${job.jobDescription.fileId}?download=1`
                                 : null
                             }
                             needsOrganizing={postingNeedsOrganizing(posting)}
@@ -771,6 +750,8 @@ export default async function JobPage({
       step?: string;
       pick?: string;
       docs?: string;
+      /** The item to open on Artifacts, such as "file-<id>" or "link-<id>". */
+      item?: string;
       /** Preselects the attach form's "Tie it to", such as "step:<id>". */
       tie?: string;
       /** The round Prep by round opens: an interview id, or a hiring step id for a round not booked yet. */
@@ -787,9 +768,6 @@ export default async function JobPage({
   if (!job) notFound();
   const today = localIsoDate(new Date());
   const upcoming = job.rounds.filter((r) => r.date >= today);
-  const letters = job.files.filter((f) => f.kind === "cover_letter");
-  const others = job.files.filter((f) => f.kind !== "cover_letter");
-  const download = (fileId: string) => `/api/jobs/${job.id}/files/${fileId}`;
   const cvs = listCvOptions(ctx.database.db);
   const brief = getJobBrief(ctx.database.db, job.id, today);
   const lessons = listLessons(ctx.database.db);
@@ -810,7 +788,6 @@ export default async function JobPage({
   const importPreviews = new Map(
     job.sources.map((s) => [s.id, deletePreview(ctx.database.db, s.id)]),
   );
-  const interviewLabels = new Map(job.rounds.map((r) => [r.id, r.name]));
   const prefillDate = sp.date && isValidIsoDate(sp.date) ? sp.date : undefined;
   // The loop for this job (null once it is closed), read the same way as Home's rings and cross-job loop.
   const loop = jobLoop(
@@ -901,19 +878,15 @@ export default async function JobPage({
     }),
   );
   const debriefed = past.filter((r) => r.debrief).length;
+  const jobLinks = listJobLinks(ctx.database.db, job.id);
   const stepArtifacts = artifactsByStep(
     process,
     sheetRows,
     job.sources,
     job.files,
-    download,
+    jobLinks,
+    job.id,
   );
-  const fileSteps = process.map((st) => ({
-    id: st.id,
-    label: `Round ${st.number}: ${st.name}`,
-  }));
-  const fileStepLabel = (id: string, name: string) =>
-    fileSteps.find((st) => st.id === id)?.label ?? name;
 
   // The round the chips mark as "now" never follows what is open below; it is where the job is.
   const currentStepId = currentRoundId(process);
@@ -1077,13 +1050,13 @@ export default async function JobPage({
     ],
   };
   const pack = job.companyId ? companyPack(ctx.database.db, job.companyId) : { items: [], assessment: null };
-  const artifactCount =
-    (job.cv ? 1 : 0) +
-    (job.jobDescription ? 1 : 0) +
-    job.files.length +
-    pack.items.length +
-    job.sources.length +
-    sheetRows.filter((r) => r.sheet).length;
+  const artifacts = {
+    job,
+    pack: pack.items,
+    links: jobLinks,
+    sheetRows,
+  };
+  const artifactCount = countArtifacts(artifacts);
   const fitSummary = job.jobDescription?.analyzedAt
     ? `${job.jobDescription.competencies} competencies from the job description`
     : job.jobDescription
@@ -1759,452 +1732,30 @@ export default async function JobPage({
             icon: <FolderOpen />,
             badge: artifactCount ? String(artifactCount) : null,
             title:
-              "Your CV, the job description, other files, transcripts and cheat sheets",
+              "Your CV, the job description, other files, links, transcripts and cheat sheets",
             content: (
-              <FoldCard
-                id="files"
-                storageKey="job-artifacts"
-                title="Artifacts"
-                icon={<FolderOpen />}
-                padded={false}
-                className="scroll-mt-4"
-                actions={
-                  <Link
-                    href="/cheat-sheets"
-                    className="text-sm font-bold text-accent-text hover:underline"
-                  >
-                    All cheat sheets
-                  </Link>
+              <ArtifactsTab
+                {...artifacts}
+                cvs={cvs}
+                previews={importPreviews}
+                sheets={
+                  new Map(
+                    sheetRows.flatMap((r) => {
+                      const sheet = r.sheetId
+                        ? getSheetById(ctx.database.db, r.sheetId)
+                        : null;
+                      return sheet ? [[sheet.id, sheet] as const] : [];
+                    }),
+                  )
                 }
-                summary={[
-                  job.cv ? `CV: ${job.cv.title}` : "No CV picked",
-                  job.jobDescription ? "Job description" : "No job description",
-                  letters.length ? "cover letter" : null,
-                  others.length
-                    ? `${others.length} other ${others.length === 1 ? "file" : "files"}`
-                    : null,
-                  pack.items.length ? "interview pack" : null,
-                  job.sources.length
-                    ? `${job.sources.length} ${job.sources.length === 1 ? "import" : "imports"}`
-                    : null,
-                  sheetCountLabel(sheetRows),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              >
-                <SectionHeading icon={<FolderOpen />} title="Documents" />
-                <ul className="divide-y divide-line text-sm">
-                  <li
-                    id="job-cv"
-                    className="flex flex-wrap items-start gap-3 px-5 py-4"
-                  >
-                    <FileUser
-                      className="mt-0.5 size-4 text-accent-text"
-                      aria-hidden
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="font-bold text-ink">
-                        CV sent for this job
-                      </div>
-                      {job.cv ? (
-                        <div className="text-muted">
-                          {job.cv.title}
-                          {job.cv.fileName ? ` · ${job.cv.fileName}` : ""} ·
-                          uploaded {dateFmt.format(job.cv.createdAt)}
-                        </div>
-                      ) : (
-                        <div className="text-muted">
-                          {cvs.length
-                            ? "Not picked yet. Pick the CV you sent so you reread the right one before each interview."
-                            : "No CV uploaded yet."}
-                        </div>
-                      )}
-                      {cvs.length ? (
-                        <form
-                          action={setJobCvAction.bind(null, job.id)}
-                          className="mt-3 flex flex-wrap items-end gap-3"
-                        >
-                          <Field label="CV">
-                            <select
-                              name="cvDocId"
-                              defaultValue={job.cv?.docId ?? ""}
-                              className={selectClass}
-                            >
-                              <option value="">None</option>
-                              {cvs.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                  {c.title} ({dateFmt.format(c.createdAt)})
-                                </option>
-                              ))}
-                            </select>
-                          </Field>
-                          <SubmitButton
-                            title="Save which CV you sent for this job"
-                            icon={<Save />}
-                            variant="secondary"
-                            pending="Saving…"
-                          >
-                            Save CV
-                          </SubmitButton>
-                        </form>
-                      ) : null}
-                      <Link
-                        href="/profile#cv"
-                        className="mt-2 inline-flex items-center gap-1.5 font-semibold text-accent-text hover:underline"
-                      >
-                        <FileUp className="size-4" aria-hidden />
-                        {cvs.length
-                          ? "Upload or replace a CV on your Profile"
-                          : "Upload your CV on your Profile"}
-                      </Link>
-                    </div>
-                    {job.cv?.fileId ? (
-                      <a
-                        href={download(job.cv.fileId)}
-                        className="inline-flex items-center gap-1.5 font-bold text-accent-text"
-                        download
-                      >
-                        <Download className="size-4" aria-hidden />
-                        Download
-                      </a>
-                    ) : null}
-                  </li>
-                  <li className="flex flex-wrap items-start gap-3 px-5 py-4">
-                    <FileText
-                      className="mt-0.5 size-4 text-accent-text"
-                      aria-hidden
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="font-bold text-ink">Job description</div>
-                      {job.jobDescription ? (
-                        <>
-                          <div className="text-muted">
-                            {job.jobDescription.fileName ?? "Pasted"}
-                            {job.jobDescription.analyzedAt
-                              ? ` · analyzed, ${job.jobDescription.competencies} competencies`
-                              : " · not analyzed yet"}
-                          </div>
-                          {job.jobDescription.text ? (
-                            <details className="mt-1">
-                              <summary className="cursor-pointer font-semibold text-accent-text">
-                                Read it
-                              </summary>
-                              <PostingView
-                                blocks={parsePosting(job.jobDescription.text)}
-                                className="mt-2 max-h-96 overflow-y-auto rounded-md bg-surface-2 p-4"
-                              />
-                            </details>
-                          ) : null}
-                        </>
-                      ) : (
-                        <div className="text-muted">Not added yet.</div>
-                      )}
-                      <details className="mt-1">
-                        <summary className="cursor-pointer font-semibold text-accent-text">
-                          {job.jobDescription ? "Replace it" : "Add it"}
-                        </summary>
-                        <form
-                          action={attachJobDescriptionAction.bind(null, job.id)}
-                          className="mt-3 space-y-3"
-                        >
-                          <Field label="File" hint=".txt, .md, .docx or .pdf">
-                            <input
-                              name="file"
-                              type="file"
-                              accept=".txt,.md,.markdown,.docx,.pdf"
-                              className="text-sm"
-                            />
-                          </Field>
-                          <Field label="Or paste it">
-                            <textarea
-                              name="text"
-                              rows={5}
-                              className={inputClass}
-                            />
-                          </Field>
-                          <SubmitButton
-                            title="Encrypt and save the job description"
-                            icon={<Upload />}
-                            variant="secondary"
-                            pending="Encrypting…"
-                          >
-                            Save job description
-                          </SubmitButton>
-                        </form>
-                      </details>
-                    </div>
-                    {job.jobDescription ? (
-                      <PostingActions
-                        roleId={job.id}
-                        originalName={job.jobDescription.fileName}
-                        originalHref={
-                          job.jobDescription.fileId
-                            ? download(job.jobDescription.fileId)
-                            : null
-                        }
-                        needsOrganizing={postingNeedsOrganizing(
-                          job.jobDescription.text,
-                        )}
-                        returnTo="job"
-                      />
-                    ) : null}
-                  </li>
-                  {pack.items.length && job.companyId ? (
-                    <li id="interview-pack" className="px-5 py-4">
-                      <div className="mb-3 flex flex-wrap items-start gap-3">
-                        <BookOpenCheck
-                          className="mt-0.5 size-4 text-accent-text"
-                          aria-hidden
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="font-bold text-ink">
-                            Interview pack from {job.company}
-                          </div>
-                          <div className="text-muted">
-                            The same for every job there. Click an item to open
-                            it here.
-                          </div>
-                        </div>
-                        <Link
-                          href={`${companyHref(job.companyId)}#pack`}
-                          className="font-bold text-accent-text hover:underline"
-                        >
-                          {pack.assessment
-                            ? "Highlights and editing"
-                            : "Edit on the company page"}
-                        </Link>
-                      </div>
-                      <PackViewer items={pack.items} />
-                    </li>
-                  ) : null}
-                  {[...letters, ...others].map((f) => (
-                    <li
-                      key={f.id}
-                      className="flex flex-wrap items-start gap-3 px-5 py-4"
-                    >
-                      <FileText
-                        className="mt-0.5 size-4 text-accent-text"
-                        aria-hidden
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="font-bold text-ink">
-                          {f.title}
-                          {f.kind !== "other" &&
-                          f.title !== JOB_FILE_KIND_LABELS[f.kind] ? (
-                            <span className="font-semibold text-muted">
-                              {" "}
-                              · {JOB_FILE_KIND_LABELS[f.kind].toLowerCase()}
-                            </span>
-                          ) : null}
-                        </div>
-                        {f.step || f.people.length ? (
-                          <div className="mt-0.5 flex flex-wrap gap-1.5">
-                            {f.step ? (
-                              <Link
-                                href={`/jobs/${job.id}?step=${f.step.id}#rounds`}
-                                className="inline-flex items-center gap-1 rounded-full bg-process-soft px-2 py-0.5 text-xs font-bold text-process"
-                              >
-                                <Route className="size-3" aria-hidden />
-                                {fileStepLabel(f.step.id, f.step.name)}
-                              </Link>
-                            ) : null}
-                            {f.people.map((p) => (
-                              <span
-                                key={p.id}
-                                className="inline-flex items-center gap-1 rounded-full bg-people-soft px-2 py-0.5 text-xs font-bold text-people"
-                              >
-                                <UserRound className="size-3" aria-hidden />
-                                {p.name}
-                              </span>
-                            ))}
-                          </div>
-                        ) : null}
-                        <div className="text-muted">
-                          {f.fileName ?? "Pasted"}{" "}
-                          {f.sizeBytes !== null
-                            ? `· ${sizeLabel(f.sizeBytes)}`
-                            : ""}{" "}
-                          · added {dateFmt.format(f.createdAt)}
-                        </div>
-                        {f.text ? (
-                          <details className="mt-1">
-                            <summary className="cursor-pointer font-semibold text-accent-text">
-                              Read it
-                            </summary>
-                            <p className="mt-2 max-h-80 overflow-y-auto whitespace-pre-wrap rounded-md bg-surface-2 p-3 text-[13px]">
-                              {f.text}
-                            </p>
-                          </details>
-                        ) : null}
-                        {fileSteps.length || stepPeople.people.length ? (
-                          <details className="mt-1">
-                            <summary className="cursor-pointer font-semibold text-accent-text">
-                              {f.step || f.people.length
-                                ? "Change round or people"
-                                : "Align to a round or people"}
-                            </summary>
-                            <form
-                              action={setJobFileLinksAction.bind(
-                                null,
-                                job.id,
-                                f.id,
-                              )}
-                              className="mt-2 space-y-3"
-                            >
-                              <FileLinkFields
-                                steps={fileSteps}
-                                people={stepPeople.people}
-                                stepId={f.step?.id ?? null}
-                                personIds={f.people.map((p) => p.id)}
-                              />
-                              <SubmitButton
-                                title={`Save the round and people for ${f.title}`}
-                                icon={<Save />}
-                                variant="secondary"
-                                pending="Saving…"
-                              >
-                                Save
-                              </SubmitButton>
-                            </form>
-                          </details>
-                        ) : null}
-                      </div>
-                      <div className="flex items-center gap-3">
-                        {f.fileId ? (
-                          <a
-                            href={download(f.fileId)}
-                            className="inline-flex items-center gap-1.5 font-bold text-accent-text"
-                            download
-                          >
-                            <Download className="size-4" aria-hidden />
-                            Download
-                          </a>
-                        ) : null}
-                        <form
-                          action={deleteJobFileAction.bind(null, job.id, f.id)}
-                        >
-                          <button
-                            title={`Delete ${f.title}`}
-                            type="submit"
-                            className="inline-flex items-center gap-1.5 font-bold text-danger"
-                            aria-label={`Delete ${f.title}`}
-                          >
-                            <Trash2 className="size-4" aria-hidden />
-                            Delete
-                          </button>
-                        </form>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-                <details className="border-t border-line px-5 py-4">
-                  <summary className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-bold text-accent-text">
-                    <FileUp className="size-4" aria-hidden />
-                    {letters.length
-                      ? "Add a file"
-                      : "Add your cover letter or another file"}
-                  </summary>
-                  <form
-                    action={addJobFileAction.bind(null, job.id)}
-                    className="mt-3 space-y-4"
-                  >
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <Field label="What is it?">
-                        <select
-                          name="kind"
-                          defaultValue={
-                            letters.length ? "other" : "cover_letter"
-                          }
-                          className={`${selectClass} w-full`}
-                        >
-                          {JOB_FILE_KINDS.map((k) => (
-                            <option key={k} value={k}>
-                              {JOB_FILE_KIND_LABELS[k]}
-                            </option>
-                          ))}
-                        </select>
-                      </Field>
-                      <Field label="Title" hint="optional">
-                        <input
-                          name="title"
-                          maxLength={200}
-                          className={inputClass}
-                          placeholder="Offer letter, recruiter email…"
-                        />
-                      </Field>
-                    </div>
-                    {fileSteps.length || stepPeople.people.length ? (
-                      <FileLinkFields
-                        steps={fileSteps}
-                        people={stepPeople.people}
-                        stepId={null}
-                        personIds={[]}
-                      />
-                    ) : null}
-                    <Field
-                      label="File"
-                      hint="cover letters: .txt, .md, .docx or .pdf; anything else: any type"
-                    >
-                      <input name="file" type="file" className="text-sm" />
-                    </Field>
-                    <Field label="Or paste the text">
-                      <textarea name="text" rows={5} className={inputClass} />
-                    </Field>
-                    <SubmitButton
-                      title="Encrypt the file and attach it to this job"
-                      icon={<FileUp />}
-                      variant="secondary"
-                      pending="Encrypting…"
-                    >
-                      Add file
-                    </SubmitButton>
-                  </form>
-                </details>
-                <div className="border-t border-line">
-                  <SectionHeading
-                    icon={<FileText />}
-                    title="Transcripts and notes"
-                    id="imports"
-                  >
-                    <span className="text-xs text-muted">
-                      {job.sources.length
-                        ? `${job.sources.length} imported`
-                        : null}
-                    </span>
-                  </SectionHeading>
-                  <ImportList
-                    roleId={job.id}
-                    imports={job.sources}
-                    interviewLabels={interviewLabels}
-                    previews={importPreviews}
-                    hasKey={hasKey}
-                  />
-                </div>
-                <SheetsSection
-                  roleId={job.id}
-                  company={job.company}
-                  rows={sheetRows}
-                  structure={sheetStructure}
-                  rounds={job.rounds.map((r) => ({
-                    id: r.id,
-                    name: r.name,
-                    date: r.date,
-                    hasSheet: sheets.has(r.id),
-                  }))}
-                  steps={process.map((st) => ({
-                    id: st.id,
-                    number: st.number,
-                    name: st.name,
-                    interview: st.interview
-                      ? (job.rounds.find((r) => r.id === st.interview?.id)
-                          ?.name ?? null)
-                      : null,
-                  }))}
-                  today={today}
-                  open={sp.attach === "1"}
-                  initialTie={sp.tie}
-                />
-              </FoldCard>
+                structure={sheetStructure}
+                steps={process}
+                people={stepPeople.people}
+                hasKey={hasKey}
+                today={today}
+                initial={itemFromParams(sp)}
+                tie={sp.tie}
+              />
             ),
           },
           {
@@ -2266,209 +1817,14 @@ function pickTab(sp: {
   attach?: string;
   docs?: string;
   organized?: string;
+  item?: string;
 }): string {
   if (sp.tab && (TABS as readonly string[]).includes(sp.tab)) return sp.tab;
   if (sp.prep || sp.step || sp.pick) return "prep";
   if (sp.about) return "about";
   if (sp.open || sp.isort) return "interviews";
-  if (sp.attach || sp.docs || sp.organized) return "artifacts";
+  if (sp.item || sp.attach || sp.docs || sp.organized) return "artifacts";
   return "overview";
-}
-
-/** "3 cheat sheets", counting sheets that exist, not interviews still without one. */
-function sheetCountLabel(rows: readonly SheetIndexRow[]): string | null {
-  const n = rows.filter((r) => r.sheet).length;
-  return n ? `${n} cheat ${n === 1 ? "sheet" : "sheets"}` : null;
-}
-
-function SectionHeading({
-  icon,
-  title,
-  id,
-  children,
-}: {
-  icon: ReactNode;
-  title: string;
-  id?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div
-      id={id}
-      className="flex scroll-mt-4 flex-wrap items-center gap-2 border-b border-line bg-surface-2 px-5 py-2.5"
-    >
-      <span className="text-accent-text [&_svg]:size-4" aria-hidden>
-        {icon}
-      </span>
-      <h3 className="text-sm font-bold tracking-wider text-ink uppercase">
-        {title}
-      </h3>
-      {children}
-    </div>
-  );
-}
-
-/** Where a sheet belongs: its round (directly or through its interview), the job, or the company. */
-function sheetPlace(r: SheetIndexRow): { label: string; detail: string } {
-  if (r.step)
-    return {
-      label: stepLabel(r.step),
-      detail: r.roundId ? "Its interview's sheet" : "Attached to the round",
-    };
-  if (r.roundId) return { label: "Interview", detail: "Not in the rounds" };
-  return r.roleId
-    ? { label: "The whole job", detail: "No round" }
-    : { label: "The company", detail: "Any job there" };
-}
-
-/**
- * The cheat sheets part of the Artifacts card: one line per interview (open
- * its sheet, or build one), plus sheets attached to a round, this job or its
- * company, each saying which round or interview it belongs to. Upcoming
- * first (soonest at the top), then past ones. Attach a sheet you already
- * have at the bottom.
- */
-function SheetsSection({
-  roleId,
-  company,
-  rows,
-  rounds,
-  steps,
-  today,
-  open,
-  initialTie,
-  structure,
-}: {
-  roleId: string;
-  company: string | null;
-  /** The job's role profile as one line, or null when it has none or it is not saved yet. */
-  structure: string | null;
-  rows: readonly SheetIndexRow[];
-  rounds: readonly {
-    id: string;
-    name: string;
-    date: string;
-    hasSheet?: boolean;
-  }[];
-  steps: readonly {
-    id: string;
-    number: number;
-    name: string;
-    interview: string | null;
-  }[];
-  today: string;
-  open: boolean;
-  initialTie?: string;
-}) {
-  const upcoming = rows.filter((r) => r.date >= today).reverse();
-  const past = rows.filter((r) => r.date < today);
-  const interviews = rows.filter((r) => r.roundId);
-  const built = interviews.filter((r) => r.sheet).length;
-  const attached = rows.length - interviews.length;
-  return (
-    <div className="border-t border-line">
-      <SectionHeading
-        icon={<ClipboardList />}
-        title="Cheat sheets"
-        id="cheat-sheets"
-      >
-        <Link
-          href={`/jobs/${roleId}/sheet-profile`}
-          title="Set the role, industry and level this job's cheat sheets are written for"
-          className="ml-auto inline-flex items-center gap-1.5 text-sm font-bold text-accent-text"
-        >
-          <Layers className="size-4" aria-hidden />
-          {structure ? `Structure: ${structure}` : "Set the structure by role"}
-        </Link>
-      </SectionHeading>
-      {rows.length ? (
-        <ul className="divide-y divide-line">
-          {[...upcoming, ...past].map((r) => {
-            const place = sheetPlace(r);
-            return (
-              <li
-                key={r.sheetId ?? r.roundId}
-                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 text-sm"
-              >
-                <div className="min-w-0">
-                  <div
-                    className={`flex flex-wrap items-center gap-x-2 gap-y-1 font-bold ${r.date >= today ? "text-ink" : "text-muted"}`}
-                  >
-                    {r.name}
-                    {r.step && r.roleId ? (
-                      <Link
-                        href={`/jobs/${r.roleId}?step=${r.step.id}#step-${r.step.id}`}
-                        className="rounded bg-process-soft px-1.5 py-0.5 text-[11px] font-bold text-process hover:underline"
-                        title={place.detail}
-                      >
-                        {place.label}
-                      </Link>
-                    ) : (
-                      <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] font-normal text-muted">
-                        {place.label}
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-xs text-muted">
-                    {formatDate(r.date, true)}
-                    {r.interviewers.length
-                      ? ` · ${r.interviewers.join(", ")}`
-                      : ""}
-                    {` · ${place.detail}`}
-                    {r.sheet && r.roundId
-                      ? ` · ${MODE_SHORT[r.sheet.mode]}`
-                      : ""}
-                    {r.sheet?.marked ? ` · ${r.sheet.marked} to check` : ""}
-                  </div>
-                </div>
-                <Link
-                  href={r.href}
-                  className={`inline-flex items-center gap-1.5 font-bold hover:underline ${r.sheet ? "text-people" : "text-accent-text"}`}
-                >
-                  <ClipboardList className="size-3.5" aria-hidden />
-                  {r.sheet
-                    ? "Open"
-                    : r.date >= today
-                      ? "Build one"
-                      : "Build one anyway"}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className="px-5 py-4 text-sm text-muted">
-          Add an interview and build its sheet here, or attach one you already
-          have to a round, an interview or the job.
-        </p>
-      )}
-      <p className="border-t border-line px-5 py-3 text-xs text-muted">
-        {built} of {interviews.length}{" "}
-        {interviews.length === 1 ? "interview has" : "interviews have"} a sheet
-        {attached ? `, plus ${attached} attached` : ""}. Each interview gets its
-        own, built from the job, the people you meet and your verified facts.
-      </p>
-      <details className="border-t border-line px-5 py-4" open={open}>
-        <summary className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-bold text-accent-text">
-          <Paperclip className="size-4" aria-hidden />
-          Attach a sheet you already have
-        </summary>
-        <div className="mt-3">
-          <AttachSheetForm
-            tie={{
-              kind: "job",
-              roleId,
-              company,
-              rounds,
-              steps,
-              initial: initialTie,
-            }}
-            back={`/jobs/${roleId}?attach=1#cheat-sheets`}
-          />
-        </div>
-      </details>
-    </div>
-  );
 }
 
 /**
@@ -2487,7 +1843,8 @@ function artifactsByStep(
     createdAt: Date;
   }[],
   files: readonly JobFileView[],
-  download: (fileId: string) => string,
+  links: readonly JobLinkView[],
+  roleId: string,
 ): Map<string, StepArtifact[]> {
   const out = new Map<string, StepArtifact[]>();
   const add = (stepId: string, a: StepArtifact) =>
@@ -2529,7 +1886,7 @@ function artifactsByStep(
       kind: "file",
       key: f.id,
       title: f.title,
-      href: f.fileId ? download(f.fileId) : "#files",
+      href: `/jobs/${roleId}?item=file-${f.id}#files`,
       detail: [
         JOB_FILE_KIND_LABELS[f.kind],
         f.people.map((p) => p.name).join(", "),
@@ -2538,50 +1895,15 @@ function artifactsByStep(
         .join(" · "),
     });
   }
+  for (const l of links) {
+    if (!l.stepId) continue;
+    add(l.stepId, {
+      kind: "link",
+      key: l.id,
+      title: l.title,
+      href: `/jobs/${roleId}?item=link-${l.id}#files`,
+      detail: l.note ? `Link · ${l.note}` : "Link",
+    });
+  }
   return out;
-}
-
-/** The optional round select and people picker for a job file. */
-function FileLinkFields({
-  steps,
-  people,
-  stepId,
-  personIds,
-}: {
-  steps: readonly { id: string; label: string }[];
-  people: readonly { id: string; name: string; role: string | null }[];
-  stepId: string | null;
-  personIds: readonly string[];
-}) {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <Field label="For round" hint="optional">
-        <select
-          name="hiringStepId"
-          defaultValue={stepId ?? ""}
-          className={`${selectClass} w-full`}
-          disabled={!steps.length}
-        >
-          <option value="">
-            {steps.length ? "Any round" : "Add rounds above first"}
-          </option>
-          {steps.map((st) => (
-            <option key={st.id} value={st.id}>
-              {st.label}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="People" hint="optional, one or more">
-        <PeoplePicker
-          people={people}
-          initial={personIds}
-          name="interviewerId"
-          label="People this file is for"
-          max={JOB_FILE_PEOPLE_MAX}
-          emptyText="Add people on the company page first"
-        />
-      </Field>
-    </div>
-  );
 }

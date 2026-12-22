@@ -920,6 +920,32 @@ export const jobFilePeople = sqliteTable(
   (t) => [uniqueIndex("job_file_people_uq").on(t.jobFileId, t.interviewerId), index("job_file_people_interviewer_idx").on(t.interviewerId)],
 );
 
+/**
+ * Web pages kept with a job, such as the case study brief or an interviewer's
+ * talk. Only the address is stored, never the page. The posting's own address
+ * stays on the job (roles.role_url) and is listed beside these.
+ */
+export const jobLinks = sqliteTable(
+  "job_links",
+  {
+    id: id(),
+    roleId: text("role_id")
+      .notNull()
+      .references(() => roles.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    /** Always http or https, checked when saved. */
+    url: text("url").notNull(),
+    /** Why it matters, in your words. */
+    note: text("note"),
+    /** Whether the site lets this app show the page in a frame, asked when the link was saved. Null: not known. */
+    frameable: integer("frameable", { mode: "boolean" }),
+    /** Optional: the round of the hiring process this link is for. */
+    hiringStepId: text("hiring_step_id").references((): AnySQLiteColumn => hiringSteps.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("job_links_role_idx").on(t.roleId), index("job_links_step_idx").on(t.hiringStepId)],
+);
+
 export const interviewers = sqliteTable(
   "interviewers",
   {

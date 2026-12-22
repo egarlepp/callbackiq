@@ -54,12 +54,13 @@ import { attachJobDescription } from "./targeting";
  * database and file store, never logged, and never sent to Claude.
  */
 
-export type JobErrorCode = "JOB_NOT_FOUND" | "ROUND_NOT_FOUND" | "FILE_NOT_FOUND" | "COMPANY_NOT_FOUND" | "LINK_NOT_IN_JOB";
+export type JobErrorCode = "JOB_NOT_FOUND" | "ROUND_NOT_FOUND" | "FILE_NOT_FOUND" | "WEB_LINK_NOT_FOUND" | "COMPANY_NOT_FOUND" | "LINK_NOT_IN_JOB";
 
 const MESSAGES: Record<JobErrorCode, string> = {
   JOB_NOT_FOUND: "That job no longer exists.",
   ROUND_NOT_FOUND: "That interview no longer exists.",
   FILE_NOT_FOUND: "That file no longer exists.",
+  WEB_LINK_NOT_FOUND: "That link no longer exists.",
   COMPANY_NOT_FOUND: "That company no longer exists. Choose another or add it again.",
   LINK_NOT_IN_JOB: "Pick a round from this job and a person from its company.",
 };
@@ -626,6 +627,37 @@ export function jobDownload(db: AppDatabase, roleId: string, fileId: string): { 
   return file ? { fileId: file.id, name: file.originalName, mimeType: file.mimeType } : null;
 }
 
+/** The text read from one of the job's files or from the CV sent for it, or null when there is none. */
+export function jobFileText(db: AppDatabase, roleId: string, fileId: string): string | null {
+  const file = db.select({ text: jobFiles.text }).from(jobFiles).where(and(eq(jobFiles.roleId, roleId), eq(jobFiles.fileId, fileId))).get();
+  if (file) return file.text;
+  return (
+    db
+      .select({ text: sourceDocuments.parsedText })
+      .from(roles)
+      .innerJoin(sourceDocuments, eq(roles.cvDocId, sourceDocuments.id))
+      .where(and(eq(roles.id, roleId), eq(sourceDocuments.fileId, fileId)))
+      .get()?.text ?? null
+  );
+}
+
+/**
+ * The words of a transcript or notes imported for this job, or null when the
+ * import is another job's or has no text. A transcript whose speakers are
+ * named comes as Markdown, one paragraph per turn with the name in bold.
+ */
+export function jobImportText(db: AppDatabase, roleId: string, docId: string): string | null {
+  const doc = db
+    .select({ text: sourceDocuments.parsedText, speakers: sourceDocuments.speakers })
+    .from(sourceDocuments)
+    .where(and(eq(sourceDocuments.id, docId), eq(sourceDocuments.roleId, roleId), inArray(sourceDocuments.kind, ["transcript", "notes"])))
+    .get();
+  if (!doc) return null;
+  if (!doc.speakers?.parts.length) return doc.text;
+  const names = new Map(doc.speakers.speakers.map((s) => [s.id, s.name]));
+  return doc.speakers.parts.map((p) => `**${(names.get(p.speaker) ?? "Speaker").replace(/\*/g, "")}:** ${p.text}`).join("\n\n");
+}
+
 // ── Read models ─────────────────────────────────────────────────────────────
 
 export interface RoundView {
@@ -834,6 +866,7 @@ export interface JobFileView {
   title: string;
   fileId: string | null;
   fileName: string | null;
+  mimeType: string | null;
   sizeBytes: number | null;
   text: string | null;
   /** The round of the hiring process it is aligned to. */
@@ -884,6 +917,14 @@ export interface JobProject {
     interviewDate: string | null;
     roundId: string | null;
     createdAt: Date;
+    /** The stored file's own name and type; null when the text was pasted. */
+    fileName: string | null;
+    mimeType: string | null;
+    sizeBytes: number | null;
+    /** Whether there are words to read yet; a recording has none until it is transcribed. */
+    hasText: boolean;
+    /** Whether the transcript is split by speaker. */
+    hasSpeakers: boolean;
     questions: number;
   }[];
   /** Interviews booked plus rounds known only from this job's transcripts and notes. */
@@ -909,7 +950,7 @@ export function getJob(db: AppDatabase, roleId: string): JobProject | null {
   const roundRows = db.select().from(interviewRounds).where(eq(interviewRounds.roleId, roleId)).all().sort(byWhen);
   const names = interviewersByRound(db, roundRows.map((r) => r.id));
   const files = db
-    .select({ f: jobFiles, name: encryptedFiles.originalName, size: encryptedFiles.sizeBytes, stepName: hiringSteps.name })
+    .select({ f: jobFiles, name: encryptedFiles.originalName, mime: encryptedFiles.mimeType, size: encryptedFiles.sizeBytes, stepName: hiringSteps.name })
     .from(jobFiles)
     .leftJoin(encryptedFiles, eq(jobFiles.fileId, encryptedFiles.id))
     .leftJoin(hiringSteps, eq(jobFiles.hiringStepId, hiringSteps.id))
@@ -946,8 +987,14 @@ export function getJob(db: AppDatabase, roleId: string): JobProject | null {
       interviewDate: sourceDocuments.interviewDate,
       roundId: sourceDocuments.roundId,
       createdAt: sourceDocuments.createdAt,
+      fileName: encryptedFiles.originalName,
+      mimeType: encryptedFiles.mimeType,
+      sizeBytes: encryptedFiles.sizeBytes,
+      hasText: sql<number>`length(coalesce(${sourceDocuments.parsedText}, '')) > 0`.mapWith(Boolean),
+      hasSpeakers: sql<number>`${sourceDocuments.speakers} is not null`.mapWith(Boolean),
     })
     .from(sourceDocuments)
+    .leftJoin(encryptedFiles, eq(sourceDocuments.fileId, encryptedFiles.id))
     .where(and(eq(sourceDocuments.roleId, roleId), inArray(sourceDocuments.kind, ["transcript", "notes"])))
     .orderBy(desc(sourceDocuments.createdAt))
     .all();
@@ -1035,12 +1082,13 @@ export function getJob(db: AppDatabase, roleId: string): JobProject | null {
       prepQuestions: r.prepQuestions,
       debriefDraft: r.debriefDraft,
     })),
-    files: files.map(({ f, name, size, stepName }) => ({
+    files: files.map(({ f, name, mime, size, stepName }) => ({
       id: f.id,
       kind: f.kind,
       title: f.title,
       fileId: f.fileId,
       fileName: name,
+      mimeType: mime,
       sizeBytes: size,
       text: f.text,
       step: f.hiringStepId && stepName !== null ? { id: f.hiringStepId, name: stepName } : null,

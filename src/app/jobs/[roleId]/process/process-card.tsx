@@ -103,9 +103,9 @@ export interface ProcessCardProps {
   roundInfo?: ReadonlyMap<string, { tests: string | null; questions: number }>;
 }
 
-/** A cheat sheet or transcript that belongs to a round, shown in its detail. */
+/** A cheat sheet, transcript, file or link that belongs to a round, shown in its detail. */
 export interface StepArtifact {
-  kind: "sheet" | "transcript" | "file";
+  kind: "sheet" | "transcript" | "file" | "link";
   key: string;
   title: string;
   href: string;
@@ -597,7 +597,7 @@ function RoundArtifacts({ roleId, step, items, hasSheet }: { roleId: string; ste
             <li key={a.key}>
               <Link href={a.href} className="flex items-start gap-2.5 rounded-lg border border-line px-3 py-2 text-sm hover:border-accent/60 hover:bg-accent/10">
                 <span className="mt-0.5 text-accent-text [&_svg]:size-4" aria-hidden>
-                  {a.kind === "sheet" ? <ClipboardList /> : a.kind === "file" ? <Paperclip /> : <FileText />}
+                  {a.kind === "sheet" ? <ClipboardList /> : a.kind === "file" ? <Paperclip /> : a.kind === "link" ? <Link2 /> : <FileText />}
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate font-bold text-ink">{a.title}</span>
@@ -609,7 +609,7 @@ function RoundArtifacts({ roleId, step, items, hasSheet }: { roleId: string; ste
         </ul>
       ) : (
         <p className="mt-1 text-sm text-muted">
-          Nothing attached yet. A cheat sheet goes here whether you attach it to the round or to its interview, and so does any file from Artifacts you align to this round.
+          Nothing attached yet. A cheat sheet goes here whether you attach it to the round or to its interview, and so does any file or link from Artifacts you align to this round.
         </p>
       )}
     </div>
