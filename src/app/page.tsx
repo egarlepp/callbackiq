@@ -2,9 +2,9 @@ import { CalendarPlus, CalendarSearch, Mic, Upload } from "lucide-react";
 import { cookies } from "next/headers";
 import { IconLink } from "@/components/icon-link";
 import { requireUnlocked, rubrics } from "@/lib/app/server";
-import { HomeSetupCard } from "@/components/guide/home-setup-card";
+import { SETUP_ASIDE, SetupDoIt, SetupPanel, SetupRow } from "@/components/setup-panel";
 import { guideSnapshot } from "@/lib/guide/snapshot";
-import { guideProgress, homeSetupCardShown } from "@/lib/guide/steps";
+import { guideCounts, guideProgress, homeSetupCardShown, nextSteps } from "@/lib/guide/steps";
 import { HomeCrossLoop } from "@/components/home-cross-loop";
 import { dueAcrossJobs } from "@/lib/services/home-due";
 import { crossLoop, generalLoop, jobLoops, loopBase } from "@/lib/services/job-loops";
@@ -36,7 +36,7 @@ import { CHECK_NAMES, readinessSummary } from "@/lib/services/readiness";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ month?: string; calError?: string; week?: string }> }) {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ month?: string; calError?: string; week?: string; setup?: string; layout?: string }> }) {
   const sp = await searchParams;
   const ctx = await requireUnlocked();
   const { db } = ctx.database;
@@ -66,13 +66,27 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const pipeline = pipelineSummary(db, todayIso);
   const readiness = readinessSummary(db, todayIso, now);
   const momentum = momentumSummary(db, now);
+  // MOCKUP ONLY: ?setup=left|done forces the guide's state, ?layout=b shows the always-visible row.
+  const snap = await guideSnapshot();
+  const guideSteps = guideProgress(
+    sp.setup
+      ? { ...snap, claudeKey: true, speechModel: "Parakeet", jobs: 3, sources: 4, sourcesWaiting: 0, facts: 40, verifiedFacts: 40, analyzedRoles: 2, briefs: 2, libraryAnswers: 70, verifiedLibraryAnswers: sp.setup === "done" ? 12 : 0, scoredAnswers: true, finishedMocks: 0, pastInterviews: 2, debriefedInterviews: 2 }
+      : snap,
+  );
+  const setupLeft = homeSetupCardShown(guideSteps);
+  const rowLayout = sp.layout === "b";
+  const setupCounts = guideCounts(guideSteps);
+  const setupNext = nextSteps(guideSteps)[0];
   const metricsAvailability = {
+    setupLeft: setupLeft && !rowLayout,
     nextInterviewInDays: readiness.interviews[0]?.inDays ?? null,
     hasJobs: pipeline.total > 0,
     hasMomentum: hasMomentum(momentum),
   };
   const metricPanels: MetricPanel[] = availableViews(metricsAvailability).map((view) =>
-    view === "readiness"
+    view === "setup"
+      ? { view, aside: SETUP_ASIDE, panel: <SetupPanel steps={guideSteps} /> }
+      : view === "readiness"
       ? { view, aside: READINESS_ASIDE, panel: <ReadinessPanel readiness={readiness} today={todayIso} /> }
       : view === "pipeline"
         ? { view, aside: pipelineAside(pipeline), panel: <PipelinePanel pipeline={pipeline} /> }
@@ -80,11 +94,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   );
   const firstMetricView = defaultView(metricsAvailability);
   const metricLines = {
+    setup: `Next: ${setupNext?.title ?? "all done"}`,
     readiness: readinessLine(readiness, CHECK_NAMES),
     pipeline: pipelineAside(pipeline),
     momentum: momentumLine(momentum),
   };
-  const metricsOpen = (await cookies()).get(METRICS_OPEN_COOKIE)?.value === "1";
+  const metricsOpen = (await cookies()).get(METRICS_OPEN_COOKIE)?.value;
+  const metricsShown = metricsOpen === undefined ? setupLeft && !rowLayout : metricsOpen === "1";
 
   const lastCard = lastAnswerCard(db, rubrics());
   const base = loopBase(db, lastCard, now);
@@ -100,8 +116,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   });
   const loopsByJob = new Map(loops.map((l) => [l.focus.job?.roleId ?? "", l.loop]));
   const today = now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-
-  const guideSteps = guideProgress(await guideSnapshot());
 
   return (
     <>
@@ -152,7 +166,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </div>
           {firstMetricView ? (
             <MetricsDisclosure
-              open={metricsOpen}
+              open={metricsShown}
+              pinned={rowLayout && setupLeft ? <SetupRow steps={guideSteps} /> : null}
+              action={!rowLayout && setupLeft && setupNext ? <SetupDoIt step={setupNext} /> : null}
               summary={
                 <>
                   <span className="flex items-center gap-3 font-bold text-white">
@@ -162,6 +178,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                         <span key={view} className="flex items-center gap-1.5" title={`${METRIC_META[view].name}: ${metricLines[view]}`}>
                           <Icon className="size-4 text-teal" aria-hidden />
                           {METRIC_META[view].name}
+                          {view === "setup" ? (
+                            <span className="rounded-full bg-[#F2C46B] px-2 text-xs leading-5 font-extrabold text-navy">
+                              {setupCounts.done}/{setupCounts.required}
+                            </span>
+                          ) : null}
                         </span>
                       );
                     })}
@@ -179,9 +200,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <div className={`pt-9 pb-14 ${PAGE_GUTTER}`}>
         <HomeJobs jobs={jobs} today={todayIso} progress={roundProgressByJob} loops={loopsByJob} />
         <HomeCrossLoop loop={loop} last={lastCard} />
-        <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        {homeSetupCardShown(guideSteps) ? <HomeSetupCard steps={guideSteps} /> : null}
-        </div>
       </div>
     </>
   );
