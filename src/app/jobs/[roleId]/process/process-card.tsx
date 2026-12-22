@@ -398,20 +398,22 @@ function StepPanel({
                 <CalendarDays aria-hidden />
                 Open the interview page
               </Link>
-              <Link href={`/jobs/${p.roleId}/sheet/${iv.id}`} className={linkClass}>
-                <ClipboardList aria-hidden />
-                {p.sheets.has(iv.id) ? "Cheat sheet" : "Build a cheat sheet"}
-              </Link>
-              {p.sheets.has(iv.id) ? null : (
-                <Link
-                  href={`/jobs/${p.roleId}?tab=artifacts&attach=1&tie=${encodeURIComponent(`round:${iv.id}`)}#cheat-sheets`}
-                  title="Attach a cheat sheet you already have to this interview instead of building one"
-                  className={linkClass}
-                >
-                  <Paperclip aria-hidden />
-                  Add a cheat sheet you have
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Link href={`/jobs/${p.roleId}/sheet/${iv.id}`} className={linkClass}>
+                  <ClipboardList aria-hidden />
+                  {p.sheets.has(iv.id) ? "Cheat sheet" : "Build a cheat sheet"}
                 </Link>
-              )}
+                {p.sheets.has(iv.id) ? null : (
+                  <Link
+                    href={`/jobs/${p.roleId}?tab=artifacts&attach=1&tie=${encodeURIComponent(`round:${iv.id}`)}#cheat-sheets`}
+                    title="Attach a cheat sheet you already have to this interview instead of building one"
+                    className={linkClass}
+                  >
+                    <Paperclip aria-hidden />
+                    Add one you have
+                  </Link>
+                )}
+              </div>
               <Link href={`/jobs/${p.roleId}?open=round-${iv.id}#round-${iv.id}`} className={linkClass}>
                 <Pencil aria-hidden />
                 Edit or reschedule
