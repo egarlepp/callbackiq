@@ -2,7 +2,9 @@ import Link from "next/link";
 import { ArrowLeftRight, Building2, CircleX, Gift, Hand, House, LogOut, PartyPopper, Pause, Phone, Send, UserX, Users, type LucideIcon } from "lucide-react";
 import type { JobOutcome, JobStage, WorkArrangement } from "@/lib/db/schema";
 import { ARRANGEMENT_LABELS, OUTCOME_LABELS, STAGE_LABELS } from "@/lib/jobs/labels";
-import { stepHref } from "@/lib/links";
+import { pausedLabel, pausedSince } from "@/lib/jobs/paused-label";
+import { jobHref, stepHref } from "@/lib/links";
+import type { JobHold } from "@/lib/services/paused-rounds";
 
 export type PillTone = "neutral" | "process" | "product" | "people" | "danger";
 
@@ -53,16 +55,6 @@ export const arrangementLook = (a: WorkArrangement): PillLook => ({ label: `${AR
 /** A round on hold; the same look wherever a status shows. */
 export const PAUSED_LOOK: PillLook = { label: "Paused", icon: Pause, tone: "product" };
 
-/** Beside a job's stage when one of its rounds is on hold: says which on hover and opens it. */
-export function PausedPill({ name, href }: { name: string; href: string }) {
-  return (
-    <Link href={href} title={`${name} is paused. Open the round to resume it`} className="inline-block rounded-full align-middle hover:brightness-95">
-      <StatusPill look={PAUSED_LOOK} />
-      <span className="sr-only">: {name}</span>
-    </Link>
-  );
-}
-
 /** A job's stage, outcome or work arrangement as a colored pill with its icon on the left. */
 export function StatusPill({ look }: { look: PillLook }) {
   const Icon = look.icon;
@@ -74,7 +66,18 @@ export function StatusPill({ look }: { look: PillLook }) {
   );
 }
 
-/** The Paused pill for a job's round on hold, or nothing when none is. */
-export function JobPaused({ paused }: { paused: { roleId: string; stepId: string; name: string } | null | undefined }) {
-  return paused ? <PausedPill name={paused.name} href={stepHref(paused.roleId, paused.stepId)} /> : null;
+/** Beside a job's stage while it, or one of its rounds, is on hold: how long, with which on hover. Nothing when it is active. */
+export function JobPaused({ hold, today }: { hold: JobHold | null | undefined; today: string }) {
+  if (!hold) return null;
+  const { round, since } = hold;
+  return (
+    <Link
+      href={round ? stepHref(hold.roleId, round.stepId) : jobHref(hold.roleId)}
+      title={`${round?.name ?? "The whole job"} ${pausedSince(since, today)}. Open the ${round ? "round" : "job"}`}
+      className="inline-block rounded-full align-middle hover:brightness-95"
+    >
+      <StatusPill look={{ ...PAUSED_LOOK, label: pausedLabel(since, today) }} />
+      {round ? <span className="sr-only">: {round.name}</span> : null}
+    </Link>
+  );
 }

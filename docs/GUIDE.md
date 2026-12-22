@@ -505,10 +505,14 @@ job also sets its company.
   or **Skipped**. Finished rounds shrink and fade; hover over one to see when it started (the day
   the round before it was held) and when it was completed. Under **Prep by round** a timeline runs
   below the rounds, solid up to where you are now, with a symbol on it for each round: a check for
-  completed, play for the active one, pause for one on hold. **Pause** puts a round on hold when the
-  process stalls: the job then shows **Paused** on Home and in the job lists, and a booked interview
-  keeps its date but no longer counts as coming up. **Resume** takes it off hold, and so does
-  booking it. Under **Prep by round** each round shows who it is with, when, what that kind of
+  completed, play for the active one, pause for one on hold. The button
+  beside a round's name shows whether it is **Active** or **Paused**: click it to put the round on
+  hold when the process stalls, and again to resume it. A booked interview keeps its date but no
+  longer counts as coming up, and booking a paused round resumes it. To put the **whole job** on
+  hold, use the same button at the top of the job page, or the small play or pause button beside the
+  stage in the job tables: play means active, pause means paused, and hovering says which and since
+  when. The job then shows **Paused** and for how many days, its interviews still to come are on
+  hold, and Home stops suggesting work for it. Under **Prep by round** each round shows who it is with, when, what that kind of
   round usually tests, how many bank questions are tagged for it, its prep, and links to its
   interview page, cheat sheet and debrief. To sketch the process before you know dates or people,
   use the **+** at the end of the row of rounds: type each round's name and press Enter, one after

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CompanyBadge } from "@/components/company-badge";
 import { SubmitButton } from "@/components/submit-button";
 import { JobPaused } from "@/components/status-pill";
+import { localIsoDate } from "@/lib/jobs/calendar";
 import { Banner, Chip, MetricCard } from "@/components/ui";
 import { briefPeople } from "@/lib/companies/brief-people";
 import { BriefSections } from "@/components/brief-sections";
@@ -282,7 +283,7 @@ export function CompanyPanel({ job, about }: { job: JobProject; about: CompanyAb
                     </Link>
                     <span className="flex shrink-0 items-center gap-1.5">
                       <Chip tone={STAGE_TONES[j.stage]}>{STAGE_LABELS[j.stage]}</Chip>
-                      <JobPaused paused={j.pausedRound} />
+                      <JobPaused hold={j.hold} today={localIsoDate(new Date())} />
                     </span>
                   </li>
                 ))}

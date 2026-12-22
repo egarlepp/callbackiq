@@ -73,9 +73,9 @@ const MARK_ICON: Record<Mark, ReactNode> = {
   skipped: <SkipForward className="size-2.5 fill-current" />,
 };
 
-function markOf(s: StripStep, currentId: string | null): Mark {
+function markOf(s: StripStep, currentId: string | null, jobPaused: boolean): Mark {
   if (s.state === "done" || s.state === "skipped" || s.state === "paused") return s.state;
-  if (s.id === currentId) return "active";
+  if (s.id === currentId) return jobPaused ? "paused" : "active";
   return s.state === "scheduled" ? "booked" : "next";
 }
 
@@ -110,6 +110,7 @@ export function ProcessStrip({
   initialId,
   currentId,
   stretch = false,
+  jobPaused = false,
   trailing,
 }: {
   steps: readonly StripStep[];
@@ -120,6 +121,8 @@ export function ProcessStrip({
   currentId: string | null;
   /** Rounds share the full width, and the picked round and its panel take its 3P color. */
   stretch?: boolean;
+  /** The whole job is on hold, so the round it is at shows as paused. */
+  jobPaused?: boolean;
   /** Sits at the end of the row of rounds, such as the add-a-round button. */
   trailing?: ReactNode;
 }) {
@@ -161,7 +164,7 @@ export function ProcessStrip({
                 ) : null}
                 {stretch ? (
                   <Timeline
-                    mark={markOf(s, currentId)}
+                    mark={markOf(s, currentId, jobPaused)}
                     reached={i <= currentIndex}
                     passed={i < currentIndex || (i === currentIndex && finished)}
                     first={i === 0}

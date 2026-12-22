@@ -5,7 +5,8 @@ import { AddCompanyForm } from "./add-company-form";
 import { CompanyBadge } from "@/components/company-badge";
 import { SortableTable } from "@/components/sortable-table";
 import { JobPaused } from "@/components/status-pill";
-import { pausedByJob } from "@/lib/services/paused-rounds";
+import { localIsoDate } from "@/lib/jobs/calendar";
+import { jobHolds } from "@/lib/services/paused-rounds";
 import { Banner, ButtonLink, Chip, CollapsibleCard, PageHeader } from "@/components/ui";
 import { friendlyError, requireUnlocked } from "@/lib/app/server";
 import { STAGE_LABELS } from "@/lib/jobs/labels";
@@ -20,7 +21,8 @@ const linkClass = "font-semibold text-ink hover:text-accent-text hover:underline
 export default async function CompaniesPage({ searchParams }: { searchParams: Promise<{ error?: string; deleted?: string }> }) {
   const sp = await searchParams;
   const ctx = await requireUnlocked();
-  const paused = pausedByJob(ctx.database.db);
+  const holds = jobHolds(ctx.database.db);
+  const today = localIsoDate(new Date());
   const { db } = ctx.database;
   const companies = listCompanies(db);
   const packs = packCounts(db);
@@ -87,7 +89,7 @@ export default async function CompaniesPage({ searchParams }: { searchParams: Pr
                       {j.title}
                     </Link>
                     <Chip>{STAGE_LABELS[j.stage]}</Chip>
-                    <JobPaused paused={paused.get(j.roleId)} />
+                    <JobPaused hold={holds.get(j.roleId)} today={today} />
                     <RegionChips regions={j.regions} empty={null} />
                   </li>
                 ))}
