@@ -129,7 +129,7 @@ export function FoldCard({
           onClick={toggle}
           aria-expanded={open}
           aria-controls={bodyId}
-          className={`-m-1 flex min-w-0 flex-1 items-center gap-3 rounded-md p-1 text-left hover:bg-surface-2`}
+          className={`-m-1 flex min-w-0 ${!open && summary ? "flex-1" : "flex-auto"} items-center gap-3 rounded-md p-1 text-left hover:bg-surface-2`}
         >
           <ChevronDown
             className={`size-5 shrink-0 transition-transform text-muted ${open ? "" : "-rotate-90"}`}

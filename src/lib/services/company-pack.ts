@@ -199,7 +199,8 @@ async function fromLink(url: string, fetcher: PackFetcher): Promise<NewItem> {
   if (page.contentType.startsWith("application/") && !/json|xhtml/.test(page.contentType)) return { ...base, readNote: "The app could not read this link. It is not a web page, PDF or picture." };
   const body = page.body.toString("utf8");
   const isHtml = page.contentType.includes("html") || /^\s*</.test(body);
-  const text = (isHtml ? htmlToText(body) : body.trim()).slice(0, MAX_TEXT);
+  // A page's title comes first; most pages then repeat it as their own heading.
+  const text = (isHtml ? htmlToText(body).replace(/^(# (.+)\n+)#+ \2(?=\n|$)\s*/, "$1") : body.trim()).slice(0, MAX_TEXT);
   const title = isHtml ? /^# (.+)$/m.exec(text.split("\n")[0] ?? "")?.[1]?.trim() : undefined;
   const enough = text.replace(/^# .*$/m, "").trim().length >= MIN_PAGE_TEXT;
   return {
