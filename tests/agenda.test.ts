@@ -4,7 +4,9 @@ import { AppRuntime, type UnlockedContext } from "@/lib/app/runtime";
 import { loadConfig } from "@/lib/config";
 import { companies } from "@/lib/db/schema";
 import { COMPANY_COLORS, colorFromName, companyLook } from "@/lib/jobs/company-look";
-import { hasHappened, homeAgenda } from "@/lib/services/agenda";
+import { calendarWeek, relativeWeek } from "@/lib/jobs/calendar";
+import { hasHappened, homeAgenda, pickedWeekAgenda } from "@/lib/services/agenda";
+import { listProcess, pauseStep } from "@/lib/services/hiring-process";
 import { saveDebrief, setPrepDone } from "@/lib/services/job-prep";
 import { addRound, calendarEvents, createJob, getJob, listJobs, setCompanyLook, updateJobStatus } from "@/lib/services/jobs";
 import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
@@ -68,10 +70,10 @@ describe("home agenda", () => {
     const agenda = homeAgenda(ctx.database.db, NOW);
     expect(agenda.today).toBe("2026-12-12");
     expect(agenda.thisWeek).toMatchObject({ from: "2026-12-12", to: "2026-12-18", interviews: [], catchUp: [] });
-    expect(agenda.nextWeek).toMatchObject({ from: "2026-12-19", to: "2026-12-25", days: [] });
+    expect(agenda.upcoming).toEqual([]);
   });
 
-  it("lists this week's interviews with prep progress, and next week by date", async () => {
+  it("lists this week's interviews with prep progress, and everything booked after it as upcoming", async () => {
     const { db } = ctx.database;
     const a = await job("Larkspur Data");
     const b = await job("Quill Labs");
@@ -79,7 +81,7 @@ describe("home agenda", () => {
     addRound(db, b, { name: "Recruiter screen", date: "2026-12-18", time: null, interviewers: [], notes: null });
     addRound(db, a, { name: "Final", date: "2026-12-22", time: null, interviewers: [], notes: null });
     addRound(db, b, { name: "Hiring manager", date: "2026-12-22", time: "14:00", interviewers: [], notes: null });
-    addRound(db, b, { name: "Too far", date: "2026-12-26", time: null, interviewers: [], notes: null });
+    addRound(db, b, { name: "Weeks away", date: "2027-01-28", time: null, interviewers: [], notes: null });
 
     const agenda = homeAgenda(db, NOW);
     expect(agenda.thisWeek.interviews.map((i) => [i.event.company, i.event.name])).toEqual([
@@ -88,7 +90,50 @@ describe("home agenda", () => {
     ]);
     // Debrief and thank-you steps are follow-ups, not prep.
     expect(agenda.thisWeek.interviews[0]).toMatchObject({ prepDone: 0, prepTotal: 10 });
-    expect(agenda.nextWeek.days).toEqual([{ date: "2026-12-22", events: [expect.objectContaining({ name: "Final" }), expect.objectContaining({ name: "Hiring manager" })] }]);
+    expect(agenda.upcoming.map((e) => [e.date, e.name])).toEqual([
+      ["2026-12-22", "Final"],
+      ["2026-12-22", "Hiring manager"],
+      ["2027-01-28", "Weeks away"],
+    ]);
+  });
+
+  it("keeps a paused round in upcoming, marked paused, and drops a closed job's", async () => {
+    const { db } = ctx.database;
+    const a = await job("Larkspur Data");
+    const b = await job("Quill Labs");
+    const held = addRound(db, a, { name: "Case study", date: "2027-01-07", time: "12:00", interviewers: [], notes: null });
+    addRound(db, a, { name: "Final", date: "2027-01-14", time: null, interviewers: [], notes: null });
+    addRound(db, b, { name: "Panel", date: "2027-01-08", time: null, interviewers: [], notes: null });
+    const step = listProcess(db, a, "2026-12-12").find((s) => s.interview?.id === held)!;
+    pauseStep(db, step.id);
+    updateJobStatus(db, b, { stage: "closed", outcome: null });
+
+    expect(homeAgenda(db, NOW).upcoming.map((e) => [e.name, e.paused])).toEqual([
+      ["Case study", true],
+      ["Final", false],
+    ]);
+  });
+
+  it("for a picked week, lists what is still to come outside it and nothing already held", async () => {
+    const { db } = ctx.database;
+    const a = await job("Larkspur Data");
+    for (const [name, date] of [["Held", "2026-12-08"], ["Soon", "2026-12-15"], ["Later", "2027-01-07"]] as const) {
+      addRound(db, a, { name, date, time: null, interviewers: [], notes: null });
+    }
+    const past = pickedWeekAgenda(db, new Date(2026, 10, 29, 12), NOW);
+    expect(past.today).toBe("2026-12-12");
+    expect(past.upcoming.map((e) => e.name)).toEqual(["Soon", "Later"]);
+    const later = pickedWeekAgenda(db, new Date(2027, 0, 3, 12), NOW);
+    expect(later.thisWeek.interviews.map((i) => i.event.name)).toEqual(["Later"]);
+    expect(later.upcoming.map((e) => e.name)).toEqual(["Soon"]);
+  });
+
+  it("names the calendar week an interview is in", () => {
+    expect(calendarWeek("2027-01-07")).toEqual({ from: "2027-01-03", to: "2027-01-09" });
+    expect(calendarWeek("2027-01-03")).toEqual({ from: "2027-01-03", to: "2027-01-09" });
+    expect(relativeWeek("2026-12-22", "2026-12-26")).toBe("This week");
+    expect(relativeWeek("2026-12-22", "2026-12-29")).toBe("Next week");
+    expect(relativeWeek("2026-12-22", "2027-01-07")).toBe("In 2 weeks");
   });
 
   it("lists prep whose date has come as to do now, and only calls it overdue inside 24 hours of the interview", async () => {

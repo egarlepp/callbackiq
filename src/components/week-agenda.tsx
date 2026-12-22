@@ -1,19 +1,23 @@
-import { CalendarCheck, CalendarPlus, CalendarRange } from "lucide-react";
+import { ArrowRight, CalendarCheck, CalendarClock, CalendarPlus, CalendarRange, CirclePlay } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CompanyBadge } from "@/components/company-badge";
-import { formatDate, formatTime, relativeDay, weekdayShort } from "@/lib/jobs/calendar";
+import { PAUSED_LOOK, StatusPill, type PillLook } from "@/components/status-pill";
+import { calendarWeek, formatDate, formatTime, relativeDay, relativeWeek, weekdayShort } from "@/lib/jobs/calendar";
 import type { HomeAgenda } from "@/lib/services/agenda";
 import type { CalendarEvent } from "@/lib/services/jobs";
 
 /*
- * Home banner, left side: this week across every job, then next week
- * condensed to dates. Debriefs, thank-you notes and late prep live in the
+ * Home banner, left side: this week across every job, then every
+ * interview booked after it, however far off. Debriefs, thank-you notes and late prep live in the
  * Prove column of Home's loop (home-cross-loop.tsx). A day picked on the calendar shows that week instead. Server-rendered on the navy banner; every color here is
  * checked against navy (company badges carry their own navy ink).
  */
 
 const MAX_INTERVIEWS = 5;
+const MAX_UPCOMING = 4;
+
+const ACTIVE_LOOK: PillLook = { label: "Active", icon: CirclePlay, tone: "people" };
 
 const who = (e: CalendarEvent) => e.company ?? e.title;
 const jobHref = (roleId: string) => `/jobs/${encodeURIComponent(roleId)}`;
@@ -47,8 +51,43 @@ function Row({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
+/** One interview further off: its day, its week, whether the round is active or on hold, and a button to it. */
+function UpcomingRow({ event: e, today }: { event: CalendarEvent; today: string }) {
+  const week = calendarWeek(e.date);
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1.5 py-1.5">
+      <DateTile date={e.date} />
+      <CompanyBadge look={e.look} label={who(e)} />
+      <span className="min-w-0 flex-1 basis-36">
+        <span className="block truncate text-sm font-bold text-white" title={`${who(e)} · ${e.name}`}>
+          {who(e)} <span className="font-semibold text-on-brand">· {e.name}</span>
+        </span>
+        <span className="block text-xs">
+          {formatDate(e.date)}
+          {e.time ? ` at ${formatTime(e.time)}` : ""} · {relativeDay(today, e.date)}
+        </span>
+      </span>
+      <span className="w-24 shrink-0 text-xs leading-snug">
+        <span className="block font-bold text-white">{relativeWeek(today, e.date)}</span>
+        <span className="block text-on-brand-muted">{rangeLabel(week.from, week.to)}</span>
+      </span>
+      <span className="w-22 shrink-0" title={e.paused ? "This round is on hold. Open it to resume" : "This round is going ahead"}>
+        <StatusPill look={e.paused ? PAUSED_LOOK : ACTIVE_LOOK} />
+      </span>
+      <Link
+        href={interviewHref(e)}
+        title={`Open the ${e.name} round at ${who(e)}`}
+        className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border border-navy-trace px-3 text-xs font-bold text-white hover:bg-navy-line"
+      >
+        <ArrowRight className="size-3.5 text-teal" aria-hidden />
+        Open round
+      </Link>
+    </li>
+  );
+}
+
 export function WeekAgenda({ agenda, picked = null }: { agenda: HomeAgenda; picked?: string | null }) {
-  const { today, thisWeek, nextWeek } = agenda;
+  const { today, thisWeek, upcoming } = agenda;
   const label = "text-[11px] font-bold tracking-[0.14em] uppercase";
   const nothing = !thisWeek.interviews.length;
 
@@ -113,37 +152,25 @@ export function WeekAgenda({ agenda, picked = null }: { agenda: HomeAgenda; pick
         </div>
       )}
 
-      <div className="mt-3 border-t border-navy-line pt-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className={`${label} text-teal`}>
-            Next week <span className="font-semibold tracking-normal text-on-brand-muted normal-case">{rangeLabel(nextWeek.from, nextWeek.to)}</span>
-          </span>
-          {nextWeek.days.length ? (
-            <ul className="flex flex-wrap gap-1.5">
-              {nextWeek.days.map(({ date, events }) => (
-                <li key={date}>
-                  <Link
-                    href={events.length === 1 && events[0] ? roundHref(events[0], "round") : "/jobs"}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-navy-trace py-0.5 pr-2.5 pl-1 text-xs hover:bg-navy-line"
-                    title={events.map((e) => `${who(e)}: ${e.name}${e.time ? ` at ${formatTime(e.time)}` : ""}${e.paused ? " (paused)" : ""}`).join("\n")}
-                  >
-                    <span className="flex -space-x-1">
-                      {events.slice(0, 3).map((e) => (
-                        <CompanyBadge key={e.id} look={e.look} size="xs" />
-                      ))}
-                    </span>
-                    <span className="font-bold text-white">
-                      {weekdayShort(date)} {Number(date.slice(8))}
-                    </span>
-                    <span className="max-w-40 truncate">{events.length === 1 && events[0] ? `${who(events[0])}${events[0].paused ? " · paused" : ""}` : `${events.length} interviews`}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <span className="text-sm">No interviews booked yet.</span>
-          )}
-        </div>
+      <div className="on-navy mt-3 border-t border-navy-line pt-3">
+        <h3 className={`${label} flex items-center gap-1.5 text-teal`}>
+          <CalendarClock className="size-3.5 shrink-0" aria-hidden />
+          Upcoming interviews
+        </h3>
+        {upcoming.length ? (
+          <ul className="mt-1.5 flex flex-col gap-0.5">
+            {upcoming.slice(0, MAX_UPCOMING).map((e) => (
+              <UpcomingRow key={e.id} event={e} today={today} />
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1.5 text-sm">{picked ? "No other interviews booked." : "Nothing booked after this week."}</p>
+        )}
+        {upcoming.length > MAX_UPCOMING ? (
+          <Link href="/jobs/calendar" title="See every interview on the calendar" className="mt-1 inline-block px-1.5 text-xs font-bold text-teal hover:underline">
+            +{upcoming.length - MAX_UPCOMING} more on the calendar
+          </Link>
+        ) : null}
       </div>
     </section>
   );
