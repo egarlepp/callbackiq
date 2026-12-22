@@ -55,7 +55,8 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   passphrase or recovery key must unwrap the backup's master key, the database
   must open with the derived key and pass `quick_check`, and a backup from a
   newer app version (unknown migrations) is refused. Older backups are migrated
-  in staging first.
+  in staging first. The work its key file asks for to unlock is capped (1 GiB of
+  memory, 20 passes), so a backup cannot stall the restore.
 - **Replacing data.** An install that already has data must be unlocked, and the
   user types REPLACE. A locked install cannot be replaced from the app. The old
   data is moved to `data/pre-restore-<date>/`, never deleted, and put back if the
@@ -63,6 +64,15 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
 - **After a restore** the install opens with the backup's passphrase and recovery
   key, because the key file comes from the backup.
 - Speech models and `data/tmp/` are not backed up.
+
+## Requests from other sites
+
+- **This computer only.** The app listens on 127.0.0.1 and answers only requests
+  addressed to `localhost`, `127.0.0.1` or `::1`. Anything else gets a 403,
+  whether it is a page, a file or a saved change (`src/proxy.ts`).
+- **No framing by other sites.** Every page is sent with
+  `X-Frame-Options: SAMEORIGIN`, so another website cannot show the app inside
+  its own page. The app can still frame its own stored sheets and documents.
 
 ## Known limits
 
