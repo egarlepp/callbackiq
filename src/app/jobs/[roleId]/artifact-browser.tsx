@@ -32,8 +32,8 @@ export interface ArtifactRow {
   chips: readonly ArtifactChip[];
   /** Nothing here yet: a CV not picked, a sheet not built. */
   missing?: boolean;
-  /** A link at the end of the row, such as Build. */
-  action?: { href: string; label: string; title: string; icon: ReactNode };
+  /** Links at the end of the row, such as Build and Attach. */
+  links?: readonly { href: string; label: string; title: string; icon: ReactNode }[];
   /** Opened in the shared reader, once the row is picked. */
   doc?: ReaderDocument;
   /** Buttons beside the reader's own. */
@@ -201,12 +201,12 @@ function Row({ row, on, onPick }: { row: ArtifactRow; on: boolean; onPick: (key:
           <span className={`w-13 shrink-0 rounded px-1 py-0.5 text-center text-[11px] font-extrabold tracking-wide ${TYPE_TONE[row.type.tone]}`}>{row.type.label}</span>
         ) : null}
       </button>
-      {row.action ? (
-        <Link href={row.action.href} title={row.action.title} className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-accent-text hover:underline [&_svg]:size-3.5">
-          {row.action.icon}
-          {row.action.label}
+      {row.links?.map((l) => (
+        <Link key={l.label} href={l.href} title={l.title} className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-accent-text hover:underline [&_svg]:size-3.5">
+          {l.icon}
+          {l.label}
         </Link>
-      ) : null}
+      ))}
     </li>
   );
 }

@@ -84,7 +84,7 @@ export async function attachSheetAction(form: FormData): Promise<void> {
   };
   const run = async (): Promise<string> => {
     if (roundId && roleId) {
-      const out = await importSheet(ctx.database.db, { roleId, roundId }, { text, file }, sorter);
+      const out = await importSheet(ctx.database.db, { roleId, roundId }, { text, file, title: details.title }, sorter);
       if (file) await keepOriginal(ctx, out.id, file);
       logRoundActivity(ctx.database.db, roundId, "Attached a cheat sheet");
       const note = out.flagged ? ` ${out.flagged} ${out.flagged === 1 ? "line is" : "lines are"} marked for checking.` : "";

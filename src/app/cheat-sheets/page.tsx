@@ -25,13 +25,14 @@ export default async function CheatSheetsPage({ searchParams }: { searchParams: 
   const today = localIsoDate(new Date());
   const rows = sheetIndex(db);
   const jobs = jobOptions(db);
-  const rounds: Record<string, { id: string; label: string }[]> = {};
+  const rounds: Record<string, { id: string; label: string; name: string; date: string | null }[]> = {};
+  const stepDates = new Map(rows.flatMap((r) => (r.roundId && r.step ? [[r.step.id, r.date] as const] : [])));
   for (const step of stepRefs(db).byId.values()) {
-    (rounds[step.roleId] ??= []).push({ id: `step:${step.id}`, label: `${stepLabel(step)} (the round)` });
+    (rounds[step.roleId] ??= []).push({ id: `step:${step.id}`, label: `${stepLabel(step)} (the round)`, name: step.name, date: stepDates.get(step.id) ?? null });
   }
   for (const r of [...rows].reverse()) {
     if (!r.roundId || !r.roleId) continue;
-    (rounds[r.roleId] ??= []).push({ id: r.roundId, label: `Interview: ${r.name}, ${formatDate(r.date, true)}${r.sheet ? " (has a sheet: replaced, undo once)" : ""}` });
+    (rounds[r.roleId] ??= []).push({ id: r.roundId, label: `Interview: ${r.name}, ${formatDate(r.date, true)}${r.sheet ? " (has a sheet: replaced, undo once)" : ""}`, name: r.name, date: r.date });
   }
   const companyNames = db.select({ name: companies.name }).from(companies).orderBy(companies.name).all().map((c) => c.name);
   const view = parseSheetView(sp.view);
@@ -208,7 +209,7 @@ function SheetTable({ id, caption, rows, today, empty, hideJob }: { id: string; 
           rows={rows.map((r) => ({
             key: r.sheetId ?? r.roundId ?? r.href,
             sort: {
-              sheet: r.name,
+              sheet: r.sheetName ?? r.name,
               job: `${r.company ?? ""} ${r.title ?? ""}`.trim() || null,
               round: r.step ? r.step.number : null,
               when: `${r.date} ${r.time ?? ""}`,
@@ -220,7 +221,7 @@ function SheetTable({ id, caption, rows, today, empty, hideJob }: { id: string; 
               sheet: (
                 <Link href={r.href} className="inline-flex items-center gap-1.5 font-bold text-ink hover:text-accent-text hover:underline">
                   <ClipboardList className="size-3.5" aria-hidden />
-                  {r.name}
+                  {r.sheetName ?? r.name}
                 </Link>
               ),
               job: (

@@ -835,7 +835,8 @@ export interface ImportOutcome extends BuildOutcome {
 export async function importSheet(
   db: AppDatabase,
   ref: { roleId: string; roundId: string },
-  input: { text?: string | null; file?: { fileName: string; data: Buffer } | null },
+  /** `title` names the sheet; blank keeps the name it had, or the interview's. */
+  input: { text?: string | null; file?: { fileName: string; data: Buffer } | null; title?: string | null },
   sorter: ClaudeClient | null,
 ): Promise<ImportOutcome> {
   roundRef(db, ref.roleId, ref.roundId);
@@ -844,6 +845,8 @@ export async function importSheet(
   const before = getSheet(db, ref.roundId)?.content;
   const content: CheatSheetContent = { ...read.parsed.content, ...(before?.extras ? { extras: before.extras } : {}), ...(before?.custom ? { custom: before.custom } : {}) };
   const saved = finishAndSave(db, ref.roundId, { mode: "prompt_pack", content, sources: read.parsed.sources, model: read.model }, "imported");
+  const title = input.title?.trim();
+  if (title) db.update(cheatSheets).set({ title: clip(title, 160) }).where(eq(cheatSheets.id, saved.id)).run();
   return { ...saved, reusedResearch: false, toppedUp: false, extrasSearched: false, fromBrief: false, newsSearched: false, emptyExtras: [], warning: null, problems: 0, checkFailed: false, format: read.format, unsorted: read.parsed.content.sections.other?.length ?? 0 };
 }
 
@@ -1082,6 +1085,8 @@ export interface SheetIndexRow {
   title: string | null;
   /** The interview's name, or an attached sheet's own title. */
   name: string;
+  /** The name given to an interview's own sheet when it was attached; null when it goes by the interview's name. */
+  sheetName: string | null;
   /** YYYY-MM-DD; for an attached sheet with no meeting date, the day it was attached. */
   date: string;
   time: string | null;
@@ -1182,11 +1187,11 @@ export function sheetIndex(db: AppDatabase, opts: { roleId?: string } = {}): She
   const sheets = new Map(
     ids.length
       ? db
-          .select({ id: cheatSheets.id, roundId: cheatSheets.roundId, mode: cheatSheets.mode, content: cheatSheets.content, updatedAt: cheatSheets.updatedAt })
+          .select({ id: cheatSheets.id, roundId: cheatSheets.roundId, title: cheatSheets.title, mode: cheatSheets.mode, content: cheatSheets.content, updatedAt: cheatSheets.updatedAt })
           .from(cheatSheets)
           .where(inArray(cheatSheets.roundId, ids))
           .all()
-          .map((r) => [r.roundId ?? "", { id: r.id, ...summary(r) }])
+          .map((r) => [r.roundId ?? "", { id: r.id, title: r.title, ...summary(r) }])
       : [],
   );
   const people = new Map<string, { id: string; name: string; companyId: string | null }[]>();
@@ -1206,6 +1211,7 @@ export function sheetIndex(db: AppDatabase, opts: { roleId?: string } = {}): She
       ...r,
       jobClosed: isJobClosed(stage, outcome),
       sheetId: sheet?.id ?? null,
+      sheetName: sheet?.title || null,
       interviewers: (people.get(r.roundId) ?? []).map((p) => p.name),
       people: people.get(r.roundId) ?? [],
       href: `/jobs/${r.roleId}/sheet/${r.roundId}`,
@@ -1254,6 +1260,7 @@ export function sheetIndex(db: AppDatabase, opts: { roleId?: string } = {}): She
       companyColor: r.companyColor,
       title: r.jobTitle,
       name: r.title || "Cheat sheet",
+      sheetName: null,
       date: r.meetingDate ?? localIsoDate(r.createdAt),
       time: null,
       interviewers: [],
@@ -1517,6 +1524,7 @@ export function moveSheetToRound(db: AppDatabase, sheetId: string, roundId: stri
     tx.delete(cheatSheets).where(eq(cheatSheets.id, sheetId)).run();
     tx.update(cheatSheets)
       .set({
+        title: row.title,
         mode: row.mode,
         content: row.content,
         sources: row.sources,

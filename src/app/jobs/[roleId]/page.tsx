@@ -1880,7 +1880,7 @@ function artifactsByStep(
     add(r.step.id, {
       kind: "sheet",
       key: r.sheetId ?? r.href,
-      title: r.roundId ? `Cheat sheet: ${r.name}` : r.name,
+      title: r.sheetName ?? (r.roundId ? `Cheat sheet: ${r.name}` : r.name),
       href: r.href,
       detail: [
         r.roundId ? "Its interview's sheet" : "Attached to the round",
