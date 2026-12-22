@@ -505,6 +505,13 @@
       "when": 1797958244817,
       "tag": "0071_prep_step_edits",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "6",
+      "when": 1797961872369,
+      "tag": "0072_job_paused",
+      "breakpoints": true
     }
   ]
 }

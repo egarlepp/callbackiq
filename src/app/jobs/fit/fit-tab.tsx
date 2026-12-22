@@ -241,7 +241,7 @@ function JobPane(p: FitTabProps & { selected: JobSummary }) {
               {[
                 j.company,
                 STAGE_LABELS[j.stage],
-                j.pausedRound ? `${j.pausedRound.name} paused` : null,
+                j.hold ? (j.hold.round ? `${j.hold.round.name} paused` : "job paused") : null,
                 t?.role.analyzedAt ? `analyzed ${dateFmt.format(t.role.analyzedAt)}${t.role.analyzedModel ? ` with ${t.role.analyzedModel}` : ""}` : null,
               ]
                 .filter(Boolean)

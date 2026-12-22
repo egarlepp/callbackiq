@@ -5,7 +5,8 @@ import { aiLastRun } from "@/lib/app/server";
 import Link from "next/link";
 import { SortableTable } from "@/components/sortable-table";
 import { ButtonLink, CellLink, Chip, MetricCard, tableBleedClass } from "@/components/ui";
-import { PausedPill } from "@/components/status-pill";
+import { JobPauseToggle } from "@/components/pause-toggle";
+import { JobPaused } from "@/components/status-pill";
 import { SubmitButton } from "@/components/submit-button";
 import { CompanyBadge } from "@/components/company-badge";
 import { JobRegionCell } from "@/components/job-region-cell";
@@ -155,12 +156,11 @@ function JobTable({
             region: <JobRegionCell roleId={j.id} job={j.title} regions={j.regions} />,
             stage: (
               <>
-                <Chip tone={STAGE_TONES[j.stage]}>{STAGE_LABELS[j.stage]}</Chip>
-                {j.pausedRound ? (
-                  <div className="mt-1">
-                    <PausedPill name={j.pausedRound.name} href={stepHref(j.id, j.pausedRound.stepId)} />
-                  </div>
-                ) : null}
+                <span className="inline-flex items-center gap-2">
+                  <Chip tone={STAGE_TONES[j.stage]}>{STAGE_LABELS[j.stage]}</Chip>
+                  {j.stage === "closed" ? null : <JobPauseToggle compact roleId={j.id} job={j.title} hold={j.hold} today={today} />}
+                </span>
+                {j.hold ? <div className="mt-1"><JobPaused hold={j.hold} today={today} /></div> : null}
                 {j.outcome ? <span className="ml-2 text-muted">{OUTCOME_LABELS[j.outcome]}</span> : null}
               </>
             ),
@@ -174,9 +174,9 @@ function JobTable({
                   {j.nextRound.name} · {relativeDay(today, j.nextRound.date)}
                 </span>
               </>
-            ) : j.pausedRound ? (
+            ) : j.hold ? (
               <>
-                <CellLink href={stepHref(j.id, j.pausedRound.stepId)}>{j.pausedRound.name}</CellLink>
+                <CellLink href={j.hold.round ? stepHref(j.id, j.hold.round.stepId) : jobHref(j.id)}>{j.hold.round?.name ?? "Whole job"}</CellLink>
                 <span className="block text-muted">On hold</span>
               </>
             ) : (

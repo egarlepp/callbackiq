@@ -22,6 +22,7 @@ import { kindForName, roundKind, isRoundKindKey, joinRoundFormats, parseRoundFor
 import { joinWho, personNamed, whoEntries, WHO_MAX, type CompanyPerson, type WhoEntry } from "../jobs/step-who";
 import { similarPeople } from "../companies/match";
 import { insertRound, jobRef, roundInputSchema, type Interviewee, type RoundInput } from "./jobs";
+import { heldByJobPause } from "./paused-rounds";
 
 /*
  * A job's hiring process: its rounds from first screen to offer, booked or
@@ -60,6 +61,10 @@ export interface StepView {
   isFinal: boolean;
   state: StepState;
   skipReason: string | null;
+  /** When it was put on hold; null unless its own status is paused and the date was kept. */
+  pausedAt: Date | null;
+  /** Paused only because the whole job is; resuming the job brings it back. */
+  heldByJob: boolean;
   /** Marked done by hand (state is "done" whatever the date). */
   markedDone: boolean;
   source: HiringStepSource;
@@ -266,9 +271,12 @@ export function listProcess(db: AppDatabase, roleId: string, today: string): Ste
   const roundIds = steps.flatMap((r) => (r.s.interviewRoundId ? [r.s.interviewRoundId] : []));
   const people = peopleByRound(db, roundIds);
   const atCompany = jobPeople(db, roleId).people;
+  const job = db.select({ stage: roles.stage, pausedAt: roles.pausedAt }).from(roles).where(eq(roles.id, roleId)).get();
+  const jobPausedAt = job && job.stage !== "closed" ? job.pausedAt : null;
   return steps.map(({ s, date, time, debrief }, i) => {
     const booked = s.interviewRoundId && date ? { id: s.interviewRoundId, date, time, debriefed: debrief !== null, people: people.get(s.interviewRoundId) ?? [] } : null;
-    const state: StepState = s.status === "skipped" ? "skipped" : s.status === "done" ? "done" : s.status === "paused" ? "paused" : booked ? (booked.date < today ? "done" : "scheduled") : "to-schedule";
+    const heldByJob = s.status === "planned" && booked !== null && heldByJobPause(jobPausedAt, booked);
+    const state: StepState = heldByJob ? "paused" : s.status === "skipped" ? "skipped" : s.status === "done" ? "done" : s.status === "paused" ? "paused" : booked ? (booked.date < today ? "done" : "scheduled") : "to-schedule";
     return {
       id: s.id,
       number: i + 1,
@@ -283,6 +291,8 @@ export function listProcess(db: AppDatabase, roleId: string, today: string): Ste
       isFinal: s.isFinal,
       state,
       skipReason: s.skipReason,
+      pausedAt: s.status === "paused" ? s.pausedAt : null,
+      heldByJob,
       markedDone: s.status === "done",
       source: (HIRING_STEP_SOURCES as readonly string[]).includes(s.source) ? s.source : "mine",
       sourceQuote: s.sourceQuote,
@@ -507,9 +517,9 @@ export function markStepDone(db: AppDatabase, stepId: string): void {
  * It keeps its place, people and interview, and stays paused whatever the
  * date until restoreStep, or until an interview is booked for it.
  */
-export function pauseStep(db: AppDatabase, stepId: string): void {
-  stepRow(db, stepId);
-  db.update(hiringSteps).set({ status: "paused", skipReason: null }).where(eq(hiringSteps.id, stepId)).run();
+export function pauseStep(db: AppDatabase, stepId: string, now: Date = new Date()): void {
+  if (stepRow(db, stepId).status === "paused") return; // Keep the date it was first paused.
+  db.update(hiringSteps).set({ status: "paused", skipReason: null, pausedAt: now }).where(eq(hiringSteps.id, stepId)).run();
 }
 
 /** Undoes a skip, a pause or a done by hand. */
