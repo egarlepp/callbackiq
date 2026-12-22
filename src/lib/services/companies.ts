@@ -34,7 +34,7 @@ import {
 import { DEFAULT_INTERVIEWER_ROLES, webLinkSchema } from "./jobs";
 import { readInterviewerProfile } from "./cheat-sheets";
 import { detailsForPeople, type PersonDetailView } from "./person-details";
-import { pausedByJob, pausedInterviewIds, type PausedRound } from "./paused-rounds";
+import { jobHolds, pausedInterviewIds, type JobHold } from "./paused-rounds";
 
 /*
  * Companies and the people who work there. A company is the existing
@@ -567,8 +567,8 @@ export interface CompanyJob {
   /** Regions the job covers, such as "EMEA" or "NAM East". */
   regions: string[];
   interviews: number;
-  /** Its first round on hold. */
-  pausedRound: PausedRound | null;
+  /** Set while the job, or one of its rounds, is on hold. */
+  hold: JobHold | null;
   nextInterview: { name: string; date: string } | null;
 }
 
@@ -607,7 +607,7 @@ export function getCompanyPage(db: AppDatabase, companyId: string, today: string
         .orderBy(asc(interviewRounds.date))
         .all()
     : [];
-  const onHold = pausedByJob(db);
+  const onHold = jobHolds(db);
   const paused = pausedInterviewIds(db);
   const jobs = jobRows
     .map((j): CompanyJob => {
@@ -620,7 +620,7 @@ export function getCompanyPage(db: AppDatabase, companyId: string, today: string
         outcome: j.outcome,
         regions: j.regions,
         interviews: mine.length,
-        pausedRound: onHold.get(j.id) ?? null,
+        hold: onHold.get(j.id) ?? null,
         nextInterview: next ? { name: next.name, date: next.date } : null,
       };
     })

@@ -42,7 +42,7 @@ import { fillJobQuestionRegions, jobRegionsSchema } from "../jobs/job-regions";
 import { linkRoundPanel } from "./interview-link";
 import { MAX_IMPORT_BYTES, upsertCompany, upsertRole } from "./sources";
 import { attachJobDescription } from "./targeting";
-import { pausedByJob, pausedInterviewIds } from "./paused-rounds";
+import { jobHolds, pausedInterviewIds, type JobHold } from "./paused-rounds";
 
 /*
  * Job projects. A job project is a role at a company: the existing `roles`
@@ -396,10 +396,19 @@ export function updateJobStatus(
   db.transaction((tx) => {
     const before = tx.select({ stage: roles.stage, outcome: roles.outcome }).from(roles).where(eq(roles.id, roleId)).get();
     if (!before) throw new JobError("JOB_NOT_FOUND");
-    tx.update(roles).set({ stage, outcome }).where(eq(roles.id, roleId)).run();
+    tx.update(roles).set({ stage, outcome, ...(stage === "closed" ? { pausedAt: null } : {}) }).where(eq(roles.id, roleId)).run();
     if (before.stage !== stage) recordJobEvent(tx, roleId, "stage", `Stage: ${STAGE_LABELS[stage]}`, today, time);
     if (before.outcome !== outcome && outcome) recordJobEvent(tx, roleId, "outcome", `Outcome: ${OUTCOME_LABELS[outcome]}`, today, time);
   });
+}
+
+/** Puts the whole job on hold from `now`, or takes it off. Its rounds keep their own status. */
+export function setJobPaused(db: AppDatabase, roleId: string, paused: boolean, now: Date = new Date()): void {
+  const job = db.select({ stage: roles.stage, pausedAt: roles.pausedAt }).from(roles).where(eq(roles.id, roleId)).get();
+  if (!job) throw new JobError("JOB_NOT_FOUND");
+  // A closed job is never on hold, and pausing twice keeps the first date.
+  if (paused && (job.pausedAt || job.stage === "closed")) return;
+  db.update(roles).set({ pausedAt: paused ? now : null }).where(eq(roles.id, roleId)).run();
 }
 
 export const meetingInputSchema = z.object({
@@ -792,8 +801,8 @@ export interface JobSummary {
   roundCount: RoundCount;
   nextRound: { id: string; name: string; date: string; time: string | null } | null;
   lastRound: { id: string; name: string; date: string } | null;
-  /** The first round on hold, by its hiring step; null for a closed job. */
-  pausedRound: { stepId: string; name: string } | null;
+  /** Set while the job, or one of its rounds, is on hold; null when active or closed. */
+  hold: JobHold | null;
   hasJobDescription: boolean;
   hasCoverLetter: boolean;
   createdAt: Date;
@@ -826,7 +835,7 @@ export function listJobs(db: AppDatabase, today: string): JobSummary[] {
     .all();
   const rounds = db.select().from(interviewRounds).all().sort(byWhen);
   const heldIds = pausedInterviewIds(db);
-  const onHold = pausedByJob(db);
+  const onHold = jobHolds(db);
   const transcripts = db
     .select({ roleId: sourceDocuments.roleId, roundId: sourceDocuments.roundId, interviewDate: sourceDocuments.interviewDate, status: sourceDocuments.status })
     .from(sourceDocuments)
@@ -840,7 +849,6 @@ export function listJobs(db: AppDatabase, today: string): JobSummary[] {
     const live = mine.filter((x) => !heldIds.has(x.id));
     const next = live.find((x) => x.date >= today) ?? null;
     const past = live.filter((x) => x.date < today);
-    const held = onHold.get(r.id);
     const last = past[past.length - 1] ?? null;
     const roundCount = countRounds(mine, transcripts.filter((t) => t.roleId === r.id));
     return {
@@ -858,7 +866,7 @@ export function listJobs(db: AppDatabase, today: string): JobSummary[] {
       roundCount,
       nextRound: next ? { id: next.id, name: next.name, date: next.date, time: next.time } : null,
       lastRound: last ? { id: last.id, name: last.name, date: last.date } : null,
-      pausedRound: held ? { stepId: held.stepId, name: held.name } : null,
+      hold: onHold.get(r.id) ?? null,
       hasJobDescription: r.jd !== null,
       hasCoverLetter: letters.has(r.id),
       createdAt: r.createdAt,

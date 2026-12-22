@@ -71,7 +71,7 @@ import {
   PageHeader,
   selectClass,
 } from "@/components/ui";
-import { interviewHref, jobCrumbs, jobFitHref, personHref, stepHref } from "@/lib/links";
+import { interviewHref, jobCrumbs, jobFitHref, personHref } from "@/lib/links";
 import {
   InterviewerRows,
   type KnownPerson,
@@ -156,7 +156,9 @@ import { profileLabel } from "@/lib/cheatsheet/role-profile";
 import { getJobProfile } from "@/lib/services/role-profiles";
 import { companyPack } from "@/lib/services/company-pack";
 import { itemFromParams } from "@/lib/jobs/artifact-item";
-import { pausedInterviewIds } from "@/lib/services/paused-rounds";
+import { missedNote, pausedSince } from "@/lib/jobs/paused-label";
+import { JobPauseToggle } from "@/components/pause-toggle";
+import { jobHolds, pausedInterviewIds } from "@/lib/services/paused-rounds";
 import { listJobLinks, type JobLinkView } from "@/lib/services/job-links";
 import { ArtifactsTab, countArtifacts } from "./artifacts-tab";
 import { jobLessons } from "@/lib/services/job-lessons";
@@ -182,8 +184,8 @@ import {
   arrangementLook,
   outcomeLook,
   PAUSED_LOOK,
-  PausedPill,
   stageLook,
+  JobPaused,
   StatusPill,
 } from "@/components/status-pill";
 import { listCvOptions } from "@/lib/services/profile-imports";
@@ -774,6 +776,8 @@ export default async function JobPage({
   const today = localIsoDate(new Date());
   // Interviews on hold are listed, but are neither coming up nor waiting for a debrief.
   const pausedIds = pausedInterviewIds(ctx.database.db);
+  const hold = jobHolds(ctx.database.db).get(job.id) ?? null;
+  const jobPaused = hold !== null && hold.round === null;
   const upcoming = job.rounds.filter((r) => r.date >= today && !pausedIds.has(r.id));
   const cvs = listCvOptions(ctx.database.db);
   const brief = getJobBrief(ctx.database.db, job.id, today);
@@ -898,7 +902,6 @@ export default async function JobPage({
   // The round the chips mark as "now" never follows what is open below; it is where the job is.
   const currentStepId = currentRoundId(process);
   const currentStep = process.find((s) => s.id === currentStepId) ?? null;
-  const pausedStep = process.find((s) => s.state === "paused");
   const openStepId =
     sp.step ??
     (sp.prep
@@ -1015,11 +1018,11 @@ export default async function JobPage({
     prepare: [
       {
         label: "Next interview",
-        value: !nextRound && pausedStep ? "Paused" : nextLabel,
+        value: !nextRound && hold ? "Paused" : nextLabel,
         title: nextRound
           ? `${nextRound.name}, ${formatDate(nextRound.date, true)}`
-          : pausedStep
-            ? `${pausedStep.name} is on hold`
+          : hold
+            ? `${hold.round?.name ?? "The whole job"} is on hold`
             : "No interview booked yet",
         href: currentStepId ? `#step-${currentStepId}` : undefined,
       },
@@ -1157,9 +1160,10 @@ export default async function JobPage({
             {job.outcome ? (
               <StatusPill look={outcomeLook(job.outcome)} />
             ) : null}
-            {pausedStep && job.stage !== "closed" ? (
-              <PausedPill name={pausedStep.name} href={stepHref(job.id, pausedStep.id)} />
-            ) : null}
+            {job.stage === "closed" ? null : (
+              <JobPauseToggle roleId={job.id} job="This job" hold={jobPaused ? hold : null} today={today} />
+            )}
+            {hold?.round ? <JobPaused hold={hold} today={today} /> : null}
             {job.workArrangement ? (
               <StatusPill look={arrangementLook(job.workArrangement)} />
             ) : null}
@@ -1200,6 +1204,13 @@ export default async function JobPage({
         }
       />
       {sp.error ? <Banner tone="error">{sp.error}</Banner> : null}
+      {hold && jobPaused ? (
+        <Banner tone="warn">
+          This job {pausedSince(hold.since, today)}. Interviews still to come
+          keep their dates and prep but do not count as coming up until you
+          resume it.{missedNote(hold.interviewDate, today)}
+        </Banner>
+      ) : null}
       {sp.created ? (
         <Banner tone="ok">
           Job added. Add its interviews under Interviews so they show on your
@@ -1334,6 +1345,7 @@ export default async function JobPage({
             content: (
               <ProcessCard
                 bare
+                jobHold={jobPaused ? hold : null}
                 roleId={job.id}
                 steps={process}
                 proposal={getProposal(ctx.database.db, job.id)}

@@ -427,6 +427,8 @@ export const roles = sqliteTable(
     stage: text("stage", { enum: JOB_STAGES }).notNull().default("applied"),
     /** How it ended; set when the stage is "closed" (or an offer was answered). */
     outcome: text("outcome", { enum: JOB_OUTCOMES }),
+    /** When the user put the whole job on hold; null while it is active. Closing the job clears it. */
+    pausedAt: integer("paused_at", { mode: "timestamp_ms" }),
     /** The user's own notes for Claude about this job, added to the job brief. */
     briefNotes: text("brief_notes"),
     /** Job brief sections the user turned off (keys of JOB_BRIEF_SECTIONS). */
@@ -714,6 +716,8 @@ export const hiringSteps = sqliteTable(
     isFinal: integer("is_final", { mode: "boolean" }).notNull().default(false),
     status: text("status", { enum: HIRING_STEP_STATUSES }).notNull().default("planned"),
     skipReason: text("skip_reason"),
+    /** When it was last put on hold. Read it only while status is "paused"; null for rounds paused before this was kept. */
+    pausedAt: integer("paused_at", { mode: "timestamp_ms" }),
     /** The interview this step was booked as. Deleting the interview makes the step unbooked again. */
     interviewRoundId: text("interview_round_id").references(() => interviewRounds.id, { onDelete: "set null" }),
     /** Who added it: the user, Claude (approved by the user), or made for an interview added elsewhere. */

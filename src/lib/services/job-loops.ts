@@ -191,9 +191,14 @@ export interface CrossLoopInputs {
 }
 
 /** Home's loop across every job: Prepare by soonest interview, Practice for the next round, Prove from what is due. */
-export function crossLoop({ jobs, loops, due, general, bankNext, today }: CrossLoopInputs): CrossLoop {
+export function crossLoop({ jobs, loops: all, due, general, bankNext, today }: CrossLoopInputs): CrossLoop {
   const look = lookOf(jobs);
   const jobsById = new Map(jobs.map((j) => [j.id, j]));
+  // A job wholly on hold asks for nothing until it is resumed.
+  const loops = all.filter((l) => {
+    const hold = l.focus.job ? jobsById.get(l.focus.job.roleId)?.hold : null;
+    return !hold || hold.round !== null;
+  });
 
   const prepItems: CrossItem[] = loops.flatMap((l) => {
     const next = l.loop.columns[0].next;

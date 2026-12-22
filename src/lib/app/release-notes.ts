@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.70.0",
+    date: "2026-12-22",
+    summary: "Pause a whole job, and see at a glance what is active or paused.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "The jobs tables have a button beside the stage that shows where a job stands: play while it is active, pause while it is on hold. Click it to switch, and hover to read which it is and since when.",
+          "Pause a whole job from the top of its page. It shows how long it has been paused, its interviews still to come keep their dates but do not count as coming up, and Home stops suggesting work for it.",
+          "Under Prep by round, the pause button now sits beside the round's name and shows Active, or Paused with the number of days.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.69.1",
     date: "2026-12-22",
     summary: "Finished rounds keep their names on one line.",

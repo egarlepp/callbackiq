@@ -12,7 +12,6 @@ import {
   ListChecks,
   MessagesSquare,
   NotebookPen,
-  Pause,
   Pencil,
   Play,
   Plus,
@@ -52,7 +51,6 @@ import {
   discardProposalAction,
   linkStepAction,
   moveStepAction,
-  pauseStepAction,
   readProcessAction,
   refreshInvitesAction,
   restoreStepAction,
@@ -66,6 +64,9 @@ import { AddRoundsButton, AddRoundsPanel } from "./add-rounds-toggle";
 import { KindSelect } from "./kind-select";
 import { QuickAddRounds } from "./quick-add";
 import { WhoPicker } from "./who-picker";
+import { JobPauseToggle, RoundPauseToggle } from "@/components/pause-toggle";
+import type { JobHold } from "@/lib/services/paused-rounds";
+import { pausedSince } from "@/lib/jobs/paused-label";
 import { ProcessStrip, type StripStep } from "./process-strip";
 
 export interface ProcessCardProps {
@@ -99,6 +100,8 @@ export interface ProcessCardProps {
    * stretched across the width, each round's panel in the color of its 3P.
    */
   bare?: boolean;
+  /** Set while the whole job is on hold. */
+  jobHold?: JobHold | null;
   /** Prepare, Practice or Prove for each round, by step id. */
   phases?: ReadonlyMap<string, "prepare" | "practice" | "prove" | null>;
   /** More for a round's panel (its prep, questions, debrief), by step id. */
@@ -291,7 +294,12 @@ function StepPanel({
               </div>
               <h3 className={`text-xl font-bold ${step.state === "skipped" ? "text-muted line-through" : "text-ink"}`}>{step.name}</h3>
             </div>
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${STATE_CHIP[step.state]}`}>{STEP_STATE_LABELS[step.state]}</span>
+            {step.state === "paused" && !p.jobHold ? null : (
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${STATE_CHIP[step.state]}`}>{STEP_STATE_LABELS[step.state]}</span>
+            )}
+            {step.state === "done" || step.state === "skipped" || p.jobHold ? null : (
+              <RoundPauseToggle roleId={p.roleId} step={{ id: step.id, name: step.name, paused: step.state === "paused", pausedAt: step.pausedAt, date: iv?.date ?? null }} today={p.today} />
+            )}
             {step.isFinal ? <span className="rounded-full bg-product-soft px-2.5 py-0.5 text-xs font-bold text-product">Final round</span> : null}
           </div>
           <dl className="mt-3 grid grid-cols-[80px_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
@@ -482,7 +490,22 @@ function StepPanel({
               ) : null}
             </div>
           ) : null}
-          {step.state === "paused" ? (
+          {step.state === "paused" && step.heldByJob && p.jobHold ? (
+            <div className="space-y-2.5">
+              <div className="text-xs font-bold tracking-wider text-product uppercase">Job paused</div>
+              <p className="text-muted">The whole job {pausedSince(p.jobHold.since, p.today)}. This round keeps its date and prep, and counts again once you resume the job.</p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <JobPauseToggle roleId={p.roleId} job="This job" hold={p.jobHold} today={p.today} />
+                {page ? (
+                  <Link href={page} className={linkClass}>
+                    <CalendarDays aria-hidden />
+                    Open the interview page
+                  </Link>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+          {step.state === "paused" && !step.heldByJob ? (
             <form action={resumeStepAction.bind(null, p.roleId, step.id)} className="space-y-2.5">
               <div className="text-xs font-bold tracking-wider text-product uppercase">Paused</div>
               <p className="text-muted">
@@ -553,14 +576,6 @@ function StepPanel({
             <button title="Move this round one place later" type="submit" className={linkClass}>
               <ArrowRight aria-hidden />
               Move later
-            </button>
-          </form>
-        ) : null}
-        {step.state === "to-schedule" || step.state === "scheduled" ? (
-          <form action={pauseStepAction.bind(null, p.roleId, step.id)}>
-            <button title="Put this round on hold; it stays in the process and shows as paused until you resume it" type="submit" className={linkClass}>
-              <Pause aria-hidden />
-              Pause
             </button>
           </form>
         ) : null}
@@ -815,6 +830,7 @@ export function ProcessCard(p: ProcessCardProps) {
 
       {empty ? null : (
         <ProcessStrip
+          jobPaused={Boolean(p.jobHold)}
           steps={strip}
           initialId={initial}
           currentId={currentId}
