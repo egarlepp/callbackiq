@@ -140,4 +140,21 @@ describe("setup script", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("packages aren't installed");
   });
+
+  it("has the npm commands the README and guides tell people to run", () => {
+    const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> };
+    const documented = new Set<string>();
+    for (const file of ["README.md", "CONTRIBUTING.md", "docs/GUIDE.md", "src/app/guide/page.tsx"]) {
+      for (const match of readFileSync(file, "utf8").matchAll(/npm run ([a-z][\w:-]*)/g)) documented.add(match[1]!);
+    }
+    expect([...documented]).toContain("setup");
+    expect([...documented].filter((name) => !(name in pkg.scripts))).toEqual([]);
+  });
+
+  it("runs the setup script through npm", () => {
+    const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> };
+    expect(pkg.scripts.setup).toBe("node scripts/setup.mjs");
+    expect(pkg.scripts["setup:update"]).toBe("node scripts/setup.mjs --update");
+    expect(pkg.scripts["setup:check"]).toBe("node scripts/setup.mjs --check");
+  });
 });

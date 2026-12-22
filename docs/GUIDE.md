@@ -1,9 +1,12 @@
 # CallbackIQ setup and usage guide
 
-This guide takes you from a fresh Windows PC to a full practice routine: install, first run, the
+This guide takes you from a fresh computer to a full practice routine: install, first run, the
 recommended working order, and what each feature costs and sends. You do not need to code: Part 1 is
-a few commands to copy. It is written for Windows (PowerShell); macOS and Linux differ only in the
-install commands. The app is in English only for now.
+a few commands to copy, for Windows, Mac or Linux. The app is in English only for now.
+
+CallbackIQ has been tested on **Windows and Linux** (Ubuntu 24.04). It has not been tested on a Mac
+yet; it should work there, because every part it needs is published for Apple silicon and Intel Macs.
+If you try it, please [say how it went](https://github.com/egarlepp/callbackiq/issues/new/choose).
 
 The app also has a short, live version of the working order at **Guide** (`/guide`), which ticks
 off each step from your own data. This file is the full reference.
@@ -28,16 +31,34 @@ off each step from your own data. This file is the full reference.
 
 ### 1.1 Prerequisites
 
-| Tool | Why | Install (PowerShell) | Check |
-| --- | --- | --- | --- |
-| Node.js 22 or newer | Runs the app | `winget install OpenJS.NodeJS.LTS` | `node -v` |
-| Git | Download and update the app | `winget install Git.Git` | `git --version` |
-| ffmpeg | Converts recordings for local transcription | `winget install Gyan.FFmpeg` | `ffmpeg -version` |
-| Chrome or Edge | The app runs in your browser; microphone and read-aloud | Usually already installed | |
-| Handy (optional) | A separate dictation app. If you already use it, CallbackIQ reuses its speech models; without it, CallbackIQ downloads one itself (see [2.3](#23-choose-a-speech-model)) | [Handy releases](https://github.com/cjpais/Handy/releases) | Handy, Settings, Models |
-| gitleaks (optional) | Lets the pre-commit hook scan for secrets if you change code | [gitleaks install options](https://github.com/gitleaks/gitleaks#installing) | `gitleaks version` |
+Type the commands into a terminal: **PowerShell** on Windows, **Terminal** on a Mac or Linux.
 
-Close and reopen PowerShell after installing, so the new programs are on your PATH.
+| Tool | Why | Windows | Mac | Linux (Ubuntu, Debian) | Check |
+| --- | --- | --- | --- | --- | --- |
+| Node.js 22 or newer | Runs the app | `winget install OpenJS.NodeJS.LTS` | `brew install node` | See below | `node -v` |
+| Git | Download and update the app | `winget install Git.Git` | `brew install git` | `sudo apt install git` | `git --version` |
+| ffmpeg | Converts recordings for local transcription | `winget install Gyan.FFmpeg` | `brew install ffmpeg` | `sudo apt install ffmpeg` | `ffmpeg -version` |
+| Chrome or Edge | The app runs in your browser; microphone and read-aloud | Edge is already installed | [Chrome](https://www.google.com/chrome/) | [Chrome](https://www.google.com/chrome/) | |
+| Handy (optional) | A separate dictation app. If you already use it, CallbackIQ reuses its speech models; without it, CallbackIQ downloads one itself (see [2.3](#23-choose-a-speech-model)) | [Handy releases](https://github.com/cjpais/Handy/releases) | Same page | Same page | Handy, Settings, Models |
+| gitleaks (optional) | Lets the pre-commit hook scan for secrets if you change code | [gitleaks install options](https://github.com/gitleaks/gitleaks#installing) | Same page | Same page | `gitleaks version` |
+
+**On a Mac**, the `brew` commands need [Homebrew](https://brew.sh), a free installer for tools like
+these; its home page has one command to copy. If Homebrew has no ready-made Node.js for your Mac
+(older Intel models), use the installer from [nodejs.org](https://nodejs.org/en/download) instead.
+
+**On Linux**, the Node.js that comes with Ubuntu or Debian is often older than 22. These commands
+install the current long-term version from [NodeSource](https://github.com/nodesource/distributions):
+
+```bash
+sudo apt install -y curl
+curl -fsSL https://deb.nodesource.com/setup_lts.x -o nodesource_setup.sh
+sudo -E bash nodesource_setup.sh
+sudo apt install -y nodejs
+```
+
+On another distribution, use its own package manager, and check that `node -v` says 22 or higher.
+
+Close and reopen the terminal after installing, so it finds the new programs.
 
 For the AI features you also need one AI service: a Claude API key from the
 [Claude Console](https://console.anthropic.com/settings/keys) (recommended), a key for another
@@ -49,10 +70,26 @@ you can claim into a Console organization; check claude.ai, Settings, Billing.
 
 ### 1.2 Download and install
 
-Pick a folder for the app (the examples use `C:\Apps`; any folder works).
+Pick a folder for the app. The examples use `C:\Apps` on Windows and `Apps` in your home folder on a
+Mac or Linux; any folder works. First make the folder and go to it.
+
+Windows:
 
 ```powershell
+mkdir C:\Apps
 cd C:\Apps
+```
+
+Mac or Linux:
+
+```bash
+mkdir -p ~/Apps
+cd ~/Apps
+```
+
+Then, on every system:
+
+```bash
 git clone https://github.com/egarlepp/callbackiq.git
 cd callbackiq
 npm run setup
@@ -76,14 +113,18 @@ npm run setup
 | Voice separation | | Its engine doesn't load |
 | Port | | 3000 is already in use, usually by CallbackIQ itself |
 
-Every `[warn]` and `[FAIL]` line has the command that fixes it under it, such as
-`winget install Gyan.FFmpeg`. Fix it and run `npm run setup` again; it is safe to repeat.
+Every `[warn]` and `[FAIL]` line has the fix for your system under it, such as
+`winget install Gyan.FFmpeg` on Windows or `brew install ffmpeg` on a Mac. Fix it and run `npm run setup` again; it is safe to repeat.
 `npm run setup:check` runs only the checks, without installing.
 
 Optional settings go in `.env.local` (copy `.env.example`; every line is optional):
 
 ```powershell
-Copy-Item .env.example .env.local
+Copy-Item .env.example .env.local   # Windows
+```
+
+```bash
+cp .env.example .env.local          # Mac or Linux
 ```
 
 | Setting | Default | Use it to |
@@ -92,19 +133,19 @@ Copy-Item .env.example .env.local
 | `CALLBACKIQ_IDLE_LOCK_MINUTES` | `30` | Change the auto-lock (1 to 1440 minutes) |
 | `CLAUDE_MODEL` | `claude-opus-5-5` | Set the model (the Settings page is easier) |
 | `ANTHROPIC_API_KEY` | none | Supply the key from a file instead of the vault (the Settings key wins) |
-| `SPEECH_MODEL_DIRS` | none | Extra folders with speech models, separated by `;` on Windows |
+| `SPEECH_MODEL_DIRS` | none | Extra folders with speech models, separated by `;` on Windows and `:` on a Mac or Linux |
 | `FFMPEG_PATH` | `ffmpeg` | Point at ffmpeg if it is not on your PATH |
 
 ### 1.3 Start the app
 
-```powershell
+```bash
 npm run dev
 ```
 
 (`npm run setup -- --start` does 1.2 and this step together.)
 
 Open <http://127.0.0.1:3000> in Chrome or Edge. The app only listens on this computer; nothing
-on your network can reach it. Leave the PowerShell window open while you use the app; press
+on your network can reach it. Leave the terminal window open while you use the app; press
 `Ctrl+C` there to stop it.
 
 **Install checklist**
@@ -120,7 +161,7 @@ on your network can reach it. Leave the PowerShell window open while you use the
 
 The first screen asks for a passphrase (at least 12 characters), then shows a **recovery key** once.
 
-- Save the recovery key somewhere outside this PC, such as a password manager. It is never shown
+- Save the recovery key somewhere outside this computer, such as a password manager. It is never shown
   again and never stored in plain text.
 - On later starts the app asks for the passphrase. **Use the recovery key instead** on the unlock
   screen gets you in if you forget it.
@@ -173,7 +214,7 @@ before you start, so a mistake cannot run up a bill.
 
 ### 2.3 Choose a speech model
 
-Go to **Settings**, **Speech model**. The page lists the model files already on this PC:
+Go to **Settings**, **Speech model**. The page lists the model files already on this computer:
 
 - models Handy downloaded (its models folder and the shared Hugging Face cache),
 - anything in `data\models\`, and folders in `SPEECH_MODEL_DIRS`.
@@ -224,11 +265,12 @@ No model at all still works: the transcript then comes from the browser's live c
 Chrome sends to Google (Edge sends it to Microsoft). Filler words are not counted in that mode.
 You can always correct the transcript before it is scored.
 
-Check transcription works on this PC with any short recording of your own voice (a phone voice
+Check transcription works on this computer with any short recording of your own voice (a phone voice
 memo is fine). From the app folder:
 
 ```powershell
-npm run speech:smoke -- --audio C:\path\to\test-answer.m4a
+npm run speech:smoke -- --audio C:\path\to\test-answer.m4a   # Windows
+npm run speech:smoke -- --audio ~/path/to/test-answer.m4a     # Mac or Linux
 ```
 
 It lists every model it found, then transcribes the file with the automatic choice and prints the
@@ -241,12 +283,18 @@ Logistics) in `fixtures/`. To try every screen without mixing sample data into y
 run a second, separate copy with its own data folder and port:
 
 ```powershell
+# Windows
 $env:CALLBACKIQ_DATA_DIR = ".\data-sample"; npm run dev -- -p 3001
 ```
 
+```bash
+# Mac or Linux
+CALLBACKIQ_DATA_DIR=./data-sample npm run dev -- -p 3001
+```
+
 Open <http://127.0.0.1:3001>, create a throwaway vault, and import
-`fixtures\transcripts\fernbrook-hiring-manager.md`, `fixtures\cv.md`,
-`fixtures\job-description.md` and `fixtures\answers-playbook.md`. These calls use your Claude API
+`fixtures/transcripts/fernbrook-hiring-manager.md`, `fixtures/cv.md`,
+`fixtures/job-description.md` and `fixtures/answers-playbook.md`. These calls use your Claude API
 key, so they cost a little. Delete the `data-sample` folder when you are done; it is git-ignored.
 
 ### 2.5 First live check
@@ -258,7 +306,7 @@ Before you rely on any score, run this once (about 10 minutes, a few cents):
 2. On **Practice out loud**, answer one question aloud. The transcript should appear within a few
    seconds and read like what you said.
 3. Score it. You should get a 0 to 100 score, Good, Bad and Ugly feedback, and a suggested answer.
-4. If any step fails, note the error text in the app and in the PowerShell window, and see
+4. If any step fails, note the error text in the app and in the terminal window, and see
    [Troubleshooting](#part-6-troubleshooting).
 
 ### 2.6 Optional: connect your calendar
@@ -360,7 +408,7 @@ you added from it.
   left out.
 - **The link works like a password.** Anyone who has it can read that whole calendar. CallbackIQ
   stores it encrypted in the vault (like the API key), accepts only `https://` (or `webcal://`)
-  links, and fetches it straight from your PC. If it leaks, reset it: in Google, click **Reset**
+  links, and fetches it straight from your computer. If it leaks, reset it: in Google, click **Reset**
   next to the secret address on the same **Integrate calendar** page; in Outlook, **Unpublish**
   and publish again. Then remove the calendar in CallbackIQ and connect the new link.
 - **Privacy.** Events that look like interviews or meetings about one of your jobs are kept,
@@ -372,7 +420,7 @@ you added from it.
 
 **First-run checklist**
 
-- [ ] Vault created and recovery key stored off this PC
+- [ ] Vault created and recovery key stored off this computer
 - [ ] Claude key saved in Settings and a Console spend limit set
 - [ ] Speech model page shows a model in use, and `npm run speech:smoke` prints a sensible transcript
 - [ ] First live check passed: extraction, one spoken answer, one score
@@ -466,7 +514,7 @@ job also sets its company.
   companies listed beside the title, and each card remembers how you left it. The icon button at the
   right of the tabs shows every job in one list instead (hover it to see which way it is showing).
   With jobs apart, the number cards and tab counts count open jobs only.
-- Pay, the job description, the cover letter and the CV are encrypted on this PC. Pay, the cover
+- Pay, the job description, the cover letter and the CV are encrypted on this computer. Pay, the cover
   letter, the CV picked for the job and What's in it for me are never sent with the job. About the job is included in the job's
   **What Claude sees** brief, and you can turn it off there. Any other file (an offer letter, a recruiter email) can be added on the
   job's page too.
@@ -638,11 +686,11 @@ and questions are tagged with them. With no interview picked, the names only hel
   question. Your answers join in order, each follow-up's question in brackets before your reply, so
   grading and practice see the whole exchange. Edit the main question's wording to cover both.
 - **Recorded interviews** (Recording on Import): upload a whole interview recording (`.m4a`, `.mp3`,
-  `.wav`, `.webm`, `.ogg`, `.flac`). It is encrypted, transcribed on this PC, split into paragraphs
+  `.wav`, `.webm`, `.ogg`, `.flac`). It is encrypted, transcribed on this computer, split into paragraphs
   at long pauses, then goes through the same extraction and review. Only import recordings everyone
   in them agreed to; the form asks you to confirm.
   - **Who said what from the recording.** The import also measures how loud each word is, on this
-    PC. When you record a call on your own computer, your microphone is much louder than the other
+    computer. When you record a call on your own computer, your microphone is much louder than the other
     side, so loudness tells your voice from theirs word by word, even mid-sentence, without Claude.
     With your API key, Claude names who is who (and which interviewer, on a panel). Lines the audio
     can't settle are marked **Check** on the transcript instead of being guessed. A recording made
@@ -653,7 +701,7 @@ and questions are tagged with them. With no interview picked, the names only hel
     other person talks) and doesn't work on a meeting service's recording. Voice separation tells
     the two voices apart by how they sound: download the voice models once in **Settings, Speech,
     Voice separation** (about 46 MB), then press **Tell voices apart** on a recorded interview. It
-    runs on this PC, about ten minutes for an hour of audio, then labels the speakers again with
+    runs on this computer, about ten minutes for an hour of audio, then labels the speakers again with
     voice and loudness together. Where the voice says one person and the loudness the other, the
     lines are marked **Check** so you can play them. It needs the words' times (**Get times from the
     recording** first, for an older import).
@@ -666,7 +714,7 @@ and questions are tagged with them. With no interview picked, the names only hel
   and times come out of the words, lines above the first turn go to a **Notes** speaker, and **Undo
   speaker labels** puts the text back as imported.
   - **Checking marked lines.** Click **To check** on the speaker pills to see only the marked lines.
-    Each has **Play** (a few seconds of the recording, decoded on this PC), **Keep**, a button for
+    Each has **Play** (a few seconds of the recording, decoded on this computer), **Keep**, a button for
     each other speaker, and **Split** for a line where both of you talk (click the word where the
     other person starts). **Save speakers** to keep your choices.
   - **Word fixes.** When you fix a misheard name (click the words, or Find and replace) and save, it
@@ -838,7 +886,7 @@ verified best answer.
   question types, categories and most-asked questions. Each group says how much it rests on:
   **One interview**, **One company**, **Early signal**, or **Pattern** once it has 4 interviews at
   two or more companies. **Asked at more than one company** lists the questions two or more
-  companies asked, with who asked them and in which rounds. Worked out on this PC; nothing is sent.
+  companies asked, with who asked them and in which rounds. Worked out on this computer; nothing is sent.
 
 **Sorting.** Click any column header in a list table, here or elsewhere in the app, to sort by
 it; click again to reverse and a third time to go back to the page's own order. The sort is kept
@@ -854,7 +902,7 @@ gets an add form right there (paste, or `.txt`, `.md`, `.docx`, `.pdf`); **Add a
 at the top of Jobs does the same with a job picker. A job description added with the job is
 already there. Then **Analyze with Claude**.
 
-- Adding a job description organizes it as Markdown on your PC, with no AI and no change to its
+- Adding a job description organizes it as Markdown on your computer, with no AI and no change to its
   wording: a `.md` file is kept as written, a Word file keeps its headings, bullets, numbered lists,
   bold and links, a PDF gets headings from larger or bold lines and bullets from bullet marks, and
   pasted or `.txt` text gets headings, bullets and bold lead-ins. The posting shows formatted, and
@@ -1222,7 +1270,7 @@ limited to one targeted role.
   competency when you tagged it, or when an answer that tells it answers a question tied to that
   competency. Pick a competency to see its stories and questions on the right. It shows competencies
   with no story, those with only one, and stories carrying too much on their own. Answers that tell no
-  story are not on the map. Worked out on this PC; nothing is sent.
+  story are not on the map. Worked out on this computer; nothing is sent.
 - Fill the gaps here before you practice: a competency with no story is the one to write next.
 
 ### Step 9. Calibrate the scorer
@@ -1310,9 +1358,9 @@ or interviewer.
 
 - The app reads each question aloud. Press **Space** (or **Record answer**) to start and again to
   stop; after two minutes it tells you to start wrapping up. You can also upload a recording.
-- The recording is encrypted, transcribed on this PC, and shown for you to fix before scoring.
+- The recording is encrypted, transcribed on this computer, and shown for you to fix before scoring.
 - You get a 0 to 100 score against the rubric, **Delivery facts** (fillers with a count per word,
-  length, pace, lead-in, hedges, I vs we, numbers, long pauses, counted on this PC), Good, Bad and
+  length, pace, lead-in, hedges, I vs we, numbers, long pauses, counted on this computer), Good, Bad and
   Ugly feedback, and a suggested answer built only from your verified facts. **Highlight counted
   words** marks them in your answer. "Kind of" and "sort of" count as hedges, not fillers; change
   either list in **Settings, Words counted**.
@@ -1399,8 +1447,10 @@ and next steps.
 
 ### Starting it each day
 
-```powershell
-cd C:\Apps\callbackiq
+Open a terminal and go to the app's folder (`cd C:\Apps\callbackiq` on Windows, `cd ~/Apps/callbackiq`
+on a Mac or Linux), then:
+
+```bash
 npm run dev
 ```
 
@@ -1410,7 +1460,7 @@ Then open <http://127.0.0.1:3000> and unlock.
 
 Stop the app (`Ctrl+C`), then:
 
-```powershell
+```bash
 npm run setup:update -- --start
 ```
 
@@ -1452,7 +1502,7 @@ downloads as a ZIP of CSV files. That file is not encrypted, so keep it somewher
 
 - [ ] Pull updates with `git pull` and `npm ci`, then restart
 - [ ] Download a backup weekly while you are interviewing
-- [ ] Keep the recovery key somewhere you will still have if this PC dies
+- [ ] Keep the recovery key somewhere you will still have if this computer dies
 
 ---
 
@@ -1526,7 +1576,7 @@ plan credits or discounts change what you are billed, so your actual bill is on 
 
 ### What leaves your PC
 
-- **Stays on your PC, encrypted:** the database, every uploaded file and recording, your notes,
+- **Stays on your computer, encrypted:** the database, every uploaded file and recording, your notes,
   briefs, cheat sheets, job details (pay, cover letters, interview dates), the AI usage log,
   your AI service keys and calendar links. Audio is never sent anywhere when a local speech model is set up.
 - **Sent to Claude, only when you press the button for it:** the text listed in the table above.
@@ -1540,7 +1590,7 @@ plan credits or discounts change what you are billed, so your actual bill is on 
   encrypted**. Keep it somewhere private and delete it when you no longer need it.
 - **Web searches** for company research and cheat sheets run on the side of the AI service that does the
   task (Anthropic for Claude); its search provider sees the queries.
-- **Calendar feeds** (only if you connect one): your PC downloads each calendar from Google or
+- **Calendar feeds** (only if you connect one): your computer downloads each calendar from Google or
   Microsoft when you unlock and when you click Refresh. Nothing from a calendar goes to Claude.
 - **Browser captions** (only when no local speech model is set up): Chrome sends the audio to
   Google, Edge to Microsoft.
@@ -1553,7 +1603,7 @@ See [SECURITY.md](../SECURITY.md) for the encryption design and its known limits
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| `npm ci` tries to compile and fails | No prebuilt binary for your Node version | Install Node LTS (`winget install OpenJS.NodeJS.LTS`), then run `npm ci` again |
+| `npm ci` tries to compile and fails | No prebuilt binary for your Node version | Install the current long-term Node.js (see [1.1](#11-prerequisites)), then run `npm ci` again |
 | `npm ci` fails with EPERM or EBUSY | The app (or an editor) still has files open | Stop the app with `Ctrl+C`, close other terminals in the folder, run `npm ci` again |
 | Errors right after `git pull` | Dependencies not updated | Stop the app, run `npm ci`, start it again |
 | Port 3000 is in use | Another copy is running | Stop it, or run `npm run dev -- -p 3001` |
@@ -1563,9 +1613,9 @@ See [SECURITY.md](../SECURITY.md) for the encryption design and its known limits
 | "Claude API key missing" on Home | No key in Settings or `.env.local` | Add it under Settings, AI models and usage |
 | Key check fails | Key revoked, no credits, or a typo | Check the key and billing in the Claude Console |
 | Speech page finds no models | Handy has not downloaded one, or a custom folder | Settings, Speech model, Download beside Parakeet Unified English, or download Parakeet in Handy |
-| Transcription fails with an ffmpeg error | ffmpeg not on PATH | `winget install Gyan.FFmpeg`, reopen PowerShell, or set `FFMPEG_PATH` |
-| "Microphone access was refused" | Browser permission | Click the lock icon in the address bar, allow the microphone, reload |
-| Transcript is blank or nonsense | Wrong input device or a quiet recording | Check the Windows default microphone; run `npm run speech:smoke` on a known recording |
+| Transcription fails with an ffmpeg error | ffmpeg not on PATH | Install ffmpeg (see [1.1](#11-prerequisites)) and reopen the terminal, or set `FFMPEG_PATH` |
+| "Microphone access was refused" | Browser permission | Click the lock icon in the address bar, allow the microphone, reload. On a Mac, also turn on your browser under System Settings, Privacy & Security, Microphone |
+| Transcript is blank or nonsense | Wrong input device or a quiet recording | Check your computer's default microphone; run `npm run speech:smoke` on a known recording |
 | Mock interview will not start | Fewer than three questions for that choice | Import more, or pick "Any role" |
 | Calendar shows "refused the link" or "does not exist" | The link was reset or unpublished, or your organization blocks publishing | Copy the link again (Settings, Calendars has the steps), remove the old calendar and connect the new link |
 | Calendar connected but no interviews listed | Outlook published with busy times only, the invite has not reached the feed yet, or it does not look like an interview | Republish with **Can view all details**; wait and click Refresh; or click **Show other events** |

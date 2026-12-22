@@ -43,6 +43,21 @@ export const RELEASES: readonly Release[] = [
     ],
   },
   {
+    version: "1.74.1",
+    date: "2026-12-22",
+    summary: "Setup steps for Mac and Linux, and the one-step setup command now works.",
+    groups: [
+      {
+        area: "Setup",
+        items: [
+          "The README and guide have install steps for Windows, Mac and Linux. CallbackIQ has been tested on Windows and Linux, but not on a Mac yet.",
+          "Fixed: npm run setup, setup:update and setup:check stopped with \"Missing script\". All three now run.",
+          "To get this version, stop the app and run git pull, npm ci, npm run dev. After that, npm run setup:update -- --start does it in one step.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.74.0",
     date: "2026-12-22",
     summary: "Company research works with every online AI service, not only Claude.",

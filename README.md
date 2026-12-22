@@ -14,6 +14,7 @@ free, it runs on your own computer, and what you put in it is encrypted.
 | --- | --- |
 | **Who it is for** | One person looking for a job, on a desktop or laptop computer. There is no account and nothing to sign up for |
 | **What it costs** | The app is free. The AI features use an AI service you connect: usually [Claude](https://console.anthropic.com/settings/keys), billed to you by use, and the app shows an estimated cost for each run. You can also connect [other services or a model on your own computer](#choosing-the-ai) |
+| **Which computers** | Windows, Mac and Linux. It has been tested on **Windows and Linux**. The Mac steps are here too, but nobody has tested them on a Mac yet; see [Setup](#setup) |
 | **What you need to install it** | You copy a few commands into a terminal once. The [guide](docs/GUIDE.md#part-1-install) goes step by step and assumes no coding |
 | **Language** | English only for now: the screens, the scoring and the speech-to-text |
 | **Your privacy** | Everything is stored encrypted on your computer. Text goes to an AI service only when you press a button that needs one; see [what leaves your computer](#what-leaves-your-computer) |
@@ -165,13 +166,54 @@ the known limits.
 Requirements: Node 22+, Git, [ffmpeg](https://ffmpeg.org/) for local transcription, and Chrome or
 Edge. For the AI features, a Claude API key from the
 [Claude Console](https://console.anthropic.com/settings/keys) or [another AI service](#choosing-the-ai).
-New to this? The [guide](docs/GUIDE.md#part-1-install) has each step with the Windows commands to copy.
+New to this? The [guide](docs/GUIDE.md#part-1-install) goes through it one step at a time.
+
+| System | Status |
+| --- | --- |
+| **Windows** | Tested |
+| **Linux** | Tested on Ubuntu 24.04; other distributions need their own install commands |
+| **Mac** | Not tested yet. Every part the app needs is published for both Apple silicon and Intel Macs, so it should work. If you try it, please [say how it went](https://github.com/egarlepp/callbackiq/issues/new/choose) |
+
+**1. Install Node.js, Git and ffmpeg.** Use the block for your computer.
+
+Windows, in PowerShell:
 
 ```powershell
+winget install OpenJS.NodeJS.LTS
+winget install Git.Git
+winget install Gyan.FFmpeg
+```
+
+Mac, in Terminal, with [Homebrew](https://brew.sh) installed:
+
+```bash
+brew install node git ffmpeg
+```
+
+Linux (Ubuntu or Debian), in a terminal. Ubuntu's own Node.js package is often too old, so the
+middle lines get the current long-term version from [NodeSource](https://github.com/nodesource/distributions):
+
+```bash
+sudo apt update && sudo apt install -y curl git ffmpeg
+curl -fsSL https://deb.nodesource.com/setup_lts.x -o nodesource_setup.sh
+sudo -E bash nodesource_setup.sh
+sudo apt install -y nodejs
+```
+
+You can also use the Node.js installer from [nodejs.org](https://nodejs.org/en/download) on any of them.
+
+**2. Close the terminal and open a new one**, then download and start the app. These commands are
+the same on every system:
+
+```bash
 git clone https://github.com/egarlepp/callbackiq.git
 cd callbackiq
 npm run setup -- --start   # installs, checks this computer, then starts http://127.0.0.1:3000
 ```
+
+**3. Open <http://127.0.0.1:3000>** in Chrome or Edge. Keep the terminal open while you use the app.
+On a Mac, also let the browser use the microphone when macOS asks (System Settings, Privacy &
+Security, Microphone).
 
 `npm run setup` runs `npm ci` (the exact locked versions; it also enables the pre-commit hook),
 then checks Node, Git, ffmpeg, that the encrypted database and speech engine load, the data
@@ -184,7 +226,7 @@ to add in the app under **Settings**, where it is stored encrypted.
 
 **Updating.** Stop the app (`Ctrl+C`), then:
 
-```powershell
+```bash
 npm run setup:update -- --start   # git pull --ff-only, npm ci, the checks, then start
 ```
 
@@ -214,7 +256,8 @@ Spoken answers are transcribed on your computer by transcribe.cpp (MIT), the eng
 macOS, Windows and Linux, so nothing compiles. ffmpeg must be on your PATH (or set `FFMPEG_PATH`).
 
 Under **Settings, Speech** the app lists model files already on this computer: Handy's models
-folder (`%APPDATA%\com.pais.handy\models` on Windows), the shared Hugging Face cache newer Handy
+folder (`%APPDATA%\com.pais.handy\models` on Windows, `~/Library/Application Support/com.pais.handy/models`
+on a Mac, `~/.config/com.pais.handy/models` on Linux), the shared Hugging Face cache newer Handy
 versions use, `data/models/`, and folders in `SPEECH_MODEL_DIRS`. **Automatic** prefers the
 smallest Parakeet model, then Whisper "small", any Whisper, Qwen3-ASR, then anything else.
 
@@ -243,7 +286,7 @@ speech service can plug in later.
 
 Check a model on your machine (real transcription has not been verified on a user's PC yet):
 
-```powershell
+```bash
 npm run speech:smoke -- --audio <answer.m4a>
 npm run speech:smoke -- --audio <answer.m4a> --model <path-to-model.gguf>
 ```
