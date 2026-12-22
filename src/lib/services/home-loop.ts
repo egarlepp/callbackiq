@@ -164,7 +164,14 @@ function prepareGeneral(
       label: "Next round booked",
       done: false,
       step:
-        round.state === "unbooked"
+        round.state === "unbooked" && round.paused
+          ? {
+              title: `${round.name} is paused`,
+              why: "Resume it, or book its new date, when the process moves again.",
+              cta: "Open the round",
+              action: link(stepHref(roleId, round.stepId)),
+            }
+          : round.state === "unbooked"
           ? {
               title: `Add the date for ${round.name}`,
               why: "Prep and practice switch to it once it's on the calendar.",
@@ -277,7 +284,7 @@ function finishedRounds(
   now: Date,
 ) {
   const held = steps.flatMap((s) =>
-    s.interview && s.interview.date <= today
+    s.state !== "paused" && s.interview && s.interview.date <= today
       ? [{ ...s.interview, name: s.name }]
       : [],
   );

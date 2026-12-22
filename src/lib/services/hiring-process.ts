@@ -32,12 +32,13 @@ import { insertRound, jobRef, roundInputSchema, type Interviewee, type RoundInpu
  * process is read, so the two lists never drift apart.
  */
 
-export type StepState = "done" | "scheduled" | "to-schedule" | "skipped";
+export type StepState = "done" | "scheduled" | "to-schedule" | "paused" | "skipped";
 
 export const STEP_STATE_LABELS: Record<StepState, string> = {
   done: "Done",
   scheduled: "Scheduled",
   "to-schedule": "To schedule",
+  paused: "Paused",
   skipped: "Skipped",
 };
 
@@ -75,6 +76,8 @@ export interface ProcessCounts {
   done: number;
   scheduled: number;
   toSchedule: number;
+  /** On hold until you resume it; still one of the rounds to do. */
+  paused: number;
   skipped: number;
 }
 
@@ -227,9 +230,11 @@ export function syncStepsForInterviews(db: AppDatabase, roleId: string): void {
       const lower = round.name.trim().toLowerCase();
       const fits = (s: (typeof steps)[number]) => !s.interviewRoundId && ((kind && s.kind === kind.key) || s.name.trim().toLowerCase() === lower);
       // A planned round first; a round you marked done without booking only when no planned one fits.
-      const fit = steps.find((s) => s.status === "planned" && fits(s)) ?? steps.find((s) => s.status === "done" && fits(s));
+      const fit =
+        steps.find((s) => s.status === "planned" && fits(s)) ?? steps.find((s) => s.status === "paused" && fits(s)) ?? steps.find((s) => s.status === "done" && fits(s));
       if (fit) {
-        tx.update(hiringSteps).set({ interviewRoundId: round.id }).where(eq(hiringSteps.id, fit.id)).run();
+        // An interview turning up for a paused round means it is back on.
+        tx.update(hiringSteps).set({ interviewRoundId: round.id, status: fit.status === "paused" ? "planned" : fit.status }).where(eq(hiringSteps.id, fit.id)).run();
         continue;
       }
       let after: string | null = null;
@@ -263,7 +268,7 @@ export function listProcess(db: AppDatabase, roleId: string, today: string): Ste
   const atCompany = jobPeople(db, roleId).people;
   return steps.map(({ s, date, time, debrief }, i) => {
     const booked = s.interviewRoundId && date ? { id: s.interviewRoundId, date, time, debriefed: debrief !== null, people: people.get(s.interviewRoundId) ?? [] } : null;
-    const state: StepState = s.status === "skipped" ? "skipped" : s.status === "done" ? "done" : booked ? (booked.date < today ? "done" : "scheduled") : "to-schedule";
+    const state: StepState = s.status === "skipped" ? "skipped" : s.status === "done" ? "done" : s.status === "paused" ? "paused" : booked ? (booked.date < today ? "done" : "scheduled") : "to-schedule";
     return {
       id: s.id,
       number: i + 1,
@@ -353,7 +358,7 @@ export function resolveStepWho(db: AppDatabase, roleId: string, names: readonly 
 export function processCounts(steps: readonly StepView[]): ProcessCounts {
   const by = (s: StepState) => steps.filter((x) => x.state === s).length;
   const skipped = by("skipped");
-  return { total: steps.length - skipped, done: by("done"), scheduled: by("scheduled"), toSchedule: by("to-schedule"), skipped };
+  return { total: steps.length - skipped, done: by("done"), scheduled: by("scheduled"), toSchedule: by("to-schedule"), paused: by("paused"), skipped };
 }
 
 /** Where a job is in its planned rounds: "2 / 5", with the round the 2 stands for. */
@@ -404,7 +409,7 @@ export function questionsByKind(db: AppDatabase): Map<string, number> {
 export function processBriefLines(steps: readonly StepView[]): string[] {
   if (!steps.length) return [];
   const label = (s: StepView) =>
-    s.state === "done" ? "done" : s.state === "scheduled" ? `booked ${s.interview?.date ?? ""}`.trim() : s.state === "skipped" ? "skipped" : "not booked yet";
+    s.state === "done" ? "done" : s.state === "scheduled" ? `booked ${s.interview?.date ?? ""}`.trim() : s.state === "skipped" ? "skipped" : s.state === "paused" ? "paused" : "not booked yet";
   return [
     `Hiring process, in order: ${steps
       .map((s) => `${s.number}. ${s.name}${s.who ? ` with ${s.who}` : ""}${s.isFinal ? " (final round)" : ""} [${label(s)}]`)
@@ -497,6 +502,17 @@ export function markStepDone(db: AppDatabase, stepId: string): void {
   db.update(hiringSteps).set({ status: "done", skipReason: null }).where(eq(hiringSteps.id, stepId)).run();
 }
 
+/**
+ * Puts a round on hold: the process has stalled, or the company asked to wait.
+ * It keeps its place, people and interview, and stays paused whatever the
+ * date until restoreStep, or until an interview is booked for it.
+ */
+export function pauseStep(db: AppDatabase, stepId: string): void {
+  stepRow(db, stepId);
+  db.update(hiringSteps).set({ status: "paused", skipReason: null }).where(eq(hiringSteps.id, stepId)).run();
+}
+
+/** Undoes a skip, a pause or a done by hand. */
 export function restoreStep(db: AppDatabase, stepId: string): void {
   stepRow(db, stepId);
   db.update(hiringSteps).set({ status: "planned", skipReason: null }).where(eq(hiringSteps.id, stepId)).run();

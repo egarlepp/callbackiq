@@ -21,6 +21,7 @@ import {
   linkStepToInterview,
   markStepDone,
   moveStep,
+  pauseStep,
   readProcessWithClaude,
   resolveStepWho,
   restoreStep,
@@ -150,6 +151,26 @@ export async function doneStepAction(roleId: string, stepId: string): Promise<vo
     redirect(failed(roleId, err));
   }
   redirect(back(roleId, stepId, "Round marked as done."));
+}
+
+export async function pauseStepAction(roleId: string, stepId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    pauseStep(ctx.database.db, stepId);
+  } catch (err) {
+    redirect(failed(roleId, err));
+  }
+  redirect(back(roleId, stepId, "Round paused. Resume it when the process moves again."));
+}
+
+export async function resumeStepAction(roleId: string, stepId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    restoreStep(ctx.database.db, stepId);
+  } catch (err) {
+    redirect(failed(roleId, err));
+  }
+  redirect(back(roleId, stepId, "Round resumed."));
 }
 
 export async function skipStepAction(roleId: string, stepId: string, form: FormData): Promise<void> {

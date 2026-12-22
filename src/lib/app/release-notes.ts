@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.69.0",
+    date: "2026-12-22",
+    summary: "Put a round on hold with Pause, and follow a job's rounds on a timeline.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Pause a round when the process stalls, from the round's own actions under Prep by round. It keeps its place, people, prep and date. Resume takes it off hold; booking it does too.",
+          "A paused round shows as Paused wherever a status does: the job page and its interviews, the interview page, Job Pipeline, Job Fit, Home, the calendars, Companies and Roles. A paused interview is not counted as your next one, and does not ask for prep or a debrief.",
+          "Under Prep by round a timeline runs below the rounds, from a circle at the start to an arrowhead at the end, solid up to where you are now. Symbols on it mark completed, active, paused, booked and skipped rounds.",
+          "Finished rounds shrink and fade, at the top of the job page and under Prep by round. Hover over one to see when it started (the day the round before it was held) and when it was completed.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.68.0",
     date: "2026-12-22",
     summary: "Prep steps now fit the round: its kind and its documents decide the list, and you can edit every step.",

@@ -1,4 +1,5 @@
-import { Check } from "lucide-react";
+import { Check, Pause } from "lucide-react";
+import { roundHistory } from "@/lib/jobs/round-history";
 import type { ReactNode } from "react";
 import { LOOK, Ring, StepButton } from "@/components/home-loop";
 import { RoundKindIcon } from "@/components/round-kind-icon";
@@ -21,51 +22,66 @@ export interface LoopMetric {
 }
 
 /**
- * Done rounds step back: gray fill, muted text and a soft check, so green, blue and amber only ever mean
- * Prepare, Practice and Prove. Muted colors, not opacity, so the text still meets contrast.
+ * Done rounds step back: smaller, faded and without a fill, with a green check on the line. They come back
+ * to full strength on hover and keyboard focus.
  */
-const DONE_CHIP = "border border-line bg-surface-2 text-muted";
+const DONE_CHIP = "text-muted opacity-65 hover:opacity-100 focus-visible:opacity-100";
 const PHASE_CHIP: Record<LoopKey, string> = {
   prepare: "bg-people-soft text-people",
   practice: "bg-process-soft text-process",
   prove: "bg-product-soft text-product",
 };
-const OPEN_CHIP: Record<"to-schedule" | "skipped", string> = {
+const OPEN_CHIP: Record<"to-schedule" | "paused" | "skipped", string> = {
   "to-schedule": "border border-dashed border-line-2 text-muted",
+  paused: "bg-product-soft text-product",
   skipped: "border border-line-2 text-muted line-through",
 };
 
 function chipClass(s: StepView, phase: LoopKey | null | undefined, current: boolean): string {
   if (s.state === "done") return DONE_CHIP;
+  if (s.state === "paused") return OPEN_CHIP.paused;
   if (current) return PHASE_CHIP[phase ?? "prepare"];
   if (s.state === "scheduled") return PHASE_CHIP[phase ?? "prepare"];
   return OPEN_CHIP[s.state];
 }
 
 /** Every round as a chip with its kind's icon; the current one is outlined. Each opens its round under Prep by round. */
-export function RoundChips({ steps, currentId, phases }: { steps: readonly StepView[]; currentId: string | null; phases: ReadonlyMap<string, LoopKey | null> }) {
+export function RoundChips({ steps, currentId, phases, today }: { steps: readonly StepView[]; currentId: string | null; phases: ReadonlyMap<string, LoopKey | null>; today: string }) {
   if (!steps.length) return null;
   const done = steps.filter((s) => s.state === "done").length;
   const total = steps.filter((s) => s.state !== "skipped").length;
   return (
-    <nav aria-label="Rounds" className="-mt-3 mb-4 flex flex-wrap items-center gap-x-1.5 gap-y-2 text-xs">
+    <nav aria-label="Rounds" className="-mt-3 mb-4 flex flex-wrap items-center gap-y-2 text-xs">
       {steps.map((s, i) => {
         const current = s.id === currentId;
+        const history = roundHistory(steps, i, today);
         return (
-          <span key={s.id} className="inline-flex items-center gap-1.5">
-            {i ? <span className="text-muted" aria-hidden>—</span> : null}
+          <span key={s.id} className="group/chip relative inline-flex items-center">
+            {history ? (
+              <span
+                role="tooltip"
+                id={`chip-history-${s.id}`}
+                className="pointer-events-none absolute top-full left-0 z-30 mt-1.5 hidden rounded-md border border-navy-line bg-navy px-3 py-2 whitespace-nowrap text-on-brand shadow-lg group-hover/chip:block group-has-[:focus-visible]/chip:block"
+              >
+                <span className="block font-bold">{s.name}</span>
+                {history}
+              </span>
+            ) : null}
+            {i ? <span className={`h-1 w-7 ${steps[i - 1]?.state === "done" ? "bg-people" : "bg-line-2"}`} aria-hidden /> : null}
             <a
               href={`#step-${s.id}`}
-              title={`Open round ${s.number}, ${s.name}, under Prep by round`}
+              title={history ? undefined : `Open round ${s.number}, ${s.name}, under Prep by round`}
+              aria-describedby={history ? `chip-history-${s.id}` : undefined}
               aria-current={current ? "step" : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-bold hover:brightness-95 [&_svg]:size-3.5 ${chipClass(s, phases.get(s.id), current)} ${
+              className={`inline-flex items-center gap-1.5 rounded-full py-1 font-bold ${s.state === "done" ? "px-1.5" : "px-2.5"} hover:brightness-95 [&_svg]:size-3.5 ${chipClass(s, phases.get(s.id), current)} ${
                 current ? "ring-2 ring-accent ring-offset-1 ring-offset-bg" : ""
               }`}
             >
-              {s.state === "done" ? <Check className="text-people/70" strokeWidth={3} aria-hidden /> : null}
-              <RoundKindIcon icon={s.kind?.icon} />
-              {s.number} {s.name}
-              {current ? <span className="font-semibold">· now</span> : null}
+              {s.state === "done" ? <span className="grid size-4 place-items-center rounded-full bg-people text-white dark:text-navy [&_svg]:!size-2.5"><Check strokeWidth={4} aria-hidden /></span> : null}
+              {s.state === "done" ? null : s.state === "paused" ? <Pause aria-hidden /> : <RoundKindIcon icon={s.kind?.icon} />}
+              <span className={s.state === "done" ? "max-w-32 truncate" : ""}>{s.number} {s.name}</span>
+              {s.state === "done" ? <span className="sr-only">, completed</span> : null}
+              {s.state === "paused" ? <span className="font-semibold">· paused</span> : current ? <span className="font-semibold">· now</span> : null}
             </a>
           </span>
         );

@@ -95,7 +95,7 @@ export function WeekAgenda({ agenda, picked = null }: { agenda: HomeAgenda; pick
                       <span className="block truncate text-xs">
                         {relativeDay(today, e.date)}
                         {e.time ? ` at ${formatTime(e.time)}` : ""}
-                        {prepTotal ? ` · prep ${prepDone} of ${prepTotal} done` : ""}
+                        {e.paused ? " · paused" : prepTotal ? ` · prep ${prepDone} of ${prepTotal} done` : ""}
                       </span>
                     </span>
                   </Row>
@@ -125,7 +125,7 @@ export function WeekAgenda({ agenda, picked = null }: { agenda: HomeAgenda; pick
                   <Link
                     href={events.length === 1 && events[0] ? roundHref(events[0], "round") : "/jobs"}
                     className="inline-flex items-center gap-1.5 rounded-full border border-navy-trace py-0.5 pr-2.5 pl-1 text-xs hover:bg-navy-line"
-                    title={events.map((e) => `${who(e)}: ${e.name}${e.time ? ` at ${formatTime(e.time)}` : ""}`).join("\n")}
+                    title={events.map((e) => `${who(e)}: ${e.name}${e.time ? ` at ${formatTime(e.time)}` : ""}${e.paused ? " (paused)" : ""}`).join("\n")}
                   >
                     <span className="flex -space-x-1">
                       {events.slice(0, 3).map((e) => (
@@ -135,7 +135,7 @@ export function WeekAgenda({ agenda, picked = null }: { agenda: HomeAgenda; pick
                     <span className="font-bold text-white">
                       {weekdayShort(date)} {Number(date.slice(8))}
                     </span>
-                    <span className="max-w-40 truncate">{events.length === 1 && events[0] ? who(events[0]) : `${events.length} interviews`}</span>
+                    <span className="max-w-40 truncate">{events.length === 1 && events[0] ? `${who(events[0])}${events[0].paused ? " · paused" : ""}` : `${events.length} interviews`}</span>
                   </Link>
                 </li>
               ))}

@@ -292,9 +292,9 @@ export default async function InterviewDossierPage({ params }: { params: Promise
 
       <aside className="dossier-noprint space-y-3 text-sm lg:sticky lg:top-[calc(var(--pinned-top,0px)+1rem)]">
         <MetricCard
-          label={p.isPast ? "Took place" : "Starts"}
+          label={p.paused ? "On hold" : p.isPast ? "Took place" : "Starts"}
           icon={<Clock />}
-          value={countdown(p.today, p.round.date)}
+          value={p.paused ? "Paused" : countdown(p.today, p.round.date)}
           detail={`Prep ${p.prep.filter((x) => x.done).length} of ${p.prep.length} done`}
         />
         {p.sheet?.sources.length ? (

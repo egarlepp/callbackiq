@@ -22,6 +22,7 @@ import {
   rankSimilar,
   type MatchLevel,
 } from "./similar";
+import { pausedInterviewIds } from "./paused-rounds";
 
 /*
  * Questions to ask: the user's own library of questions for the interviewer,
@@ -974,12 +975,13 @@ export interface UpcomingInterview {
   company: string | null;
 }
 
-/** Interviews from today on, soonest first. */
+/** Interviews from today on, soonest first, paused ones left out. */
 export function upcomingInterviews(
   db: DbExecutor,
   today: string,
   limit = 40,
 ): UpcomingInterview[] {
+  const paused = pausedInterviewIds(db);
   return db
     .select({
       roundId: interviewRounds.id,
@@ -995,8 +997,9 @@ export function upcomingInterviews(
     .leftJoin(companies, eq(companies.id, roles.companyId))
     .where(gte(interviewRounds.date, today))
     .orderBy(asc(interviewRounds.date), asc(interviewRounds.time))
-    .limit(limit)
-    .all();
+    .all()
+    .filter((r) => !paused.has(r.roundId))
+    .slice(0, limit);
 }
 
 export interface KindedInterview extends UpcomingInterview {

@@ -137,6 +137,7 @@ export function pipelineSummary(db: AppDatabase, today: string): PipelineSummary
   for (const j of jobs) {
     if (j.stage === "closed") continue;
     if (j.nextRound) continue; // An interview is booked, so it is not quiet.
+    if (j.pausedRound) continue; // You put it on hold, so silence is expected.
     const dates = [localIsoDate(j.createdAt), ...(byJob.get(j.id) ?? []).map((e) => e.date)];
     if (j.lastRound) dates.push(j.lastRound.date);
     const latest =

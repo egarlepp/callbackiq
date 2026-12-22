@@ -3,6 +3,7 @@ import type { AppDatabase } from "../db/client";
 import { calendarLinks, companies, hiringSteps, interviewRounds, roles } from "../db/schema";
 import { localIsoDate } from "../jobs/calendar";
 import { dueDate } from "../jobs/prep";
+import { pausedInterviewIds } from "./paused-rounds";
 
 /*
  * When an interview is over, so the app can ask "How did it go?" and stop
@@ -88,6 +89,7 @@ export interface FinishedInterview {
  */
 export function debriefsToAsk(db: AppDatabase, now: Date, dismissed: ReadonlySet<string> = new Set()): FinishedInterview[] {
   const today = localIsoDate(now);
+  const paused = pausedInterviewIds(db);
   const rows = db
     .select({ id: interviewRounds.id, roleId: interviewRounds.roleId, name: interviewRounds.name, date: interviewRounds.date, time: interviewRounds.time, title: roles.title, company: companies.name })
     .from(interviewRounds)
@@ -95,7 +97,7 @@ export function debriefsToAsk(db: AppDatabase, now: Date, dismissed: ReadonlySet
     .leftJoin(companies, eq(roles.companyId, companies.id))
     .where(and(isNull(interviewRounds.debriefedAt), gte(interviewRounds.date, dueDate(today, DEBRIEF_PROMPT_DAYS + 1)), lte(interviewRounds.date, today), ne(roles.stage, "closed")))
     .all()
-    .filter((r) => !dismissed.has(r.id));
+    .filter((r) => !dismissed.has(r.id) && !paused.has(r.id));
   const ends = roundEnds(db, rows);
   const oldest = now.getTime() - DEBRIEF_PROMPT_DAYS * 86_400_000;
   return rows

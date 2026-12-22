@@ -34,6 +34,7 @@ import {
 import { DEFAULT_INTERVIEWER_ROLES, webLinkSchema } from "./jobs";
 import { readInterviewerProfile } from "./cheat-sheets";
 import { detailsForPeople, type PersonDetailView } from "./person-details";
+import { pausedByJob, pausedInterviewIds, type PausedRound } from "./paused-rounds";
 
 /*
  * Companies and the people who work there. A company is the existing
@@ -566,6 +567,8 @@ export interface CompanyJob {
   /** Regions the job covers, such as "EMEA" or "NAM East". */
   regions: string[];
   interviews: number;
+  /** Its first round on hold. */
+  pausedRound: PausedRound | null;
   nextInterview: { name: string; date: string } | null;
 }
 
@@ -593,7 +596,7 @@ export function getCompanyPage(db: AppDatabase, companyId: string, today: string
   const jobRows = db.select().from(roles).where(eq(roles.companyId, companyId)).all();
   const rounds = jobRows.length
     ? db
-        .select({ roleId: interviewRounds.roleId, name: interviewRounds.name, date: interviewRounds.date })
+        .select({ id: interviewRounds.id, roleId: interviewRounds.roleId, name: interviewRounds.name, date: interviewRounds.date })
         .from(interviewRounds)
         .where(
           inArray(
@@ -604,10 +607,12 @@ export function getCompanyPage(db: AppDatabase, companyId: string, today: string
         .orderBy(asc(interviewRounds.date))
         .all()
     : [];
+  const onHold = pausedByJob(db);
+  const paused = pausedInterviewIds(db);
   const jobs = jobRows
     .map((j): CompanyJob => {
       const mine = rounds.filter((r) => r.roleId === j.id);
-      const next = mine.find((r) => r.date >= today) ?? null;
+      const next = mine.find((r) => r.date >= today && !paused.has(r.id)) ?? null;
       return {
         roleId: j.id,
         title: j.title,
@@ -615,6 +620,7 @@ export function getCompanyPage(db: AppDatabase, companyId: string, today: string
         outcome: j.outcome,
         regions: j.regions,
         interviews: mine.length,
+        pausedRound: onHold.get(j.id) ?? null,
         nextInterview: next ? { name: next.name, date: next.date } : null,
       };
     })

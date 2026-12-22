@@ -7,6 +7,7 @@ describe("round phase", () => {
     expect(roundPhase("scheduled", "2026-12-18", "2026-12-18")).toBe("practice");
     expect(roundPhase("scheduled", "2026-12-20", "2026-12-18")).toBe("prepare");
     expect(roundPhase("to-schedule", null, "2026-12-18")).toBe("prepare");
+    expect(roundPhase("paused", "2026-12-10", "2026-12-18")).toBe("prepare");
     expect(roundPhase("skipped", null, "2026-12-18")).toBeNull();
   });
 
@@ -14,6 +15,8 @@ describe("round phase", () => {
     expect(currentRoundId([{ id: "a", state: "done" }, { id: "b", state: "to-schedule" }, { id: "c", state: "scheduled" }])).toBe("c");
     expect(currentRoundId([{ id: "a", state: "done" }, { id: "b", state: "to-schedule" }])).toBe("b");
     expect(currentRoundId([{ id: "a", state: "done" }, { id: "b", state: "skipped" }])).toBe("a");
+    expect(currentRoundId([{ id: "a", state: "done" }, { id: "b", state: "paused" }, { id: "c", state: "to-schedule" }])).toBe("b");
+    expect(currentRoundId([{ id: "a", state: "paused" }, { id: "b", state: "scheduled" }])).toBe("b");
     expect(currentRoundId([])).toBeNull();
   });
 });

@@ -233,7 +233,7 @@ describe("a job's hiring process", () => {
     const steps = listProcess(db, roleId, TODAY);
     expect(steps[1]).toMatchObject({ state: "skipped", skipReason: "Not needed", isFinal: true, kind: null });
     expect(steps[2]).toMatchObject({ name: "Team round table", minutes: 60, format: "onsite" });
-    expect(processCounts(steps)).toEqual({ total: 3, done: 0, scheduled: 0, toSchedule: 3, skipped: 1 });
+    expect(processCounts(steps)).toEqual({ total: 3, done: 0, scheduled: 0, toSchedule: 3, paused: 0, skipped: 1 });
     restoreStep(db, z);
     expect(processCounts(listProcess(db, roleId, TODAY)).toSchedule).toBe(4);
     expect(() => addStep(db, roleId, { kind: "nope" })).toThrow(/Pick a kind/);

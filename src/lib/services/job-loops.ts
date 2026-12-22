@@ -141,7 +141,7 @@ const lookOf = (jobs: readonly JobSummary[]) => {
 function prepareWhen(l: JobLoop, today: string, jobsById: Map<string, JobSummary>): { when: string; late: boolean } {
   const round = l.focus.round;
   if (round?.state === "booked") return { when: `interview ${relativeDay(today, round.date).toLowerCase()}`, late: false };
-  if (round?.state === "unbooked") return { when: `${round.name} not booked yet`, late: false };
+  if (round?.state === "unbooked") return { when: `${round.name} ${round.paused ? "paused" : "not booked yet"}`, late: false };
   const job = l.focus.job ? jobsById.get(l.focus.job.roleId) : undefined;
   return { when: job?.lastRound ? `last interview ${formatDate(job.lastRound.date)}` : "no interview booked", late: false };
 }
@@ -223,7 +223,9 @@ export function crossLoop({ jobs, loops, due, general, bankNext, today }: CrossL
             when:
               round.state === "booked"
                 ? `${formatDate(round.date)}${round.time ? ` at ${formatTime(round.time)}` : ""} · ${relativeDay(today, round.date).toLowerCase()}`
-                : "not booked yet",
+                : round.paused
+                  ? "paused"
+                  : "not booked yet",
             company: leadJob.company ?? leadJob.title,
             look: look(leadJob.roleId),
             href: `/jobs/${encodeURIComponent(leadJob.roleId)}#loop`,

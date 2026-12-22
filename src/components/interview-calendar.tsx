@@ -56,7 +56,7 @@ export function InterviewCalendar({
   const weeks = monthGrid(month);
   const byDate = new Map<string, CalendarEvent[]>();
   for (const e of events) byDate.set(e.date, [...(byDate.get(e.date) ?? []), e]);
-  const label = (e: CalendarEvent) => `${e.name}, ${e.company ?? e.title}${e.time ? ` at ${formatTime(e.time)}` : ""}`;
+  const label = (e: CalendarEvent) => `${e.name}, ${e.company ?? e.title}${e.time ? ` at ${formatTime(e.time)}` : ""}${e.paused ? " (paused)" : ""}`;
   const navLink = "grid size-8 place-items-center rounded-md text-on-brand hover:bg-navy-line hover:text-white";
   const thisMonth = monthParam(month) === today.slice(0, 7);
   const possibleOn = (date: string) => invites?.possible?.get(date) ?? [];

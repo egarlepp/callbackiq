@@ -12,7 +12,9 @@ import {
   ListChecks,
   MessagesSquare,
   NotebookPen,
+  Pause,
   Pencil,
+  Play,
   Plus,
   Route,
   RotateCcw,
@@ -36,6 +38,8 @@ import { personHref } from "@/lib/links";
 import type { CompanyPerson } from "@/lib/jobs/step-who";
 import type { ProcessProposal } from "@/lib/db/schema";
 import { formatDate, formatTime } from "@/lib/jobs/calendar";
+import { roundHistory } from "@/lib/jobs/round-history";
+import { currentRoundId } from "@/lib/jobs/round-phase";
 import { ROUND_FORMAT_LABELS, ROUND_FORMATS, ROUND_GROUP_LABELS, ROUND_GROUPS, ROUND_KINDS, roundFormatsLabel, roundKind } from "@/lib/jobs/round-catalog";
 import { STEP_STATE_LABELS, type StepView } from "@/lib/services/hiring-process";
 import {
@@ -48,9 +52,11 @@ import {
   discardProposalAction,
   linkStepAction,
   moveStepAction,
+  pauseStepAction,
   readProcessAction,
   refreshInvitesAction,
   restoreStepAction,
+  resumeStepAction,
   skipStepAction,
   updateStepAction,
 } from "../../process-actions";
@@ -116,6 +122,7 @@ const STATE_CHIP: Record<StepView["state"], string> = {
   done: "bg-people-soft text-people",
   scheduled: "bg-process-soft text-process",
   "to-schedule": "border border-dashed border-muted text-muted",
+  paused: "bg-product-soft text-product",
   skipped: "border border-line-2 text-muted",
 };
 
@@ -123,7 +130,7 @@ const linkClass = "inline-flex items-center gap-1.5 text-sm font-bold text-accen
 
 function whenLabel(s: StepView): string {
   if (s.interview) return formatDate(s.interview.date);
-  return s.state === "skipped" ? "Not needed" : s.state === "done" ? "Done, no date" : "Not booked";
+  return s.state === "skipped" ? "Not needed" : s.state === "done" ? "Done, no date" : s.state === "paused" ? "On hold, not booked" : "Not booked";
 }
 
 function KindOptions() {
@@ -475,6 +482,34 @@ function StepPanel({
               ) : null}
             </div>
           ) : null}
+          {step.state === "paused" ? (
+            <form action={resumeStepAction.bind(null, p.roleId, step.id)} className="space-y-2.5">
+              <div className="text-xs font-bold tracking-wider text-product uppercase">Paused</div>
+              <p className="text-muted">
+                {iv ? "On hold. It keeps its date and prep, but does not count as coming up until you resume it." : "On hold. Resume it when the process moves again, then book it."}
+              </p>
+              {iv && iv.date < p.today ? (
+                <p className="text-ink">
+                  Its date has passed, so resuming it now would count it as done. If it did not happen,{" "}
+                  <Link href={`/jobs/${p.roleId}?open=round-${iv.id}#round-${iv.id}`} title="Change this interview's date" className="font-bold text-accent-text underline">
+                    set the new date first
+                  </Link>
+                  .
+                </p>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <SubmitButton title="Take this round off hold" icon={<Play />} pending="Saving…">
+                  Resume
+                </SubmitButton>
+                {page ? (
+                  <Link href={page} className={linkClass}>
+                    <CalendarDays aria-hidden />
+                    Open the interview page
+                  </Link>
+                ) : null}
+              </div>
+            </form>
+          ) : null}
           {step.state === "skipped" ? (
             <form action={restoreStepAction.bind(null, p.roleId, step.id)} className="space-y-2">
               <div className="text-xs font-bold tracking-wider text-accent-text uppercase">Skipped</div>
@@ -522,6 +557,14 @@ function StepPanel({
           </form>
         ) : null}
         {step.state === "to-schedule" || step.state === "scheduled" ? (
+          <form action={pauseStepAction.bind(null, p.roleId, step.id)}>
+            <button title="Put this round on hold; it stays in the process and shows as paused until you resume it" type="submit" className={linkClass}>
+              <Pause aria-hidden />
+              Pause
+            </button>
+          </form>
+        ) : null}
+        {step.state === "to-schedule" || step.state === "scheduled" || step.state === "paused" ? (
           <form action={doneStepAction.bind(null, p.roleId, step.id)}>
             <button title="Mark this round as done" type="submit" className={linkClass}>
               <CheckCircle2 aria-hidden />
@@ -741,7 +784,8 @@ export function ProcessCard(p: ProcessCardProps) {
     total: steps.filter((s) => s.state !== "skipped").length,
   };
   const linkable = steps.flatMap((s) => (s.source === "interview" && s.state === "scheduled" && s.interview ? [{ id: s.interview.id, label: `${s.name}, ${formatDate(s.interview.date)}` }] : []));
-  const strip: StripStep[] = steps.map((s) => ({
+  const strip: StripStep[] = steps.map((s, i) => ({
+    history: roundHistory(steps, i, p.today) ?? undefined,
     id: s.id,
     number: s.number,
     name: s.name,
@@ -753,10 +797,10 @@ export function ProcessCard(p: ProcessCardProps) {
     artifacts: p.artifacts?.get(s.id)?.length ?? 0,
     phase: p.phases?.get(s.id) ?? null,
   }));
+  const currentId = currentRoundId(steps);
   const initial =
     (p.open && steps.find((s) => s.id === p.open)?.id) ??
-    steps.find((s) => s.state === "scheduled")?.id ??
-    steps.find((s) => s.state === "to-schedule")?.id ??
+    currentId ??
     steps.at(-1)?.id ??
     null;
   const empty = steps.length === 0;
@@ -773,6 +817,7 @@ export function ProcessCard(p: ProcessCardProps) {
         <ProcessStrip
           steps={strip}
           initialId={initial}
+          currentId={currentId}
           stretch={p.bare}
           trailing={p.bare ? <AddRoundsButton initialOpen={empty} /> : undefined}
           panels={steps.map((s, i) => (

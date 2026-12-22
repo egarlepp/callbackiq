@@ -500,8 +500,14 @@ job also sets its company.
 
   **Home** lists every open job with its next and last interview.
 - **Rounds: the hiring process.** The round chips show every step it takes to get the job, from
-  the first call to the offer, booked or not: **Done**, **Scheduled**, **To schedule** or
-  **Skipped**. Under **Prep by round** each round shows who it is with, when, what that kind of
+  the first call to the offer, booked or not: **Done**, **Scheduled**, **To schedule**, **Paused**
+  or **Skipped**. Finished rounds shrink and fade; hover over one to see when it started (the day
+  the round before it was held) and when it was completed. Under **Prep by round** a timeline runs
+  below the rounds, solid up to where you are now, with a symbol on it for each round: a check for
+  completed, play for the active one, pause for one on hold. **Pause** puts a round on hold when the
+  process stalls: the job then shows **Paused** on Home and in the job lists, and a booked interview
+  keeps its date but no longer counts as coming up. **Resume** takes it off hold, and so does
+  booking it. Under **Prep by round** each round shows who it is with, when, what that kind of
   round usually tests, how many bank questions are tagged for it, its prep, and links to its
   interview page, cheat sheet and debrief. To sketch the process before you know dates or people,
   use the **+** at the end of the row of rounds: type each round's name and press Enter, one after

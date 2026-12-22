@@ -32,8 +32,8 @@ export interface FocusJob {
 export type NextRound =
   /** Booked: the interview is on the calendar. */
   | { state: "booked"; number: number; name: string; roundId: string; date: string; time: string | null; people: string[] }
-  /** Known from the hiring process but not booked yet. */
-  | { state: "unbooked"; number: number; name: string; stepId: string; format: string | null; who: string[]; minutes: number | null }
+  /** Known from the hiring process but not booked yet, or on hold. */
+  | { state: "unbooked"; paused: boolean; number: number; name: string; stepId: string; format: string | null; who: string[]; minutes: number | null }
   /** Nothing known about the next round. */
   | { state: "unset"; number: number };
 
@@ -74,7 +74,7 @@ export function focusJobs(jobs: readonly JobSummary[]): FocusJob[] {
     .map(({ job }) => ({ roleId: job.id, title: job.title, company: job.company, companyId: job.companyId, nextDate: job.nextRound?.date ?? null }));
 }
 
-/** The job's next round from its hiring process: the first booked step, else the first step still to book. */
+/** The job's next round from its hiring process: the first booked step, else the first step still to book or paused. */
 export function nextRoundOf(steps: readonly StepView[], ended: ReadonlySet<string> = new Set()): NextRound {
   const active = steps.filter((s) => s.state !== "skipped");
   // A round booked for today that is already over is not next any more.
@@ -90,10 +90,11 @@ export function nextRoundOf(steps: readonly StepView[], ended: ReadonlySet<strin
       people: booked.interview.people.length ? booked.interview.people.map((p) => p.name) : booked.whoList.map((w) => w.name),
     };
   }
-  const toBook = active.find((s) => s.state === "to-schedule");
+  const toBook = active.find((s) => s.state === "to-schedule" || s.state === "paused");
   if (toBook) {
     return {
       state: "unbooked",
+      paused: toBook.state === "paused",
       number: active.indexOf(toBook) + 1,
       name: toBook.name,
       stepId: toBook.id,
