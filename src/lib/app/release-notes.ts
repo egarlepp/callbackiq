@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.77.2",
+    date: "2026-12-22",
+    summary: "Small hardening of backups, framing and the build's secret scan.",
+    groups: [
+      {
+        area: "Security",
+        items: [
+          "A restored backup can no longer ask for an unreasonable amount of work to unlock, which could have stalled a restore.",
+          "The app refuses to be embedded in another website's frame, so its buttons cannot be hidden behind a decoy page.",
+          "The build's secret scanner is now verified by checksum before it runs.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.77.1",
     date: "2026-12-22",
     summary: "The app only answers requests addressed to this computer.",

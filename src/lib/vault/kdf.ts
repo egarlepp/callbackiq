@@ -8,9 +8,11 @@ const ARGON2ID = 2;
 
 export const kdfParamsSchema = z.object({
   algorithm: z.literal("argon2id"),
-  /** Memory in KiB. */
-  memoryCost: z.number().int().min(1024),
-  timeCost: z.number().int().min(1),
+  // Maxima bound the work a restored backup's own keyfile can ask for, so a
+  // hostile file cannot force an Argon2 derivation that exhausts memory or hangs.
+  /** Memory in KiB, capped at 1 GiB. */
+  memoryCost: z.number().int().min(1024).max(1024 * 1024),
+  timeCost: z.number().int().min(1).max(20),
   parallelism: z.number().int().min(1).max(16),
   salt: z.base64(),
 });
