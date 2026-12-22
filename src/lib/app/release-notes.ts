@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.75.0",
+    date: "2026-12-22",
+    summary: "See how much space the app uses, and where it is on your computer.",
+    groups: [
+      {
+        area: "Settings",
+        items: [
+          "Storage is a new Settings section: the total size of your data, split into the database, documents, pictures, interview recordings, practice recordings and speech models.",
+          "It shows the full path of the app folder, the data folder, the database and the stored files, each with a Copy button.",
+          "Speech models kept outside the data folder, such as Handy's, are listed separately and not counted.",
+          "The app's own size is shown too: installed packages, build cache and code, plus the free space left on the drive.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.74.0",
     date: "2026-12-22",
     summary: "Company research works with every online AI service, not only Claude.",

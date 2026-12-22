@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, Button, Field, inputClass } from "@/components/ui";
 import { BACKUP_EXTENSION, RESTORE_CONFIRM_WORD } from "@/lib/backup/constants";
+import { formatBytes } from "@/lib/format-bytes";
 import { discardBackupAction, restoreBackupAction, type RestoreFormState } from "./actions";
 
 interface StagedSummary {
@@ -21,12 +22,6 @@ interface StagedSummary {
 }
 
 const when = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
-
-function formatBytes(n: number): string {
-  if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
-  if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`;
-  return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`;
-}
 
 /**
  * Restore in two steps: upload the file (checked, nothing decrypted), then
