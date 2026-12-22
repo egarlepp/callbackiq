@@ -91,7 +91,7 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   change that. Every call is listed under
   [What is sent to Claude](#what-is-sent-to-claude). Each happens only when you
   press the button for it. Audio is never sent.
-- **Other AI services.** In Settings, AI models you can add other services
+- **Other AI services.** In Settings, AI models and usage you can add other services
   with an OpenAI-style API (OpenAI, OpenRouter, Groq, Gemini, xAI, or a server
   of your own) and models on this computer (Ollama, LM Studio), then pick a
   model for each task. A task sent to one of them sends that service exactly
@@ -99,8 +99,8 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   computer keeps it on this computer. Their keys are sealed with the Claude
   key in `data/settings/claude.json`, are sent only to the address you gave,
   and are never sent over plain http except to this computer (localhost or
-  127.0.0.1). The web-search tasks (company brief and its added topics, cheat sheet
-  research) always run on Claude. Adding a service, or Refresh models, fetches its
+  127.0.0.1). The web-search tasks (company brief and its added topics, company details,
+  cheat sheet research) always run on Claude. Adding a service, or Refresh models, fetches its
   `/models` list, which sends only the key.
 - **Web search.** A company brief sends only the company name, the role title
   if you pick one, and any Dig deeper topics you tick and phrase you type. The research step of a generated cheat sheet also
@@ -148,7 +148,7 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   a link whose site allows it, or pressing Show page, loads the page from its
   site in a sandboxed frame, with no referrer.
 - **Speech-to-text models.** Only when you press Download beside a model under
-  Download a model in Settings, Speech: one model file is downloaded from the
+  Models and where each is used in Settings, Speech model: one model file is downloaded from the
   handy-computer models on Hugging Face (huggingface.co), at a revision pinned
   in `src/lib/speech/downloads.ts`, or from Handy's mirror (blob.handy.computer)
   if that fails. It must match the pinned SHA-256 and size or it is deleted. No

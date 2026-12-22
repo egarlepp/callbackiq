@@ -1,8 +1,9 @@
 # CallbackIQ setup and usage guide
 
 This guide takes you from a fresh Windows PC to a full practice routine: install, first run, the
-recommended working order, and what each feature costs and sends. It is written for Windows
-(PowerShell); macOS and Linux differ only in the install commands.
+recommended working order, and what each feature costs and sends. You do not need to code: Part 1 is
+a few commands to copy. It is written for Windows (PowerShell); macOS and Linux differ only in the
+install commands. The app is in English only for now.
 
 The app also has a short, live version of the working order at **Guide** (`/guide`), which ticks
 off each step from your own data. This file is the full reference.
@@ -33,12 +34,15 @@ off each step from your own data. This file is the full reference.
 | Git | Download and update the app | `winget install Git.Git` | `git --version` |
 | ffmpeg | Converts recordings for local transcription | `winget install Gyan.FFmpeg` | `ffmpeg -version` |
 | Chrome or Edge | The app runs in your browser; microphone and read-aloud | Usually already installed | |
-| Handy (optional) | Downloads the local speech models CallbackIQ reuses | [Handy releases](https://github.com/cjpais/Handy/releases) | Handy, Settings, Models |
+| Handy (optional) | A separate dictation app. If you already use it, CallbackIQ reuses its speech models; without it, CallbackIQ downloads one itself (see [2.3](#23-choose-a-speech-model)) | [Handy releases](https://github.com/cjpais/Handy/releases) | Handy, Settings, Models |
 | gitleaks (optional) | Lets the pre-commit hook scan for secrets if you change code | [gitleaks install options](https://github.com/gitleaks/gitleaks#installing) | `gitleaks version` |
 
 Close and reopen PowerShell after installing, so the new programs are on your PATH.
 
-You also need a Claude API key from the [Claude Console](https://console.anthropic.com/settings/keys).
+For the AI features you also need one AI service: a Claude API key from the
+[Claude Console](https://console.anthropic.com/settings/keys) (recommended), a key for another
+service, or a model running on this computer (see [2.2](#22-add-your-claude-api-key)). Company
+research and generated cheat sheets need the Claude key, because they search the web.
 A Claude Pro or Max chat subscription is not an API key, but some plans include monthly API credits
 you can claim into a Console organization; check claude.ai, Settings, Billing.
 
@@ -182,7 +186,7 @@ Parakeet model, a Whisper "small" model, any Whisper, Qwen3-ASR, then anything e
 | --- | --- | --- |
 | Parakeet (preferred) | Fast, accurate English on a CPU | Pace, fillers and long pauses |
 | Whisper | Widely used, many sizes | Pace and fillers; pauses only between sentences |
-| Qwen3-ASR | Accurate, 30 languages | Pace and fillers; no pause figures |
+| Qwen3-ASR | Accurate; also run in English here | Pace and fillers; no pause figures |
 
 **A model for each use.** The steps across the top of the page (Get a model, Choose for each
 use, Check it works, Review runs) turn green when done and amber when there is something to do;
@@ -319,17 +323,14 @@ needed and click **Book from this invite**. The invite is then followed like one
 Calendar invites. If no calendar is connected, Book it links to **Settings, Calendars**; you can
 always type the date and time instead.
 
-**Possible interviews on Home.** Calendars are read when you unlock, when you open Home and they
-were last read more than 10 minutes ago, and when you click the Refresh button on the Home
-calendar. The invites that look like interviews are kept (encrypted) between reads, so they show
-as soon as you unlock.
-
 **Possible interviews on Home.** Days on the Home calendar with an invite that looks like an
 interview, or matches one of your jobs, and is not on a job yet get a dotted circle. Hover the day
 to see the invites; the line under the calendar opens Calendar invites to add one to a job.
+Calendars are read when you unlock, when you open Home and they were last read more than 10 minutes
+ago, and when you click the Refresh button on the Home calendar. The invites that look like
+interviews are kept (encrypted) between reads, so they show as soon as you unlock.
 
-**When an invite changes.** Calendars are read when you unlock and when you click **Refresh**. If
-an interview you added moves, its date and time follow the invite and it is flagged ("Moved from
+**When an invite changes.** If an interview you added moves, its date and time follow the invite and it is flagged ("Moved from
 ... to ...") on the job's page, on Calendar invites and under the Home calendar until you click
 **Got it**. If it is cancelled, or disappears from the calendar before it happens, it is flagged
 but kept: delete it on the job's page if it is not happening, or click **Stop following the
@@ -376,14 +377,14 @@ you added from it.
 
 ## Part 3. The working order
 
-The header groups pages in the order you work: **Jobs** (companies, jobs, job descriptions,
-calendar invites), **Interviews** (before the call: cheat sheets and questions to ask; after it:
+The header groups pages in the order you work: **Jobs** (jobs and their job descriptions,
+companies, calendar invites, roles), **Interviews** (before the call: cheat sheets and questions to ask; after it:
 import a transcript, thank-you notes, lessons learned), **Questions** (the bank, categories,
-patterns and **My best answers**), **Calibrate** (the story map, and **Scoring**: rubrics, review
+patterns, **My best answers** and **Stories**), **Calibrate** (the story map, and **Scoring**: rubrics, review
 scores and the scorer check, as three tabs), then **Practice** (drill, practice out loud, mock
 interviews and **Progress**). Your photo at the top right opens a
-menu with **Profile**, **Settings** and **Guide**. The **Setup** card on Home and the **Guide**
-page show what is still missing.
+menu with **Profile**, **Settings** and **Guide**. The **Setup and progress** row on Home and
+the **Guide** page show what is still missing.
 
 The navy bar under the header starts with the menu the page is in (for example **Interviews ›
 Imports** or **Questions › My best answers**), then the page's own steps (**Jobs › Fernbrook
@@ -436,8 +437,10 @@ job also sets its company.
   round, each with a mic to answer it out loud, and a drill of all of them. **Prove** holds what is
   owed (debriefs, thank-you notes, late prep) and your last scored answer. **Your jobs** shows a
   ring per P for each job and its one next step, and each job's page has its own loop with the
-  round's stage (Before the round, Day of, After the round). The **Setup** card lists only the
-  steps still to do and disappears once setup is complete.
+  round's stage (Before the round, Day of, After the round). **Setup and
+  progress**, a row in the banner above Readiness, Pipeline and Momentum, shows how far along you
+  are and the next step, with **Do it** to open it. It goes away once every Set up and Prepare step
+  is done.
 - **The loop elsewhere.** Menu icons are tinted green (Prepare), blue (Practice) or amber (Prove).
   An interview's tabs carry theirs: Before the call is Prepare, Live is Practice, After the call is Prove.
   **Progress** opens with **By the loop**, and the in-app Guide groups its working steps the same way.
@@ -488,7 +491,7 @@ job also sets its company.
     **Links** keeps web pages with a title, a note and a round, next to the job posting and company
     website from the job's details; a site that refuses to be shown inside another app opens in a new tab.
   - **Lessons**: how your lessons learned went in this job's own rounds (see
-    [Lessons on a job](#step-8-save-your-best-answers-and-drill-them)).
+    [Lessons on a job](#step-7-write-your-best-answers)).
   - **About**: three tabs. **Job Fit** shows the job description laid out in Markdown, with **Your
     summary** and **What's in it for me** in folding boxes; **This job** has the arrangement, region
     and links; **This company** has the details research found (HQ, website, summary, founded,
@@ -551,13 +554,29 @@ job also sets its company.
   **Fill in from the transcript** has Claude read the transcript and fill in *What they asked and
   what you discussed* as a short synopsis (one line per topic) plus any next steps they mentioned.
   It stays a draft until you check it and press **Save debrief**.
-- **Prep checklist.** The job's page counts down to the next interview with dated steps: analyze the
-  job description and read a company brief a week out, practice and pick your stories, a mock
-  interview three days out, the cheat sheet and questions to ask two days out, logistics, then the
-  debrief and thank-you notes. Steps the app can see (an analysis, a brief, practice or a mock for
-  the role in the 30 days before, a cheat sheet for the interview or its round, a debrief) tick
-  themselves; tick the rest by hand, and add your own. Each round's checklist sits with that round
-  under **Prep by round** (a round not booked yet has no checklist until it has a date). Open steps come first and completed ones fold away at the bottom.
+- **Prep steps for each round.** Each booked round has its own **Prep steps** under **Prep by
+  round**, built for that kind of round (a case study and a recruiter screen do not share a list) or
+  from what the round's documents ask for once the AI has read them. Every round also has the
+  cheat sheet, the logistics check, the debrief and the thank-you notes. The steps are a board with
+  a column per day counting back from the interview and today marked. The **Do now** line above it
+  names the step to do first, with **Mark done** and what comes next. A finished day folds into a
+  thin strip; click it to open it again. The **Show** pills pick out one kind of step: Kind,
+  Document, Yours or Every round. A round not booked yet has no board until it has a date.
+  - Steps the app can see (a cheat sheet for the interview, a practice answer, a debrief) tick
+    themselves; tick the rest by hand. Job-wide steps (your CV, the job description, the company
+    brief) count once, on the job's first booked round.
+  - **Edit steps** lets you reword a step, change its day, move it, take it off, bring it back or
+    add your own. **Reset to the typical steps** undoes that and keeps your ticks. **Use these for
+    every round of that kind** saves the days, the order and the steps you added or took off for
+    every job; **Roles**, Rounds shows what is saved for a kind and can clear it.
+- **Pause a round or a whole job.** When a process stalls, press the pause button beside the round's
+  name, or the one at the top of the job's page or beside its stage in the jobs tables. A paused
+  round or job keeps everything, including its dates, shows **Paused** and for how long, and stops
+  counting as coming up or asking for prep. Press it again to resume; booking a paused round
+  resumes it too.
+- **The rounds timeline.** Under **Prep by round**, a line below the rounds is solid up to where you
+  are now, with a symbol for each completed, active, paused, booked or skipped round. Finished
+  rounds shrink; hover over one for when it started and was completed.
   A step whose date has passed shows as **Do now**; it only turns **Overdue** once the interview is
   less than 24 hours away, since invites often arrive a day or two ahead. Debrief and thank-you
   notes are overdue once their own date passes.
@@ -1435,8 +1454,10 @@ downloads as a ZIP of CSV files. That file is not encrypted, so keep it somewher
 
 ### What it costs
 
-The app is free. The only running cost is your Claude API usage, billed to your Console
-organization at [Anthropic's API prices](https://www.anthropic.com/pricing#api).
+The app is free. The only running cost is the AI you use. With Claude, that is billed to your Console
+organization at [Anthropic's API prices](https://www.anthropic.com/pricing#api). A task you give to
+another online service is billed by that service, and one you give to a model on this computer costs
+nothing per use. The table assumes Claude.
 
 | Action | Sends to Claude | Relative cost |
 | --- | --- | --- |
@@ -1464,6 +1485,14 @@ organization at [Anthropic's API prices](https://www.anthropic.com/pricing#api).
 | Suggest prep questions | The job's brief, the round's name, interviewers' roles and the questions asked (not your answers) | Small, per interview |
 | Draft best answers (on an interview) | Each question, your answer and your verified facts | Small, per question |
 | Cheat sheet import of a PDF or plain text | The sheet's text, to sort it into sections | A few cents |
+| Clean up with AI | One question, your answer, your key points and verified facts | Small, per answer |
+| AI answers (Question bank) | The ticked questions and your verified facts | Small, per question |
+| Draft stories | Your best answers that have no story yet | Small to medium, per run |
+| Check a call against your lessons | Your lessons and the call's transcript | Small to medium, per call |
+| Dig deeper, or Fill details, on a company | The company's name and the topic; web searches | Searches plus tokens |
+
+[SECURITY.md](../SECURITY.md#what-is-sent-to-claude) has the complete list, with exactly what each
+one sends.
 
 When a practice session, mock interview or thank-you draft is for a job, that job's brief (see
 Step 1, "What Claude sees") goes with it. Scoring itself never gets the brief, so scores stay
@@ -1483,11 +1512,13 @@ plan credits or discounts change what you are billed, so your actual bill is on 
 ### What leaves your PC
 
 - **Stays on your PC, encrypted:** the database, every uploaded file and recording, your notes,
-  briefs, cheat sheets, job details (pay, cover letters, interview dates), the Claude usage log,
-  the API key and calendar links. Audio is never sent anywhere when a local speech model is set up.
+  briefs, cheat sheets, job details (pay, cover letters, interview dates), the AI usage log,
+  your AI service keys and calendar links. Audio is never sent anywhere when a local speech model is set up.
 - **Sent to Claude, only when you press the button for it:** the text listed in the table above.
   Anthropic handles it under its API data-retention policy. [SECURITY.md](../SECURITY.md#what-is-sent-to-claude)
   lists every Claude call and marks which are optional.
+- **Sent to another AI service, only if you add one:** the text of the tasks you give to it, under
+  that service's own terms. A model on this computer (Ollama, LM Studio) keeps that text here.
 - **Prompt packs** for cheat sheets are not sent by the app: you paste them into claude.ai, where
   your claude.ai account's terms apply.
 - **Questions and answers export** (Settings, Backup and export) writes a file that is **not
@@ -1513,7 +1544,7 @@ See [SECURITY.md](../SECURITY.md) for the encryption design and its known limits
 | `npm run setup` shows `[FAIL] Native packages` | A download was cut off, or antivirus held a file | Run `npm run setup` again; if it still fails, delete `node_modules` and retry |
 | `npm run setup:update` says the app is running | Port 3000 is in use | Stop the app with `Ctrl+C`, then run it again |
 | Back at the unlock screen | Auto-lock after idle time, or the server restarted | Unlock again; adjust `CALLBACKIQ_IDLE_LOCK_MINUTES` |
-| "Claude API key missing" on Home | No key in Settings or `.env.local` | Add it under Settings, Claude API |
+| "Claude API key missing" on Home | No key in Settings or `.env.local` | Add it under Settings, AI models and usage |
 | Key check fails | Key revoked, no credits, or a typo | Check the key and billing in the Claude Console |
 | Speech page finds no models | Handy has not downloaded one, or a custom folder | Settings, Speech model, Download beside Parakeet Unified English, or download Parakeet in Handy |
 | Transcription fails with an ffmpeg error | ffmpeg not on PATH | `winget install Gyan.FFmpeg`, reopen PowerShell, or set `FFMPEG_PATH` |
