@@ -17,6 +17,7 @@ import {
   type BriefUse,
 } from "@/lib/services/job-prep";
 import { logJobActivity, logRoundActivity } from "@/lib/services/job-activity";
+import { editPrepStep, movePrepStep, resetKindSteps, resetPrepSteps, savePrepStepsForKind, setPrepStepHidden } from "@/lib/services/prep-steps";
 import { writeDebriefSynopsis } from "@/lib/services/round-prep";
 import { dueDigests, saveDigestEdit, writeBriefDigests } from "@/lib/services/brief-digests";
 import { BRIEF_MODES, BRIEF_WEIGHTS, DIGEST_SECTIONS, OPTIONAL_BRIEF_SECTIONS } from "@/lib/jobs/brief";
@@ -56,34 +57,106 @@ const errorPath = (roleId: string, message: string, form?: FormData): string => 
   return page ? `${page}?tab=after&error=${encodeURIComponent(message)}#debrief` : withError(roleId, message);
 };
 
+/** Back to the round's prep steps; `edit` keeps the list in edit mode. */
+const prepPath = (roleId: string, roundId: string, opts: { edit?: boolean; ok?: string; error?: string } = {}) =>
+  `${jobPath(roleId)}?tab=prep&prep=${encodeURIComponent(roundId)}${opts.edit ? "&prepEdit=1" : ""}${opts.ok ? `&ok=${encodeURIComponent(opts.ok)}` : ""}${opts.error ? `&error=${encodeURIComponent(opts.error)}` : ""}#prep-${encodeURIComponent(roundId)}`;
+
 export async function togglePrepAction(roleId: string, roundId: string, stepId: string, done: boolean): Promise<void> {
   const ctx = await requireUnlocked();
   try {
-    setPrepDone(ctx.database.db, roundId, stepId, done);
     const step = roundPrep(ctx.database.db, roundId).find((s) => s.id === stepId);
+    setPrepDone(ctx.database.db, roundId, stepId, done);
     if (step) logRoundActivity(ctx.database.db, roundId, `${done ? "Prep done" : "Prep reopened"}: ${step.title}`);
   } catch (err) {
-    redirect(withError(roleId, friendlyError(err)));
+    redirect(prepPath(roleId, roundId, { error: friendlyError(err) }));
   }
-  redirect(`${jobPath(roleId)}?tab=prep&prep=${encodeURIComponent(roundId)}#prep-${encodeURIComponent(roundId)}`);
+  redirect(prepPath(roleId, roundId));
 }
 
 export async function addPrepStepAction(roleId: string, roundId: string, form: FormData): Promise<void> {
   const ctx = await requireUnlocked();
+  const edit = str(form, "edit") === "1";
   try {
     addPrepStep(ctx.database.db, roundId, { title: str(form, "title"), offsetDays: Number(str(form, "offsetDays") || "0") });
     logRoundActivity(ctx.database.db, roundId, `Added a prep step: ${str(form, "title")}`);
   } catch (err) {
-    redirect(withError(roleId, friendlyError(err)));
+    redirect(prepPath(roleId, roundId, { edit, error: friendlyError(err) }));
   }
-  redirect(`${jobPath(roleId)}?tab=prep&prep=${encodeURIComponent(roundId)}#prep-${encodeURIComponent(roundId)}`);
+  redirect(prepPath(roleId, roundId, { edit }));
 }
 
-export async function deletePrepStepAction(roleId: string, roundId: string, stepId: string): Promise<void> {
+export async function deletePrepStepAction(roleId: string, roundId: string, stepId: string, form?: FormData): Promise<void> {
   const ctx = await requireUnlocked();
   deletePrepStep(ctx.database.db, roundId, stepId);
   logRoundActivity(ctx.database.db, roundId, "Removed a prep step");
-  redirect(`${jobPath(roleId)}?tab=prep&prep=${encodeURIComponent(roundId)}#prep-${encodeURIComponent(roundId)}`);
+  redirect(prepPath(roleId, roundId, { edit: form ? str(form, "edit") === "1" : false }));
+}
+
+/** Rewords a prep step or moves its day, on this round. */
+export async function editPrepStepAction(roleId: string, roundId: string, stepId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    editPrepStep(ctx.database.db, roundId, stepId, { title: str(form, "title"), offsetDays: Number(str(form, "offsetDays") || "0") });
+    logRoundActivity(ctx.database.db, roundId, "Changed a prep step");
+  } catch (err) {
+    redirect(prepPath(roleId, roundId, { edit: true, error: friendlyError(err) }));
+  }
+  redirect(prepPath(roleId, roundId, { edit: true }));
+}
+
+/** Takes a prep step off this round's list, or brings it back. */
+export async function hidePrepStepAction(roleId: string, roundId: string, stepId: string, hidden: boolean): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    setPrepStepHidden(ctx.database.db, roundId, stepId, hidden);
+    logRoundActivity(ctx.database.db, roundId, hidden ? "Took a prep step off" : "Brought a prep step back");
+  } catch (err) {
+    redirect(prepPath(roleId, roundId, { edit: true, error: friendlyError(err) }));
+  }
+  redirect(prepPath(roleId, roundId, { edit: true }));
+}
+
+export async function movePrepStepAction(roleId: string, roundId: string, stepId: string, direction: "up" | "down"): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    movePrepStep(ctx.database.db, roundId, stepId, direction === "up" ? "up" : "down");
+  } catch (err) {
+    redirect(prepPath(roleId, roundId, { edit: true, error: friendlyError(err) }));
+  }
+  redirect(prepPath(roleId, roundId, { edit: true }));
+}
+
+/** Puts this round's prep steps back to the typical ones for its kind. Ticks and added steps stay. */
+export async function resetPrepStepsAction(roleId: string, roundId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    resetPrepSteps(ctx.database.db, roundId);
+    logRoundActivity(ctx.database.db, roundId, "Reset the prep steps to the typical ones");
+  } catch (err) {
+    redirect(prepPath(roleId, roundId, { edit: true, error: friendlyError(err) }));
+  }
+  redirect(prepPath(roleId, roundId, { edit: true, ok: "This round is back on the typical steps. Your ticks and the steps you added are kept." }));
+}
+
+/** Saves this round's prep steps as the steps for every round of its kind. */
+export async function savePrepStepsForKindAction(roleId: string, roundId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  let kind: string;
+  try {
+    kind = savePrepStepsForKind(ctx.database.db, roundId);
+    logRoundActivity(ctx.database.db, roundId, `Saved the prep steps for every ${kind} round`);
+  } catch (err) {
+    redirect(prepPath(roleId, roundId, { edit: true, error: friendlyError(err) }));
+  }
+  revalidatePath("/roles/rounds");
+  redirect(prepPath(roleId, roundId, { edit: true, ok: `Every ${kind} round now starts from these days, this order and the steps you added or took off.` }));
+}
+
+/** Forgets the prep steps saved for a kind of round (Roles, Rounds). */
+export async function resetKindStepsAction(kindKey: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  resetKindSteps(ctx.database.db, kindKey);
+  redirect(`/roles/rounds?open=${encodeURIComponent(kindKey)}&ok=${encodeURIComponent("Rounds of this kind are back on the typical prep steps.")}#kind-${encodeURIComponent(kindKey)}`);
 }
 
 export async function saveDebriefAction(roleId: string, roundId: string, form: FormData): Promise<void> {

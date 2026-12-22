@@ -806,9 +806,11 @@ export interface ThankYouDraft {
 }
 
 /**
- * Prep checklist state for a round. Built-in steps live in code (keyed by
- * `key`) and only their ticks are stored here; custom steps carry their own
- * title and day offset and have no key.
+ * Prep checklist state for a round. Built-in steps and the round's own prep
+ * lines live elsewhere (keyed by `key`); a keyed row holds the tick and what
+ * the user changed about that step on this round: new words, another day,
+ * taken off, a place in the order. Custom steps carry their own title and day
+ * offset and have no key.
  */
 export const prepItems = sqliteTable(
   "prep_items",
@@ -822,6 +824,10 @@ export const prepItems = sqliteTable(
     /** Days before the interview it is due; negative is after. */
     offsetDays: integer("offset_days"),
     doneAt: integer("done_at", { mode: "timestamp_ms" }),
+    /** Taken off this round's list (true) or kept on it (false); null follows the round kind's saved steps. */
+    hidden: integer("hidden", { mode: "boolean" }),
+    /** Place among the steps due the same day; null keeps the typical order. */
+    position: integer("position"),
     createdAt: createdAt(),
   },
   (t) => [index("prep_items_round_idx").on(t.roundId), uniqueIndex("prep_items_round_key_uq").on(t.roundId, t.key)],

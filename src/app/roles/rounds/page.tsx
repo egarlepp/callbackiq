@@ -1,4 +1,4 @@
-import { Copy, LayoutGrid, ListChecks, RotateCcw, Save } from "lucide-react";
+import { CalendarClock, Copy, LayoutGrid, ListChecks, RotateCcw, Save } from "lucide-react";
 import { PlaybookFields } from "@/app/jobs/[roleId]/round-requirements";
 import {
   resetKindRequirementsAction,
@@ -6,10 +6,13 @@ import {
   saveKindBoxesAction,
   saveKindRequirementsAction,
 } from "@/app/jobs/requirements-actions";
+import { resetKindStepsAction } from "@/app/jobs/prep-actions";
 import { RolesTabs } from "@/components/roles-tabs";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, Card, PageHeader, selectClass } from "@/components/ui";
 import { requireUnlocked } from "@/lib/app/server";
+import { offsetLabel } from "@/lib/jobs/prep";
+import { kindStepSettings } from "@/lib/services/prep-steps";
 import {
   ROUND_TEMPLATE_BLURBS,
   ROUND_TEMPLATE_LABELS,
@@ -80,6 +83,7 @@ export default async function RoundKindsPage({
   const ctx = await requireUnlocked();
   const edits = kindEdits(ctx.database.db);
   const boxes = roundBoxSettings(ctx.database.db);
+  const savedSteps = kindStepSettings(ctx.database.db);
   const ownChoice = roundsWithOwnPins(ctx.database.db);
   const defaultPins = boxes.fallback ?? [...DEFAULT_ROUND_PINS];
   const groups = kindsByTemplate();
@@ -142,6 +146,7 @@ export default async function RoundKindsPage({
                 const own = boxes.kinds.get(kind.key);
                 const pins = own ?? defaultPins;
                 const rounds = ownChoice.get(kind.key) ?? 0;
+                const steps = savedSteps.get(kind.key);
                 return (
                   <details
                     key={kind.key}
@@ -251,6 +256,37 @@ export default async function RoundKindsPage({
                         ) : null}
                       </div>
                     </form>
+                    {steps ? (
+                      <form
+                        action={resetKindStepsAction.bind(null, kind.key)}
+                        className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line bg-surface-2 px-4 py-3 text-sm"
+                      >
+                        <span className="inline-flex items-center gap-1.5 font-bold text-ink">
+                          <CalendarClock className="size-4" aria-hidden />
+                          Prep steps you saved for this kind
+                        </span>
+                        <span className="min-w-0 flex-1 basis-64 text-muted">
+                          {[
+                            Object.keys(steps.days).length ? `${Object.keys(steps.days).length} with their own day` : "",
+                            steps.off.length ? `${steps.off.length} taken off` : "",
+                            Object.keys(steps.titles).length ? `${Object.keys(steps.titles).length} reworded` : "",
+                            Object.keys(steps.order).length ? "your own order" : "",
+                            steps.extra.length ? `added: ${steps.extra.map((e) => `${e.title} (${offsetLabel(e.offsetDays).toLowerCase()})`).join("; ")}` : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                          . Change them from a booked round of this kind: Edit steps, then Use these for every {kind.label} round.
+                        </span>
+                        <SubmitButton
+                          variant="ghost"
+                          icon={<RotateCcw />}
+                          pending="Resetting…"
+                          title={`Forget the prep steps saved for ${kind.label} rounds and use the typical ones again`}
+                        >
+                          Back to the typical steps
+                        </SubmitButton>
+                      </form>
+                    ) : null}
                   </details>
                 );
               })}

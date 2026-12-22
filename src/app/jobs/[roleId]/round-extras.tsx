@@ -3,9 +3,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { startPracticeAction } from "@/app/practice/actions";
 import { StepButton, LOOK } from "@/components/home-loop";
-import type { PrepStepView } from "@/lib/jobs/prep";
 import type { FocusQuestion } from "@/lib/services/home-focus";
 import type { LoopStep } from "@/lib/services/home-loop";
+import type { RoundPrepPlan } from "@/lib/services/prep-steps";
 import type { RecapQuestion } from "@/lib/services/round-prep";
 import type { RoundView } from "@/lib/services/jobs";
 import { PrepChecklist } from "./prep-countdown";
@@ -160,6 +160,7 @@ export function RoundExtras({
   round,
   past,
   prep,
+  editingPrep = false,
   drill,
   asked,
 }: {
@@ -169,14 +170,16 @@ export function RoundExtras({
   round: RoundView | null;
   /** The interview has happened (or the round was marked done). */
   past: boolean;
-  /** The prep checklist, for a booked round still ahead. */
-  prep: PrepStepView[] | null;
+  /** The prep steps, for a booked round still ahead. */
+  prep: RoundPrepPlan | null;
+  /** The prep steps are open for editing. */
+  editingPrep?: boolean;
   /** The questions to drill, only for the round you are on now. */
   drill: { questions: readonly FocusQuestion[]; next: LoopStep | null } | null;
   asked: readonly RecapQuestion[];
 }) {
   const boxes: ReactNode[] = [];
-  if (!past && round && prep) boxes.push(<PrepChecklist key="prep" roleId={roleId} companyId={companyId} interviewId={round.id} steps={prep} />);
+  if (!past && round && prep) boxes.push(<PrepChecklist key="prep" roleId={roleId} companyId={companyId} interviewId={round.id} plan={prep} editing={editingPrep} />);
   if (!past && drill && drill.questions.length) boxes.push(<Drill key="drill" questions={drill.questions} next={drill.next} />);
   if (past && round) {
     boxes.push(<Debrief key="debrief" round={round} roleId={roleId} />);
