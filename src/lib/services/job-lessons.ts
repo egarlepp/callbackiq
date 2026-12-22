@@ -110,9 +110,10 @@ export function jobLessons(db: AppDatabase, process: readonly StepView[]): JobLe
       name: s.name,
       interviewId: s.interview?.id ?? null,
       done: s.state === "done",
-      checked: Boolean(c?.check) && !stale,
+      // A round showing only counted lessons is still to check when the model has lessons to judge.
+      checked: Boolean(c?.check) && !stale && Boolean(c?.aiChecked || !c?.aiLessons),
       stale,
-      needsCheck: Boolean(c && c.docId && c.scoredLessons > 0 && (!c.check || stale)),
+      needsCheck: Boolean(c && c.docId && c.aiLessons > 0 && (!c.aiChecked || stale)),
       percent: c?.followed?.percent ?? null,
     };
   });

@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -17,6 +17,14 @@ function isIgnored(file: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** The ignored ones among many files, from one git call: a process per file outgrew the test timeout. */
+function ignoredAmong(files: string[]): string[] {
+  const run = spawnSync("git", ["check-ignore", "--no-index", "-z", "--stdin"], { input: files.join("\0"), encoding: "utf8" });
+  // 0: some are ignored, 1: none are. Anything else means git could not answer.
+  if (run.status !== 0 && run.status !== 1) throw new Error(run.stderr || "git check-ignore failed");
+  return run.stdout.split("\0").filter(Boolean);
 }
 
 describe("repository hygiene", () => {
@@ -42,8 +50,9 @@ describe("repository hygiene", () => {
   });
 
   it("no source, test, rubric or migration file is git-ignored", () => {
-    const ignored = ["src", "tests", "rubrics", "drizzle", "fixtures"].flatMap(walk).filter(isIgnored);
-    expect(ignored).toEqual([]);
+    const files = ["src", "tests", "rubrics", "drizzle", "fixtures"].flatMap(walk);
+    expect(ignoredAmong(files)).toEqual([]);
+    expect(ignoredAmong([...files, "data/keyfile.json"])).toEqual(["data/keyfile.json"]);
   });
 
   it("fixtures are marked fictional", () => {

@@ -30,8 +30,9 @@ export function FollowedPercent({ percent, className = "" }: { percent: number |
 
 function Kept({ r }: { r: LessonCallResult }) {
   const rate = rateOf(r);
-  if (rate === null) return <Chip>Didn&apos;t come up</Chip>;
+  if (rate === null) return r.counted ? <Chip>Not counted</Chip> : <Chip>Didn&apos;t come up</Chip>;
   if (r.kind === "call") {
+    if (r.counted) return <Chip tone={rate === 1 ? "people" : "danger"}>{r.counted}</Chip>;
     return rate === 1 ? <Chip tone="people">Kept</Chip> : <Chip tone="danger">{r.missed.length > 1 ? `${r.missed.length} slips` : "Missed"}</Chip>;
   }
   return (
@@ -48,8 +49,8 @@ function Finding({ f, startMs, exact, label }: { f: LessonFinding; startMs: read
   return (
     <li>
       <span className="font-semibold text-ink">
-        {label} at {exact ? "" : "about "}
-        {formatClock(startMs[f.part] ?? 0)}
+        {label} at {(f.at?.exact ?? exact) ? "" : "about "}
+        {formatClock(f.at?.ms ?? startMs[f.part] ?? 0)}
       </span>
       {f.quote ? <span className="italic"> &ldquo;{f.quote}&rdquo;</span> : null}
       {f.note ? <span> {f.note}</span> : null}
@@ -72,7 +73,10 @@ export function LessonBreakdown({ results, startMs, exact }: { results: readonly
         <tbody>
           {results.map((r, i) => (
             <tr key={r.lessonId ?? i}>
-              <td className={`${tdClass} w-[28%] font-bold text-ink`}>{r.title}</td>
+              <td className={`${tdClass} w-[28%] font-bold text-ink`}>
+                {r.title}
+                {r.counted ? <span className="mt-1 block text-xs font-normal text-muted">Counted by the app, no AI</span> : null}
+              </td>
               <td className={`${tdClass} w-[14%]`}>
                 <Kept r={r} />
               </td>
@@ -81,7 +85,7 @@ export function LessonBreakdown({ results, startMs, exact }: { results: readonly
                 {r.missed.length || r.best ? (
                   <ul className="mt-1.5 space-y-1 text-[13px] text-muted">
                     {r.missed.map((f, k) => (
-                      <Finding key={k} f={f} startMs={startMs} exact={exact} label={r.kind === "call" ? "Slip" : "Missed"} />
+                      <Finding key={k} f={f} startMs={startMs} exact={exact} label={r.kind === "call" ? (r.counted ? "Most" : "Slip") : "Missed"} />
                     ))}
                     {r.best ? <Finding f={r.best} startMs={startMs} exact={exact} label="Best" /> : null}
                   </ul>
