@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.71.0",
+    date: "2026-12-22",
+    summary: "Home lists your upcoming interviews, however far off.",
+    groups: [
+      {
+        area: "Home",
+        items: [
+          "Upcoming interviews replaces Next week at the top of Home. It lists what is booked after this week, even weeks away, with the day, the time and the week each one falls in.",
+          "Each interview shows whether it is Active or Paused, and Open round takes you to it.",
+          "When you pick another week on the calendar, the list shows everything still to come outside that week.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.70.0",
     date: "2026-12-22",
     summary: "Pause a whole job, and see at a glance what is active or paused.",

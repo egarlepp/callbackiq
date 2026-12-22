@@ -9,8 +9,8 @@ import { calendarEvents, type CalendarEvent } from "./jobs";
 /*
  * Home's week at a glance, across every job: the interviews in the next seven
  * days, what needs catching up (prep steps overdue or due now, debriefs not
- * written, thank-yous not drafted), and the seven days after that, condensed
- * to dates.
+ * written, thank-yous not drafted), and every interview booked after that,
+ * however far off.
  *
  * Weeks are rolling from today, not calendar weeks, so "This week" is never
  * just a day or two long on a Friday or Saturday.
@@ -58,7 +58,8 @@ export type CatchUp = PrepCatchUp | FollowUpCatchUp;
 export interface HomeAgenda {
   today: string;
   thisWeek: { from: string; to: string; interviews: AgendaInterview[]; catchUp: CatchUp[] };
-  nextWeek: { from: string; to: string; days: { date: string; events: CalendarEvent[] }[] };
+  /** Booked after this week, soonest first. Rounds on hold stay in, marked paused; closed jobs do not. */
+  upcoming: CalendarEvent[];
 }
 
 /** True once an interview's start has passed (an interview with no time counts from the next day). */
@@ -72,7 +73,6 @@ export function homeAgenda(db: AppDatabase, now: Date = new Date()): HomeAgenda 
   const nowTime = localTime(now);
   const day = (offset: number) => dueDate(today, -offset);
   const thisWeek = { from: today, to: day(6) };
-  const nextWeek = { from: day(7), to: day(13) };
 
   const closed = new Set(
     db
@@ -127,15 +127,22 @@ export function homeAgenda(db: AppDatabase, now: Date = new Date()): HomeAgenda 
     // The most recent interview first: its notes matter most while it is fresh.
     .reverse();
 
-  const nextDays = new Map<string, CalendarEvent[]>();
-  for (const e of upcoming) {
-    if (e.date < nextWeek.from || e.date > nextWeek.to) continue;
-    nextDays.set(e.date, [...(nextDays.get(e.date) ?? []), e]);
-  }
-
   return {
     today,
     thisWeek: { ...thisWeek, interviews, catchUp: [...prepCatchUp, ...followUps] },
-    nextWeek: { ...nextWeek, days: [...nextDays].map(([date, events]) => ({ date, events })) },
+    upcoming: upcoming.filter((e) => e.date > thisWeek.to && !closed.has(e.roleId)),
   };
+}
+
+/**
+ * The week starting on `start` (a day picked on the calendar), with the days counted from the real today. Its
+ * upcoming interviews are everything still to come outside that week, so browsing a past or later week never
+ * hides one or lists one that has been held.
+ */
+export function pickedWeekAgenda(db: AppDatabase, start: Date, now: Date = new Date()): HomeAgenda {
+  const { thisWeek } = homeAgenda(db, start);
+  const current = homeAgenda(db, now);
+  const ahead = [...current.thisWeek.interviews.map((i) => i.event), ...current.upcoming];
+  const outside = (e: CalendarEvent) => e.date < thisWeek.from || e.date > thisWeek.to;
+  return { today: current.today, thisWeek, upcoming: ahead.filter((e) => outside(e) && !hasHappened(e, current.today, localTime(now))) };
 }

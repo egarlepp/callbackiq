@@ -424,8 +424,9 @@ a job there opens a small window and keeps everything you already entered on the
 job also sets its company.
 
 - **Home** puts your week first. **This week**, on the left of the banner, lists interviews in
-  the next seven days across all jobs with how much prep is done. **Next week** shows the dates of
-  the following interviews, one chip per day. Click a day on the calendar beside it to see that
+  the next seven days across all jobs with how much prep is done. **Upcoming interviews**
+  lists what is booked after that, however far off: the day, the week it falls in, whether the round
+  is Active or Paused, and **Open round**. Click a day on the calendar beside it to see that
   week (Sunday to Saturday) instead; **Back to this week** returns. The four icon buttons at the top
   right (hover for their names) start practicing, import a transcript, add an interview and pick
   one from your connected calendar. **Readiness, Pipeline and Momentum** sit folded in one line
@@ -444,7 +445,7 @@ job also sets its company.
   **Practiced** (said out loud or reviewed) and **Proven** (scored 80 or better).
 - **Company icon and color.** When you add a job (or later, under **Edit details** on its page),
   pick an icon for the space the company is in (software, healthcare, finance and more) and a
-  color. They show in This week, Next week, the calendar, Your jobs and the job page.
+  color. They show in This week, Upcoming interviews, the calendar, Your jobs and the job page.
 - The interview shows on the **calendar** at the top right of Home; hover a date to see what is on
   it, and click it to see that week beside the calendar.
 - Each job is a **job project**: its page lists every interview round (add later rounds such as

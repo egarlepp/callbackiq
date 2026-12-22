@@ -117,6 +117,22 @@ export function relativeDay(from: string, to: string): string {
   return n > 0 ? `In ${n} days` : `${-n} days ago`;
 }
 
+/** The Sunday to Saturday week a date falls in. */
+export function calendarWeek(date: string): { from: string; to: string } {
+  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+  const from = addDays(date, -new Date(Date.UTC(y, m - 1, d)).getUTCDay());
+  return { from, to: addDays(from, 6) };
+}
+
+/** "This week", "Next week", "In 3 weeks", by calendar week (Sunday to Saturday). */
+export function relativeWeek(from: string, to: string): string {
+  const n = daysBetween(calendarWeek(from).from, calendarWeek(to).from) / 7;
+  if (n === 0) return "This week";
+  if (n === 1) return "Next week";
+  if (n === -1) return "Last week";
+  return n > 0 ? `In ${n} weeks` : `${-n} weeks ago`;
+}
+
 /** "9:30 AM" from "09:30". */
 export function formatTime(time: string | null): string | null {
   if (!time || !ISO_TIME.test(time)) return null;

@@ -22,7 +22,7 @@ import { jobsRoundProgress } from "@/lib/services/hiring-process";
 import { calendarAttentionCount, calendarsStale, possibleInterviewDays } from "@/lib/services/calendar-sync";
 import { PAGE_GUTTER } from "@/components/page-gutter";
 import { WeekAgenda } from "@/components/week-agenda";
-import { homeAgenda } from "@/lib/services/agenda";
+import { homeAgenda, pickedWeekAgenda } from "@/lib/services/agenda";
 import { HomeMetrics, type MetricPanel } from "@/components/home-metrics";
 import { META as METRIC_META } from "@/components/metric-meta";
 import { MetricsDisclosure } from "@/components/metrics-disclosure";
@@ -62,7 +62,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const picked = sp.week && isValidIsoDate(sp.week) ? sp.week : null;
   const pickedStart = picked ? new Date(`${picked}T12:00`) : null;
   if (pickedStart) pickedStart.setDate(pickedStart.getDate() - pickedStart.getDay());
-  const shownWeek = pickedStart ? { ...homeAgenda(db, pickedStart), today: todayIso } : agenda;
+  const shownWeek = pickedStart ? pickedWeekAgenda(db, pickedStart, now) : agenda;
   const pipeline = pipelineSummary(db, todayIso);
   const readiness = readinessSummary(db, todayIso, now);
   const momentum = momentumSummary(db, now);
