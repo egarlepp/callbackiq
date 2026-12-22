@@ -10,19 +10,13 @@
  */
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
-/** The host part of a Host header, without its port. Keeps a bracketed IPv6 literal whole. */
+/**
+ * The host part of a Host header, without its port. Only a numeric port is taken off: anything else after the host
+ * stays, so a malformed header never reads as a local one. Keeps a bracketed IPv6 literal whole.
+ */
 export function hostName(hostHeader: string): string {
   const host = hostHeader.trim().toLowerCase();
-  if (host.startsWith("[")) {
-    const end = host.indexOf("]");
-    return end === -1 ? host : host.slice(0, end + 1);
-  }
-  // A single colon separates host from port; more than one means a bare IPv6 address.
-  const colon = host.indexOf(":");
-  if (colon !== -1 && host.indexOf(":", colon + 1) === -1) {
-    return host.slice(0, colon);
-  }
-  return host;
+  return /^(\[[^\]]*\]|[^:]*)(:[0-9]+)?$/.exec(host)?.[1] ?? host;
 }
 
 /** True when the Host header names this computer (any port), so the request may be served. */
