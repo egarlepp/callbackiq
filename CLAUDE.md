@@ -63,6 +63,7 @@ Zod, Tailwind v4 and Vitest. Claude calls go through `src/lib/ai/`. The reposito
   never write the teal hex. A new preset must pass `tests/brand-colors.test.ts`.
 - **Card title bars**: `Card`, `CollapsibleCard` and `FoldCard` get the dark title bar automatically. A hand-built card gets it
   with the `card` class on the card and `card-bar` on its title row; `tone="plain"` keeps a plain title. Metric tiles stay plain.
+  A card inside a card stays plain, except a section title row marked `sub-bar` (a round's sections under Prep by round).
   The bar style (dark, subtle, light, plain) is set in Settings, Colors and styled in `globals.css` only.
 - **Metric cards** use `MetricCard` (`src/components/ui.tsx`); its `icon` is required and is drawn again large and
   faint in the corner. A tile built by hand (on the navy banner, the 3Ps) adds `CornerIcon` and makes its content `relative`.

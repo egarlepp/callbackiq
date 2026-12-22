@@ -27,6 +27,19 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.65.1",
+    date: "2026-12-22",
+    summary: "The section titles inside a round follow your card title bar style, so they stand out.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Under Prep by round, the title rows of a round's sections (Agenda, How it runs, Judged on, Deliverables, Prep steps, Drill, Questions to ask and the rest) now use the card title bar style from Settings, Colors: dark, subtle, light or plain, in your theme color. They were a pale gray row that was hard to see.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.65.0",
     date: "2026-12-21",
     summary: "Setup and progress moves to the top of Home.",

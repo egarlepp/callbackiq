@@ -213,18 +213,22 @@
  *   subtle - a few shades lighter, still with white text
  *   light  - a pale tint of the theme color with dark text
  *   plain  - no bar, a thin line under the title
- * A card inside another card keeps a plain title, so dense pages don't turn into stripes. On dark and subtle bars
+ * A card inside another card keeps a plain title, so dense pages don't turn into stripes. The one exception is a
+ * section title row marked "sub-bar" (the sections of a round under Prep by round): it takes the same bar style
+ * wherever it sits, because those sections are what you scan for. On dark and subtle bars
  * the color tokens switch to their on-dark values, so the title, icons, pills, links and buttons placed there stay
  * readable without each needing a dark variant. Bars are a little shorter than a plain title row.
  */
 :where([data-card-bars="dark"], [data-card-bars="subtle"], [data-card-bars="light"]) .card:not(.card .card) > .card-bar,
-:where([data-card-bars="dark"], [data-card-bars="subtle"], [data-card-bars="light"]) .card:not(.card .card) > form > .card-bar {
+:where([data-card-bars="dark"], [data-card-bars="subtle"], [data-card-bars="light"]) .card:not(.card .card) > form > .card-bar,
+:where([data-card-bars="dark"], [data-card-bars="subtle"], [data-card-bars="light"]) .sub-bar {
   padding-top: 0.625rem;
   padding-bottom: 0.625rem;
   border-bottom-color: transparent;
 }
 :where([data-card-bars="dark"], [data-card-bars="subtle"]) .card:not(.card .card) > .card-bar,
-:where([data-card-bars="dark"], [data-card-bars="subtle"]) .card:not(.card .card) > form > .card-bar {
+:where([data-card-bars="dark"], [data-card-bars="subtle"]) .card:not(.card .card) > form > .card-bar,
+:where([data-card-bars="dark"], [data-card-bars="subtle"]) .sub-bar {
   background-color: var(--bar);
   --ink: #ffffff;
   --text: var(--on-brand);
@@ -249,13 +253,15 @@
   color: var(--text);
 }
 :where([data-card-bars="subtle"]) .card:not(.card .card) > .card-bar,
-:where([data-card-bars="subtle"]) .card:not(.card .card) > form > .card-bar {
+:where([data-card-bars="subtle"]) .card:not(.card .card) > form > .card-bar,
+:where([data-card-bars="subtle"]) .sub-bar {
   background-color: var(--bar-subtle);
   --chip: rgb(0 0 0 / 0.22);
 }
 /* Light bars keep the page's own tokens: dark text on a pale tint in light mode, a faint tint in dark mode. */
 :where([data-card-bars="light"]) .card:not(.card .card) > .card-bar,
-:where([data-card-bars="light"]) .card:not(.card .card) > form > .card-bar {
+:where([data-card-bars="light"]) .card:not(.card .card) > form > .card-bar,
+:where([data-card-bars="light"]) .sub-bar {
   background-color: var(--bar-light);
   --chip: var(--surface);
 }
