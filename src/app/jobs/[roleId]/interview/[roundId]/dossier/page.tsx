@@ -6,6 +6,7 @@ import { PrintButton } from "@/components/sheet-print-button";
 import { Breadcrumbs, MetricCard, tableWrapClass } from "@/components/ui";
 import { requireUnlocked } from "@/lib/app/server";
 import { backToInterviewLabel, interviewHref, jobCrumbs } from "@/lib/links";
+import { markedLines } from "@/lib/cheatsheet/model";
 import type { SheetItem } from "@/lib/db/schema";
 import { formatDate } from "@/lib/jobs/calendar";
 import { countdown } from "@/lib/jobs/prep";
@@ -53,7 +54,7 @@ export default async function InterviewDossierPage({ params }: { params: Promise
   const common = s.common ?? [];
   const companyLines = [...(s.snapshot ?? []), ...(s.sells ?? []), ...(s.news ?? [])];
   const base = interviewPath(p.job.id, p.round.id);
-  const marked = p.sheet ? Object.values(p.sheet.content.sections).flat().filter((it) => it.flag && it.flag !== "estimate").length : 0;
+  const marked = p.sheet ? markedLines(p.sheet.content) : 0;
 
   return (
     <div className="dossier grid items-start gap-8 lg:grid-cols-[13rem_minmax(0,52rem)_16rem]">

@@ -30,11 +30,12 @@ import { toDocument } from "@/components/pack-document";
 import { PeoplePicker } from "@/components/people-picker";
 import { PostingActions } from "@/components/posting-actions";
 import { PostingView } from "@/components/posting-view";
+import { ImportNotice, OpenInTab } from "@/components/sheet-original";
 import { SHEET_SCREEN_CSS, SheetView } from "@/components/sheet-view";
 import { SubmitButton } from "@/components/submit-button";
 import { ButtonLink, Field, inputClass, selectClass } from "@/components/ui";
 import { inlineFile } from "@/lib/app/inline-file";
-import { MODE_SHORT } from "@/lib/cheatsheet/model";
+import { MODE_SHORT, opensAsFile } from "@/lib/cheatsheet/model";
 import { JOB_FILE_KINDS } from "@/lib/db/schema";
 import { ADD_FILE, ADD_LINK, ATTACH_SHEET, CV_ITEM, JD_ITEM } from "@/lib/jobs/artifact-item";
 import { formatDate } from "@/lib/jobs/calendar";
@@ -645,19 +646,34 @@ function sheetRow(r: SheetIndexRow, { job, steps, sheets, today }: ArtifactsTabP
   const meta = line(when, who, place, MODE_SHORT[r.sheet.mode], r.sheet.marked > 0 && `${r.sheet.marked} to check`);
   const original = sheet.original;
   const view = original ? inlineFile(original.name)?.view : undefined;
-  if (original && (view === "html" || view === "pdf"))
+  // Pasted or plain text too long for the layout reads as text.
+  const asText = original && !view && opensAsFile(sheet.content);
+  const href = `/api/cheat-sheets/${sheet.id}/original`;
+  if (original && (view === "html" || view === "pdf" || asText))
     return {
       ...base,
       meta,
       type: fileTypeOf(original.name, original.mimeType),
-      doc: { title: base.title, view, file: { name: original.name, href: `/api/cheat-sheets/${sheet.id}/original` } },
-      actions: open,
+      lead: <ImportNotice content={sheet.content} hasFile />,
+      doc: {
+        title: base.title,
+        view: view === "html" || view === "pdf" ? view : "text",
+        file: { name: original.name, href },
+        ...(asText ? { text: { href }, markdown: /\.(md|markdown)$/i.test(original.name) } : {}),
+      },
+      actions: (
+        <>
+          <OpenInTab sheetId={sheet.id} name={original.name} />
+          {open}
+        </>
+      ),
     };
   return {
     ...base,
     meta,
     type: original ? fileTypeOf(original.name, original.mimeType) : SHEET_TYPE,
     actions: open,
+    lead: <ImportNotice content={sheet.content} hasFile={Boolean(original)} />,
     body: (
       <div className="relative max-h-[80vh] overflow-auto">
         <SheetView

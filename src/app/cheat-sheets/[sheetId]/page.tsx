@@ -3,14 +3,14 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { JobPicker } from "@/components/job-picker";
 import { SheetEditor } from "@/components/sheet-editor";
-import { SheetOriginal } from "@/components/sheet-original";
+import { ImportNotice, SheetOriginal } from "@/components/sheet-original";
 import { PrintButton } from "@/components/sheet-print-button";
 import { SHEET_CSS, SheetView } from "@/components/sheet-view";
 import { SubmitButton } from "@/components/submit-button";
 import { Banner, Button, CollapsibleCard, Field, inputClass, PageHeader, selectClass } from "@/components/ui";
 import { requireUnlocked } from "@/lib/app/server";
 import { backToJobLabel, companyHref, jobCrumbs } from "@/lib/links";
-import { FLAG_LABELS, markedLines, MODE_LABELS } from "@/lib/cheatsheet/model";
+import { FLAG_LABELS, layoutFit, markedLines, MODE_LABELS, opensAsFile } from "@/lib/cheatsheet/model";
 import { formatDate } from "@/lib/jobs/calendar";
 import { getSheetById, sheetIndex, stepLabel, stepRefs } from "@/lib/services/cheat-sheets";
 import { jobOptions } from "@/lib/services/jobs";
@@ -41,7 +41,10 @@ export default async function AttachedSheetPage({
     (sheet.roleId ? [sheet.jobTitle, sheet.company].filter(Boolean).join(" at ") : sheet.company ? `${sheet.company} (company only)` : "Nothing") +
     (sheet.step ? `, ${stepLabel(sheet.step)}` : "");
   const flags = markedLines(sheet.content);
+  const asFile = Boolean(sheet.original) && opensAsFile(sheet.content);
   const logistics = [sheet.title, sheet.meetingDate ? formatDate(sheet.meetingDate, true) : null, sheet.roleId ? sheet.jobTitle : null].filter(Boolean).join(" · ");
+
+  const view = <SheetView title={sheet.company ?? sheet.jobTitle ?? sheet.title} logistics={logistics} content={sheet.content} sources={sheet.sources} asOf={null} />;
 
   return (
     <div className="space-y-6">
@@ -66,7 +69,7 @@ export default async function AttachedSheetPage({
               <ClipboardList className="size-4" aria-hidden />
               All cheat sheets
             </Link>
-            <PrintButton />
+            {asFile ? null : <PrintButton />}
           </div>
         }
       >
@@ -81,15 +84,22 @@ export default async function AttachedSheetPage({
           {MODE_LABELS[sheet.mode]}, saved {formatDate(sheet.updatedAt.toISOString().slice(0, 10), true)}.
         </span>
         {flags ? <span className="font-bold text-product">{flags} marked {flags === 1 ? "line" : "lines"} to check.</span> : null}
-        <span>
-          Marks: <span className="cs-tag cs-tag-unverified">{FLAG_LABELS.unverified}</span> ·{" "}
-          <span className="cs-tag cs-tag-unsourced">{FLAG_LABELS.unsourced}</span> · small numbers are sources.
-        </span>
+        {asFile ? null : (
+          <span>
+            Marks: <span className="cs-tag cs-tag-unverified">{FLAG_LABELS.unverified}</span> ·{" "}
+            <span className="cs-tag cs-tag-unsourced">{FLAG_LABELS.unsourced}</span> · small numbers are sources.
+          </span>
+        )}
       </div>
 
-      <SheetView title={sheet.company ?? sheet.jobTitle ?? sheet.title} logistics={logistics} content={sheet.content} sources={sheet.sources} asOf={null} />
-
+      <ImportNotice content={sheet.content} hasFile={Boolean(sheet.original)} />
+      {asFile ? null : view}
       {sheet.original ? <SheetOriginal sheetId={sheet.id} name={sheet.original.name} mimeType={sheet.original.mimeType} open /> : null}
+      {asFile && sheet.content.imported?.kept ? (
+        <CollapsibleCard title="One-page version, incomplete" icon={<ClipboardList />} summary={layoutFit(sheet.content)}>
+          {view}
+        </CollapsibleCard>
+      ) : null}
 
       <CollapsibleCard title="Name, date and what it's tied to" icon={<Link2 />} summary={tiedTo}>
         <form action={retieSheetAction.bind(null, sheet.id)} className="space-y-4">

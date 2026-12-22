@@ -8,7 +8,7 @@ import { Banner, Button, Card, CollapsibleCard, Field, inputClass, PageHeader, s
 import { similarityLabel } from "@/lib/services/similar";
 import { aiForTasks, aiLastRun, requireUnlocked, type TaskAi } from "@/lib/app/server";
 import { emptyExtras, normalizeExtras, type SheetExtras } from "@/lib/cheatsheet/extras";
-import { FLAG_LABELS, MODE_LABELS } from "@/lib/cheatsheet/model";
+import { FLAG_LABELS, layoutFit, markedLines, MODE_LABELS, opensAsFile } from "@/lib/cheatsheet/model";
 import { PROBLEM_LABELS, problemPlace } from "@/lib/cheatsheet/checks";
 import { promptPackText } from "@/lib/cheatsheet/prompt";
 import { formatDate, formatTime } from "@/lib/jobs/calendar";
@@ -46,7 +46,7 @@ import { PrintButton } from "@/components/sheet-print-button";
 import { SHEET_CSS, SheetView } from "@/components/sheet-view";
 import { SheetEditor } from "@/components/sheet-editor";
 import { SheetExtrasPicker } from "@/components/sheet-extras-picker";
-import { SheetOriginal } from "@/components/sheet-original";
+import { ImportNotice, SheetOriginal } from "@/components/sheet-original";
 
 
 function Interviewer({ roleId, roundId, p, hasKey }: { roleId: string; roundId: string; p: RoundInterviewerView; hasKey: boolean }) {
@@ -284,11 +284,22 @@ export default async function CheatSheetPage({
     .filter(Boolean)
     .join(" · ");
   const noResearch = sheet ? researchWarning(sheet) : null;
-  const problems = sheet ? sheetProblems(db, sheet.content) : [];
+  const asFile = Boolean(sheet && original) && opensAsFile(sheet?.content ?? {});
+  const problems = sheet && !asFile ? sheetProblems(db, sheet.content) : [];
   const extra = sheetLogistics(db, round);
   const expected = sheet?.content.sections.expected ?? [];
   const lookAlikes = saveBackMatches(db, expected.map((it) => it.label));
-  const flags = sheet ? Object.values(sheet.content.sections).flat().filter((it) => it.flag && it.flag !== "estimate").length : 0;
+  const flags = sheet ? markedLines(sheet.content) : 0;
+  const view = sheet ? (
+    <SheetView
+      title={round.company ?? round.roleTitle}
+      logistics={logistics}
+      extra={extra}
+      content={sheet.content}
+      sources={sheet.sources}
+      asOf={sheet.researchAt ? `Research as of ${formatDate(sheet.researchAt.toISOString().slice(0, 10), true)}` : null}
+    />
+  ) : null;
 
   return (
     <div className="space-y-6">
@@ -311,7 +322,7 @@ export default async function CheatSheetPage({
               <ClipboardList className="size-4" aria-hidden />
               All cheat sheets
             </Link>
-            {sheet ? <PrintButton /> : null}
+            {sheet && !asFile ? <PrintButton /> : null}
           </div>
         }
       >
@@ -417,21 +428,28 @@ export default async function CheatSheetPage({
               </ul>
             </Banner>
           ) : null}
-          <SheetView
-            title={round.company ?? round.roleTitle}
-            logistics={logistics}
-            extra={extra}
-            content={sheet.content}
-            sources={sheet.sources}
-            asOf={sheet.researchAt ? `Research as of ${formatDate(sheet.researchAt.toISOString().slice(0, 10), true)}` : null}
-          />
-          <p className="text-xs text-muted">If it prints on more than one page, shorten it under Edit the sheet.</p>
+          <ImportNotice content={sheet.content} hasFile={Boolean(original)} />
+          {asFile && original ? (
+            <>
+              <SheetOriginal sheetId={sheet.id} name={original.name} mimeType={original.mimeType} open />
+              {sheet.content.imported?.kept ? (
+                <CollapsibleCard title="One-page version, incomplete" icon={<ClipboardList />} summary={layoutFit(sheet.content)}>
+                  {view}
+                </CollapsibleCard>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {view}
+              <p className="text-xs text-muted">If it prints on more than one page, shorten it under Edit the sheet.</p>
+            </>
+          )}
 
           <CollapsibleCard title="Edit the sheet" icon={<Pencil />}>
             <SheetEditor action={editSheetAction.bind(null, roleId, roundId)} content={sheet.content} />
           </CollapsibleCard>
 
-          {original ? <SheetOriginal sheetId={sheet.id} name={original.name} mimeType={original.mimeType} /> : null}
+          {original && !asFile ? <SheetOriginal sheetId={sheet.id} name={original.name} mimeType={original.mimeType} /> : null}
 
           <CollapsibleCard title="Save parts into the app" icon={<ClipboardCheck />}>
             <form action={saveSheetPartsAction.bind(null, roleId, roundId)} className="space-y-3 text-sm">

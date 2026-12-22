@@ -1,5 +1,5 @@
 import { appRuntime } from "@/lib/app/server";
-import { HTML_POLICY } from "@/lib/app/inline-file";
+import { HTML_POLICY, HTML_TAB_POLICY } from "@/lib/app/inline-file";
 import { sameOrigin } from "@/lib/app/same-origin";
 import { readOriginal } from "@/lib/services/cheat-sheets";
 
@@ -11,6 +11,9 @@ import { readOriginal } from "@/lib/services/cheat-sheets";
  * under a sandboxing Content-Security-Policy: no scripts, no forms, no
  * network except web fonts and inline styles. Markdown, text and JSON are
  * served as plain text. ?download=1 saves the file instead.
+ *
+ * ?tab=1 is for the file opened in a browser tab of its own: its scripts run
+ * there, walled off from the app (see HTML_TAB_POLICY).
  */
 
 export const dynamic = "force-dynamic";
@@ -22,7 +25,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ shee
   if ((await runtime.status()) !== "unlocked") return new Response("The vault is locked.", { status: 401 });
   const file = await readOriginal(runtime.require(), sheetId);
   if (!file) return new Response("Not found.", { status: 404 });
-  const download = new URL(request.url).searchParams.get("download") === "1";
+  const query = new URL(request.url).searchParams;
+  const download = query.get("download") === "1";
   const ascii = file.name.replace(/[^\x20-\x7E]/g, "_").replace(/["\\]/g, "_");
   const isHtml = file.mimeType === "text/html";
   const isPdf = file.mimeType === "application/pdf";
@@ -33,6 +37,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ shee
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
   };
-  if (isHtml) headers["Content-Security-Policy"] = HTML_POLICY;
+  if (isHtml) headers["Content-Security-Policy"] = query.get("tab") === "1" ? HTML_TAB_POLICY : HTML_POLICY;
   return new Response(new Uint8Array(file.data), { headers });
 }

@@ -395,8 +395,23 @@ export const MODE_LABELS: Record<CheatSheetMode, string> = {
 /** Short form for tables. */
 export const MODE_SHORT: Record<CheatSheetMode, string> = { generate: "Generated", prompt_pack: "From claude.ai", app_data: "From the app", attached: "Attached" };
 
+/**
+ * Whether an imported sheet reads best as its original file: more than a
+ * tenth of its lines did not fit the one-page layout, as in a study guide.
+ */
+export function opensAsFile(content: { imported?: CheatSheetContent["imported"] }): boolean {
+  const from = content.imported;
+  return Boolean(from && (from.fileOnly || from.kept < from.lines * 0.9));
+}
+
+/** "62 of 321 lines", for a sheet that opens as its file. */
+export function layoutFit(content: { imported?: CheatSheetContent["imported"] }): string {
+  return content.imported ? `${content.imported.kept} of ${content.imported.lines} lines` : "";
+}
+
 /** Lines on a sheet that carry a flag (fill in, not from a verified fact, no source, estimate). */
-export function markedLines(content: { sections: Record<string, readonly { flag: unknown }[]> }): number {
+export function markedLines(content: { sections: Record<string, readonly { flag: unknown }[]>; imported?: CheatSheetContent["imported"] }): number {
+  if (opensAsFile(content)) return 0;
   return Object.values(content.sections).reduce((n, items) => n + items.filter((it) => it.flag != null && it.flag !== "estimate").length, 0);
 }
 
@@ -491,6 +506,7 @@ export function normalizeContent(content: CheatSheetContent, sourceCount: number
     ...(person ? { person } : {}),
     ...(extras.keys.length ? { extras: extras.keys } : {}),
     ...(extras.custom ? { custom: extras.custom } : {}),
+    ...(content.imported ? { imported: content.imported } : {}),
   };
 }
 

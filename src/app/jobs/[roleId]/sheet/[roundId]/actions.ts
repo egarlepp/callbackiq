@@ -94,11 +94,11 @@ export async function importSheetAction(roleId: string, roundId: string, form: F
   }
   const run = async (): Promise<string> => {
     const out = await importSheet(db, { roleId, roundId }, input, sorter);
-    if (input.file) await keepOriginal(ctx, out.id, input.file);
+    if (out.original) await keepOriginal(ctx, out.id, out.original);
     logRoundActivity(db, roundId, "Imported a cheat sheet");
     const note = [
       out.flagged ? `${out.flagged} ${out.flagged === 1 ? "line is" : "lines are"} marked for checking.` : "",
-      out.unsorted ? `${out.unsorted} ${out.unsorted === 1 ? "line" : "lines"} went to Other notes.` : "",
+      out.unsorted && !out.long ? `${out.unsorted} ${out.unsorted === 1 ? "line" : "lines"} went to Other notes.` : "",
     ]
       .filter(Boolean)
       .join(" ");
