@@ -76,24 +76,24 @@ export function baseUrlProblem(baseUrl: string, hasKey: boolean): string | null 
   return null;
 }
 
-function endpoint(baseUrl: string, path: string): string {
+export function endpoint(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/+$/, "")}${path}`;
 }
 
-function headers(apiKey: string | null): Record<string, string> {
+export function headers(apiKey: string | null): Record<string, string> {
   const h: Record<string, string> = { "content-type": "application/json", accept: "application/json" };
   if (apiKey) h.authorization = `Bearer ${apiKey}`;
   return h;
 }
 
-function statusError(name: string, status: number): CompatError {
+export function statusError(name: string, status: number): CompatError {
   if (status === 401 || status === 403) return new CompatError("NO_API_KEY", `${name} rejected the key (status ${status})`);
   if (status === 429) return new CompatError("RATE_LIMITED", `${name} is rate limiting requests`, true);
   if (status === 404) return new CompatError("API_ERROR", `${name} does not know that model or address (status 404)`);
   return new CompatError("API_ERROR", `${name} returned an error (status ${status})`, status >= 500);
 }
 
-async function send(fetchImpl: FetchLike, target: { name: string }, url: string, init: RequestInit): Promise<Response> {
+export async function send(fetchImpl: FetchLike, target: { name: string }, url: string, init: RequestInit): Promise<Response> {
   try {
     return await fetchImpl(url, init);
   } catch (cause) {

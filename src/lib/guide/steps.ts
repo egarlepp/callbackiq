@@ -195,7 +195,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     needs: "An AI model",
     href: "/companies",
     action: "Write a brief",
-    what: "Claude writes a brief with up to 5 web searches, lists every source and fills the empty About details. Only the company name, role title and any topics or phrase you pick are sent.",
+    what: "Claude, or another online AI service you picked, writes a brief with up to 5 web searches, lists every source and fills the empty About details. Only the company name, role title and any topics or phrase you pick are sent.",
     tips: [
       "Check anything important against its sources.",
       "Fill details looks up only the About card's details. Hover over any AI button to see when it last ran.",

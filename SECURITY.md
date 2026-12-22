@@ -100,16 +100,20 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   key in `data/settings/claude.json`, are sent only to the address you gave,
   and are never sent over plain http except to this computer (localhost or
   127.0.0.1). The web-search tasks (company brief and its added topics, company details,
-  cheat sheet research) always run on Claude. Adding a service, or Refresh models, fetches its
+  cheat sheet research) run on Claude or on the online service you pick, with that service's own
+  web search; a model on this computer can't run them, so a local default leaves them on Claude. Adding a service, or Refresh models, fetches its
   `/models` list, which sends only the key.
 - **Web search.** A company brief sends only the company name, the role title
   if you pick one, and any Dig deeper topics you tick and phrase you type. The research step of a generated cheat sheet also
   sends the round's name and each interviewer's name, title and current public
   role, never their contact details. A web finding about an interviewer that
   their uploaded LinkedIn PDF does not back is marked unconfirmed, since it may
-  be about a namesake. Claude runs up to 5 (brief) or 12 (cheat sheet, plus up
+  be about a namesake. The AI runs up to 5 (brief) or 12 (cheat sheet, plus up
   to 4 for a new interviewer) web searches on
-  Anthropic's side, so the search provider sees those queries. Nothing from your
+  the side of the service that runs the task (Anthropic for Claude), so its search provider sees those
+  queries. OpenAI, xAI and Gemini are asked not to keep the request (`store: false`); each service's own
+  terms still apply. Only pages the service itself reports count as sources: an address a model made up is
+  dropped, and an answer without any source is not saved. Nothing from your
   transcripts, answers, CV or profile is sent. The brief and its source links
   are stored encrypted; links are rendered as plain `http(s)` links only.
 - **Browser speech recognition.** Live captions in Chrome are processed by

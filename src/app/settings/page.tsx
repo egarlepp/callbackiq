@@ -13,6 +13,7 @@ import {
 import { SubmitButton } from "@/components/submit-button";
 import { claudeStatus, requireUnlocked } from "@/lib/app/server";
 import { connectionModelLabel } from "@/lib/ai/client";
+import { canSearchWeb } from "@/lib/ai/web-search";
 import { AI_PRESETS, claudeRef, connectionRef, FEATURE_GROUPS, featureName, parseTargetRef, WEB_SEARCH_FEATURES } from "@/lib/ai/providers";
 import { getAiRouting } from "@/lib/services/settings";
 import { CLAUDE_MODELS, publicConnection } from "@/lib/settings/claude-settings";
@@ -243,15 +244,17 @@ export default async function SettingsPage({
   const claudeGroups: ModelChoiceGroup[] = [
     { label: "Claude", choices: models.map((m) => ({ value: claudeRef(m.id), label: `${m.label} · ${m.hint}` })) },
   ];
-  const allGroups: ModelChoiceGroup[] = [
+  const groupsWith = (offered: (c: (typeof connections)[number], model: string) => boolean): ModelChoiceGroup[] => [
     ...claudeGroups,
     ...connections
-      .filter((c) => c.models.length)
       .map((c) => ({
         label: c.local ? `${c.name} (this computer)` : c.name,
-        choices: c.models.map((m) => ({ value: connectionRef(c.id, m), label: connectionModelLabel(c.name, m) })),
-      })),
+        choices: c.models.filter((m) => offered(c, m)).map((m) => ({ value: connectionRef(c.id, m), label: connectionModelLabel(c.name, m) })),
+      }))
+      .filter((g) => g.choices.length),
   ];
+  const allGroups = groupsWith(() => true);
+  const webGroups = groupsWith(canSearchWeb);
   const refLabel = (ref: string | null): string | null => {
     const t = ref ? parseTargetRef(ref) : null;
     if (!t) return null;
@@ -260,6 +263,9 @@ export default async function SettingsPage({
     return c ? connectionModelLabel(c.name, t.model) : null;
   };
   const defaultLabel = refLabel(routing.default) ?? modelLabel;
+  const defaultTarget = routing.default ? parseTargetRef(routing.default) : null;
+  const defaultConnection = defaultTarget?.kind === "conn" ? connections.find((c) => c.id === defaultTarget.connectionId) : undefined;
+  const webDefaultLabel = defaultTarget && defaultConnection && !canSearchWeb(defaultConnection, defaultTarget.model) ? modelLabel : defaultLabel;
   const ownChoices = Object.keys(routing.features).length;
   const taskSections = FEATURE_GROUPS.map((g) => ({
     title: g.title,
@@ -421,7 +427,8 @@ export default async function SettingsPage({
                   defaultLabel={defaultLabel}
                   currentDefault={routing.default ?? ""}
                   allGroups={allGroups}
-                  claudeGroups={claudeGroups}
+                  webGroups={webGroups}
+                  webDefaultLabel={webDefaultLabel}
                   sections={taskSections}
                 />
               </div>
@@ -440,7 +447,7 @@ export default async function SettingsPage({
               <div className="flex flex-col gap-2.5 p-5 text-sm">
                 <p>
                   A task you send to another service sends that service the same content instead of Claude. A connection on this computer keeps
-                  it on this computer.
+                  it on this computer. Web searches run on the side of the service that does the task; a model on this computer can&apos;t search.
                 </p>
                 <p className="text-[13px] text-muted">
                   Audio is transcribed on this computer, and nothing from a connected calendar is ever sent. <Chip>Local only</Chip>

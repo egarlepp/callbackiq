@@ -3,6 +3,7 @@ import { ZodError } from "zod";
 import { LinkedInExportError } from "../ingest/linkedin";
 import { UnsupportedFileError } from "../ingest/parse";
 import { AiError, ClaudeClient, type UsageEvent } from "../ai/client";
+import type { AiFeature } from "../ai/features";
 import { EMPTY_ROUTING, resolveTarget, type AiRouting, type RouteConnection } from "../ai/providers";
 import { getAiRouting } from "../services/settings";
 import { recordClaudeUsage } from "../services/claude-usage";
@@ -63,10 +64,7 @@ export interface ClaudeStatus {
   model: string;
   /** The end of the key in use, for display only. */
   maskedKey: string | null;
-  /**
-   * True when AI tasks can run: a Claude key is set, or some task goes to one
-   * of the user's other connections. Web-search tasks still need the key.
-   */
+  /** True when AI tasks can run: a Claude key is set, or some task goes to one of the user's other connections. */
   ready: boolean;
 }
 
@@ -106,6 +104,23 @@ function usesConnection(routing: AiRouting, connectionCount: number): boolean {
 
 export async function claudeStatus(): Promise<ClaudeStatus> {
   return (await resolveClaude()).status;
+}
+
+export interface TaskAi {
+  /** False when the task goes to Claude and no Claude key is set. */
+  ready: boolean;
+  /** Who answers, for a sentence: "Claude", or the connection's name. */
+  name: string;
+}
+
+/** Who answers each of these tasks, and whether it can run now. */
+export async function aiForTasks<F extends AiFeature>(features: readonly F[]): Promise<Record<F, TaskAi>> {
+  const { apiKey, status, connections, routing } = await resolveClaude();
+  const entries = features.map((f): [F, TaskAi] => {
+    const t = resolveTarget(routing, f, status.model, connections);
+    return [f, t.kind === "claude" ? { ready: apiKey !== null, name: "Claude" } : { ready: true, name: t.connection.name }];
+  });
+  return Object.fromEntries(entries) as Record<F, TaskAi>;
 }
 
 /**
@@ -210,6 +225,8 @@ function connectionMessage(code: AiError["code"], n: string): string {
 export function friendlyError(err: unknown): string {
   if (err instanceof VaultError) return VAULT_MESSAGES[err.code] ?? "Vault error.";
   if (err instanceof AiError && err.provider) {
+    // Written for the user where it is thrown: it says which model to pick instead.
+    if (err.code === "NO_WEB_SEARCH") return err.message;
     return connectionMessage(err.code, err.provider);
   }
   if (err instanceof AiError) return AI_MESSAGES[err.code] ?? "Claude API error.";
