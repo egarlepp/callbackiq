@@ -938,7 +938,10 @@ such as Recruiter screen). Once a job is closed, or its offer is answered, its s
 have (an earlier meeting, or one you built), use **Attach a sheet you already have** on either page and
 tie it to the job, the company, one of the job's rounds (even one with no interview booked yet) or one of
 its interviews (an interview's sheet shows under that interview's round too; a sheet tied to a job can be
-moved onto one of its interviews later). Click a round in **Rounds** to see its artifacts: cheat sheets
+moved onto one of its interviews later). Under a job's Artifacts, an interview with no sheet yet offers
+**Attach** beside **Build**, which opens the form with that interview picked. Picking a round or an
+interview fills in a name and, when it has one, the meeting date; what you typed yourself stays. An
+interview's own sheet always uses the interview's date. Click a round in **Rounds** to see its artifacts: cheat sheets
 and the transcripts from its interview; the file itself is kept, encrypted,
 under Original file (HTML with scripts switched off). One page per interview: your
 20-second intro, company snapshot and news, what they sell, terms, who you're meeting and how to

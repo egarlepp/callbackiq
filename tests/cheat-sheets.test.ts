@@ -1354,6 +1354,17 @@ describe("cheat sheets for an interview", () => {
     await expect(importSheet(db, { roleId, roundId }, { file: { fileName: "sheet.exe", data: Buffer.from("x") } }, null)).rejects.toThrow(/Use an/);
   });
 
+  it("keeps the name given to an interview's sheet beside the interview's own", async () => {
+    const { db } = ctx.database;
+    const text = "## Questions to ask\n- Why now?";
+    await importSheet(db, { roleId, roundId }, { text }, null);
+    expect(sheetIndex(db, { roleId })[0]).toMatchObject({ name: "Recruiter screen", sheetName: null });
+    await importSheet(db, { roleId, roundId }, { text, title: " My screen notes " }, null);
+    expect(sheetIndex(db, { roleId })[0]).toMatchObject({ name: "Recruiter screen", sheetName: "My screen notes" });
+    await importSheet(db, { roleId, roundId }, { text, title: "" }, null);
+    expect(sheetIndex(db, { roleId })[0]?.sheetName).toBe("My screen notes");
+  });
+
   it("lists every interview with its sheet, for one job or all jobs", async () => {
     const { db } = ctx.database;
     const other = await createJob(ctx, {

@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.73.0",
+    date: "2026-12-22",
+    summary: "Attach a cheat sheet right where a round is missing one.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Under Artifacts, an interview with no cheat sheet yet now offers Attach beside Build, both in the list and on the right. It opens the form with that interview already picked.",
+          "In Attach a sheet you already have, picking a round or an interview fills in a name for the sheet and the meeting date, when one is set. A name or date you typed yourself is kept when you pick another. The Cheat sheets page does the same.",
+          "The name you give an interview's sheet is now kept and shown in the lists. Before, it was dropped and the interview's name shown instead.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.72.0",
     date: "2026-12-22",
     summary: "Prep steps are a board with a column per day.",

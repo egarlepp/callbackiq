@@ -12,6 +12,7 @@ import {
   Layers,
   Link2,
   NotebookText,
+  Paperclip,
   Pencil,
   Plus,
   Save,
@@ -193,7 +194,10 @@ export function ArtifactsTab(p: ArtifactsTabProps) {
               roleId: job.id,
               company: job.company,
               rounds: job.rounds.map((r) => ({ id: r.id, name: r.name, date: r.date, hasSheet: p.sheetRows.some((x) => x.sheet && x.roundId === r.id) })),
-              steps: p.steps.map((s) => ({ id: s.id, number: s.number, name: s.name, interview: job.rounds.find((r) => r.id === s.interview?.id)?.name ?? null })),
+              steps: p.steps.map((s) => {
+                const interview = job.rounds.find((r) => r.id === s.interview?.id);
+                return { id: s.id, number: s.number, name: s.name, interview: interview?.name ?? null, date: interview?.date ?? null };
+              }),
               initial: p.tie,
             }}
             back={`/jobs/${job.id}?attach=1#cheat-sheets`}
@@ -597,31 +601,42 @@ function sheetsInOrder(rows: readonly SheetIndexRow[], today: string): SheetInde
 
 function sheetRow(r: SheetIndexRow, { job, steps, sheets, today }: ArtifactsTabProps): ArtifactRow {
   const sheet = r.sheetId ? sheets.get(r.sheetId) : undefined;
-  const place = r.step ? null : r.roundId ? "Not in the rounds" : r.roleId ? "The whole job" : "Any job at the company";
+  const place = r.sheetName && r.sheetName !== r.name ? r.name : r.step ? null : r.roundId ? "Not in the rounds" : r.roleId ? "The whole job" : "Any job at the company";
   const who = r.interviewers.length ? r.interviewers.join(", ") : null;
   const when = formatDate(r.date, true);
   const base = {
     key: `sheet-${r.sheetId ?? r.roundId}`,
-    title: r.name,
+    title: r.sheetName ?? r.name,
     icon: <ClipboardList />,
     chips: stepChip(steps, job.id, r.step?.id),
   };
-  if (!sheet || !r.sheet)
+  if (!sheet || !r.sheet) {
+    const attachHref = `/jobs/${job.id}?tab=artifacts&attach=1&tie=${encodeURIComponent(`round:${r.roundId}`)}#${ATTACH_SHEET}`;
+    const attachTitle = `Attach a cheat sheet you already have for ${r.name}`;
     return {
       ...base,
       meta: line(when, who, "no sheet yet"),
       type: null,
       missing: true,
-      action: { href: r.href, label: "Build", title: `Build the cheat sheet for ${r.name}`, icon: <Plus /> },
+      links: [
+        { href: r.href, label: "Build", title: `Build the cheat sheet for ${r.name}`, icon: <Plus /> },
+        { href: attachHref, label: "Attach", title: attachTitle, icon: <Paperclip /> },
+      ],
       body: (
         <div className="space-y-4 text-sm text-muted">
-          <p>No cheat sheet yet. It is built from the job, the people you meet and your verified facts.</p>
-          <ButtonLink href={r.href} icon={<ClipboardList />} title={`Build the cheat sheet for ${r.name}`}>
-            {r.date >= today ? "Build one" : "Build one anyway"}
-          </ButtonLink>
+          <p>No cheat sheet yet. Build one from the job, the people you meet and your verified facts, or attach one you already have.</p>
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink href={r.href} icon={<ClipboardList />} title={`Build the cheat sheet for ${r.name}`}>
+              {r.date >= today ? "Build one" : "Build one anyway"}
+            </ButtonLink>
+            <ButtonLink href={attachHref} variant="secondary" icon={<Paperclip />} title={attachTitle}>
+              Attach one
+            </ButtonLink>
+          </div>
         </div>
       ),
     };
+  }
   const open = (
     <ButtonLink href={r.href} variant="secondary" icon={<Pencil />} title="Open the sheet's own page to edit or print it">
       Edit or print
@@ -635,7 +650,7 @@ function sheetRow(r: SheetIndexRow, { job, steps, sheets, today }: ArtifactsTabP
       ...base,
       meta,
       type: fileTypeOf(original.name, original.mimeType),
-      doc: { title: r.name, view, file: { name: original.name, href: `/api/cheat-sheets/${sheet.id}/original` } },
+      doc: { title: base.title, view, file: { name: original.name, href: `/api/cheat-sheets/${sheet.id}/original` } },
       actions: open,
     };
   return {

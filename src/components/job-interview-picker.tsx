@@ -18,6 +18,7 @@ export function JobInterviewPicker({
   emptyLabel = "No job",
   noInterviewLabel = "No, not one of its interviews",
   pickLabel = "For an interview",
+  onPick,
 }: {
   jobs: readonly JobOption[];
   /** Interviews by job id, each with a display label. */
@@ -26,6 +27,8 @@ export function JobInterviewPicker({
   emptyLabel?: string;
   noInterviewLabel?: string;
   pickLabel?: string;
+  /** Called with the interview or round picked, and with "" when there is none, such as after another job is picked. */
+  onPick?: (id: string) => void;
 }) {
   const [roleId, setRoleId] = useState("");
   const options = rounds[roleId] ?? [];
@@ -36,7 +39,10 @@ export function JobInterviewPicker({
           jobs={jobs}
           label={jobLabel}
           emptyLabel={emptyLabel}
-          onChange={setRoleId}
+          onChange={(id) => {
+            setRoleId(id);
+            onPick?.("");
+          }}
         />
       </div>
       <div className="min-w-0">
@@ -48,6 +54,7 @@ export function JobInterviewPicker({
             key={roleId}
             name="roundId"
             defaultValue=""
+            onChange={(e) => onPick?.(e.target.value)}
             disabled={!options.length}
             className={`${selectClass} w-full`}
           >
