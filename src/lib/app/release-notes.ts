@@ -27,6 +27,24 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.68.0",
+    date: "2026-12-22",
+    summary: "Prep steps now fit the round: its kind and its documents decide the list, and you can edit every step.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "Under Prep by round, a booked round's Prep steps are built for that round. For this round lists the kind's own prep (a case study and a recruiter screen no longer share a list), or what the round's documents ask for once the AI has read them, each marked Kind, Document or Yours. Every round holds the cheat sheet, the logistics check, the debrief and the thank-you notes.",
+          "The practice step drills the round's own questions to expect, and the mock step runs a mock of this round. A short screen starts without the mock and the cheat sheet; a closing round has nothing to drill.",
+          "The job-wide steps (your CV, the job description, the company brief) count once, on the job's first booked round. Later rounds only show the ones still open.",
+          "Edit steps: reword a step, change its day, move it among the steps due the same day, take it off and bring it back, or add your own. Reset to the typical steps undoes the changes and keeps your ticks.",
+          "Use these for every round of that kind saves the days, the order and the steps you added or took off, on every job. Roles, Rounds shows what is saved for a kind and can clear it.",
+          "A prep step ticked here is ticked in the round's structure too, and the other way round. Ticks you already made are kept.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.67.1",
     date: "2026-12-22",
     summary: "Add a cheat sheet you already have right from a round, and rounds still to schedule look the same everywhere.",
