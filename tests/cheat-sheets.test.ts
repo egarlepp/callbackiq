@@ -197,6 +197,11 @@ describe("cheat sheet import", () => {
     expect(scriptChars).toBeGreaterThan(0);
   });
 
+  it("ends a comment and a script where a browser does", () => {
+    const { markup } = stripPage("<p>a</p><!-- hidden --!><p>b</p><script>secret()</script x><p>c</p>");
+    expect(markup.replace(/\s+/g, "")).toBe("<p>a</p><p>b</p><p>c</p>");
+  });
+
   it("counts a script in the page's head", () => {
     expect(parseSheetText("<html><head><script>1</script></head><body><h2>Questions to ask</h2><p>Why?</p></body></html>", []).scripts).toBe(true);
   });
