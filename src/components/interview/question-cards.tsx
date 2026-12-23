@@ -1,9 +1,12 @@
 "use client";
 
-import { GitCompareArrows, Link2, Mic, RotateCcw, Unlink } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, GalleryHorizontalEnd, GitCompareArrows, Layers, Library, Link2, List, Mic, RotateCcw, Unlink, UsersRound } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { startPracticeAction } from "@/app/practice/actions";
+import { FoldCard } from "@/components/fold-card";
+import { AskerAvatars, firstName, PersonAvatar, type PanelPerson } from "./person-avatar";
+import { LIKELY_PERSON_EVENT } from "./profiles-drawer";
 
 export type CardTone = "asked_before" | "job_description" | "cheat_sheet" | "knockout";
 
@@ -16,6 +19,8 @@ export interface CardView {
   questionId: string | null;
   best: { id: string; verified: boolean; methodology: string; text: string; stale: boolean } | null;
   sheetText: string | null;
+  /** The people on this interview it is matched to; empty means any of them may ask it. */
+  personIds: string[];
 }
 
 const TONE: Record<CardTone, string> = {
@@ -59,114 +64,288 @@ const LEVEL: Record<"same" | "similar" | "attached", { label: string; tone: stri
   attached: { label: "Attached by you", tone: "bg-product-soft text-product" },
 };
 
-type Filter = CardTone | "all" | "during" | "compare";
+type Look = "cards" | "list";
+const LOOK_KEY = "callbackiq-likely-look";
+
+/** Which questions show: everyone's, one person's, the ones matched to nobody, one source, or an after-the-call view. */
+type Filter = "all" | "any" | "during" | "compare" | `person:${string}` | `source:${CardTone}`;
+
+const answerOf = (c: CardView) => c.best?.text ?? c.sheetText;
+const NO_ANSWER = "No best answer saved yet. Practice it out loud, then save your best attempt to the Library.";
+
+function answerNote(c: CardView): string {
+  if (c.best) return `${c.best.verified ? "Verified" : "Draft"} best answer · ${c.best.methodology === "demo" ? "Outcome first" : "Classic (STAR)"}${c.best.stale ? " · facts changed" : ""}`;
+  return c.sheetText ? "From the cheat sheet" : "No best answer yet";
+}
 
 /**
- * Likely questions as cards: the front is the question, a click turns it to
- * the best answer. Once the call's questions are in the bank, "Asked during"
- * lists them and "Compare" sets them beside the likely ones.
+ * The likely questions card. One question at a time as flip cards, or all of
+ * them as a list; with several people on the interview, filtered by who may
+ * ask. Once the call's questions are in the bank, "Asked during" lists them
+ * and "Compare" sets them beside the likely ones.
  */
-export function QuestionCards({ cards, after, initial }: { cards: CardView[]; after?: AfterCallView; initial?: "during" | "compare" }) {
-  const [open, setOpen] = useState<string | null>(null);
+export function LikelyPanel({ title, cards, people, after, initial }: { title: string; cards: CardView[]; people: PanelPerson[]; after?: AfterCallView; initial?: "during" | "compare" }) {
+  const [look, setLook] = useState<Look>("cards");
   const [filter, setFilter] = useState<Filter>(initial && after?.asked.length ? initial : "all");
-  const tones = [...new Set(cards.map((c) => c.source))];
-  const shown = filter === "all" ? cards : cards.filter((c) => c.source === filter);
-  const hasAfter = Boolean(after?.asked.length);
+  const [at, setAt] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
 
-  if (!cards.length && !hasAfter) {
-    return (
-      <p className="text-sm text-muted">
-        No likely questions yet. They come from earlier interviews for this job, the cheat sheet, and the job description once it is analyzed under Targeting.
-      </p>
-    );
-  }
+  const hasAfter = Boolean(after?.asked.length);
+  const several = people.length > 1;
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(LOOK_KEY) === "list") setLook("list");
+    } catch {
+      // Storage can be off (private window); the switch still works.
+    }
+    const onPerson = (e: Event) => {
+      const id = (e as CustomEvent<unknown>).detail;
+      if (typeof id !== "string") return;
+      setFilter(several ? `person:${id}` : "all");
+      setAt(0);
+      setFlipped(false);
+    };
+    window.addEventListener(LIKELY_PERSON_EVENT, onPerson);
+    return () => window.removeEventListener(LIKELY_PERSON_EVENT, onPerson);
+  }, [several]);
+
+  const shown = cards.filter((c) => {
+    if (filter === "any") return !c.personIds.length;
+    if (filter.startsWith("person:")) return c.personIds.includes(filter.slice(7));
+    if (filter.startsWith("source:")) return c.source === filter.slice(7);
+    return true;
+  });
+  const index = Math.min(at, Math.max(0, shown.length - 1));
+  const card = shown[index];
+  const afterView = filter === "during" || filter === "compare";
+
+  const pick = (f: Filter) => {
+    setFilter(f);
+    setAt(0);
+    setFlipped(false);
+  };
+  const go = (step: number) => {
+    setAt((index + step + shown.length) % shown.length);
+    setFlipped(false);
+  };
+  const change = (next: Look) => {
+    if (next === look) return;
+    // Keep the question in view when the look changes.
+    if (next === "list" && card && flipped) setOpen(card.key);
+    if (next === "cards" && open) {
+      const i = shown.findIndex((c) => c.key === open);
+      if (i !== -1) setAt(i);
+    }
+    setFlipped(false);
+    setLook(next);
+    try {
+      window.localStorage.setItem(LOOK_KEY, next);
+    } catch {
+      // Not remembered; nothing else depends on it.
+    }
+  };
+
+  const tones = [...new Set(cards.map((c) => c.source))];
+  const anyone = cards.filter((c) => !c.personIds.length).length;
+
   return (
-    <div>
-      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Show questions from">
-        <FilterChip active={filter === "all"} onClick={() => setFilter("all")}>
-          All {cards.length}
-        </FilterChip>
-        {tones.map((t) => (
-          <FilterChip key={t} active={filter === t} onClick={() => setFilter(t)}>
-            {cards.find((c) => c.source === t)?.sourceLabel}
-          </FilterChip>
-        ))}
-        {after && hasAfter ? (
-          <>
-            <FilterChip active={filter === "during"} onClick={() => setFilter(filter === "during" ? "all" : "during")} title="Show the questions asked in this call">
-              Asked during {after.asked.length}
+    <FoldCard
+      storageKey="interview-questions"
+      id="likely"
+      className="scroll-mt-4"
+      title={title}
+      icon={<Layers />}
+      padded={false}
+      actions={
+        cards.length ? (
+          <span role="group" aria-label="Show the questions as" className="ml-auto inline-flex gap-0.5 rounded-lg border border-line-2 p-0.5">
+            <LookButton on={look === "cards"} onClick={() => change("cards")} title="One question at a time, as cards" icon={<GalleryHorizontalEnd className="size-4" aria-hidden />}>
+              Cards
+            </LookButton>
+            <LookButton on={look === "list"} onClick={() => change("list")} title="All the questions, as a list" icon={<List className="size-4" aria-hidden />}>
+              List
+            </LookButton>
+          </span>
+        ) : null
+      }
+    >
+      {!cards.length && !hasAfter ? (
+        <p className="p-5 text-sm text-muted">
+          No likely questions yet. They come from earlier interviews for this job, the cheat sheet, and the job description once it is analyzed under Targeting.
+        </p>
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-2 px-5 py-3" role="group" aria-label="Show questions from">
+            <FilterChip active={filter === "all"} onClick={() => pick("all")} title="Show every likely question">
+              {several ? "Everyone" : "All"} {cards.length}
             </FilterChip>
-            <FilterChip active={filter === "compare"} onClick={() => setFilter(filter === "compare" ? "all" : "compare")} title="Set the likely questions beside the ones asked in this call">
-              <GitCompareArrows className="mr-1 inline size-3.5" aria-hidden />
-              Compare
-            </FilterChip>
-          </>
-        ) : null}
-      </div>
-      {after && filter === "during" ? <AskedDuring after={after} /> : null}
-      {after && filter === "compare" ? <Compare after={after} /> : null}
-      <ul className={`grid gap-3 md:grid-cols-2 xl:grid-cols-3 ${filter === "during" || filter === "compare" ? "hidden" : ""}`}>
-        {shown.map((c) => {
-          const back = open === c.key;
-          const answer = c.best?.text ?? c.sheetText;
-          return (
-            <li key={c.key}>
-              <button title={back ? "Flip back to the question" : "Flip to see your answer and notes"}
-                type="button"
-                aria-expanded={back}
-                onClick={() => setOpen(back ? null : c.key)}
-                className={`flex min-h-44 w-full flex-col items-start gap-2.5 rounded-xl p-4 text-left transition-colors ${
-                  back ? "border-2 border-accent bg-surface-2" : "border border-line bg-surface hover:border-accent"
-                }`}
-              >
-                <span className="flex w-full items-center justify-between gap-2">
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${TONE[c.source]}`}>{c.sourceLabel}</span>
-                  <span className="inline-flex items-center gap-1 text-xs text-muted">
-                    <RotateCcw className="size-3" aria-hidden />
-                    {back ? "Your answer" : "Question"}
-                  </span>
-                </span>
-                {back ? (
-                  <span className="text-sm leading-relaxed text-ink">
-                    {answer ?? "No best answer saved yet. Practice it out loud, then save your best attempt to the Library."}
-                  </span>
-                ) : (
-                  <span className="text-base leading-snug font-bold text-ink">{c.question}</span>
-                )}
-                <span className="mt-auto text-xs text-muted">
-                  {back
-                    ? c.best
-                      ? `${c.best.verified ? "Verified" : "Draft"} best answer · ${c.best.methodology === "demo" ? "Outcome first" : "Classic (STAR)"}${c.best.stale ? " · facts changed" : ""}`
-                      : c.sheetText
-                        ? "From the cheat sheet"
-                        : ""
-                    : (c.detail ?? (c.best ? (c.best.verified ? "Verified best answer" : "Draft best answer") : "No best answer yet"))}
-                </span>
-              </button>
-              {back ? (
-                <div className="mt-1.5 flex gap-4 px-1 text-xs font-bold">
-                  {c.best ? (
-                    <Link href={`/library/${c.best.id}`} className="text-accent-text hover:underline">
-                      Open in the Library
-                    </Link>
-                  ) : null}
-                  {c.questionId ? (
-                    <form action={startPracticeAction}>
-                      <input type="hidden" name="question" value={c.questionId} />
-                      <input type="hidden" name="methodology" value={c.best?.methodology === "demo" ? "demo" : "classic"} />
-                      <button title="Practice this question out loud" type="submit" className="inline-flex items-center gap-1 text-accent-text hover:underline">
-                        <Mic className="size-3" aria-hidden />
-                        Practice out loud
-                      </button>
-                    </form>
-                  ) : null}
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
+            {several
+              ? people.map((p) => {
+                  const n = cards.filter((c) => c.personIds.includes(p.id)).length;
+                  return n || filter === `person:${p.id}` ? (
+                    <FilterChip key={p.id} active={filter === `person:${p.id}`} onClick={() => pick(`person:${p.id}`)} title={`Show what ${p.name} may ask`}>
+                      <PersonAvatar people={people} id={p.id} />
+                      {firstName(p.name)} {n}
+                    </FilterChip>
+                  ) : null;
+                })
+              : tones.map((t) => (
+                  <FilterChip key={t} active={filter === `source:${t}`} onClick={() => pick(`source:${t}`)}>
+                    {cards.find((c) => c.source === t)?.sourceLabel}
+                  </FilterChip>
+                ))}
+            {several && anyone && anyone < cards.length ? (
+              <FilterChip active={filter === "any"} onClick={() => pick("any")} title="Show the questions not matched to one person">
+                <UsersRound className="size-4" aria-hidden />
+                Anyone {anyone}
+              </FilterChip>
+            ) : null}
+            {after && hasAfter ? (
+              <>
+                <FilterChip active={filter === "during"} onClick={() => pick(filter === "during" ? "all" : "during")} title="Show the questions asked in this call">
+                  <Mic className="size-3.5" aria-hidden />
+                  Asked during {after.asked.length}
+                </FilterChip>
+                <FilterChip active={filter === "compare"} onClick={() => pick(filter === "compare" ? "all" : "compare")} title="Set the likely questions beside the ones asked in this call">
+                  <GitCompareArrows className="size-3.5" aria-hidden />
+                  Compare
+                </FilterChip>
+              </>
+            ) : null}
+          </div>
+          {afterView && after ? (
+            <div className="px-5 pb-5">{filter === "during" ? <AskedDuring after={after} /> : <Compare after={after} />}</div>
+          ) : !card ? (
+            <p className="px-5 pb-5 text-sm text-muted">No questions here. Choose another filter to see the rest.</p>
+          ) : look === "list" ? (
+            <ul className="border-t border-line">
+              {shown.map((c) => (
+                <Row key={c.key} c={c} people={people} open={open === c.key} onToggle={() => setOpen(open === c.key ? null : c.key)} />
+              ))}
+            </ul>
+          ) : (
+            <Deck c={card} people={people} index={index} total={shown.length} flipped={flipped} onFlip={() => setFlipped(!flipped)} go={go} />
+          )}
+        </>
+      )}
+    </FoldCard>
+  );
+}
+
+function LookButton({ on, onClick, title, icon, children }: { on: boolean; onClick: () => void; title: string; icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <button type="button" title={title} aria-pressed={on} onClick={onClick} className={`inline-flex min-h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-bold ${on ? "bg-accent text-on-accent" : "text-ink hover:bg-surface-2"}`}>
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+function SourcePill({ c }: { c: CardView }) {
+  return <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${TONE[c.source]}`}>{c.sourceLabel}</span>;
+}
+
+/** Who may ask it, in words. */
+function askerLine(c: CardView, people: readonly PanelPerson[]): string {
+  const named = people.filter((p) => c.personIds.includes(p.id)).map((p) => p.name);
+  if (named.length) return named.join(" or ");
+  return people.length > 1 ? "Anyone on the panel" : (people[0]?.name ?? "The interviewer");
+}
+
+function Links({ c }: { c: CardView }) {
+  if (!c.best && !c.questionId) return null;
+  const link = "inline-flex min-h-8 items-center gap-1.5 text-sm font-bold text-accent-text hover:underline";
+  return (
+    <div className="flex flex-wrap items-center gap-x-4">
+      {c.questionId ? (
+        <form action={startPracticeAction}>
+          <input type="hidden" name="question" value={c.questionId} />
+          <input type="hidden" name="methodology" value={c.best?.methodology === "demo" ? "demo" : "classic"} />
+          <button title="Practice this question out loud" type="submit" className={link}>
+            <Mic className="size-4" aria-hidden />
+            Practice
+          </button>
+        </form>
+      ) : null}
+      {c.best ? (
+        <Link href={`/library/${c.best.id}`} className={link}>
+          <Library className="size-4" aria-hidden />
+          Open in the Library
+        </Link>
+      ) : null}
     </div>
+  );
+}
+
+function Deck({ c, people, index, total, flipped, onFlip, go }: { c: CardView; people: PanelPerson[]; index: number; total: number; flipped: boolean; onFlip: () => void; go: (step: number) => void }) {
+  const step = "inline-flex min-h-10 items-center gap-1.5 rounded-md px-3.5 text-sm font-bold";
+  return (
+    <div className="px-5 pb-5">
+      <button
+        type="button"
+        title={flipped ? "Flip back to the question" : "Flip to see your answer"}
+        aria-expanded={flipped}
+        onClick={onFlip}
+        className={`flex min-h-44 w-full flex-col items-start gap-3 rounded-xl border-2 p-5 text-left transition-colors ${flipped ? "border-accent bg-surface-2" : "border-line bg-surface hover:border-accent"}`}
+      >
+        <span className="flex w-full flex-wrap items-center gap-x-3 gap-y-2">
+          <AskerAvatars people={people} ids={c.personIds} size="md" />
+          <span className="min-w-0 flex-1 text-sm">
+            <span className="block font-bold text-ink">{askerLine(c, people)}</span>
+            {c.detail ? <span className="block text-muted">{c.detail}</span> : null}
+          </span>
+          <SourcePill c={c} />
+        </span>
+        <span className={flipped ? "max-w-[80ch] text-base leading-relaxed text-ink" : "max-w-[60ch] text-xl leading-snug font-bold text-balance text-ink"}>{flipped ? (answerOf(c) ?? NO_ANSWER) : c.question}</span>
+        <span className="mt-auto inline-flex items-center gap-1.5 text-xs text-muted">
+          <RotateCcw className="size-3" aria-hidden />
+          {flipped && !answerOf(c) ? "Click to turn it back" : answerNote(c)}
+        </span>
+      </button>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Links c={c} />
+        <div className="ml-auto flex items-center gap-3">
+          <span className="text-sm text-muted" aria-live="polite">
+            {index + 1} of {total}
+          </span>
+          <button type="button" title="Previous question" onClick={() => go(-1)} disabled={total < 2} className={`${step} border border-line-2 bg-surface text-ink hover:bg-surface-2 disabled:opacity-50`}>
+            <ArrowLeft className="size-4" aria-hidden />
+            Back
+          </button>
+          <button type="button" title="Next question" onClick={() => go(1)} disabled={total < 2} className={`${step} bg-accent text-on-accent hover:brightness-110 disabled:opacity-50`}>
+            <ArrowRight className="size-4" aria-hidden />
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Row({ c, people, open, onToggle }: { c: CardView; people: PanelPerson[]; open: boolean; onToggle: () => void }) {
+  return (
+    <li className="border-b border-line last:border-b-0">
+      <button type="button" title={open ? "Hide your answer" : "Show your answer"} aria-expanded={open} onClick={onToggle} className="flex w-full items-center gap-3 px-5 py-2.5 text-left hover:bg-surface-2">
+        {people.length > 1 ? <AskerAvatars people={people} ids={c.personIds} /> : null}
+        <span className="min-w-0 flex-1 text-sm font-semibold text-ink">{c.question}</span>
+        <SourcePill c={c} />
+        <ChevronDown className={`size-4 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+      </button>
+      {open ? (
+        <div className="space-y-2 px-5 pb-4">
+          <div className="rounded-lg bg-surface-2 px-4 py-3 text-sm">
+            <p className="max-w-[90ch] leading-relaxed text-ink">{answerOf(c) ?? NO_ANSWER}</p>
+            {answerOf(c) ? <p className="mt-1.5 text-xs text-muted">{answerNote(c)}</p> : null}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+            <span className="text-sm text-muted">{[askerLine(c, people), c.detail].filter(Boolean).join(" · ")}</span>
+            <Links c={c} />
+          </div>
+        </div>
+      ) : null}
+    </li>
   );
 }
 
@@ -290,7 +469,7 @@ function FilterChip({ active, onClick, children, title }: { active: boolean; onC
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`min-h-9 rounded-full px-3 text-xs font-bold ${active ? "bg-accent text-on-accent" : "border border-line-2 bg-surface text-ink hover:bg-surface-2"}`}
+      className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-bold ${active ? "bg-accent text-on-accent" : "border border-line-2 bg-surface text-ink hover:bg-surface-2"}`}
     >
       {children}
     </button>

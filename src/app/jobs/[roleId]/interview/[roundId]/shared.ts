@@ -38,6 +38,7 @@ export function cardViews(p: InterviewPage): CardView[] {
     questionId: c.questionId,
     best: c.best ? { id: c.best.id, verified: c.best.status === "verified", methodology: c.best.methodology, text: c.best.text, stale: c.best.stale } : null,
     sheetText: c.sheetText,
+    personIds: c.personIds,
   }));
 }
 
