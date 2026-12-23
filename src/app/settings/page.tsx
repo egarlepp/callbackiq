@@ -103,6 +103,11 @@ const SENT = [
     "When you click Adapt from documents on a round under Prep by round",
   ],
   [
+    "Likely questions matched to interviewers",
+    "The job's title and company, the job description, the round's name, kind, plan and requirements, each interviewer's name, role, title, LinkedIn summary and what they shared in earlier calls, the likely questions on the interview, and questions asked or saved before for these people and roles, without other companies' names",
+    "When you click Match with AI on an interview's likely questions",
+  ],
+  [
     "What interviewers shared",
     "The transcript or notes in numbered parts with each part's start time and speaker name, the round's and company's names, and the names of the panel and the company's people",
     "When you click Find personal details with AI on a transcript",

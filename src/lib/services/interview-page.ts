@@ -4,11 +4,13 @@ import { z } from "zod";
 import type { AppDatabase } from "../db/client";
 import { answerLibrary, DEFAULT_METHODOLOGY, interviewRounds, type LibraryStatus, type Methodology, type RunOfShowSegment, type SheetItem } from "../db/schema";
 import { localIsoDate } from "../jobs/calendar";
+import { applyLikely, type LikelyCard, likelyRef, type LikelySource, type LikelyState } from "../jobs/likely";
 import type { PrepStepView } from "../jobs/prep";
 import { askLines, defaultRunOfShow, runOfShowSchema } from "../jobs/run-of-show";
 import { type LiveLayout, liveLayoutSchema } from "../jobs/live-layout";
 import { getSheet, roundInterviewerViews, roundSheetFor, type RoundInterviewerView, type RoundSheet, type SheetView } from "./cheat-sheets";
 import { roundPrep } from "./job-prep";
+import { readLikely } from "./likely-store";
 import { getJob, type JobProject, type RoundView } from "./jobs";
 import { roundRecaps, type RoundRecap } from "./round-prep";
 import { getRoleTargeting, type CompetencyCoverage } from "./targeting";
@@ -24,14 +26,19 @@ import { pausedInterviewIds } from "./paused-rounds";
 
 export const MAX_LIVE_NOTES_CHARS = 20_000;
 export const MAX_QUESTION_CARDS = 12;
+/** Places kept for the job description's questions, so earlier interviews never crowd out what is new about this job. */
+export const JD_QUESTION_CARDS = 3;
 
-export type CardSource = "asked_before" | "job_description" | "cheat_sheet" | "knockout";
+export type CardSource = LikelySource;
 
 export const CARD_SOURCE_LABELS: Record<CardSource, string> = {
   asked_before: "Asked before",
   job_description: "From the job description",
   cheat_sheet: "On the cheat sheet",
   knockout: "Knockout risk",
+  ai: "AI suggestion",
+  yours: "Added by you",
+  earlier: "From earlier interviews",
 };
 
 export interface QuestionCard {
@@ -47,6 +54,13 @@ export interface QuestionCard {
   sheetText: string | null;
   /** The people on this interview it is matched to; empty means any of them may ask it. */
   personIds: string[];
+  /** Names the question for an edit, whatever its wording is now. */
+  ref: string;
+  /** Why that person would ask it, and the part of the run of show it fits, once matched. */
+  why: string | null;
+  when: string | null;
+  /** Set by the user: the AI leaves it alone. */
+  mine: boolean;
 }
 
 export interface InterviewPage {
@@ -74,6 +88,9 @@ export interface InterviewPage {
   /** The Live view the user built; null shows the suggested one. */
   liveLayout: LiveLayout | null;
   cards: QuestionCard[];
+  /** Likely questions taken off this interview, to put back. */
+  cardsOff: LikelyCard[];
+  likely: LikelyState;
   recap: RoundRecap;
   hasTranscript: boolean;
   coverage: CompetencyCoverage[];
@@ -124,7 +141,7 @@ export function questionCards(
   },
 ): QuestionCard[] {
   const seen = new Set<string>();
-  type Found = Omit<QuestionCard, "best" | "personIds"> & { personIds?: string[] };
+  type Found = Pick<QuestionCard, "key" | "question" | "source" | "detail" | "questionId" | "sheetText"> & { personIds?: string[] };
   const cards: Found[] = [];
   const push = (c: Found) => {
     const k = norm(c.question);
@@ -175,9 +192,15 @@ export function questionCards(
     });
   }
 
-  const kept = cards.slice(0, MAX_QUESTION_CARDS);
-  const best = bestAnswers(db, kept.flatMap((c) => (c.questionId ? [c.questionId] : [])), input.methodology);
-  return kept.map((c) => ({ ...c, personIds: c.personIds ?? [], best: c.questionId ? best.get(c.questionId) ?? null : null }));
+  const fromJd = cards.filter((c) => c.source === "job_description");
+  const rest = cards.filter((c) => c.source !== "job_description").slice(0, MAX_QUESTION_CARDS - Math.min(JD_QUESTION_CARDS, fromJd.length));
+  const kept = [...rest, ...fromJd.slice(0, MAX_QUESTION_CARDS - rest.length)];
+  return withBest(db, kept.map((c) => ({ ...c, personIds: c.personIds ?? [], ref: likelyRef(c.question), why: null, when: null, mine: false })), input.methodology);
+}
+
+function withBest(db: AppDatabase, cards: readonly LikelyCard[], methodology?: Methodology): QuestionCard[] {
+  const best = bestAnswers(db, cards.flatMap((c) => (c.questionId ? [c.questionId] : [])), methodology);
+  return cards.map((c) => ({ ...c, best: c.questionId ? best.get(c.questionId) ?? null : null }));
 }
 
 /** The interview page's data, checked to belong to the job in the URL. */
@@ -197,6 +220,8 @@ export function interviewPage(db: AppDatabase, roleId: string, roundId: string, 
   const recap = roundRecaps(db, [roundId]).get(roundId) ?? { sources: [], questions: [] };
   const earlier = job.rounds.slice(0, index).map((r) => r.id);
   const people = roundInterviewerViews(db, roundId);
+  const likely = readLikely(db, roundId);
+  const { cards, off } = applyLikely(questionCards(db, { roleId, roundId, earlierRoundIds: earlier, sheet, people }), likely, people);
 
   return {
     job,
@@ -217,7 +242,9 @@ export function interviewPage(db: AppDatabase, roleId: string, roundId: string, 
     liveNotes: stored?.liveNotes ?? "",
     liveNotesAt: stored?.liveNotesAt ?? null,
     liveLayout: storedLayout(stored?.liveLayout),
-    cards: questionCards(db, { roleId, roundId, earlierRoundIds: earlier, sheet, people }),
+    cards: withBest(db, cards),
+    cardsOff: off,
+    likely,
     recap,
     hasTranscript: recap.sources.some((s) => s.kind === "transcript" || s.kind === "notes"),
     coverage: getRoleTargeting(db, roleId)?.coverage ?? [],

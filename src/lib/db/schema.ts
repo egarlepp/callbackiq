@@ -574,6 +574,12 @@ export const interviewRounds = sqliteTable(
     liveNotesAt: integer("live_notes_at", { mode: "timestamp_ms" }),
     /** The Live view as the user built it (see jobs/live-layout.ts). Null = the suggested view. */
     liveLayout: text("live_layout", { mode: "json" }).$type<import("../jobs/live-layout").LiveLayout>(),
+    /**
+     * What the user and the AI changed in this interview's likely questions,
+     * on top of the ones worked out from earlier interviews, the cheat sheet
+     * and the job description. Null = nothing changed.
+     */
+    likely: text("likely", { mode: "json" }).$type<import("../jobs/likely").LikelyState>(),
     /** When the Live view's timer was first started for this interview. Null: the timer never ran. */
     liveUsedAt: integer("live_used_at", { mode: "timestamp_ms" }),
     /** Questions the transcript suggests the user could have asked. Replaced by each extraction. */
@@ -835,6 +841,32 @@ export const prepItems = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [index("prep_items_round_idx").on(t.roundId), uniqueIndex("prep_items_round_key_uq").on(t.roundId, t.key)],
+);
+
+/**
+ * Likely questions the user kept for an interviewer role in a kind of round,
+ * such as a hiring manager in a case study. They are suggested, never added on
+ * their own, when someone in that role is on that kind of round again.
+ */
+export const roleLikelyQuestions = sqliteTable(
+  "role_likely_questions",
+  {
+    id: id(),
+    /** The interviewer's role in lower case, and as the user wrote it. */
+    roleKey: text("role_key").notNull(),
+    roleLabel: text("role_label").notNull(),
+    /** A round catalog key, or "own:" and the round's name when it is not in the catalog. */
+    roundKey: text("round_key").notNull(),
+    roundLabel: text("round_label").notNull(),
+    question: text("question").notNull(),
+    /** The wording as compared, so the same question is kept once. */
+    questionKey: text("question_key").notNull(),
+    questionId: text("question_id").references(() => questions.id, { onDelete: "set null" }),
+    /** Set when the wording names the company: then it is only suggested there. */
+    companyId: text("company_id").references(() => companies.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("role_likely_questions_uq").on(t.roleKey, t.roundKey, t.questionKey)],
 );
 
 /** Who is interviewing in a round; a panel has several. */

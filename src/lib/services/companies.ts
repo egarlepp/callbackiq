@@ -33,6 +33,7 @@ import {
 } from "../companies/company-details";
 import { DEFAULT_INTERVIEWER_ROLES, webLinkSchema } from "./jobs";
 import { readInterviewerProfile } from "./cheat-sheets";
+import { remapLikelyPerson } from "./likely-store";
 import { detailsForPeople, type PersonDetailView } from "./person-details";
 import { jobHolds, pausedInterviewIds, type JobHold } from "./paused-rounds";
 
@@ -523,6 +524,7 @@ export function mergePerson(db: AppDatabase, companyId: string, fromId: string, 
     tx.update(interviewers).set(fill).where(eq(interviewers.id, intoId)).run();
     tx.delete(interviewers).where(eq(interviewers.id, fromId)).run();
     renameInRounds(tx, companyId, from.name, into.name);
+    remapLikelyPerson(tx, fromId, intoId);
   });
 }
 

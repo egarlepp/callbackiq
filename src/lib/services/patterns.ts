@@ -139,9 +139,9 @@ export function leadOf(counts: readonly PatternCount[], strength: PatternStrengt
   return top;
 }
 
-const roleKey = (role: string | null) => role?.trim().replace(/\s+/g, " ").toLowerCase() || null;
+export const roleKey = (role: string | null) => role?.trim().replace(/\s+/g, " ").toLowerCase() || null;
 
-interface Asking {
+export interface Asking {
   questionId: string;
   question: { text: string; category: QuestionCategory };
   roundId: string | null;
@@ -151,17 +151,10 @@ interface Asking {
   round: { key: string; label: string } | null;
 }
 
-/** Every real asking: canonical question, its interview, company, interviewer role and round kind. */
-function loadAskings(db: DbExecutor): Asking[] {
-  const allQs = db
-    .select({ id: questions.id, text: questions.text, category: questions.category, canonicalId: questions.canonicalId, synthetic: questions.isSynthetic, mock: questions.mockFollowUp })
-    .from(questions)
-    .all();
-  const canonicalOf = new Map(allQs.map((q) => [q.id, q.canonicalId ?? q.id]));
-  const real = new Map(allQs.filter((q) => !q.canonicalId && !q.synthetic && !q.mock).map((q) => [q.id, { text: q.text, category: q.category }]));
-
+/** Reads each interview's kind of round: its hiring step's catalog kind, else what its name says, else the step's own name. */
+export function roundKinds(db: DbExecutor): (roundId: string | null) => { key: string; label: string } | null {
   const rounds = new Map(
-    db.select({ id: interviewRounds.id, name: interviewRounds.name, roleId: interviewRounds.roleId }).from(interviewRounds).all().map((r) => [r.id, r]),
+    db.select({ id: interviewRounds.id, name: interviewRounds.name }).from(interviewRounds).all().map((r) => [r.id, r]),
   );
   const steps = new Map(
     db
@@ -171,9 +164,8 @@ function loadAskings(db: DbExecutor): Asking[] {
       .filter((s): s is typeof s & { roundId: string } => Boolean(s.roundId))
       .map((s) => [s.roundId, s]),
   );
-  const roleCompany = new Map(db.select({ id: roles.id, companyId: roles.companyId }).from(roles).all().map((r) => [r.id, r.companyId]));
 
-  const roundKindOf = (roundId: string | null): { key: string; label: string } | null => {
+  return (roundId) => {
     if (!roundId) return null;
     const step = steps.get(roundId);
     const fromStep = roundKind(step?.kind);
@@ -184,6 +176,23 @@ function loadAskings(db: DbExecutor): Asking[] {
     const own = step?.name?.trim();
     return own ? { key: `own:${own.toLowerCase()}`, label: own } : null;
   };
+}
+
+/** Every real asking: canonical question, its interview, company, interviewer role and round kind. */
+export function loadAskings(db: DbExecutor): Asking[] {
+  const allQs = db
+    .select({ id: questions.id, text: questions.text, category: questions.category, canonicalId: questions.canonicalId, synthetic: questions.isSynthetic, mock: questions.mockFollowUp })
+    .from(questions)
+    .all();
+  const canonicalOf = new Map(allQs.map((q) => [q.id, q.canonicalId ?? q.id]));
+  const real = new Map(allQs.filter((q) => !q.canonicalId && !q.synthetic && !q.mock).map((q) => [q.id, { text: q.text, category: q.category }]));
+
+  const rounds = new Map(
+    db.select({ id: interviewRounds.id, roleId: interviewRounds.roleId }).from(interviewRounds).all().map((r) => [r.id, r]),
+  );
+  const roleCompany = new Map(db.select({ id: roles.id, companyId: roles.companyId }).from(roles).all().map((r) => [r.id, r.companyId]));
+
+  const roundKindOf = roundKinds(db);
 
   const rows = db
     .select({

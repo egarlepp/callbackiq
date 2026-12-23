@@ -194,6 +194,7 @@ export const BACKUP_ONLY_TABLES: Record<string, string> = {
   debrief_lesson_points: "what was decided about debrief points on a job's Lessons tab",
   lesson_suggestions: "possible lessons still waiting, and what you decided about them",
   round_interviewers: "who was on each interview",
+  role_likely_questions: "likely questions you saved for an interviewer role",
   calendar_links: "calendar bookings",
   job_files: "job documents",
   job_file_people: "job documents",

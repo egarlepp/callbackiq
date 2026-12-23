@@ -604,7 +604,7 @@ export default async function InterviewPageView({
         ))}
       </nav>
 
-      {tab === "before" ? <Before p={p} ask={ask} after={afterCall?.view} view={view} /> : null}
+      {tab === "before" ? <Before db={db} hasKey={hasKey} p={p} ask={ask} after={afterCall?.view} view={view} /> : null}
       {tab === "live" && (use.used || over) ? (
         <Banner tone={use.used ? "ok" : "info"}>{liveUseLine(use, over)}</Banner>
       ) : null}

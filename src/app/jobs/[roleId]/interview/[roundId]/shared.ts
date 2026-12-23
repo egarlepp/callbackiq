@@ -5,6 +5,8 @@ import type { AppDatabase } from "@/lib/db/client";
 import type { SheetItem } from "@/lib/db/schema";
 import { formatDate, formatTime } from "@/lib/jobs/calendar";
 import { SECTIONS } from "@/lib/cheatsheet/model";
+import { timeline } from "@/lib/jobs/run-of-show";
+import { firstName } from "@/components/interview/person-avatar";
 import { type LiveBlock, type LiveLayout, type ResolvedPanel, resolveLiveLayout, suggestedLiveLayout } from "@/lib/jobs/live-layout";
 import { CARD_SOURCE_LABELS, interviewPage, InterviewPageError, type InterviewPage } from "@/lib/services/interview-page";
 
@@ -28,6 +30,19 @@ export function peopleLine(p: InterviewPage): string {
   return p.people.map((x) => (x.role ? `${x.name} (${x.role})` : x.name)).join(", ");
 }
 
+/** A part of the run of show with its minutes, such as "Work it through, 15–45 min". */
+export function whenInPlan(p: InterviewPage, title: string | null): string | null {
+  if (!title) return null;
+  const part = timeline(p.runOfShow).find((s) => s.title === title);
+  return part ? `${part.title}, ${part.start}–${part.end} min` : title;
+}
+
+/** Who asks a question, in a few words. */
+export function askerNames(p: InterviewPage, ids: readonly string[]): string {
+  const named = p.people.filter((x) => ids.includes(x.id)).map((x) => firstName(x.name));
+  return named.length ? named.join(" or ") : p.people.length === 2 ? "either" : p.people.length > 1 ? "anyone" : firstName(p.people[0]?.name ?? "them");
+}
+
 export function cardViews(p: InterviewPage): CardView[] {
   return p.cards.map((c) => ({
     key: c.key,
@@ -39,6 +54,10 @@ export function cardViews(p: InterviewPage): CardView[] {
     best: c.best ? { id: c.best.id, verified: c.best.status === "verified", methodology: c.best.methodology, text: c.best.text, stale: c.best.stale } : null,
     sheetText: c.sheetText,
     personIds: c.personIds,
+    ref: c.ref,
+    why: c.why,
+    when: whenInPlan(p, c.when),
+    mine: c.mine,
   }));
 }
 
