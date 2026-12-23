@@ -23,6 +23,7 @@ import {
 import { looksLikeMarkdown, postingFormatOf, postingToMarkdown } from "../ingest/posting-markdown";
 import { parseCompetencyMarkdown } from "../jobs/competency-markdown";
 import { postingFileName } from "../jobs/posting";
+import { deleteSource } from "./source-delete";
 import { MAX_IMPORT_BYTES, upsertCompany, upsertRole } from "./sources";
 
 /*
@@ -96,8 +97,8 @@ export const attachJobDescriptionSchema = jobDescriptionInputSchema.pick({ text:
 
 /**
  * Stores a job description for a role that already exists, such as a job
- * project, replacing the one attached before. The earlier document stays on
- * the Sources page. Returns the role id.
+ * project. One attached before is replaced: it and its file are deleted,
+ * unless another role uses it. Returns the role id.
  */
 export async function attachJobDescription(
   ctx: UnlockedContext,
@@ -107,13 +108,32 @@ export async function attachJobDescription(
 ): Promise<string> {
   const data = attachJobDescriptionSchema.parse(input);
   const row = ctx.database.db
-    .select({ title: roles.title, companyId: roles.companyId, company: companies.name })
+    .select({ title: roles.title, companyId: roles.companyId, company: companies.name, oldDocId: roles.jobDescriptionDocId })
     .from(roles)
     .leftJoin(companies, eq(roles.companyId, companies.id))
     .where(eq(roles.id, roleId))
     .get();
   if (!row) throw new TargetingError("ROLE_NOT_FOUND");
-  return storeJobDescription(ctx, { ...data, role: row.title, company: row.company }, original, () => ({ roleId, companyId: row.companyId }));
+  await storeJobDescription(ctx, { ...data, role: row.title, company: row.company }, original, () => ({ roleId, companyId: row.companyId }));
+  if (row.oldDocId) await dropUnusedPosting(ctx, row.oldDocId);
+  return roleId;
+}
+
+/** Takes the job description off a role and deletes it with its file. The competencies read from it stay until the next one is analyzed. */
+export async function removeJobDescription(ctx: UnlockedContext, roleId: string): Promise<void> {
+  const { db } = ctx.database;
+  const row = db.select({ docId: roles.jobDescriptionDocId }).from(roles).where(eq(roles.id, roleId)).get();
+  if (!row) throw new TargetingError("ROLE_NOT_FOUND");
+  if (!row.docId) return;
+  db.update(roles).set({ jobDescriptionDocId: null }).where(eq(roles.id, roleId)).run();
+  await dropUnusedPosting(ctx, row.docId);
+}
+
+async function dropUnusedPosting(ctx: UnlockedContext, docId: string): Promise<void> {
+  const { db } = ctx.database;
+  const used = db.select({ id: roles.id }).from(roles).where(eq(roles.jobDescriptionDocId, docId)).get();
+  const doc = db.select({ kind: sourceDocuments.kind }).from(sourceDocuments).where(eq(sourceDocuments.id, docId)).get();
+  if (!used && doc?.kind === "job_description") await deleteSource(ctx, docId, "import");
 }
 
 async function storeJobDescription(

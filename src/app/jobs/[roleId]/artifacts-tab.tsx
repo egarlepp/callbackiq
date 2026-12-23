@@ -18,6 +18,7 @@ import {
   Save,
   StickyNote,
   Trash2,
+  Undo2,
   Upload,
 } from "lucide-react";
 import Link from "next/link";
@@ -30,10 +31,12 @@ import { toDocument } from "@/components/pack-document";
 import { PeoplePicker } from "@/components/people-picker";
 import { PostingActions } from "@/components/posting-actions";
 import { PostingView } from "@/components/posting-view";
+import { DeleteImportForm } from "@/components/delete-import-form";
+import { ReplaceSheetForm } from "@/components/replace-sheet-form";
 import { ImportNotice, OpenInTab } from "@/components/sheet-original";
 import { SHEET_SCREEN_CSS, SheetView } from "@/components/sheet-view";
 import { SubmitButton } from "@/components/submit-button";
-import { ButtonLink, Field, inputClass, selectClass } from "@/components/ui";
+import { Banner, ButtonLink, Field, inputClass, selectClass } from "@/components/ui";
 import { inlineFile } from "@/lib/app/inline-file";
 import { MODE_SHORT, opensAsFile } from "@/lib/cheatsheet/model";
 import { JOB_FILE_KINDS } from "@/lib/db/schema";
@@ -42,7 +45,7 @@ import { formatDate } from "@/lib/jobs/calendar";
 import { fileTypeOf, importTypeOf, LINK_TYPE, SHEET_TYPE, TEXT_TYPE } from "@/lib/jobs/file-type";
 import { JOB_FILE_KIND_LABELS } from "@/lib/jobs/labels";
 import { parsePosting } from "@/lib/jobs/posting";
-import { companyHref, linkHost, sourceHref } from "@/lib/links";
+import { companyHref, jobFitHref, jobHref, linkHost, sourceHref } from "@/lib/links";
 import type { AttachedSheetView, SheetIndexRow } from "@/lib/services/cheat-sheets";
 import type { PackItemView } from "@/lib/services/company-pack";
 import type { JobLinkView } from "@/lib/services/job-links";
@@ -54,12 +57,20 @@ import {
   addJobFileAction,
   addJobLinkAction,
   attachJobDescriptionAction,
+  deleteJobDescriptionAction,
   deleteJobFileAction,
   deleteJobLinkAction,
+  deletePackItemFromJobAction,
+  replaceImportAction,
+  replaceJobFileAction,
+  replacePackItemAction,
+  setJobAddressAction,
   setJobCvAction,
   setJobFileLinksAction,
   updateJobLinkAction,
+  uploadJobCvAction,
 } from "../actions";
+import { deleteSheetFromJobAction, undoSheetFromJobAction } from "@/app/cheat-sheets/actions";
 import { AddArtifactMenu, ArtifactBrowser, type ArtifactChip, type ArtifactGroup, type ArtifactRow } from "./artifact-browser";
 import { ExtractButton, ImportManage, StatusChip, type JobImport } from "./job-imports";
 
@@ -84,6 +95,8 @@ interface Person {
 }
 
 export interface ArtifactsTabProps {
+  /** What the last action on this tab did, or why it didn't; shown here because the page scrolls to this card. */
+  notice?: { ok?: string; error?: string };
   job: JobProject;
   pack: readonly PackItemView[];
   cvs: readonly CvOption[];
@@ -252,6 +265,12 @@ export function ArtifactsTab(p: ArtifactsTabProps) {
         count(p.sheetRows.filter((r) => r.sheet).length, "cheat sheet"),
       )}
     >
+      {p.notice?.error || p.notice?.ok ? (
+        <div className="border-b border-line px-4 pt-4">
+          {p.notice.error ? <Banner tone="error">{p.notice.error}</Banner> : null}
+          {p.notice.ok ? <Banner tone="ok">{p.notice.ok}</Banner> : null}
+        </div>
+      ) : null}
       <style>{SHEET_SCREEN_CSS}</style>
       <ArtifactBrowser groups={groups} initial={p.initial} />
     </FoldCard>
@@ -299,6 +318,34 @@ function packRows({ job, pack }: ArtifactsTabProps, links: boolean): ArtifactRow
       type: links ? LINK_TYPE : item.kind === "text" ? TEXT_TYPE : fileTypeOf(item.fileName),
       chips: [COMPANY_CHIP],
       doc: toDocument(item),
+      version: String(item.readAt.getTime()),
+      change: {
+        label: "Replace",
+        title: links ? `Change the address of ${item.title}, for every job at this company` : `Put a newer version in place of ${item.title}, for every job at this company`,
+        panel: (
+          <form action={replacePackItemAction.bind(null, job.id, item.id)} className="space-y-3 text-sm">
+            <p className="text-muted">This is in {job.company ?? "the company"}&apos;s interview pack, so it changes on every job there. The old version is deleted.</p>
+            {links ? (
+              <Field label="New web address">
+                <input name="url" type="text" inputMode="url" required maxLength={2000} defaultValue={item.url ?? ""} className={inputClass} />
+              </Field>
+            ) : (
+              <NewVersionFields hint="any type, up to 20 MB" />
+            )}
+            <SubmitButton title={links ? "Read the new address and save it in place of this one" : "Encrypt the new version and save it in place of this one"} icon={<Upload />} pending="Replacing…">
+              Replace
+            </SubmitButton>
+          </form>
+        ),
+      },
+      remove: {
+        title: `Delete ${item.title} from the interview pack`,
+        panel: (
+          <DeleteForm action={deletePackItemFromJobAction.bind(null, job.id, item.id)} title={`Delete ${item.title} for every job at this company`}>
+            This deletes it from {job.company ?? "the company"}&apos;s interview pack, so it goes from every job there. It can&apos;t be undone.
+          </DeleteForm>
+        ),
+      },
       actions: (
         <ButtonLink href={`${companyHref(companyId)}#pack`} variant="secondary" icon={<Building2 />} title={`Edit the interview pack on ${job.company ?? "the company"}'s page`}>
           Open on company page
@@ -310,7 +357,7 @@ function packRows({ job, pack }: ArtifactsTabProps, links: boolean): ArtifactRow
 function cvRow({ job, cvs }: ArtifactsTabProps): ArtifactRow {
   const { cv } = job;
   const forms = (
-    <div className="space-y-3 border-t border-line pt-4">
+    <div className="space-y-4 text-sm">
       {cvs.length ? (
         <form action={setJobCvAction.bind(null, job.id)} className="flex flex-wrap items-end gap-3">
           <Field label="CV sent for this job">
@@ -328,13 +375,21 @@ function cvRow({ job, cvs }: ArtifactsTabProps): ArtifactRow {
           </SubmitButton>
         </form>
       ) : null}
-      <Link href="/profile#cv" title="Open your CVs on the Profile page" className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-text hover:underline">
-        <FileUp className="size-4" aria-hidden />
-        {cvs.length ? "Upload or replace a CV on your Profile" : "Upload your CV on your Profile"}
+      <form action={uploadJobCvAction.bind(null, job.id)} className="space-y-3">
+        <Field label={cvs.length ? "Or upload a newer one" : "Upload your CV"} hint=".docx, .pdf, .md or .txt; it is added to your Profile and picked for this job only">
+          <input name="file" type="file" required accept=".docx,.pdf,.md,.markdown,.txt" className="text-sm" />
+        </Field>
+        <SubmitButton title="Encrypt the CV, add it to your Profile and pick it for this job" icon={<Upload />} variant="secondary" pending="Encrypting…">
+          Upload CV
+        </SubmitButton>
+      </form>
+      <Link href="/profile#cv" title="Open your CVs on the Profile page" className="inline-flex items-center gap-1.5 font-semibold text-accent-text hover:underline">
+        <FileUser className="size-4" aria-hidden />
+        Your CVs on Profile
       </Link>
     </div>
   );
-  const base = { key: CV_ITEM, anchor: "job-cv", icon: <FileUser />, chips: [], forms };
+  const base = { key: CV_ITEM, anchor: "job-cv", icon: <FileUser />, chips: [] };
   if (!cv)
     return {
       ...base,
@@ -342,13 +397,29 @@ function cvRow({ job, cvs }: ArtifactsTabProps): ArtifactRow {
       meta: cvs.length ? "Not picked yet" : "No CV uploaded yet",
       type: null,
       missing: true,
-      body: <p className="text-sm text-muted">Pick the CV you sent, so you reread the right one before each interview.</p>,
+      body: (
+        <div className="space-y-4">
+          <p className="text-sm text-muted">Pick the CV you sent, so you reread the right one before each interview.</p>
+          {forms}
+        </div>
+      ),
     };
   return {
     ...base,
     title: cv.title,
     meta: line("CV sent for this job", `uploaded ${dateFmt.format(cv.createdAt)}`),
     type: cv.fileName ? fileTypeOf(cv.fileName) : TEXT_TYPE,
+    version: cv.docId,
+    change: { label: "Replace", title: "Pick another CV for this job, or upload a newer one", panel: forms },
+    remove: {
+      label: "Take off this job",
+      title: "Take this CV off the job; it stays on your Profile",
+      panel: (
+        <DeleteForm action={setJobCvAction.bind(null, job.id)} title="Take this CV off the job; it stays on your Profile" label="Take off this job" pending="Saving…">
+          The CV stays on your Profile, with its facts, and on any other job that uses it. To delete the CV itself, use your Profile.
+        </DeleteForm>
+      ),
+    },
     ...(cv.fileId && cv.fileName
       ? { doc: storedFile(cv.title, fileHref(job.id, cv.fileId), cv.fileName, true) }
       : { body: <p className="text-sm text-muted">This CV has no file. Its facts are on your Profile.</p> }),
@@ -358,7 +429,7 @@ function cvRow({ job, cvs }: ArtifactsTabProps): ArtifactRow {
 function postingRow({ job }: ArtifactsTabProps): ArtifactRow {
   const jd = job.jobDescription;
   const form = (
-    <form action={attachJobDescriptionAction.bind(null, job.id)} className="mt-3 space-y-3">
+    <form action={attachJobDescriptionAction.bind(null, job.id)} className="space-y-3 text-sm">
       <Field label="File" hint=".txt, .md, .docx or .pdf">
         <input name="file" type="file" accept=".txt,.md,.markdown,.docx,.pdf" className="text-sm" />
       </Field>
@@ -374,8 +445,18 @@ function postingRow({ job }: ArtifactsTabProps): ArtifactRow {
   if (!jd) return { ...base, meta: "Not added yet", type: null, missing: true, body: form };
   return {
     ...base,
-    meta: line(jd.fileName ?? "Pasted", jd.analyzedAt ? `analyzed, ${jd.competencies} competencies` : "not analyzed yet"),
+    meta: line(jd.fileName ?? "Pasted", jd.analysisOutdated ? "new version, not analyzed yet" : jd.analyzedAt ? `analyzed, ${jd.competencies} competencies` : "not analyzed yet"),
     type: jd.fileName ? fileTypeOf(jd.fileName) : TEXT_TYPE,
+    version: jd.docId,
+    lead: jd.analysisOutdated ? (
+      <Banner tone="info">
+        Job Fit still shows the {jd.competencies} {jd.competencies === 1 ? "competency" : "competencies"} read from the version before.{" "}
+        <Link href={jobFitHref(job.id)} className="font-bold text-accent-text hover:underline">
+          Analyze again on Job Fit
+        </Link>{" "}
+        to update them.
+      </Banner>
+    ) : null,
     actions: (
       <PostingActions
         roleId={job.id}
@@ -390,7 +471,24 @@ function postingRow({ job }: ArtifactsTabProps): ArtifactRow {
     ) : (
       <p className="text-sm text-muted">There is no text to show.</p>
     ),
-    forms: <Fold label="Replace it">{form}</Fold>,
+    change: {
+      label: "Replace",
+      title: "Put a newer job description in place of this one",
+      panel: (
+        <div className="space-y-3 text-sm">
+          <p className="text-muted">The old one is deleted. Job Fit keeps its competencies until you analyze the new one.</p>
+          {form}
+        </div>
+      ),
+    },
+    remove: {
+      title: "Delete the job description",
+      panel: (
+        <DeleteForm action={deleteJobDescriptionAction.bind(null, job.id)} title="Delete the job description and its file">
+          This deletes the job description and its file, and Job Fit has nothing to compare with until you add another. It can&apos;t be undone.
+        </DeleteForm>
+      ),
+    },
   };
 }
 
@@ -399,7 +497,7 @@ function fileRow(f: JobFileView, { job, steps, people }: ArtifactsTabProps): Art
   return {
     key: `file-${f.id}`,
     title: f.title,
-    meta: line(f.kind !== "other" && f.title !== kind && kind, f.sizeBytes !== null && sizeLabel(f.sizeBytes), `added ${dateFmt.format(f.createdAt)}`),
+    meta: line(f.kind !== "other" && f.title !== kind && kind, f.sizeBytes !== null && sizeLabel(f.sizeBytes), f.replacedAt ? `replaced ${dateFmt.format(f.replacedAt)}` : `added ${dateFmt.format(f.createdAt)}`),
     icon: inlineFile(f.fileName ?? "")?.view === "image" ? <ImageIcon /> : <FileText />,
     type: fileTypeOf(f.fileName, f.mimeType),
     chips: [...stepChip(steps, job.id, f.step?.id), ...f.people.map((x): ArtifactChip => ({ label: x.name, tone: "people", openOnly: true }))],
@@ -407,13 +505,28 @@ function fileRow(f: JobFileView, { job, steps, people }: ArtifactsTabProps): Art
       f.fileId && f.fileName
         ? storedFile(f.title, fileHref(job.id, f.fileId), f.fileName, Boolean(f.text))
         : { title: f.title, view: f.text ? "text" : "none", text: f.text ? { body: f.text } : null },
-    actions: (
-      <form action={deleteJobFileAction.bind(null, job.id, f.id)}>
-        <SubmitButton title={`Delete ${f.title}`} variant="danger" icon={<Trash2 />} pending="Deleting…">
-          Delete
-        </SubmitButton>
-      </form>
-    ),
+    version: f.fileId ?? undefined,
+    change: {
+      label: "Replace",
+      title: `Put a newer version in place of ${f.title}`,
+      panel: (
+        <form action={replaceJobFileAction.bind(null, job.id, f.id)} className="space-y-3 text-sm">
+          <p className="text-muted">The new version takes this file&apos;s place, with the same round and people. The old version is deleted.</p>
+          <NewVersionFields hint={f.kind === "cover_letter" ? ".txt, .md, .docx or .pdf" : "any type, up to 20 MB"} accept={f.kind === "cover_letter" ? ".txt,.md,.markdown,.docx,.pdf" : undefined} />
+          <SubmitButton title={`Encrypt the new version and save it in place of ${f.title}`} icon={<Upload />} pending="Encrypting…">
+            Replace
+          </SubmitButton>
+        </form>
+      ),
+    },
+    remove: {
+      title: `Delete ${f.title}`,
+      panel: (
+        <DeleteForm action={deleteJobFileAction.bind(null, job.id, f.id)} title={`Delete ${f.title} for good`}>
+          This deletes the file from the job. It can&apos;t be undone.
+        </DeleteForm>
+      ),
+    },
     forms:
       steps.length || people.length ? (
         <Fold label={f.step || f.people.length ? "Change round or people" : "Align to a round or people"}>
@@ -465,7 +578,7 @@ const LINK_NOTE = "Only the address and your note are kept here, not the page.";
 
 function linkRows(p: ArtifactsTabProps): ArtifactRow[] {
   const { job } = p;
-  const own = (key: string, title: string, url: string, meta: string, icon: ReactNode): ArtifactRow => ({
+  const own = (key: string, which: "roleUrl" | "companyUrl", title: string, url: string, meta: string, icon: ReactNode): ArtifactRow => ({
     key,
     title,
     meta: line(linkHost(url), meta),
@@ -473,16 +586,33 @@ function linkRows(p: ArtifactsTabProps): ArtifactRow[] {
     type: LINK_TYPE,
     chips: [],
     doc: { title, view: "link", link: { url, frameable: null }, note: LINK_NOTE },
-    forms: (
-      <Link href={`/jobs/${job.id}?tab=about#details`} title="Change this address in the job's details" className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-text hover:underline">
-        <Pencil className="size-4" aria-hidden />
-        Change it in the job&apos;s details
-      </Link>
-    ),
+    version: url,
+    change: {
+      label: "Edit",
+      title: "Change this address",
+      panel: (
+        <form action={setJobAddressAction.bind(null, job.id, which)} className="space-y-3 text-sm">
+          <Field label="Web address" hint="it changes in the job's details too">
+            <input name="url" type="text" inputMode="url" required maxLength={2000} defaultValue={url} className={inputClass} />
+          </Field>
+          <SubmitButton title="Save the new address" icon={<Save />} pending="Saving…">
+            Save link
+          </SubmitButton>
+        </form>
+      ),
+    },
+    remove: {
+      title: "Remove this link from the job",
+      panel: (
+        <DeleteForm action={setJobAddressAction.bind(null, job.id, which)} title="Remove this link from the job's details">
+          This removes the address from the job&apos;s details too.
+        </DeleteForm>
+      ),
+    },
   });
   return [
-    ...(job.roleUrl ? [own("posting-link", "Job posting", job.roleUrl, "from the job's details", <Globe key="i" />)] : []),
-    ...(job.companyUrl ? [own("company-link", `${job.company ?? "Company"} website`, job.companyUrl, "from the job's details", <Building2 key="i" />)] : []),
+    ...(job.roleUrl ? [own("posting-link", "roleUrl", "Job posting", job.roleUrl, "from the job's details", <Globe key="i" />)] : []),
+    ...(job.companyUrl ? [own("company-link", "companyUrl", `${job.company ?? "Company"} website`, job.companyUrl, "from the job's details", <Building2 key="i" />)] : []),
     ...packRows(p, true),
     ...p.links.map((l) => jobLinkRow(l, p)),
   ];
@@ -497,13 +627,15 @@ function jobLinkRow(l: JobLinkView, { job, steps }: ArtifactsTabProps): Artifact
     type: LINK_TYPE,
     chips: stepChip(steps, job.id, l.stepId),
     doc: { title: l.title, view: "link", link: { url: l.url, frameable: l.frameable }, note: LINK_NOTE },
-    actions: (
-      <form action={deleteJobLinkAction.bind(null, job.id, l.id)}>
-        <SubmitButton title={`Delete the link ${l.title} from this job`} variant="danger" icon={<Trash2 />} pending="Deleting…">
-          Delete
-        </SubmitButton>
-      </form>
-    ),
+    version: JSON.stringify([l.url, l.title, l.note, l.stepId]),
+    remove: {
+      title: `Delete the link ${l.title} from this job`,
+      panel: (
+        <DeleteForm action={deleteJobLinkAction.bind(null, job.id, l.id)} title={`Delete the link ${l.title} and its note`}>
+          This deletes the link{l.note ? " and your note on it" : ""} from the job.
+        </DeleteForm>
+      ),
+    },
     lead: l.note ? (
       <p className="flex items-start gap-2 rounded-lg bg-surface-2 px-4 py-3 text-sm whitespace-pre-wrap text-text">
         <StickyNote className="mt-0.5 size-4 shrink-0 text-accent-text" aria-hidden />
@@ -513,16 +645,18 @@ function jobLinkRow(l: JobLinkView, { job, steps }: ArtifactsTabProps): Artifact
         </span>
       </p>
     ) : null,
-    forms: (
-      <Fold label="Edit the link, note or round">
-        <form action={updateJobLinkAction.bind(null, job.id, l.id)} className="mt-3 space-y-4">
+    change: {
+      label: "Edit",
+      title: "Change the address, title, note or round",
+      panel: (
+        <form action={updateJobLinkAction.bind(null, job.id, l.id)} className="space-y-4">
           <LinkFields steps={steps} link={l} />
           <SubmitButton title={`Save your changes to ${l.title}`} icon={<Save />} variant="secondary" pending="Saving…">
             Save link
           </SubmitButton>
         </form>
-      </Fold>
-    ),
+      ),
+    },
   };
 }
 
@@ -550,6 +684,8 @@ function LinkFields({ steps, link }: { steps: readonly ArtifactStep[]; link?: Jo
 function importRow(item: JobImport, { job, steps, previews, hasKey }: ArtifactsTabProps): ArtifactRow {
   const interview = item.roundId ? job.rounds.find((r) => r.id === item.roundId)?.name : null;
   const step = item.roundId ? steps.find((s) => s.interview?.id === item.roundId) : undefined;
+  const preview = previews.get(item.id);
+  const recording = item.format === "audio";
   return {
     key: `import-${item.id}`,
     title: item.title,
@@ -585,12 +721,43 @@ function importRow(item: JobImport, { job, steps, previews, hasKey }: ArtifactsT
         </div>
       ),
     forms: (
-      <Fold label="Move, unlink or delete">
-        <div className="mt-3 space-y-3">
-          <ImportManage roleId={job.id} item={item} preview={previews.get(item.id)} />
+      <Fold label="Move or unlink">
+        <div className="mt-3">
+          <ImportManage roleId={job.id} item={item} preview={undefined} />
         </div>
       </Fold>
     ),
+    change: {
+      label: "Replace",
+      title: `Put a newer version in place of ${item.title}`,
+      panel: recording ? (
+        <div className="space-y-3 text-sm">
+          <p className="text-muted">A recording is transcribed on the Import page. Import the new one there, then delete this one here.</p>
+          <ButtonLink
+            href={`/import?job=${encodeURIComponent(job.id)}${item.roundId ? `&interview=${encodeURIComponent(item.roundId)}` : ""}&mode=recording`}
+            variant="secondary"
+            icon={<Upload />}
+            title="Import the new recording for the same interview"
+          >
+            Import the new recording
+          </ButtonLink>
+        </div>
+      ) : (
+        <form action={replaceImportAction.bind(null, job.id, item.id)} className="space-y-3 text-sm">
+          <p className="text-muted">
+            The new version keeps the title, interview and date, and waits for you to extract it. The old text is deleted, with its speaker names, sections
+            and lesson scores. Questions and answers already read from it stay in your bank.
+          </p>
+          <NewVersionFields hint=".txt, .md, .docx or .pdf" accept=".txt,.md,.markdown,.docx,.pdf" />
+          <SubmitButton title="Encrypt the new version and save it in place of this one" icon={<Upload />} pending="Encrypting…">
+            Replace
+          </SubmitButton>
+        </form>
+      ),
+    },
+    remove: preview
+      ? { title: `Delete ${item.title}`, panel: <DeleteImportForm docId={item.id} preview={preview} recording={recording} back={jobHref(job.id)} /> }
+      : undefined,
   };
 }
 
@@ -641,8 +808,33 @@ function sheetRow(r: SheetIndexRow, { job, steps, sheets, sheetRows, today }: Ar
   }
   // The interview this round was booked as can still have a sheet built for it.
   const unbuilt = r.roundId || !r.step ? undefined : sheetRows.find((x) => x.roundSheet && x.step?.id === r.step?.id);
+  const back = (item?: string) => `/jobs/${job.id}?tab=artifacts${item ? `&item=${item}` : ""}#files`;
+  const manage: Pick<ArtifactRow, "version" | "change" | "remove"> = {
+    version: String(sheet.updatedAt.getTime()),
+    change: {
+      label: "Replace",
+      title: `Put a newer version in place of ${base.title}`,
+      panel: <ReplaceSheetForm sheetId={sheet.id} back={back(base.key)} />,
+    },
+    remove: {
+      title: `Delete the cheat sheet ${base.title}`,
+      panel: (
+        <DeleteForm action={deleteSheetFromJobAction.bind(null, sheet.id)} title={`Delete the cheat sheet ${base.title} for good`} back={back()}>
+          This deletes the sheet and its file{r.roundId ? "; the interview stays" : r.roleId ? "" : ", for every job at the company"}. It can&apos;t be undone.
+        </DeleteForm>
+      ),
+    },
+  };
   const open = (
     <>
+      {sheet.canUndo ? (
+        <form action={undoSheetFromJobAction.bind(null, sheet.id)}>
+          <input type="hidden" name="back" value={back(base.key)} />
+          <SubmitButton title="Put back the sheet as it was before its last change" variant="secondary" icon={<Undo2 />} pending="Undoing…">
+            Undo last change
+          </SubmitButton>
+        </form>
+      ) : null}
       <ButtonLink href={r.href} variant="secondary" icon={<Pencil />} title="Open the sheet's own page to edit or print it">
         Edit or print
       </ButtonLink>
@@ -663,6 +855,7 @@ function sheetRow(r: SheetIndexRow, { job, steps, sheets, sheetRows, today }: Ar
   if (original && !r.sheet.shortened && (view === "html" || view === "pdf" || asText))
     return {
       ...base,
+      ...manage,
       meta,
       type: fileTypeOf(original.name, original.mimeType),
       lead: <ImportNotice content={sheet.content} hasFile shortenHref={`${r.href}#shorten`} />,
@@ -681,6 +874,7 @@ function sheetRow(r: SheetIndexRow, { job, steps, sheets, sheetRows, today }: Ar
     };
   return {
     ...base,
+    ...manage,
     meta,
     type: original ? fileTypeOf(original.name, original.mimeType) : SHEET_TYPE,
     actions:
@@ -708,6 +902,47 @@ function sheetRow(r: SheetIndexRow, { job, steps, sheets, sheetRows, today }: Ar
 }
 
 // ── Shared bits ─────────────────────────────────────────────────────────────
+
+/** The file and paste fields for a newer version of something. */
+function NewVersionFields({ hint, accept }: { hint: string; accept?: string }) {
+  return (
+    <>
+      <Field label="New version" hint={hint}>
+        <input name="file" type="file" accept={accept} className="text-sm" />
+      </Field>
+      <Field label="Or paste the text">
+        <textarea name="text" rows={4} className={inputClass} />
+      </Field>
+    </>
+  );
+}
+
+/** What deleting does, and the button that does it. */
+function DeleteForm({
+  action,
+  title,
+  label = "Delete",
+  pending = "Deleting…",
+  back,
+  children,
+}: {
+  action: (form: FormData) => Promise<void>;
+  title: string;
+  label?: string;
+  pending?: string;
+  back?: string;
+  children: ReactNode;
+}) {
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-3 text-sm">
+      {back ? <input type="hidden" name="back" value={back} /> : null}
+      <p className="min-w-60 flex-1">{children}</p>
+      <SubmitButton title={title} variant="danger" icon={<Trash2 />} pending={pending}>
+        {label}
+      </SubmitButton>
+    </form>
+  );
+}
 
 function Fold({ label, children }: { label: string; children: ReactNode }) {
   return (

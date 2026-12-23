@@ -8,18 +8,21 @@ import { shortenRunKey } from "@/lib/cheatsheet/shorten";
 import { OTHER_SECTION, SECTIONS } from "@/lib/cheatsheet/model";
 import {
   attachSheet,
+  deleteAnySheet,
   deleteAttachedSheet,
   editAttachedSheet,
   importSheet,
   keepOriginal,
   moveSheetToRound,
-  discardOriginal,
+  replaceSheet,
   retieSheet,
   getSheetById,
   shortenSheet,
+  undoAnySheet,
   undoAttachedSheet,
+  withSheetFiles,
 } from "@/lib/services/cheat-sheets";
-import { logRoundActivity } from "@/lib/services/job-activity";
+import { logJobActivity, logRoundActivity } from "@/lib/services/job-activity";
 
 /*
  * Server actions for cheat sheets you attach: ones from earlier meetings or
@@ -40,7 +43,7 @@ const sheetPath = (id: string) => `/cheat-sheets/${encodeURIComponent(id)}`;
 /** Only this app's own pages, so a form can't send the user elsewhere. */
 function backPath(form: FormData): string {
   const back = str(form, "back");
-  return /^\/(cheat-sheets|jobs\/[\w-]+)(\?[\w=&-]*)?(#[\w-]*)?$/.test(back) ? back : "/cheat-sheets";
+  return /^\/(cheat-sheets(?:\/[\w-]+)?|jobs\/[\w-]+)(\?[\w=&-]*)?(#[\w-]*)?$/.test(back) ? back : "/cheat-sheets";
 }
 
 /**
@@ -88,9 +91,12 @@ export async function attachSheetAction(form: FormData): Promise<void> {
   let sorted = false;
   const run = async (): Promise<string> => {
     if (roundId && roleId) {
-      const out = await importSheet(ctx.database.db, { roleId, roundId }, { text, file, title: details.title }, sorter);
+      const out = await withSheetFiles(ctx, { roundId }, async () => {
+        const saved = await importSheet(ctx.database.db, { roleId, roundId }, { text, file, title: details.title }, sorter);
+        if (saved.original) await keepOriginal(ctx, saved.id, saved.original);
+        return saved;
+      });
       sorted = out.format === "sorted";
-      if (out.original) await keepOriginal(ctx, out.id, out.original);
       logRoundActivity(ctx.database.db, roundId, "Attached a cheat sheet");
       const note = out.flagged ? ` ${out.flagged} ${out.flagged === 1 ? "line is" : "lines are"} marked for checking.` : "";
       return withParam(`/jobs/${encodeURIComponent(roleId)}/sheet/${encodeURIComponent(roundId)}`, "ok", `Sheet attached.${note}`);
@@ -136,7 +142,7 @@ export async function editAttachedAction(sheetId: string, form: FormData): Promi
       const v = form.get(`s_${def.key}`);
       if (typeof v === "string") sections[def.key] = v;
     }
-    editAttachedSheet(ctx.database.db, sheetId, { headline: str(form, "headline"), pills: str(form, "pills"), sections });
+    await withSheetFiles(ctx, { sheetId }, () => editAttachedSheet(ctx.database.db, sheetId, { headline: str(form, "headline"), pills: str(form, "pills"), sections }));
   } catch (err) {
     redirect(withParam(sheetPath(sheetId), "error", friendlyError(err)));
   }
@@ -166,8 +172,8 @@ export async function moveToRoundAction(sheetId: string, form: FormData): Promis
   const ctx = await requireUnlocked();
   let target = "";
   try {
-    const moved = moveSheetToRound(ctx.database.db, sheetId, str(form, "roundId"));
-    await discardOriginal(ctx, moved.discardFileId);
+    const roundId = str(form, "roundId");
+    const moved = await withSheetFiles(ctx, { sheetId }, () => withSheetFiles(ctx, { roundId }, () => moveSheetToRound(ctx.database.db, sheetId, roundId)));
     logRoundActivity(ctx.database.db, moved.roundId, "Attached a cheat sheet");
     target = `/jobs/${encodeURIComponent(moved.roleId)}/sheet/${encodeURIComponent(moved.roundId)}`;
   } catch (err) {
@@ -188,7 +194,7 @@ export async function shortenSheetAction(sheetId: string): Promise<void> {
   if (!client) redirect(withParam(path, "error", "Connect an AI service in Settings to shorten a sheet."));
   const label = roundId ? roundLabel(db, roundId) : sheet.title;
   startBackgroundRun(ctx, { feature: "sheet-shorten", key: shortenRunKey(sheetId), label: `Shorten to one page: ${label}`, href: path }, async () => {
-    const out = await shortenSheet(ctx, sheetId, client);
+    const out = await withSheetFiles(ctx, { sheetId }, () => shortenSheet(ctx, sheetId, client));
     if (roundId) logRoundActivity(db, roundId, "Shortened the cheat sheet with AI");
     const left = out.dropped ? ` ${out.dropped} ${out.dropped === 1 ? "line was" : "lines were"} dropped for a figure your file does not have.` : "";
     const message = `Shortened from ${out.lines} lines to ${out.kept}. Your file is kept.${left}`;
@@ -200,11 +206,76 @@ export async function shortenSheetAction(sheetId: string): Promise<void> {
 export async function undoAttachedAction(sheetId: string): Promise<void> {
   const ctx = await requireUnlocked();
   try {
-    undoAttachedSheet(ctx.database.db, sheetId);
+    await withSheetFiles(ctx, { sheetId }, () => undoAttachedSheet(ctx.database.db, sheetId));
   } catch (err) {
     redirect(withParam(sheetPath(sheetId), "error", friendlyError(err)));
   }
   redirect(withParam(sheetPath(sheetId), "ok", "Back to the previous version."));
+}
+
+/**
+ * Replaces a sheet with a newer version, for an attached sheet or an
+ * interview's own, and goes back to the page the form was on.
+ */
+export async function replaceSheetAction(sheetId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const { db } = ctx.database;
+  const back = backPath(form);
+  const sheet = getSheetById(db, sheetId);
+  if (!sheet) redirect(withParam(back, "error", "That cheat sheet no longer exists."));
+  const { roleId, roundId } = sheet;
+  const text = str(form, "text");
+  const file = text.trim() ? null : await fileOf(form, "file");
+  const sorter = str(form, "sort") === "1" ? await claudeClient({ roleId }) : null;
+  const run = async (): Promise<string> => {
+    const out = await replaceSheet(ctx, sheetId, { text, file }, sorter);
+    if (roundId) logRoundActivity(db, roundId, "Replaced the cheat sheet");
+    else if (roleId) logJobActivity(db, roleId, "Replaced a cheat sheet");
+    const flagged = out.flagged ? ` ${out.flagged} ${out.flagged === 1 ? "line is" : "lines are"} marked for checking.` : "";
+    return `Sheet replaced. Undo last change brings back the version before.${flagged}`;
+  };
+  if (!sorter) {
+    let message: string;
+    try {
+      message = await run();
+    } catch (err) {
+      redirect(withParam(back, "error", friendlyError(err)));
+    }
+    redirect(withParam(back, "ok", message));
+  }
+  startBackgroundRun(ctx, { feature: "sheet-sort", key: `sheet-replace:${sheetId}`, label: `Cheat sheet update: ${roundId ? roundLabel(db, roundId) : sheet.title}`, href: back }, async () => {
+    const message = await run();
+    return { message, href: withParam(back, "ok", message) };
+  });
+  redirect(back);
+}
+
+/** Deletes a sheet from a job's Artifacts tab, for an attached sheet or an interview's own. */
+export async function deleteSheetFromJobAction(sheetId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const { db } = ctx.database;
+  const back = backPath(form);
+  const sheet = getSheetById(db, sheetId);
+  try {
+    await deleteAnySheet(ctx, sheetId);
+    if (sheet?.roundId) logRoundActivity(db, sheet.roundId, "Deleted the cheat sheet");
+    else if (sheet?.roleId) logJobActivity(db, sheet.roleId, "Deleted a cheat sheet");
+  } catch (err) {
+    redirect(withParam(back, "error", friendlyError(err)));
+  }
+  redirect(withParam(back, "ok", "Sheet deleted."));
+}
+
+/** Undo from a job's Artifacts tab, for an attached sheet or an interview's own. */
+export async function undoSheetFromJobAction(sheetId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const back = backPath(form);
+  try {
+    await undoAnySheet(ctx, sheetId);
+  } catch (err) {
+    redirect(withParam(back, "error", friendlyError(err)));
+  }
+  redirect(withParam(back, "ok", "The version before is back."));
 }
 
 export async function deleteAttachedAction(sheetId: string): Promise<void> {

@@ -538,6 +538,8 @@ interface SaveInput {
   research?: SheetResearch | null;
   researchAt?: Date | null;
   model?: string | null;
+  /** The new version does not come from the file the sheet has: that file goes with the version Undo brings back. */
+  ownFile?: boolean;
 }
 
 /** Saves a sheet, keeping the one it replaces as the version Undo goes back to. */
@@ -554,7 +556,11 @@ function saveSheet(db: AppDatabase, roundId: string, input: SaveInput): string {
     };
     if (existing) {
       tx.update(cheatSheets)
-        .set({ ...values, previous: { mode: existing.mode, content: existing.content, sources: existing.sources } })
+        .set({
+          ...values,
+          ...(input.ownFile ? { originalFileId: null } : {}),
+          previous: { mode: existing.mode, content: existing.content, sources: existing.sources, ...(input.ownFile ? { fileId: existing.originalFileId } : {}) },
+        })
         .where(eq(cheatSheets.id, existing.id))
         .run();
       return existing.id;
@@ -856,7 +862,7 @@ export async function importSheet(
   // A reply to the prompt pack answers for the sections the user had added: their choice, and their own section's title, stay with the sheet.
   const before = getSheet(db, ref.roundId)?.content;
   const content: CheatSheetContent = { ...read.parsed.content, ...(before?.extras ? { extras: before.extras } : {}), ...(before?.custom ? { custom: before.custom } : {}) };
-  const saved = finishAndSave(db, ref.roundId, { mode: "prompt_pack", content, sources: read.parsed.sources, model: read.model }, "imported");
+  const saved = finishAndSave(db, ref.roundId, { mode: "prompt_pack", content, sources: read.parsed.sources, model: read.model, ownFile: true }, "imported");
   const title = input.title?.trim();
   if (title) db.update(cheatSheets).set({ title: clip(title, 160) }).where(eq(cheatSheets.id, saved.id)).run();
   return { ...saved, flagged: opensAsFile(content) ? 0 : saved.flagged, reusedResearch: false, toppedUp: false, extrasSearched: false, fromBrief: false, newsSearched: false, emptyExtras: [], warning: null, problems: 0, checkFailed: false, format: read.format, unsorted: read.parsed.content.sections.other?.length ?? 0, original: read.original, long: opensAsFile(content) };
@@ -972,15 +978,16 @@ export function undoSheet(db: AppDatabase, ref: { roleId: string; roundId: strin
   roundRef(db, ref.roleId, ref.roundId);
   const row = db.select().from(cheatSheets).where(eq(cheatSheets.roundId, ref.roundId)).get();
   if (!row?.previous) throw new SheetError("NOTHING_TO_UNDO");
-  db.update(cheatSheets)
-    .set({
-      mode: row.previous.mode,
-      content: row.previous.content,
-      sources: row.previous.sources,
-      previous: { mode: row.mode, content: row.content, sources: row.sources },
-    })
-    .where(eq(cheatSheets.id, row.id))
-    .run();
+  db.update(cheatSheets).set(swapVersions(row, row.previous)).where(eq(cheatSheets.id, row.id)).run();
+}
+
+type SheetRow = typeof cheatSheets.$inferSelect;
+
+/** Undo: the version before comes back, with the file it had, and the one now takes its place. */
+function swapVersions(row: SheetRow, previous: NonNullable<SheetRow["previous"]>) {
+  const { fileId, ...before } = previous;
+  const now = { mode: row.mode, content: row.content, sources: row.sources };
+  return fileId === undefined ? { ...before, previous: now } : { ...before, originalFileId: fileId, previous: { ...now, fileId: row.originalFileId } };
 }
 
 /** Deletes the sheet. Returns its original file's id, for the caller to remove from the vault. */
@@ -1598,10 +1605,7 @@ export function editAttachedSheet(db: AppDatabase, sheetId: string, input: z.inp
 export function undoAttachedSheet(db: AppDatabase, sheetId: string): void {
   const row = attachedRow(db, sheetId);
   if (!row.previous) throw new SheetError("NOTHING_TO_UNDO");
-  db.update(cheatSheets)
-    .set({ content: row.previous.content, sources: row.previous.sources, previous: { mode: row.mode, content: row.content, sources: row.sources } })
-    .where(eq(cheatSheets.id, sheetId))
-    .run();
+  db.update(cheatSheets).set(swapVersions(row, row.previous)).where(eq(cheatSheets.id, sheetId)).run();
 }
 
 /** Changes an attached sheet's title, date, or the job or company it is tied to. */
@@ -1621,7 +1625,7 @@ export function retieSheet(db: AppDatabase, sheetId: string, input: AttachSheetI
  * replaced and kept as the version Undo goes back to (its original file, if
  * any, is dropped). Returns the interview's job and the file to discard.
  */
-export function moveSheetToRound(db: AppDatabase, sheetId: string, roundId: string): { roleId: string; roundId: string; discardFileId: string | null } {
+export function moveSheetToRound(db: AppDatabase, sheetId: string, roundId: string): { roleId: string; roundId: string } {
   const row = attachedRow(db, sheetId);
   const round = db.select({ id: interviewRounds.id, roleId: interviewRounds.roleId }).from(interviewRounds).where(eq(interviewRounds.id, roundId)).get();
   if (!round) throw new SheetError("ROUND_NOT_FOUND");
@@ -1631,7 +1635,7 @@ export function moveSheetToRound(db: AppDatabase, sheetId: string, roundId: stri
     if (!existing) {
       // The interview's round comes with the interview, so a direct round tie is dropped.
       tx.update(cheatSheets).set({ roundId, roleId: round.roleId, companyId: null, hiringStepId: null }).where(eq(cheatSheets.id, sheetId)).run();
-      return { roleId: round.roleId, roundId, discardFileId: null };
+      return { roleId: round.roleId, roundId };
     }
     tx.delete(cheatSheets).where(eq(cheatSheets.id, sheetId)).run();
     tx.update(cheatSheets)
@@ -1644,19 +1648,111 @@ export function moveSheetToRound(db: AppDatabase, sheetId: string, roundId: stri
         researchAt: null,
         model: row.model,
         originalFileId: row.originalFileId,
-        previous: { mode: existing.mode, content: existing.content, sources: existing.sources },
+        previous: { mode: existing.mode, content: existing.content, sources: existing.sources, fileId: existing.originalFileId },
       })
       .where(eq(cheatSheets.id, existing.id))
       .run();
-    return { roleId: round.roleId, roundId, discardFileId: existing.originalFileId };
+    return { roleId: round.roleId, roundId };
   });
 }
 
-/** Deletes an attached sheet and its original file. */
+/**
+ * Replaces any sheet, an interview's own or an attached one, with a newer
+ * version from a file or pasted text. It stays where it is: same name, round
+ * and date. The version it replaces is kept, with its file, for one Undo.
+ */
+export async function replaceSheet(
+  ctx: UnlockedContext,
+  sheetId: string,
+  source: { text?: string | null; file?: SheetFile | null },
+  sorter: ClaudeClient | null,
+): Promise<{ flagged: number; format: ImportOutcome["format"] }> {
+  const { db } = ctx.database;
+  const find = () => {
+    const row = db.select().from(cheatSheets).where(eq(cheatSheets.id, sheetId)).get();
+    if (!row) throw new SheetError("NO_SHEET");
+    return row;
+  };
+  const found = find();
+  if (!source.text?.trim() && !source.file) throw new SheetImportError("Upload the new version or paste its text.");
+  return withSheetFiles(ctx, { sheetId }, async () => {
+    if (found.roundId && found.roleId) {
+      const out = await importSheet(db, { roleId: found.roleId, roundId: found.roundId }, source, sorter);
+      if (out.original) await keepOriginal(ctx, out.id, out.original);
+      return { flagged: out.flagged, format: out.format };
+    }
+    const read = await readSheetInput(db, source, sorter);
+    const checked = checkSheet(db, { content: read.parsed.content, sources: read.parsed.sources }, "imported");
+    // Read again: sorting with AI takes a while, and the sheet may have been edited or deleted meanwhile.
+    const row = find();
+    const content: CheatSheetContent = {
+      ...checked.content,
+      ...(row.content.extras ? { extras: row.content.extras } : {}),
+      ...(row.content.custom ? { custom: row.content.custom } : {}),
+    };
+    db.update(cheatSheets)
+      .set({
+        content,
+        sources: checked.sources,
+        model: read.model,
+        originalFileId: null,
+        previous: { mode: row.mode, content: row.content, sources: row.sources, fileId: row.originalFileId },
+      })
+      .where(eq(cheatSheets.id, sheetId))
+      .run();
+    if (read.original) await keepOriginal(ctx, sheetId, read.original);
+    return { flagged: opensAsFile(content) ? 0 : checked.flagged, format: read.format };
+  });
+}
+
+/**
+ * Runs a change to one sheet, then removes from the vault any file the sheet
+ * had (its own, or its Undo version's) that no sheet uses any more.
+ */
+export async function withSheetFiles<T>(ctx: UnlockedContext, at: { sheetId: string } | { roundId: string }, change: () => T | Promise<T>): Promise<T> {
+  const { db } = ctx.database;
+  const fileIds = (rows: Pick<SheetRow, "originalFileId" | "previous">[]) => rows.flatMap((r) => [r.originalFileId, r.previous?.fileId]).filter((id): id is string => Boolean(id));
+  const columns = { originalFileId: cheatSheets.originalFileId, previous: cheatSheets.previous };
+  const had = fileIds(
+    db
+      .select(columns)
+      .from(cheatSheets)
+      .where("sheetId" in at ? eq(cheatSheets.id, at.sheetId) : eq(cheatSheets.roundId, at.roundId))
+      .all(),
+  );
+  try {
+    return await change();
+  } finally {
+    if (had.length) {
+      const used = new Set(fileIds(db.select(columns).from(cheatSheets).all()));
+      for (const id of had) if (!used.has(id)) await discardOriginal(ctx, id);
+    }
+  }
+}
+
+/** Puts back the version before the last change of any sheet, with the file it had. A second undo brings the newer one back. */
+export async function undoAnySheet(ctx: UnlockedContext, sheetId: string): Promise<void> {
+  const { db } = ctx.database;
+  await withSheetFiles(ctx, { sheetId }, () => {
+    const row = db.select().from(cheatSheets).where(eq(cheatSheets.id, sheetId)).get();
+    if (!row) throw new SheetError("NO_SHEET");
+    if (!row.previous) throw new SheetError("NOTHING_TO_UNDO");
+    db.update(cheatSheets).set(swapVersions(row, row.previous)).where(eq(cheatSheets.id, sheetId)).run();
+  });
+}
+
+/** Deletes any sheet, an interview's own or an attached one, with its files. */
+export async function deleteAnySheet(ctx: UnlockedContext, sheetId: string): Promise<void> {
+  const { db } = ctx.database;
+  await withSheetFiles(ctx, { sheetId }, () => {
+    if (!db.delete(cheatSheets).where(eq(cheatSheets.id, sheetId)).run().changes) throw new SheetError("NO_SHEET");
+  });
+}
+
+/** Deletes an attached sheet and its files. */
 export async function deleteAttachedSheet(ctx: UnlockedContext, sheetId: string): Promise<void> {
-  const row = attachedRow(ctx.database.db, sheetId);
-  ctx.database.db.delete(cheatSheets).where(eq(cheatSheets.id, sheetId)).run();
-  await discardOriginal(ctx, row.originalFileId);
+  attachedRow(ctx.database.db, sheetId);
+  await deleteAnySheet(ctx, sheetId);
 }
 
 /** Removes a deleted sheet's original file from the vault and its record. */

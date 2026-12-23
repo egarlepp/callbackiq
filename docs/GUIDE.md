@@ -478,7 +478,7 @@ the role link (the job posting), the work arrangement (Onsite, Remote or Hybrid)
 stage, **About the job** (your summary) and **What's in it for me** (why you want it). Optionally
 add the job description and the cover letter you sent (paste, or `.txt`, `.md`, `.docx`, `.pdf`).
 On the job's page, open **Artifacts**, click **CV sent for this job** and pick it from your CVs on
-Profile, so you reread the right one before each interview. The prep checklist has a step for it
+Profile, or upload it there, so you reread the right one before each interview. The prep checklist has a step for it
 ("Pick the CV you sent for this job", a week before the interview) that ticks itself once a CV is
 picked.
 
@@ -552,8 +552,13 @@ job also sets its company.
     leader, Peer, Direct report, or type your own, which is then offered on every job).
   - **Artifacts**: everything kept with the job in one list on the left (Documents, Links,
     Transcripts and notes, Cheat sheets), each line tagged with its file type (PDF, MD, HTML, DOCX…)
-    and its round. Click one to read it on the right, with its download, round, people and delete
-    beside it. Items from the company's interview pack are marked Company. **Add** in the title bar,
+    and its round. Click one to read it on the right, with its download, round and people
+    beside it. **Replace** puts a newer version in the old one's place, with the same name and round,
+    and deletes the old file (a link has **Edit**); **Delete** says what goes before you confirm. A
+    cheat sheet keeps the version before, so **Undo last change** brings it back. Replacing a
+    transcript keeps the questions already in your bank; extract the new one to read the rest.
+    Replacing the job description leaves Job Fit as it was until you analyze again. A CV taken off the
+    job stays on your Profile. Items from the company's interview pack are marked Company. **Add** in the title bar,
     or the plus beside a group, adds a file, a link, an import or a cheat sheet you already have.
     **Links** keeps web pages with a title, a note and a round, next to the job posting and company
     website from the job's details; a site that refuses to be shown inside another app opens in a new tab.
@@ -994,7 +999,7 @@ For the interview pack:
   words each line comes from** to see the source; a line whose words are not in the pack is marked
   **Check this**. Scanned PDFs and pictures have no text, so they are skipped. **Out of date** means
   the pack changed since.
-- The pack also shows under Artifacts on every job at the company, its links under Links, and the **Interview pack** column
+- The pack also shows under Artifacts on every job at the company, where **Replace** and **Delete** change it for all of them, its links under Links, and the **Interview pack** column
   on the Companies table opens it.
 
 For the research brief:
@@ -1025,7 +1030,8 @@ such as Recruiter screen). Once a job is closed, or its offer is answered, its s
 have (an earlier meeting, or one you built), use **Attach a sheet you already have** on either page and
 tie it to the job, the company, one of the job's rounds (even one with no interview booked yet) or one of
 its interviews (an interview's sheet shows under that interview's round too; a sheet tied to a job can be
-moved onto one of its interviews later). Under a job's Artifacts, an interview with no sheet yet offers
+moved onto one of its interviews later). When a sheet has an update, use **Replace** beside it under the job's
+Artifacts, or **Replace with a newer version** on the sheet's own page; **Undo last change** goes back. Under a job's Artifacts, an interview with no sheet yet offers
 **Attach** beside **Build**, which opens the form with that interview picked. A sheet attached to a
 round counts for that round's interview too. Picking a round or an
 interview fills in a name and, when it has one, the meeting date; what you typed yourself stays. An

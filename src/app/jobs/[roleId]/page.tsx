@@ -1210,7 +1210,9 @@ export default async function JobPage({
           </span>
         }
       />
-      {sp.error ? <Banner tone="error">{sp.error}</Banner> : null}
+      {sp.error && initialTab !== "artifacts" ? (
+        <Banner tone="error">{sp.error}</Banner>
+      ) : null}
       {hold && jobPaused ? (
         <Banner tone="warn">
           This job {pausedSince(hold.since, today)}. Interviews still to come
@@ -1248,7 +1250,9 @@ export default async function JobPage({
           then Save debrief.
         </Banner>
       ) : null}
-      {sp.ok ? <Banner tone="ok">{sp.ok}</Banner> : null}
+      {sp.ok && initialTab !== "artifacts" ? (
+        <Banner tone="ok">{sp.ok}</Banner>
+      ) : null}
       {sp.fromCalendar ? (
         <Banner tone="ok">
           Added from your calendar. If the invite moves or is cancelled, this
@@ -1789,6 +1793,7 @@ export default async function JobPage({
                 today={today}
                 initial={itemFromParams(sp)}
                 tie={sp.tie}
+                notice={{ ok: sp.ok, error: sp.error }}
               />
             ),
           },

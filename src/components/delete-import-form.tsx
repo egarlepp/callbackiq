@@ -12,16 +12,20 @@ export function DeleteImportForm({
   docId,
   preview,
   recording,
+  back,
 }: {
   docId: string;
   preview: DeletePreview;
   recording: boolean;
+  /** The job's page to go back to, when the form is on its Artifacts tab. */
+  back?: string;
 }) {
   return (
     <form
       action={deleteSourceAction.bind(null, docId)}
       className="mt-3 space-y-3 text-sm"
     >
+      {back ? <input type="hidden" name="back" value={back} /> : null}
       <p>
         Deleting removes the import and its encrypted file
         {recording ? " (the recording)" : ""}. An interview&apos;s debrief and

@@ -506,6 +506,13 @@ export function updateJobDetails(db: DbExecutor, roleId: string, input: JobDetai
   if (regions?.length) fillJobQuestionRegions(db, roleId);
 }
 
+/** Changes or clears (null or blank) the job posting or company website address, leaving the job's other details alone. */
+export function setJobAddress(db: DbExecutor, roleId: string, which: "roleUrl" | "companyUrl", url: string | null): void {
+  const value = webLinkSchema.parse(url);
+  const res = db.update(roles).set(which === "roleUrl" ? { roleUrl: value } : { companyUrl: value }).where(eq(roles.id, roleId)).run();
+  if (res.changes === 0) throw new JobError("JOB_NOT_FOUND");
+}
+
 /** Sets a company's icon and color; null for either goes back to automatic. */
 export function setCompanyLook(db: DbExecutor, companyId: string, input: CompanyLookInput): void {
   const look = companyLookSchema.parse(input);
@@ -597,6 +604,57 @@ export async function addJobFile(ctx: UnlockedContext, roleId: string, input: Jo
     await ctx.files.remove(stored.id);
     throw err;
   }
+}
+
+/**
+ * Replaces a job file with a newer version. Its title, kind, round and people
+ * stay (a title taken from the old file's name follows the new one), and the
+ * old encrypted copy is deleted.
+ */
+export async function replaceJobFile(ctx: UnlockedContext, roleId: string, jobFileId: string, upload: JobUpload): Promise<string> {
+  const { db } = ctx.database;
+  const row = db
+    .select({ file: jobFiles, oldName: encryptedFiles.originalName })
+    .from(jobFiles)
+    .leftJoin(encryptedFiles, eq(jobFiles.fileId, encryptedFiles.id))
+    .where(eq(jobFiles.id, jobFileId))
+    .get();
+  if (!row || row.file.roleId !== roleId) throw new JobError("FILE_NOT_FOUND");
+  const { file, oldName } = row;
+  if (file.kind === "cover_letter" && !upload.text.trim()) {
+    throw new z.ZodError([{ code: "custom", path: ["file"], message: "A cover letter needs readable text. Upload a .txt, .md, .docx or .pdf file, or paste it." }]);
+  }
+  const data = jobFileInputSchema.parse({
+    kind: file.kind,
+    title: upload.fileName && file.title === oldName ? upload.fileName : file.title,
+    text: upload.text || null,
+    fileName: upload.fileName,
+    mimeType: upload.mimeType ?? null,
+  });
+  const body = upload.original ?? (data.text ? Buffer.from(data.text, "utf8") : null);
+  if (!body || body.length === 0) throw new z.ZodError([{ code: "custom", path: ["text"], message: "Upload a file or paste the text" }]);
+  const stored = await ctx.files.put(body);
+  try {
+    db.transaction((tx) => {
+      tx.insert(encryptedFiles)
+        .values({
+          id: stored.id,
+          originalName: data.fileName ?? `${data.title}.txt`,
+          mimeType: upload.original ? (data.mimeType ?? "application/octet-stream") : "text/plain",
+          sizeBytes: stored.sizeBytes,
+          sha256: stored.sha256,
+        })
+        .run();
+      const { changes } = tx.update(jobFiles).set({ title: data.title, fileId: stored.id, text: data.text }).where(eq(jobFiles.id, jobFileId)).run();
+      if (!changes) throw new JobError("FILE_NOT_FOUND");
+      if (file.fileId) tx.delete(encryptedFiles).where(eq(encryptedFiles.id, file.fileId)).run();
+    });
+  } catch (err) {
+    await ctx.files.remove(stored.id);
+    throw err;
+  }
+  if (file.fileId) await ctx.files.remove(file.fileId).catch(() => undefined);
+  return data.title;
 }
 
 /** Deletes a job file and its encrypted copy. Returns the job's id. */
@@ -897,6 +955,8 @@ export interface JobFileView {
   /** The people at the company it is about or from, by name. */
   people: { id: string; name: string }[];
   createdAt: Date;
+  /** When its file was last replaced with a newer version; null when it never was. */
+  replacedAt: Date | null;
 }
 
 export interface JobProject {
@@ -921,7 +981,16 @@ export interface JobProject {
   createdAt: Date;
   rounds: RoundView[];
   files: JobFileView[];
-  jobDescription: { docId: string; fileId: string | null; fileName: string | null; text: string | null; analyzedAt: Date | null; competencies: number } | null;
+  jobDescription: {
+    docId: string;
+    fileId: string | null;
+    fileName: string | null;
+    text: string | null;
+    analyzedAt: Date | null;
+    competencies: number;
+    /** The competencies were read from an earlier job description than this one. */
+    analysisOutdated: boolean;
+  } | null;
   /** The CV the user sent for this job, picked from their CVs on the Profile page. */
   cv: { docId: string; title: string; fileId: string | null; fileName: string | null; createdAt: Date } | null;
   /** Transcripts and notes imported for this role. */
@@ -972,7 +1041,7 @@ export function getJob(db: AppDatabase, roleId: string): JobProject | null {
   const roundRows = db.select().from(interviewRounds).where(eq(interviewRounds.roleId, roleId)).all().sort(byWhen);
   const names = interviewersByRound(db, roundRows.map((r) => r.id));
   const files = db
-    .select({ f: jobFiles, name: encryptedFiles.originalName, mime: encryptedFiles.mimeType, size: encryptedFiles.sizeBytes, stepName: hiringSteps.name })
+    .select({ f: jobFiles, name: encryptedFiles.originalName, mime: encryptedFiles.mimeType, size: encryptedFiles.sizeBytes, storedAt: encryptedFiles.createdAt, stepName: hiringSteps.name })
     .from(jobFiles)
     .leftJoin(encryptedFiles, eq(jobFiles.fileId, encryptedFiles.id))
     .leftJoin(hiringSteps, eq(jobFiles.hiringStepId, hiringSteps.id))
@@ -983,7 +1052,7 @@ export function getJob(db: AppDatabase, roleId: string): JobProject | null {
 
   const jd = role.jobDescriptionDocId
     ? db
-        .select({ id: sourceDocuments.id, fileId: sourceDocuments.fileId, text: sourceDocuments.parsedText, name: encryptedFiles.originalName })
+        .select({ id: sourceDocuments.id, fileId: sourceDocuments.fileId, text: sourceDocuments.parsedText, name: encryptedFiles.originalName, addedAt: sourceDocuments.createdAt })
         .from(sourceDocuments)
         .leftJoin(encryptedFiles, eq(sourceDocuments.fileId, encryptedFiles.id))
         .where(eq(sourceDocuments.id, role.jobDescriptionDocId))
@@ -1104,7 +1173,7 @@ export function getJob(db: AppDatabase, roleId: string): JobProject | null {
       prepQuestions: r.prepQuestions,
       debriefDraft: r.debriefDraft,
     })),
-    files: files.map(({ f, name, mime, size, stepName }) => ({
+    files: files.map(({ f, name, mime, size, storedAt, stepName }) => ({
       id: f.id,
       kind: f.kind,
       title: f.title,
@@ -1116,9 +1185,19 @@ export function getJob(db: AppDatabase, roleId: string): JobProject | null {
       step: f.hiringStepId && stepName !== null ? { id: f.hiringStepId, name: stepName } : null,
       people: filePeople.get(f.id) ?? [],
       createdAt: f.createdAt,
+      // Both rows are written together when a file is added, so a later one is a replacement.
+      replacedAt: storedAt && storedAt.getTime() - f.createdAt.getTime() > 1000 ? storedAt : null,
     })),
     jobDescription: jd
-      ? { docId: jd.id, fileId: jd.fileId, fileName: jd.name, text: jd.text, analyzedAt: role.analyzedAt, competencies: role.competencies.length }
+      ? {
+          docId: jd.id,
+          fileId: jd.fileId,
+          fileName: jd.name,
+          text: jd.text,
+          analyzedAt: role.analyzedAt,
+          competencies: role.competencies.length,
+          analysisOutdated: role.analyzedAt !== null && role.analyzedAt < jd.addedAt,
+        }
       : null,
     sources,
     roundCount: countRounds(roundRows, sources),

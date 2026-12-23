@@ -82,6 +82,8 @@ export async function deleteSourceAction(
     back = `/sources?ok=${encodeURIComponent(DELETED[scope.data])}`;
     if (was.roleId)
       back = `/jobs/${encodeURIComponent(was.roleId)}?ok=${encodeURIComponent(DELETED[scope.data])}${was.roundId ? `#round-${encodeURIComponent(was.roundId)}` : "#imports"}`;
+    const tab = jobBack(form);
+    if (tab) back = `${tab}?tab=artifacts&ok=${encodeURIComponent(DELETED[scope.data])}#files`;
   } catch (err) {
     back = `${page(docId)}?error=${encodeURIComponent(friendlyError(err))}#manage`;
   }

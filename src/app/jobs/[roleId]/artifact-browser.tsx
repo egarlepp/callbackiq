@@ -1,10 +1,11 @@
 "use client";
 
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DocumentReader, type ReaderDocument } from "@/components/document-reader";
 import { FOLD_OPEN_EVENT } from "@/components/fold";
+import { buttonClass } from "@/components/ui";
 import { hashTarget, usePageLink } from "@/components/use-page-link";
 import { defaultItem, itemFromParams } from "@/lib/jobs/artifact-item";
 import type { FileType, FileTypeTone } from "@/lib/jobs/file-type";
@@ -44,6 +45,11 @@ export interface ArtifactRow {
   body?: ReactNode;
   /** Forms under the document. */
   forms?: ReactNode;
+  /** Changes when its content does, so a replaced document is loaded afresh and its panel closes. */
+  version?: string;
+  /** What the Replace (or Edit, for a link) and Delete buttons open above the document. */
+  change?: { label: "Replace" | "Edit"; title: string; panel: ReactNode };
+  remove?: { label?: string; title: string; panel: ReactNode };
 }
 
 export interface ArtifactGroup {
@@ -152,7 +158,7 @@ export function ArtifactBrowser({ groups, initial }: { groups: readonly Artifact
       <div ref={readerRef} className="min-w-0 scroll-mt-4 p-5">
         {rows.map((r) => (
           <div key={r.key} hidden={r.key !== open} className="space-y-4">
-            <Reader row={r} show={seen && r.key === open} />
+            <Reader key={r.version} row={r} show={seen && r.key === open} />
           </div>
         ))}
         {forms.map((f) => (
@@ -212,6 +218,37 @@ function Row({ row, on, onPick }: { row: ArtifactRow; on: boolean; onPick: (key:
 }
 
 function Reader({ row, show }: { row: ArtifactRow; show: boolean }) {
+  const [panel, setPanel] = useState<"change" | "remove" | null>(null);
+  const { change, remove } = row;
+  const toggle = (which: "change" | "remove") => setPanel(panel === which ? null : which);
+  const actions = (
+    <>
+      {row.actions}
+      {change ? (
+        <button type="button" title={change.title} aria-expanded={panel === "change"} onClick={() => toggle("change")} className={buttonClass("secondary")}>
+          {change.label === "Edit" ? <Pencil /> : <RefreshCw />}
+          {change.label}
+        </button>
+      ) : null}
+      {remove ? (
+        <button type="button" title={remove.title} aria-expanded={panel === "remove"} onClick={() => toggle("remove")} className={buttonClass("danger")}>
+          <Trash2 />
+          {remove.label ?? "Delete"}
+        </button>
+      ) : null}
+    </>
+  );
+  // Both stay in the page while closed, so what you typed is kept.
+  const panels = [
+    { key: "change", content: change?.panel },
+    { key: "remove", content: remove?.panel },
+  ].map((x) =>
+    x.content ? (
+      <div key={x.key} hidden={panel !== x.key} className={`rounded-lg border bg-surface-2 p-4 ${x.key === "remove" ? "border-danger" : "border-accent"}`}>
+        {x.content}
+      </div>
+    ) : null,
+  );
   const details = (
     <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
       {row.meta}
@@ -235,15 +272,18 @@ function Reader({ row, show }: { row: ArtifactRow; show: boolean }) {
       {row.lead}
       {row.doc ? (
         show ? (
-          <DocumentReader doc={row.doc} actions={row.actions} />
+          <DocumentReader doc={row.doc} actions={actions} below={panels} />
         ) : null
       ) : (
         <section aria-label={row.title}>
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <h4 className="min-w-48 flex-1 text-sm font-bold text-ink">{row.title}</h4>
-            {row.actions}
+            {actions}
           </div>
-          {row.body}
+          <div className="space-y-4">
+            {panels}
+            {row.body}
+          </div>
         </section>
       )}
       {row.forms}

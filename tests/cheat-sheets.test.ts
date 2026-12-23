@@ -1696,17 +1696,18 @@ describe("cheat sheets for an interview", () => {
     const { db } = ctx.database;
     const first = await attachSheet(ctx, { roleId }, { file: { fileName: "a.html", data: Buffer.from(FIXTURE) } }, null);
     const moved = moveSheetToRound(db, first.id, roundId);
-    expect(moved).toEqual({ roleId, roundId, discardFileId: null });
+    expect(moved).toEqual({ roleId, roundId });
     expect(getSheet(db, roundId)?.id).toBe(first.id);
     expect(getSheetById(db, first.id)?.original?.name).toBe("a.html");
     // A second one replaces it; the first comes back with undo.
     const second = await attachSheet(ctx, { roleId }, { text: "## Questions to ask\n- Second?" }, null);
-    const again = moveSheetToRound(db, second.id, roundId);
-    expect(again.discardFileId).not.toBeNull();
+    moveSheetToRound(db, second.id, roundId);
+    expect(getSheetById(db, first.id)?.original).toBeNull();
     expect(getSheetById(db, second.id)).toBeNull();
     expect(getSheet(db, roundId)?.content.sections.ask?.map((i) => i.text)).toEqual(["Second?"]);
     undoSheet(db, { roleId, roundId });
     expect(getSheet(db, roundId)?.content.sections.ask).toHaveLength(2);
+    expect(getSheetById(db, first.id)?.original?.name).toBe("a.html");
     // Only the sheet's own job's interviews.
     const other = await createJob(ctx, { company: "Fernbrook Logistics", role: "Analyst", round: { name: "Panel", date: "2027-02-01", time: null, interviewers: [], notes: null } });
     const otherRound = getJob(db, other)?.rounds[0]?.id ?? "";

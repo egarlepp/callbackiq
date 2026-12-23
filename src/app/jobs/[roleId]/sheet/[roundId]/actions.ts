@@ -11,7 +11,6 @@ import {
   BUILD_WARNINGS,
   buildSheet,
   deleteSheet,
-  discardOriginal,
   importInterviewerProfile,
   importSheet,
   keepOriginal,
@@ -19,6 +18,7 @@ import {
   saveSheetEdits,
   saveSheetParts,
   undoSheet,
+  withSheetFiles,
 } from "@/lib/services/cheat-sheets";
 import { logRoundActivity } from "@/lib/services/job-activity";
 
@@ -57,7 +57,7 @@ export async function buildSheetAction(roleId: string, roundId: string, form: Fo
   const source = str(form, "research") === "fresh" ? "fresh" : "brief";
   const db = ctx.database.db;
   startBackgroundRun(ctx, { feature: "sheet-compose", key: `sheet-build:${roundId}`, label: `Cheat sheet: ${roundLabel(db, roundId)}`, href: path }, async () => {
-    const out = await buildSheet(db, client, { roleId, roundId }, mode, { refreshResearch, source, ...(extras ? { extras } : {}) });
+    const out = await withSheetFiles(ctx, { roundId }, () => buildSheet(db, client, { roleId, roundId }, mode, { refreshResearch, source, ...(extras ? { extras } : {}) }));
     logRoundActivity(db, roundId, mode === "generate" ? "Generated a cheat sheet" : "Built a cheat sheet from the app's data");
     const note = [
       out.warning
@@ -93,8 +93,11 @@ export async function importSheetAction(roleId: string, roundId: string, form: F
     redirect(withParam(path, "error", friendlyError(err)));
   }
   const run = async (): Promise<string> => {
-    const out = await importSheet(db, { roleId, roundId }, input, sorter);
-    if (out.original) await keepOriginal(ctx, out.id, out.original);
+    const out = await withSheetFiles(ctx, { roundId }, async () => {
+      const saved = await importSheet(db, { roleId, roundId }, input, sorter);
+      if (saved.original) await keepOriginal(ctx, saved.id, saved.original);
+      return saved;
+    });
     logRoundActivity(db, roundId, "Imported a cheat sheet");
     const note = [
       out.flagged ? `${out.flagged} ${out.flagged === 1 ? "line is" : "lines are"} marked for checking.` : "",
@@ -130,7 +133,7 @@ export async function editSheetAction(roleId: string, roundId: string, form: For
       const v = form.get(`s_${def.key}`);
       if (typeof v === "string") sections[def.key] = v;
     }
-    saveSheetEdits(ctx.database.db, { roleId, roundId }, { headline: str(form, "headline"), pills: str(form, "pills"), sections });
+    await withSheetFiles(ctx, { roundId }, () => saveSheetEdits(ctx.database.db, { roleId, roundId }, { headline: str(form, "headline"), pills: str(form, "pills"), sections }));
   } catch (err) {
     redirect(withParam(path, "error", friendlyError(err)));
   }
@@ -141,7 +144,7 @@ export async function undoSheetAction(roleId: string, roundId: string): Promise<
   const ctx = await requireUnlocked();
   const path = sheetPath(roleId, roundId);
   try {
-    undoSheet(ctx.database.db, { roleId, roundId });
+    await withSheetFiles(ctx, { roundId }, () => undoSheet(ctx.database.db, { roleId, roundId }));
   } catch (err) {
     redirect(withParam(path, "error", friendlyError(err)));
   }
@@ -152,7 +155,7 @@ export async function deleteSheetAction(roleId: string, roundId: string): Promis
   const ctx = await requireUnlocked();
   const path = sheetPath(roleId, roundId);
   try {
-    await discardOriginal(ctx, deleteSheet(ctx.database.db, { roleId, roundId }));
+    await withSheetFiles(ctx, { roundId }, () => deleteSheet(ctx.database.db, { roleId, roundId }));
   } catch (err) {
     redirect(withParam(path, "error", friendlyError(err)));
   }
