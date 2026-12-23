@@ -27,6 +27,29 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.78.0",
+    date: "2026-12-23",
+    summary: "Replace or delete anything kept with a job.",
+    groups: [
+      {
+        area: "Job page, Artifacts",
+        items: [
+          "Everything under Artifacts now has Replace (Edit for a link) and Delete buttons beside it: cheat sheets, job description, documents, links, transcripts and notes, and the company's interview pack",
+          "A replacement takes the old one's place, with the same name, round and people, and the old file is deleted",
+          "Take a CV off the job, or upload a newer one, without leaving the job",
+          "The job description says when Job Fit still shows competencies read from the version before",
+        ],
+      },
+      {
+        area: "Cheat sheets",
+        items: [
+          "Replace a sheet with a newer file or pasted text, from the job or from the sheet's own page",
+          "Undo last change is on the job page too, and now brings back the original file along with the text",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.77.7",
     date: "2026-12-22",
     summary: "The guide and security page cover long cheat sheets and the latest protections.",

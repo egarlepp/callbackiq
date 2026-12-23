@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import path from "node:path";
-import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import type { ClaudeClient } from "../ai/client";
 import { readPack } from "../ai/pack-highlights";
 import type { UnlockedContext } from "../app/runtime";
@@ -59,6 +60,8 @@ export interface PackItemView {
   frameable: boolean | null;
   readNote: string | null;
   createdAt: Date;
+  /** When its content was last read: added, read again or replaced. */
+  readAt: Date;
 }
 
 export interface CompanyPack {
@@ -95,6 +98,7 @@ export function companyPack(db: AppDatabase, companyId: string): CompanyPack {
       frameable: i.frameable,
       readNote: i.readNote,
       createdAt: i.createdAt,
+      readAt: i.readAt,
     }),
   );
   const a = db.select().from(companyPackAssessments).where(eq(companyPackAssessments.companyId, companyId)).get();
@@ -331,18 +335,62 @@ export async function readPackLinkAgain(ctx: UnlockedContext, companyId: string,
   if (!row.url) throw new PackError("Only links can be read again.");
   const next = await fromLink(row.url, fetcher);
   if (!next.text && !next.file && (row.text || row.fileId)) throw new PackError(`${next.readNote ?? "The app could not read this link."} The copy saved before is kept.`);
+  await swapContent(ctx, row, next, {});
+}
+
+export interface PackReplacement {
+  file?: { name: string; data: Buffer } | null;
+  url?: string;
+  text?: string;
+}
+
+/**
+ * Replaces an item with a newer file, pasted text or another address, in
+ * place. It keeps its title, unless that came from the old file or page. The
+ * highlights then show as out of date, since they were read from the old one.
+ */
+export async function replacePackItem(ctx: UnlockedContext, companyId: string, itemId: string, by: PackReplacement, fetcher: PackFetcher = safeDownload): Promise<void> {
+  const { db } = ctx.database;
+  const { fileId } = itemAt(db, companyId, itemId);
+  const others = db
+    .select({ id: companyPackItems.id, url: companyPackItems.url, sha256: encryptedFiles.sha256 })
+    .from(companyPackItems)
+    .leftJoin(encryptedFiles, eq(companyPackItems.fileId, encryptedFiles.id))
+    .where(and(eq(companyPackItems.companyId, companyId), ne(companyPackItems.id, itemId)))
+    .all();
+  let next: NewItem;
+  if (by.file) {
+    const sha256 = createHash("sha256").update(by.file.data).digest("hex");
+    if (others.some((o) => o.sha256 === sha256)) throw new PackError("That file is already in the pack.");
+    next = await fromFile(by.file);
+  } else if (by.url?.trim()) {
+    const url = packUrl(by.url);
+    if (others.some((o) => o.url === url)) throw new PackError("That link is already in the pack.");
+    next = await fromLink(url, fetcher);
+  } else if (by.text?.trim()) next = fromText(by.text);
+  else throw new PackError("Choose a file, add a link or paste some text.");
+  const row = itemAt(db, companyId, itemId);
+  const oldName = fileId ? db.select({ name: encryptedFiles.originalName }).from(encryptedFiles).where(eq(encryptedFiles.id, fileId)).get()?.name : undefined;
+  const ownTitle = row.kind !== "link" && row.title !== (oldName ? withoutExt(oldName) : null);
+  await swapContent(ctx, row, next, { kind: next.kind, url: next.url, title: (ownTitle ? row.title : next.title).slice(0, MAX_TITLE) });
+}
+
+/** Saves an item's new content over the old, and deletes the old encrypted file. */
+async function swapContent(ctx: UnlockedContext, row: typeof companyPackItems.$inferSelect, next: NewItem, also: Partial<Pick<NewItem, "kind" | "url" | "title">>): Promise<void> {
   const stored = next.file ? await ctx.files.put(next.file.data) : null;
   try {
-    db.transaction((tx) => {
+    ctx.database.db.transaction((tx) => {
       if (stored && next.file) {
         tx.insert(encryptedFiles)
-          .values({ id: stored.id, originalName: next.file.name, mimeType: next.file.mimeType, sizeBytes: stored.sizeBytes, sha256: stored.sha256 })
+          .values({ id: stored.id, originalName: next.file.name.slice(0, MAX_TITLE), mimeType: next.file.mimeType, sizeBytes: stored.sizeBytes, sha256: stored.sha256 })
           .run();
       }
-      tx.update(companyPackItems)
-        .set({ text: next.text, frameable: next.frameable, readNote: next.readNote, readAt: new Date(), fileId: stored?.id ?? null })
+      const { changes } = tx
+        .update(companyPackItems)
+        .set({ ...also, text: next.text, frameable: next.frameable, readNote: next.readNote, readAt: new Date(), fileId: stored?.id ?? null })
         .where(eq(companyPackItems.id, row.id))
         .run();
+      if (!changes) throw new PackError("That item is no longer in the pack.");
       if (row.fileId) tx.delete(encryptedFiles).where(eq(encryptedFiles.id, row.fileId)).run();
     });
   } catch (err) {

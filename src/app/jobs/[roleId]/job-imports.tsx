@@ -64,7 +64,7 @@ export function ExtractButton({ item, hasKey }: { item: JobImport; hasKey: boole
   );
 }
 
-/** Unlink, Move and Delete for one import. */
+/** Unlink, Move and, given its preview, Delete for one import. */
 export function ImportManage({
   roleId,
   item,

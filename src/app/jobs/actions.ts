@@ -7,7 +7,7 @@ import { redirect } from "@/lib/app/fresh-redirect";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { extractDocumentText } from "@/lib/ingest/parse";
 import { JOB_FILE_KINDS, JOB_OUTCOMES, JOB_STAGES, WORK_ARRANGEMENTS, type JobFileKind, type JobOutcome, type JobStage, type WorkArrangement } from "@/lib/db/schema";
-import { ADD_FILE, ADD_LINK, JD_ITEM } from "@/lib/jobs/artifact-item";
+import { ADD_FILE, ADD_LINK, CV_ITEM, JD_ITEM } from "@/lib/jobs/artifact-item";
 import { JOB_FILE_KIND_LABELS } from "@/lib/jobs/labels";
 import { addJobLink, deleteJobLink, updateJobLink } from "@/lib/services/job-links";
 import {
@@ -19,6 +19,8 @@ import {
   deleteJobEvent,
   deleteJobFile,
   deleteRound,
+  replaceJobFile,
+  setJobAddress,
   jobOptions,
   jobRef,
   setCompanyLook,
@@ -33,10 +35,12 @@ import {
 import { IMPORT_EXTENSIONS, MAX_UPLOAD_BYTES } from "@/lib/services/sources";
 import { addPerson, companyOptions, type CompanyOption } from "@/lib/services/companies";
 import { companyColorSchema, companyIconSchema, type CompanyLookInput } from "@/lib/jobs/company-look";
-import { attachJobDescription } from "@/lib/services/targeting";
+import { attachJobDescription, removeJobDescription } from "@/lib/services/targeting";
+import { deletePackItem, replacePackItem } from "@/lib/services/company-pack";
+import { replaceSource } from "@/lib/services/source-replace";
 import { cleanRegions } from "@/lib/questions/regions";
 import { setJobRegions } from "@/lib/jobs/job-regions";
-import { setJobCv } from "@/lib/services/profile-imports";
+import { addCv, setJobCv } from "@/lib/services/profile-imports";
 import { logJobActivity, logRoundActivity } from "@/lib/services/job-activity";
 import { acceptRoundPrepQuestions, attachRoundTranscript, draftRoundBestAnswers, writeRoundPrepQuestions } from "@/lib/services/round-prep";
 
@@ -59,6 +63,10 @@ const jobPath = (roleId: string) => `/jobs/${encodeURIComponent(roleId)}`;
 /** The job page's Artifacts tab with one item open, saying it was saved or what went wrong. */
 const itemPath = (roleId: string, item: string, error?: string) =>
   `${jobPath(roleId)}?item=${encodeURIComponent(item)}&${error ? `error=${encodeURIComponent(error)}` : "saved=1"}#files`;
+const uploadMessage = (err: unknown) => (err instanceof UploadError ? err.message : friendlyError(err));
+/** Back to the Artifacts tab, saying what was done; with `item`, that item stays open. */
+const donePath = (roleId: string, message: string, item?: string) =>
+  `${jobPath(roleId)}?tab=artifacts${item ? `&item=${encodeURIComponent(item)}` : ""}&ok=${encodeURIComponent(message)}#files`;
 const isText = (name: string) => IMPORT_EXTENSIONS.some((ext) => name.toLowerCase().endsWith(ext));
 
 class UploadError extends Error {}
@@ -369,9 +377,115 @@ export async function deleteJobFileAction(roleId: string, jobFileId: string): Pr
     await deleteJobFile(ctx, jobFileId);
     logJobActivity(ctx.database.db, roleId, "Deleted a document");
   } catch (err) {
-    redirect(withError(jobPath(roleId), friendlyError(err)));
+    redirect(itemPath(roleId, `file-${jobFileId}`, friendlyError(err)));
   }
-  redirect(`${jobPath(roleId)}#files`);
+  redirect(donePath(roleId, "File deleted."));
+}
+
+/** Puts a newer version in place of a job file; its title, round and people stay. */
+export async function replaceJobFileAction(roleId: string, jobFileId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const item = `file-${jobFileId}`;
+  try {
+    const upload = await readUpload(form, "file", "text", true);
+    if (!upload) throw new UploadError("Upload the new version or paste its text.");
+    await replaceJobFile(ctx, roleId, jobFileId, upload);
+    logJobActivity(ctx.database.db, roleId, "Replaced a document");
+  } catch (err) {
+    redirect(itemPath(roleId, item, uploadMessage(err)));
+  }
+  redirect(donePath(roleId, "Replaced with the new version.", item));
+}
+
+export async function deleteJobDescriptionAction(roleId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    await removeJobDescription(ctx, roleId);
+    logJobActivity(ctx.database.db, roleId, "Deleted the job description");
+  } catch (err) {
+    redirect(itemPath(roleId, JD_ITEM, friendlyError(err)));
+  }
+  redirect(donePath(roleId, "Job description deleted.", JD_ITEM));
+}
+
+/** Uploads a CV to the Profile and picks it as the one sent for this job. */
+export async function uploadJobCvAction(roleId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    const upload = await readUpload(form, "file", "text");
+    if (!upload?.original || !upload.fileName) throw new UploadError("Choose the CV file to upload.");
+    jobRef(ctx.database.db, roleId);
+    const docId = await addCv(ctx, { fileName: upload.fileName, original: upload.original, text: upload.text });
+    setJobCv(ctx.database.db, roleId, docId);
+    logJobActivity(ctx.database.db, roleId, "Replaced the CV sent for this job");
+  } catch (err) {
+    redirect(itemPath(roleId, CV_ITEM, uploadMessage(err)));
+  }
+  redirect(donePath(roleId, "CV uploaded to your Profile and picked for this job.", CV_ITEM));
+}
+
+/** Changes or clears the job posting or company website link. */
+export async function setJobAddressAction(roleId: string, which: "roleUrl" | "companyUrl", form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const item = which === "roleUrl" ? "posting-link" : "company-link";
+  const url = str(form, "url").trim() || null;
+  try {
+    if (which !== "roleUrl" && which !== "companyUrl") throw new Error("That link is not one of the job's.");
+    setJobAddress(ctx.database.db, roleId, which, url);
+    logJobActivity(ctx.database.db, roleId, url ? "Changed a link in the job's details" : "Removed a link from the job's details");
+  } catch (err) {
+    redirect(itemPath(roleId, item, friendlyError(err)));
+  }
+  redirect(url ? itemPath(roleId, item) : donePath(roleId, "Link removed."));
+}
+
+/** The company of a job's interview pack; the item is checked against it. */
+function packCompany(ctx: Awaited<ReturnType<typeof requireUnlocked>>, roleId: string): string {
+  const { companyId } = jobRef(ctx.database.db, roleId);
+  if (!companyId) throw new Error("This job has no company yet");
+  return companyId;
+}
+
+/** Replaces one item of the company's interview pack, for every job there. */
+export async function replacePackItemAction(roleId: string, itemId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const item = `pack-${itemId}`;
+  try {
+    const f = form.get("file");
+    const file = f instanceof File && f.size > 0 ? { name: f.name, data: Buffer.from(await f.arrayBuffer()) } : null;
+    await replacePackItem(ctx, packCompany(ctx, roleId), itemId, { file, url: str(form, "url"), text: str(form, "text") });
+    logJobActivity(ctx.database.db, roleId, "Replaced an interview pack item");
+  } catch (err) {
+    redirect(itemPath(roleId, item, friendlyError(err)));
+  }
+  redirect(donePath(roleId, "Replaced with the new version, for every job at this company.", item));
+}
+
+/** Deletes one item of the company's interview pack, for every job there. */
+export async function deletePackItemFromJobAction(roleId: string, itemId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    await deletePackItem(ctx, packCompany(ctx, roleId), itemId);
+    logJobActivity(ctx.database.db, roleId, "Deleted an interview pack item");
+  } catch (err) {
+    redirect(itemPath(roleId, `pack-${itemId}`, friendlyError(err)));
+  }
+  redirect(donePath(roleId, "Deleted from the company's interview pack."));
+}
+
+/** Imports a newer version of a transcript or notes in place of the old one. */
+export async function replaceImportAction(roleId: string, docId: string, form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  let newId: string;
+  try {
+    const upload = await readUpload(form, "file", "text");
+    if (!upload) throw new UploadError("Upload the new version or paste its text.");
+    newId = await replaceSource(ctx, docId, roleId, { text: upload.text, fileName: upload.fileName }, upload.original);
+    logJobActivity(ctx.database.db, roleId, "Replaced a transcript or notes");
+  } catch (err) {
+    redirect(itemPath(roleId, `import-${docId}`, uploadMessage(err)));
+  }
+  redirect(donePath(roleId, "Replaced with the new version. Extract it to read its questions; those from the old version stay in your bank.", `import-${newId}`));
 }
 
 export async function attachJobDescriptionAction(roleId: string, form: FormData): Promise<void> {
@@ -425,9 +539,9 @@ export async function deleteJobLinkAction(roleId: string, linkId: string): Promi
     const title = deleteJobLink(ctx.database.db, roleId, linkId);
     logJobActivity(ctx.database.db, roleId, `Deleted a link: ${title}`);
   } catch (err) {
-    redirect(withError(jobPath(roleId), friendlyError(err)));
+    redirect(itemPath(roleId, `link-${linkId}`, friendlyError(err)));
   }
-  redirect(`${jobPath(roleId)}?tab=artifacts#files`);
+  redirect(donePath(roleId, "Link deleted."));
 }
 
 // ── A round's transcript and what comes out of it ───────────────────────────

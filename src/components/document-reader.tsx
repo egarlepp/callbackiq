@@ -37,9 +37,9 @@ export function fileTypeLabel(fileName: string | null | undefined): string | nul
  * an HTML file with its scripts switched off,
  * a web page in a sandboxed frame, or readable text. A site that refuses to be
  * framed shows the text saved from it. `actions` adds buttons beside the
- * reader's own. Give it a `key` per document, so each opens afresh.
+ * reader's own, and `below` sits between the buttons and the document. Give it a `key` per document, so each opens afresh.
  */
-export function DocumentReader({ doc, actions, onClose }: { doc: ReaderDocument; actions?: ReactNode; onClose?: () => void }) {
+export function DocumentReader({ doc, actions, below, onClose }: { doc: ReaderDocument; actions?: ReactNode; below?: ReactNode; onClose?: () => void }) {
   const { link, file } = doc;
   // A page the site lets us frame opens as the page; any other link opens as the text saved from it.
   const [mode, setMode] = useState<"page" | "text">(link?.frameable ? "page" : "text");
@@ -78,6 +78,7 @@ export function DocumentReader({ doc, actions, onClose }: { doc: ReaderDocument;
           </button>
         ) : null}
       </div>
+      {below ? <div className="mb-3 space-y-3 empty:hidden">{below}</div> : null}
       {doc.view === "pdf" && file ? (
         // The browser's PDF viewer will not run in a sandboxed frame.
         <iframe src={file.href} title={doc.title} className={frameClass} />

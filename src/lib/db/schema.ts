@@ -2049,8 +2049,12 @@ export const cheatSheets = sqliteTable(
     /** The web research behind a generated sheet, reused by the company's later sheets for a week. */
     research: text("research", { mode: "json" }).$type<SheetResearch>(),
     researchAt: integer("research_at", { mode: "timestamp_ms" }),
-    /** The version before the last rebuild or import, so one step can be undone. */
-    previous: text("previous", { mode: "json" }).$type<{ mode: CheatSheetMode; content: CheatSheetContent; sources: SheetSource[] }>(),
+    /**
+     * The version before the last rebuild, import or edit, so one step can be
+     * undone. `fileId` is set when that version came with another file than the
+     * sheet has now (null: it had none); absent, both share the sheet's file.
+     */
+    previous: text("previous", { mode: "json" }).$type<{ mode: CheatSheetMode; content: CheatSheetContent; sources: SheetSource[]; fileId?: string | null }>(),
     model: text("model"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

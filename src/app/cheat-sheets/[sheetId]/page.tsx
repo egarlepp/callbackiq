@@ -1,7 +1,8 @@
-import { ArrowLeft, CalendarDays, ClipboardList, Link2, Pencil, Save, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, CalendarDays, ClipboardList, Link2, Pencil, RefreshCw, Save, Trash2, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { JobPicker } from "@/components/job-picker";
+import { ReplaceSheetForm } from "@/components/replace-sheet-form";
 import { SheetEditor } from "@/components/sheet-editor";
 import { ImportNotice, SheetOriginal } from "@/components/sheet-original";
 import { ShortenSheet } from "@/components/sheet-shorten";
@@ -97,7 +98,7 @@ export default async function AttachedSheetPage({
       <ImportNotice content={sheet.content} hasFile={Boolean(sheet.original)} shortenHref={shorten ? "#shorten" : undefined} />
       {shorten ? <ShortenSheet sheetId={sheet.id} size={shorten} lines={sheet.content.imported?.lines ?? 0} /> : null}
       {asFile ? null : view}
-      {sheet.original ? <SheetOriginal sheetId={sheet.id} name={sheet.original.name} mimeType={sheet.original.mimeType} open /> : null}
+      {sheet.original ? <SheetOriginal key={sheet.updatedAt.getTime()} sheetId={sheet.id} name={sheet.original.name} mimeType={sheet.original.mimeType} open /> : null}
       {asFile && sheet.content.imported?.kept ? (
         <CollapsibleCard title="One-page version, incomplete" icon={<ClipboardList />} summary={layoutFit(sheet.content)}>
           {view}
@@ -168,6 +169,10 @@ export default async function AttachedSheetPage({
           )}
         </CollapsibleCard>
       ) : null}
+
+      <CollapsibleCard title="Replace with a newer version" icon={<RefreshCw />} summary="Upload a file or paste it">
+        <ReplaceSheetForm key={sheet.updatedAt.getTime()} sheetId={sheet.id} back={`/cheat-sheets/${sheet.id}`} />
+      </CollapsibleCard>
 
       <CollapsibleCard title="Edit the sheet" icon={<Pencil />}>
         <SheetEditor action={editAttachedAction.bind(null, sheet.id)} content={sheet.content} />
