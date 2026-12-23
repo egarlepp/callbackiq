@@ -54,6 +54,7 @@ export default async function InterviewDossierPage({ params }: { params: Promise
   const common = s.common ?? [];
   const companyLines = [...(s.snapshot ?? []), ...(s.sells ?? []), ...(s.news ?? [])];
   const base = interviewPath(p.job.id, p.round.id);
+  const interviewerTitle = p.people.length > 1 ? "The interviewers" : "The interviewer";
   const marked = p.sheet ? markedLines(p.sheet.content) : 0;
 
   return (
@@ -65,7 +66,7 @@ export default async function InterviewDossierPage({ params }: { params: Promise
           {TOC.map(([id, label]) => (
             <li key={id}>
               <a href={`#${id}`} className="block rounded-md px-3 py-1.5 font-semibold text-muted hover:bg-surface-2 hover:text-ink">
-                {label}
+                {id === "interviewer" ? interviewerTitle : label}
               </a>
             </li>
           ))}
@@ -86,7 +87,7 @@ export default async function InterviewDossierPage({ params }: { params: Promise
         </div>
         <h1 id="summary" className="mt-2 scroll-mt-4 text-4xl leading-tight font-extrabold tracking-tight text-ink">
           Briefing: {p.round.name}
-          {p.people[0] ? ` with ${p.people[0].name}` : ""}
+          {p.people.length ? ` with ${new Intl.ListFormat("en-US").format(p.people.map((x) => x.name))}` : ""}
           <span className="text-accent">.</span>
         </h1>
         <p className="mt-4 text-lg text-muted">
@@ -94,7 +95,7 @@ export default async function InterviewDossierPage({ params }: { params: Promise
         </p>
 
         <H2 id="interviewer" icon={<UserRound />}>
-          The interviewer
+          {interviewerTitle}
         </H2>
         {p.people.length ? (
           <div className="space-y-4">

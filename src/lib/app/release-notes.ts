@@ -27,6 +27,25 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.78.0",
+    date: "2026-12-23",
+    summary: "The interview page's Before the call tab has a new three-column layout.",
+    groups: [
+      {
+        area: "Interview page",
+        items: [
+          "Three columns: cheat sheet and run of show on the left, your next step, days and likely questions in the middle, people and questions to ask on the right",
+          "Likely questions switch between cards and a list, and the page remembers your choice",
+          "Interviews with several people say what the panel will likely ask, and you can filter by person; questions one of them asked you before for this job are marked as theirs",
+          "Click a person to see more about them, or open Full profiles for everything kept on them in a side panel",
+          "Questions to ask from your library open in a side panel, and one click takes a question off the list",
+          "Saving on the Before the call tab of a past interview keeps you on that tab",
+          "The dossier names everyone on the interview, not only the first person",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.77.7",
     date: "2026-12-22",
     summary: "The guide and security page cover long cheat sheets and the latest protections.",

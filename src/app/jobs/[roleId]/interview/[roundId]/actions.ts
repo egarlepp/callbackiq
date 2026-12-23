@@ -9,7 +9,7 @@ import { MAX_SEGMENTS } from "@/lib/jobs/run-of-show";
 import { logRoundActivity } from "@/lib/services/job-activity";
 import { addPrepStep, deletePrepStep, roundPrep, setPrepDone } from "@/lib/services/job-prep";
 import { addAskToInterview, saveAskedBack, saveInterviewAsksToLibrary } from "@/lib/services/ask-library";
-import { interviewPage, saveAskQuestions, saveLiveLayout, saveLiveNotes, saveRunOfShow } from "@/lib/services/interview-page";
+import { askListFor, editAskList, interviewPage, saveAskQuestions, saveLiveLayout, saveLiveNotes, saveRunOfShow } from "@/lib/services/interview-page";
 import { markLiveUsed, readRoundOwnQuestions, setQuestionMatch } from "@/lib/services/after-call";
 import { scoreRoundLessons } from "@/lib/services/lesson-score";
 import type { SaveNotesResult } from "@/components/interview/live-cockpit";
@@ -24,7 +24,8 @@ const str = (form: FormData, key: string): string => {
   return typeof v === "string" ? v : "";
 };
 const pagePath = (roleId: string, roundId: string) => `/jobs/${encodeURIComponent(roleId)}/interview/${encodeURIComponent(roundId)}`;
-const withError = (roleId: string, roundId: string, err: unknown) => `${pagePath(roleId, roundId)}?error=${encodeURIComponent(friendlyError(err))}`;
+const withError = (roleId: string, roundId: string, err: unknown, tab: "before" | "live" | "after" = "before") =>
+  `${pagePath(roleId, roundId)}?tab=${tab}&error=${encodeURIComponent(friendlyError(err))}`;
 
 export async function togglePrepHereAction(roleId: string, roundId: string, stepId: string, done: boolean): Promise<void> {
   const ctx = await requireUnlocked();
@@ -35,7 +36,7 @@ export async function togglePrepHereAction(roleId: string, roundId: string, step
   } catch (err) {
     redirect(withError(roleId, roundId, err));
   }
-  redirect(`${pagePath(roleId, roundId)}#days`);
+  redirect(`${pagePath(roleId, roundId)}?tab=before#days`);
 }
 
 export async function addPrepStepHereAction(roleId: string, roundId: string, form: FormData): Promise<void> {
@@ -46,14 +47,14 @@ export async function addPrepStepHereAction(roleId: string, roundId: string, for
   } catch (err) {
     redirect(withError(roleId, roundId, err));
   }
-  redirect(`${pagePath(roleId, roundId)}#days`);
+  redirect(`${pagePath(roleId, roundId)}?tab=before#days`);
 }
 
 export async function deletePrepStepHereAction(roleId: string, roundId: string, stepId: string): Promise<void> {
   const ctx = await requireUnlocked();
   deletePrepStep(ctx.database.db, roundId, stepId);
   logRoundActivity(ctx.database.db, roundId, "Removed a prep step");
-  redirect(`${pagePath(roleId, roundId)}#days`);
+  redirect(`${pagePath(roleId, roundId)}?tab=before#days`);
 }
 
 export async function saveRunOfShowAction(roleId: string, roundId: string, form: FormData): Promise<void> {
@@ -71,7 +72,7 @@ export async function saveRunOfShowAction(roleId: string, roundId: string, form:
   } catch (err) {
     redirect(withError(roleId, roundId, err));
   }
-  redirect(`${pagePath(roleId, roundId)}?saved=1#run-of-show`);
+  redirect(`${pagePath(roleId, roundId)}?tab=before&saved=1#run-of-show`);
 }
 
 export async function resetRunOfShowAction(roleId: string, roundId: string): Promise<void> {
@@ -81,7 +82,7 @@ export async function resetRunOfShowAction(roleId: string, roundId: string): Pro
   } catch (err) {
     redirect(withError(roleId, roundId, err));
   }
-  redirect(`${pagePath(roleId, roundId)}#run-of-show`);
+  redirect(`${pagePath(roleId, roundId)}?tab=before#run-of-show`);
 }
 
 export async function saveAskQuestionsAction(roleId: string, roundId: string, form: FormData): Promise<void> {
@@ -91,7 +92,19 @@ export async function saveAskQuestionsAction(roleId: string, roundId: string, fo
   } catch (err) {
     redirect(withError(roleId, roundId, err));
   }
-  redirect(`${pagePath(roleId, roundId)}?saved=1#ask`);
+  redirect(`${pagePath(roleId, roundId)}?tab=before&saved=1#ask`);
+}
+
+/** Takes one question off this interview's list, found by its words so a list changed in another tab is not cut in the wrong place. */
+export async function removeAskHereAction(roleId: string, roundId: string, question: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  try {
+    const { db } = ctx.database;
+    editAskList(db, roleId, roundId, askListFor(db, roleId, roundId).indexOf(question), "remove");
+  } catch (err) {
+    redirect(`${withError(roleId, roundId, err)}#ask`);
+  }
+  redirect(`${pagePath(roleId, roundId)}?tab=before#ask`);
 }
 
 /** Called from the Live view as the user types; returns instead of redirecting. */
@@ -108,8 +121,8 @@ export async function saveLiveNotesAction(roleId: string, roundId: string, text:
   }
 }
 
-const okTo = (roleId: string, roundId: string, message: string, anchor: string, tab?: "after") =>
-  `${pagePath(roleId, roundId)}?${tab ? `tab=${tab}&` : ""}ok=${encodeURIComponent(message)}#${anchor}`;
+const okTo = (roleId: string, roundId: string, message: string, anchor: string, tab: "before" | "after" = "before") =>
+  `${pagePath(roleId, roundId)}?tab=${tab}&ok=${encodeURIComponent(message)}#${anchor}`;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Puts the ticked library questions on this interview's list. */
@@ -154,7 +167,7 @@ export async function saveAskedBackAction(roleId: string, roundId: string, form:
     );
     logRoundActivity(ctx.database.db, roundId, "Noted the answers to your questions");
   } catch (err) {
-    redirect(`${withError(roleId, roundId, err)}&tab=after#asked-back`);
+    redirect(`${withError(roleId, roundId, err, "after")}#asked-back`);
   }
   redirect(okTo(roleId, roundId, `Saved: ${plural(n, "question", "questions")} asked.`, "asked-back", "after"));
 }
@@ -176,7 +189,7 @@ export async function attachAskedQuestionAction(roleId: string, roundId: string,
   try {
     setQuestionMatch(ctx.database.db, roleId, roundId, str(form, "askedId"), before === "auto" ? undefined : before === "" ? null : before);
   } catch (err) {
-    redirect(`${withError(roleId, roundId, err)}&tab=${tab}#likely`);
+    redirect(`${withError(roleId, roundId, err, tab)}#likely`);
   }
   redirect(`${pagePath(roleId, roundId)}?tab=${tab}&view=compare#likely`);
 }
@@ -188,7 +201,7 @@ export async function saveCouldAsksAction(roleId: string, roundId: string, form:
   try {
     n = saveInterviewAsksToLibrary(ctx.database.db, roleId, roundId, form.getAll("text").filter((v): v is string => typeof v === "string"));
   } catch (err) {
-    redirect(`${withError(roleId, roundId, err)}&tab=after#asked-back`);
+    redirect(`${withError(roleId, roundId, err, "after")}#asked-back`);
   }
   redirect(okTo(roleId, roundId, `Saved ${plural(n, "question", "questions")} to your library.`, "asked-back", "after"));
 }
@@ -198,7 +211,7 @@ export async function readOwnQuestionsAction(roleId: string, roundId: string): P
   const ctx = await requireUnlocked();
   const client = await claudeClient({ roleId });
   const href = `${pagePath(roleId, roundId)}?tab=after#asked-back`;
-  if (!client) redirect(`${withError(roleId, roundId, new Error("Connect an AI service in Settings to read the transcript."))}&tab=after#asked-back`);
+  if (!client) redirect(`${withError(roleId, roundId, new Error("Connect an AI service in Settings to read the transcript."), "after")}#asked-back`);
   const { db } = ctx.database;
   startBackgroundRun(ctx, { feature: "own-questions", key: `own-questions:${roundId}`, label: `Your questions: ${roundLabel(db, roundId)}`, href }, async () => {
     const n = await readRoundOwnQuestions(db, client, roundId);
@@ -213,7 +226,7 @@ export async function scoreLessonsAction(roleId: string, roundId: string): Promi
   const ctx = await requireUnlocked();
   const client = await claudeClient({ roleId });
   const href = `${pagePath(roleId, roundId)}?tab=after#lessons`;
-  if (!client) redirect(`${withError(roleId, roundId, new Error("Connect an AI service in Settings to check the call."))}&tab=after#lessons`);
+  if (!client) redirect(`${withError(roleId, roundId, new Error("Connect an AI service in Settings to check the call."), "after")}#lessons`);
   const { db } = ctx.database;
   startBackgroundRun(ctx, { feature: "lesson-score", key: `lesson-score:${roundId}`, label: `Lessons followed: ${roundLabel(db, roundId)}`, href }, async () => {
     const followed = await scoreRoundLessons(db, client, roundId);
@@ -245,7 +258,7 @@ export async function resetLiveLayoutAction(roleId: string, roundId: string): Pr
   try {
     saveLiveLayout(ctx.database.db, roleId, roundId, null);
   } catch (err) {
-    redirect(`${withError(roleId, roundId, err)}&tab=live`);
+    redirect(`${withError(roleId, roundId, err, "live")}`);
   }
   redirect(`${pagePath(roleId, roundId)}?tab=live&ok=${encodeURIComponent("Back to the suggested Live view.")}`);
 }
