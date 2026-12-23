@@ -28,6 +28,7 @@ import { FoldCard } from "@/components/fold-card";
 import { DaysStrip, type DayTab } from "@/components/interview/days-strip";
 import { firstName, PersonAvatar, type PanelPerson } from "@/components/interview/person-avatar";
 import { FullProfileButton, LikelyForButton, ProfilesDrawer } from "@/components/interview/profiles-drawer";
+import type { LikelyEditing } from "@/components/interview/likely-edit";
 import { LikelyPanel, type AfterCallView } from "@/components/interview/question-cards";
 import { DetailKindPill } from "@/components/person-detail-ui";
 import { SideDrawer } from "@/components/side-drawer";
@@ -41,11 +42,17 @@ import { jobFitHref } from "@/lib/links";
 import { MAX_ASK_PER_INTERVIEW, type AskedBackView, type AskSuggestion, type UnsavedAsk } from "@/lib/services/ask-library";
 import type { RoundInterviewerView } from "@/lib/services/cheat-sheets";
 import type { InterviewPage } from "@/lib/services/interview-page";
+import { earlierSuggestions, likelyRoundKind, rolesFor, savedForRole, waitingChanges } from "@/lib/services/likely-questions";
+import { runningRun } from "@/lib/services/ai-runs";
+import { aiLastRun } from "@/lib/app/server";
+import type { AppDatabase } from "@/lib/db/client";
 import type { PersonDetailView } from "@/lib/services/person-details";
 import {
   addAskFromLibraryAction,
   addPrepStepHereAction,
   deletePrepStepHereAction,
+  editLikelyAction,
+  matchLikelyAction,
   removeAskHereAction,
   resetRunOfShowAction,
   saveAskQuestionsAction,
@@ -53,7 +60,7 @@ import {
   saveRunOfShowAction,
   togglePrepHereAction,
 } from "./actions";
-import { cardViews, interviewPath, peopleLine, whenLine } from "./shared";
+import { askerNames, cardViews, interviewPath, peopleLine, whenInPlan, whenLine } from "./shared";
 
 /*
  * The "Before the call" tab: reference cards on the left (cheat sheet, run of
@@ -433,6 +440,7 @@ function Meeting({ p }: { p: InterviewPage }) {
                     <ArrowRight className="mt-1 size-4 shrink-0 text-muted transition-transform group-open/person:rotate-90" aria-hidden />
                   </summary>
                   <div className="space-y-3 pb-4 pl-11">
+                    <PersonNote p={p} id={x.id} />
                     {x.profile?.summary ? <p className="text-ink">{x.profile.summary}</p> : <p className="text-muted">{x.profile ? "Their LinkedIn profile has no summary." : "No LinkedIn profile added yet."}</p>}
                     {shared.length ? (
                       <div>
@@ -471,6 +479,32 @@ function Meeting({ p }: { p: InterviewPage }) {
   );
 }
 
+/** What the AI made of someone for this round, marked as its reading. */
+function PersonNote({ p, id }: { p: InterviewPage; id: string }) {
+  const note = p.likely.people[id];
+  if (!note) return null;
+  return (
+    <div className="space-y-2 rounded-lg bg-surface-2 p-3">
+      {note.lens ? (
+        <p className="text-ink">
+          <strong>In this round:</strong> {note.lens}
+        </p>
+      ) : null}
+      {note.cares.length ? (
+        <div>
+          <strong className="text-ink">Likely to care about</strong>
+          <ul className="list-disc pl-4 text-ink">
+            {note.cares.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <p className="text-xs text-muted">The AI&rsquo;s reading, not something they said.</p>
+    </div>
+  );
+}
+
 /** Everything the app holds on one person, for the full profile panel. */
 function Profile({ p, x, people }: { p: InterviewPage; x: RoundInterviewerView; people: PanelPerson[] }) {
   const shared = p.shared[x.id] ?? [];
@@ -505,6 +539,7 @@ function Profile({ p, x, people }: { p: InterviewPage; x: RoundInterviewerView; 
           </Link>
         ) : null}
       </div>
+      <PersonNote p={p} id={x.id} />
       <div className="grid gap-6 sm:grid-cols-2">
         <Part title="Background">{x.profile?.summary ? <p className="text-ink">{x.profile.summary}</p> : <p className="text-muted">Nothing yet. Add their LinkedIn PDF to fill this in.</p>}</Part>
         <Part title="What they've shared">{shared.length ? <SharedLines details={shared} max={shared.length} /> : <p className="text-muted">Nothing kept from a call with {firstName(x.name)} yet.</p>}</Part>
@@ -691,7 +726,42 @@ function AskLibrary({ p, ask }: { p: InterviewPage; ask: AskExtras }) {
   );
 }
 
-export function LikelyCard({ p, after, view }: { p: InterviewPage; after: AfterCallView | undefined; view: LikelyView }) {
+/** What the likely questions card needs to be edited: only before the call. */
+function likelyEditing(db: AppDatabase, p: InterviewPage, hasKey: boolean): LikelyEditing | undefined {
+  if (p.isPast) return undefined;
+  const runKey = `question-match:${p.round.id}`;
+  const saved = savedForRole(db, p);
+  const kind = likelyRoundKind(db, p.round).label;
+  const byRef = new Map(p.cards.map((c) => [c.ref, c]));
+  return {
+    act: editLikelyAction.bind(null, p.job.id, p.round.id),
+    match: matchLikelyAction.bind(null, p.job.id, p.round.id),
+    running: Boolean(runningRun(db, runKey)),
+    hasKey,
+    lastRun: aiLastRun(runKey),
+    kind: /(round|interview|screen|call|chat)$/i.test(kind) ? kind : `${kind} round`,
+    matched: Boolean(p.likely.matchedAt),
+    changes: waitingChanges(p).map((c) => ({
+      id: c.id,
+      kind: c.kind,
+      question: c.question,
+      who: askerNames(p, c.personIds),
+      from: c.ref ? askerNames(p, byRef.get(c.ref)?.personIds ?? []) : null,
+      why: c.why,
+      when: whenInPlan(p, c.when || null),
+    })),
+    earlier: earlierSuggestions(db, p).map((s) => ({ key: s.key, question: s.question, who: askerNames(p, s.personIds), from: s.from, savedId: s.savedId })),
+    off: p.cardsOff.map((c) => ({ ref: c.ref, question: c.question })),
+    roles: Object.fromEntries(
+      p.cards.flatMap((c) => {
+        const forRoles = rolesFor(p, c);
+        return forRoles.length ? [[c.ref, { label: forRoles.map((r) => r.label).join(" and "), saved: saved.has(c.ref) }]] : [];
+      }),
+    ),
+  };
+}
+
+export function LikelyCard({ p, after, view, edit }: { p: InterviewPage; after: AfterCallView | undefined; view: LikelyView; edit?: LikelyEditing }) {
   const who = p.people.length > 1 ? "the panel" : (p.people[0]?.name ?? "they");
   const was = p.people.length === 0 ? "were" : "was";
   return (
@@ -702,11 +772,12 @@ export function LikelyCard({ p, after, view }: { p: InterviewPage; after: AfterC
       people={p.people.map(({ id, name }) => ({ id, name }))}
       after={after}
       initial={view}
+      edit={edit}
     />
   );
 }
 
-export function Before({ p, ask, after, view }: { p: InterviewPage; ask: AskExtras; after: AfterCallView | undefined; view: LikelyView }) {
+export function Before({ db, hasKey, p, ask, after, view }: { db: AppDatabase; hasKey: boolean; p: InterviewPage; ask: AskExtras; after: AfterCallView | undefined; view: LikelyView }) {
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[21rem_minmax(0,1fr)_21rem] 2xl:grid-cols-[23rem_minmax(0,1fr)_23rem]">
       <div className="space-y-5">
@@ -716,7 +787,7 @@ export function Before({ p, ask, after, view }: { p: InterviewPage; ask: AskExtr
       <div className="min-w-0 space-y-5 max-lg:order-first lg:row-span-2 xl:row-span-1">
         <DoNext p={p} />
         <Days p={p} />
-        <LikelyCard p={p} after={after} view={view} />
+        <LikelyCard p={p} after={after} view={view} edit={likelyEditing(db, p, hasKey)} />
       </div>
       <div className="space-y-5">
         <Meeting p={p} />

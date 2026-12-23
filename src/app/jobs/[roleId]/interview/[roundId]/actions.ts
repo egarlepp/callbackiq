@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "@/lib/app/fresh-redirect";
 import { startBackgroundRun } from "@/lib/app/background-runs";
 import { roundLabel } from "@/lib/app/run-labels";
@@ -12,6 +13,23 @@ import { addAskToInterview, saveAskedBack, saveInterviewAsksToLibrary } from "@/
 import { askListFor, editAskList, interviewPage, saveAskQuestions, saveLiveLayout, saveLiveNotes, saveRunOfShow } from "@/lib/services/interview-page";
 import { markLiveUsed, readRoundOwnQuestions, setQuestionMatch } from "@/lib/services/after-call";
 import { scoreRoundLessons } from "@/lib/services/lesson-score";
+import {
+  acceptChanges,
+  addEarlier,
+  addLikely,
+  forgetRoleQuestion,
+  LikelyError,
+  matchLikely,
+  putBackLikely,
+  saveLikelyForRole,
+  setLikelyAsker,
+  setLikelyWording,
+  skipChanges,
+  skipEarlier,
+  takeOffLikely,
+  unlockLikely,
+} from "@/lib/services/likely-questions";
+import type { LikelyEditResult } from "@/components/interview/likely-edit";
 import type { SaveNotesResult } from "@/components/interview/live-cockpit";
 
 /*
@@ -237,6 +255,86 @@ export async function scoreLessonsAction(roleId: string, roundId: string): Promi
     };
   });
   redirect(href);
+}
+
+/** Has the AI match the likely questions to the people on this interview, in the background. Its changes wait for a yes. */
+export async function matchLikelyAction(roleId: string, roundId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  const client = await claudeClient({ roleId });
+  const href = `${pagePath(roleId, roundId)}?tab=before#likely`;
+  if (!client) redirect(`${withError(roleId, roundId, new Error("Connect an AI service in Settings to match the questions."))}#likely`);
+  const { db } = ctx.database;
+  startBackgroundRun(ctx, { feature: "question-match", key: `question-match:${roundId}`, label: `Likely questions: ${roundLabel(db, roundId)}`, href }, async () => {
+    const n = await matchLikely(db, client, roleId, roundId);
+    logRoundActivity(db, roundId, "Matched the likely questions with AI");
+    return { message: n ? `${plural(n, "change", "changes")} suggested. Accept or skip each one.` : "The questions already fit. No changes suggested.", href };
+  });
+  redirect(href);
+}
+
+/**
+ * One edit to the likely questions; the form's `op` says which. Returns
+ * instead of redirecting, so the page stays where the user is.
+ */
+export async function editLikelyAction(roleId: string, roundId: string, _prev: LikelyEditResult, form: FormData): Promise<LikelyEditResult> {
+  const ctx = await requireUnlocked();
+  const { db } = ctx.database;
+  const ref = str(form, "ref");
+  const id = str(form, "id");
+  const key = str(form, "key");
+  let result: LikelyEditResult = {};
+  try {
+    switch (str(form, "op")) {
+      case "asker":
+        setLikelyAsker(db, roleId, roundId, ref, str(form, "who") || null);
+        break;
+      case "wording":
+        setLikelyWording(db, roleId, roundId, ref, str(form, "question"));
+        break;
+      case "off":
+        result = { undo: { ref, question: takeOffLikely(db, roleId, roundId, ref) } };
+        break;
+      case "back":
+        putBackLikely(db, roleId, roundId, ref);
+        break;
+      case "unlock":
+        unlockLikely(db, roleId, roundId, ref);
+        break;
+      case "add":
+        addLikely(db, roleId, roundId, str(form, "question"), str(form, "who") || null);
+        result = { note: "Question added." };
+        break;
+      case "accept": {
+        const n = acceptChanges(db, roleId, roundId, id ? [id] : null);
+        result = id ? {} : { note: `${plural(n, "change", "changes")} accepted.` };
+        break;
+      }
+      case "skip":
+        skipChanges(db, roleId, roundId, id ? [id] : null);
+        break;
+      case "earlier-add":
+        addEarlier(db, roleId, roundId, key);
+        break;
+      case "earlier-skip":
+        skipEarlier(db, roleId, roundId, key);
+        break;
+      case "role-on":
+        result = { note: `Saved for ${saveLikelyForRole(db, roleId, roundId, ref, true).join(" and ")}. It will be suggested when you meet that role again in this kind of round.` };
+        break;
+      case "role-off":
+        saveLikelyForRole(db, roleId, roundId, ref, false);
+        break;
+      case "forget":
+        forgetRoleQuestion(db, id);
+        break;
+      default:
+        throw new LikelyError("That change is not known. Reload the page and try again.");
+    }
+  } catch (err) {
+    result = { error: friendlyError(err) };
+  }
+  revalidatePath("/", "layout");
+  return result;
 }
 
 /** Saves the Live view the user built for this interview. */

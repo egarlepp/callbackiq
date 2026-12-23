@@ -2,13 +2,15 @@
 
 import { ArrowLeft, ArrowRight, ChevronDown, GalleryHorizontalEnd, GitCompareArrows, Layers, Library, Link2, List, Mic, RotateCcw, Unlink, UsersRound } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { startPracticeAction } from "@/app/practice/actions";
 import { FoldCard } from "@/components/fold-card";
+import type { LikelySource } from "@/lib/jobs/likely";
+import { type LikelyAct, LikelyCardTools, type LikelyEditing, type LikelyEditResult, LikelyTools, TakenOff, WhyWhen, YoursMark } from "./likely-edit";
 import { AskerAvatars, firstName, PersonAvatar, type PanelPerson } from "./person-avatar";
 import { LIKELY_PERSON_EVENT } from "./profiles-drawer";
 
-export type CardTone = "asked_before" | "job_description" | "cheat_sheet" | "knockout";
+export type CardTone = LikelySource;
 
 export interface CardView {
   key: string;
@@ -21,6 +23,13 @@ export interface CardView {
   sheetText: string | null;
   /** The people on this interview it is matched to; empty means any of them may ask it. */
   personIds: string[];
+  /** Names it for an edit. */
+  ref: string;
+  why: string | null;
+  /** The part of the run of show it fits, with its minutes. */
+  when: string | null;
+  /** Set by the user: the AI leaves it alone. */
+  mine: boolean;
 }
 
 const TONE: Record<CardTone, string> = {
@@ -28,6 +37,9 @@ const TONE: Record<CardTone, string> = {
   job_description: "bg-process-soft text-process",
   cheat_sheet: "bg-people-soft text-people",
   knockout: "bg-danger-soft text-danger",
+  ai: "bg-chip text-ink",
+  yours: "bg-chip text-ink",
+  earlier: "bg-product-soft text-product",
 };
 
 /** A question the interviewer asked in this call. */
@@ -70,6 +82,13 @@ const LOOK_KEY = "callbackiq-likely-look";
 /** Which questions show: everyone's, one person's, the ones matched to nobody, one source, or an after-the-call view. */
 type Filter = "all" | "any" | "during" | "compare" | `person:${string}` | `source:${CardTone}`;
 
+const noEdit = async (): Promise<LikelyEditResult> => ({});
+interface CardTools {
+  edit: LikelyEditing;
+  act: LikelyAct;
+  pending: boolean;
+}
+
 const answerOf = (c: CardView) => c.best?.text ?? c.sheetText;
 const NO_ANSWER = "No best answer saved yet. Practice it out loud, then save your best attempt to the Library.";
 
@@ -82,9 +101,12 @@ function answerNote(c: CardView): string {
  * The likely questions card. One question at a time as flip cards, or all of
  * them as a list; with several people on the interview, filtered by who may
  * ask. Once the call's questions are in the bank, "Asked during" lists them
- * and "Compare" sets them beside the likely ones.
+ * and "Compare" sets them beside the likely ones. With `edit`, the questions
+ * can be matched, changed, added and taken off.
  */
-export function LikelyPanel({ title, cards, people, after, initial }: { title: string; cards: CardView[]; people: PanelPerson[]; after?: AfterCallView; initial?: "during" | "compare" }) {
+export function LikelyPanel({ title, cards, people, after, initial, edit }: { title: string; cards: CardView[]; people: PanelPerson[]; after?: AfterCallView; initial?: "during" | "compare"; edit?: LikelyEditing }) {
+  const [result, act, pending] = useActionState<LikelyEditResult, FormData>(edit?.act ?? noEdit, {});
+  const tools: CardTools | undefined = edit ? { edit, act, pending } : undefined;
   const [look, setLook] = useState<Look>("cards");
   const [filter, setFilter] = useState<Filter>(initial && after?.asked.length ? initial : "all");
   const [at, setAt] = useState(0);
@@ -171,9 +193,10 @@ export function LikelyPanel({ title, cards, people, after, initial }: { title: s
         ) : null
       }
     >
+      {tools ? <LikelyTools {...tools} result={result} people={people} yours={cards.filter((c) => c.mine).length} /> : null}
       {!cards.length && !hasAfter ? (
         <p className="p-5 text-sm text-muted">
-          No likely questions yet. They come from earlier interviews for this job, the cheat sheet, and the job description once it is analyzed under Targeting.
+          No likely questions yet. They come from earlier interviews for this job, the cheat sheet, and the job description once it is analyzed under Targeting.{edit ? " You can also add your own, or have the AI suggest some." : ""}
         </p>
       ) : (
         <>
@@ -222,14 +245,15 @@ export function LikelyPanel({ title, cards, people, after, initial }: { title: s
           ) : look === "list" ? (
             <ul className="border-t border-line">
               {shown.map((c) => (
-                <Row key={c.key} c={c} people={people} open={open === c.key} onToggle={() => setOpen(open === c.key ? null : c.key)} />
+                <Row key={c.key} c={c} people={people} open={open === c.key} onToggle={() => setOpen(open === c.key ? null : c.key)} tools={tools} />
               ))}
             </ul>
           ) : (
-            <Deck c={card} people={people} index={index} total={shown.length} flipped={flipped} onFlip={() => setFlipped(!flipped)} go={go} />
+            <Deck c={card} people={people} index={index} total={shown.length} flipped={flipped} onFlip={() => setFlipped(!flipped)} go={go} tools={tools} />
           )}
         </>
       )}
+      {tools ? <TakenOff {...tools} /> : null}
     </FoldCard>
   );
 }
@@ -279,7 +303,7 @@ function Links({ c }: { c: CardView }) {
   );
 }
 
-function Deck({ c, people, index, total, flipped, onFlip, go }: { c: CardView; people: PanelPerson[]; index: number; total: number; flipped: boolean; onFlip: () => void; go: (step: number) => void }) {
+function Deck({ c, people, index, total, flipped, onFlip, go, tools }: { c: CardView; people: PanelPerson[]; index: number; total: number; flipped: boolean; onFlip: () => void; go: (step: number) => void; tools?: CardTools }) {
   const step = "inline-flex min-h-10 items-center gap-1.5 rounded-md px-3.5 text-sm font-bold";
   return (
     <div className="px-5 pb-5">
@@ -296,6 +320,7 @@ function Deck({ c, people, index, total, flipped, onFlip, go }: { c: CardView; p
             <span className="block font-bold text-ink">{askerLine(c, people)}</span>
             {c.detail ? <span className="block text-muted">{c.detail}</span> : null}
           </span>
+          {c.mine ? <YoursMark /> : null}
           <SourcePill c={c} />
         </span>
         <span className={flipped ? "max-w-[80ch] text-base leading-relaxed text-ink" : "max-w-[60ch] text-xl leading-snug font-bold text-balance text-ink"}>{flipped ? (answerOf(c) ?? NO_ANSWER) : c.question}</span>
@@ -304,6 +329,12 @@ function Deck({ c, people, index, total, flipped, onFlip, go }: { c: CardView; p
           {flipped && !answerOf(c) ? "Click to turn it back" : answerNote(c)}
         </span>
       </button>
+      {c.why || c.when || tools ? (
+        <div className="mt-3 space-y-3 border-b border-line pb-3">
+          <WhyWhen c={c} people={people} />
+          {tools ? <LikelyCardTools c={c} people={people} {...tools} /> : null}
+        </div>
+      ) : null}
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Links c={c} />
         <div className="ml-auto flex items-center gap-3">
@@ -324,12 +355,13 @@ function Deck({ c, people, index, total, flipped, onFlip, go }: { c: CardView; p
   );
 }
 
-function Row({ c, people, open, onToggle }: { c: CardView; people: PanelPerson[]; open: boolean; onToggle: () => void }) {
+function Row({ c, people, open, onToggle, tools }: { c: CardView; people: PanelPerson[]; open: boolean; onToggle: () => void; tools?: CardTools }) {
   return (
     <li className="border-b border-line last:border-b-0">
       <button type="button" title={open ? "Hide your answer" : "Show your answer"} aria-expanded={open} onClick={onToggle} className="flex w-full items-center gap-3 px-5 py-2.5 text-left hover:bg-surface-2">
         {people.length > 1 ? <AskerAvatars people={people} ids={c.personIds} /> : null}
         <span className="min-w-0 flex-1 text-sm font-semibold text-ink">{c.question}</span>
+        {c.mine ? <YoursMark /> : null}
         <SourcePill c={c} />
         <ChevronDown className={`size-4 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
@@ -343,6 +375,8 @@ function Row({ c, people, open, onToggle }: { c: CardView; people: PanelPerson[]
             <span className="text-sm text-muted">{[askerLine(c, people), c.detail].filter(Boolean).join(" · ")}</span>
             <Links c={c} />
           </div>
+          <WhyWhen c={c} people={people} />
+          {tools ? <LikelyCardTools c={c} people={people} {...tools} /> : null}
         </div>
       ) : null}
     </li>

@@ -1440,6 +1440,7 @@ sheet, or click the interview on Home. It has three tabs.
     description). Switch between **Cards**, which turn over to your best answer, and **List**. With
     several people on the interview, filter by person: a question one of them asked you before for
     this job is marked as theirs, and the rest show as anyone's.
+    Make the list your own under **Matching the likely questions**, below.
   - **Right**: who you're meeting and your questions to ask. Click a person to see more, or **Full
     profiles** for everything kept on them in a side panel. **Your library** opens a panel with the
     questions that fit this interview, ranked by company, interview, who you are meeting and the
@@ -1453,6 +1454,29 @@ sheet, or click the interview on Home. It has three tabs.
   library, and a question already asked at this job is marked when you prepare the next round.
 - **Read as dossier** shows the same interview as one long read, interviewer first, ready to print.
   The one-page cheat sheet is still the thing to print for the call itself.
+
+#### Matching the likely questions
+
+On the **Before the call** tab, until the interview is over:
+
+- **Match with AI** (later **Match again**) weighs the people you're meeting (role, title, LinkedIn
+  summary, what they've shared), the run of show, the round's requirements, the job description and
+  questions really asked before. It suggests questions to add, move to someone else or take off,
+  each with a reason. **Accept** or **Skip** each one, or all of them; the list stays as it is until
+  you do. It runs only when you click it.
+- A matched question shows **Why** that person would ask it and **When** in the call. A question that
+  fits several people, or where little is known, goes to **Anyone** (**Either** with two people).
+- Open a question to change who it is **Asked by**, **Edit** its wording or **Take off** (put it back
+  with **Undo** or under **Taken off**). **Add a question** writes your own, and can leave who asks it
+  to the next match. What you set is marked **Yours** and the AI never changes it; **Let the AI set
+  it** hands it back.
+- Edits are kept with the interview. **From earlier interviews** offers questions this person asked
+  you before, ones the same kind of interviewer asked in the same kind of round, and ones you saved;
+  add or skip each. **Save for this role** keeps a question for that interviewer role and kind of
+  round at any company, and **Stop suggesting** drops it. A question that names a company is only
+  suggested for that company.
+- Who you're meeting then shows what each person will likely look at and care about. That is the
+  AI's reading of what the app holds, not something they said.
 
 ### Step 13. Debrief after each interview
 

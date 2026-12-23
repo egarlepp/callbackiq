@@ -27,6 +27,33 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.80.0",
+    date: "2026-12-23",
+    summary: "Match an interview's likely questions to the people you're meeting, and make them your own.",
+    groups: [
+      {
+        area: "Interview page, likely questions",
+        items: [
+          "Match with AI works out who would ask what from each person's role, title, profile and what they've shared, the round's plan and the job description. It suggests questions to add, move or take off, each with a reason, and nothing changes until you accept it",
+          "Each matched question says why that person would ask it and when in the call it fits",
+          "Set who asks a question, change its wording, take it off (with undo) or add your own. Anything you set is marked Yours and the AI leaves it alone",
+          "At least three places are kept for questions from the job description, so earlier interviews don't crowd them out",
+        ],
+      },
+      {
+        area: "What carries over",
+        items: [
+          "Meet someone again and the questions from your earlier interviews with them come back as suggestions, the ones they really asked first",
+          "Save for this role keeps a question for that kind of interviewer and round, and suggests it at any company. A question that names a company stays with that company",
+        ],
+      },
+      {
+        area: "Who you're meeting",
+        items: ["After a match, each person shows what they will likely look at in this round and care about, marked as the AI's reading"],
+      },
+    ],
+  },
+  {
     version: "1.79.0",
     date: "2026-12-23",
     summary: "Replace or delete anything kept with a job.",
