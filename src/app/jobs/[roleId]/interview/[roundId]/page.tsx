@@ -1,14 +1,9 @@
-import { DetailKindPill } from "@/components/person-detail-ui";
-import type { PersonDetailView } from "@/lib/services/person-details";
 import type { ComponentProps } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
-  ArrowRight,
   BookOpen,
   CalendarDays,
-  CheckCircle2,
-  Circle,
   ClipboardList,
   Clock,
   ListTree,
@@ -22,29 +17,21 @@ import {
   MonitorPlay,
   Library,
   ListChecks,
-  ListPlus,
-  Plus,
   MessageSquare,
   Mic,
   NotebookPen,
-  Pencil,
   Save,
-  Target,
-  Trash2,
-  Undo2,
-  Users,
   WandSparkles,
 } from "lucide-react";
 import Link from "next/link";
 import { CopyButton } from "@/components/copy-button";
 import { LiveCockpit } from "@/components/interview/live-cockpit";
-import { QuestionCards, type AfterCallView } from "@/components/interview/question-cards";
+import type { AfterCallView } from "@/components/interview/question-cards";
 import { LiveBuilder } from "@/components/interview/live-builder";
 import { PillTabs } from "@/components/pill-tabs";
 import { callTiming, compareQuestions, couldHaveAskedFor, liveUse, questionMatchesFor, type CallTiming, type LiveUse } from "@/lib/services/after-call";
 import { callLengthPhrase } from "@/lib/jobs/call-length";
 import { CARD_SOURCE_LABELS } from "@/lib/services/interview-page";
-import type { CouldHaveAsked } from "@/lib/db/schema";
 import { SubmitButton } from "@/components/submit-button";
 import { FoldCard } from "@/components/fold-card";
 import { RunOfShowCompare } from "@/components/run-of-show-compare";
@@ -56,14 +43,14 @@ import { transcriptTimes } from "@/lib/ingest/transcript-times";
 import { sourceDocuments } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { PAUSED_LOOK, StatusPill } from "@/components/status-pill";
-import { Banner, inputClass, MetricCard, PageHeader, selectClass } from "@/components/ui";
+import { Banner, inputClass, MetricCard, PageHeader } from "@/components/ui";
 import { aiLastRun, claudeStatus, requireUnlocked } from "@/lib/app/server";
-import { backToJobLabel, jobCrumbs, jobFitHref } from "@/lib/links";
+import { backToJobLabel, jobCrumbs } from "@/lib/links";
 import { formatDate, formatTime, localIsoDate } from "@/lib/jobs/calendar";
-import { countdown, offsetLabel, type PrepStepView } from "@/lib/jobs/prep";
-import { MAX_SEGMENTS, timeline, totalMinutes } from "@/lib/jobs/run-of-show";
+import { countdown } from "@/lib/jobs/prep";
+import { totalMinutes } from "@/lib/jobs/run-of-show";
 import type { InterviewPage } from "@/lib/services/interview-page";
-import { askedBackFor, MAX_ASK_PER_INTERVIEW, suggestAskQuestions, unsavedAsks, type AskedBackView, type AskSuggestion, type UnsavedAsk } from "@/lib/services/ask-library";
+import { askedBackFor, suggestAskQuestions, unsavedAsks, type AskedBackView } from "@/lib/services/ask-library";
 import { DebriefPanel } from "../../debrief-panel";
 import { noteRecipients } from "@/lib/services/thank-you-notes";
 import { RoundPanel } from "../../round-panel";
@@ -71,245 +58,26 @@ import { pathKeeping, type BestAnswerParams } from "@/components/best-answer-pan
 import { getLibraryEntryDetails, listVerifiedFacts } from "@/lib/services/library";
 import type { AppDatabase } from "@/lib/db/client";
 import {
-  addAskFromLibraryAction,
-  addPrepStepHereAction,
   attachAskedQuestionAction,
-  deletePrepStepHereAction,
   markLiveUsedAction,
   resetLiveLayoutAction,
   saveLiveLayoutAction,
   scoreLessonsAction,
   readOwnQuestionsAction,
   saveCouldAsksAction,
-  resetRunOfShowAction,
   saveAskedBackAction,
-  saveAskQuestionsAction,
-  saveAsksToLibraryAction,
   saveLiveNotesAction,
-  saveRunOfShowAction,
-  togglePrepHereAction,
 } from "./actions";
-import { cardViews, interviewPath, liveProps, loadInterview, peopleLine, whenLine } from "./shared";
+import { Before, LikelyCard, type AskExtras, type LikelyView } from "./before";
+import { interviewPath, liveProps, loadInterview, peopleLine, whenLine } from "./shared";
 
 type Tab = "before" | "live" | "after";
-interface AskExtras {
-  suggestions: AskSuggestion[];
-  unsaved: UnsavedAsk[];
-  askedBack: AskedBackView[];
-  couldHaveAsked: (CouldHaveAsked & { inLibrary: boolean })[];
-}
-type LikelyView = "during" | "compare" | undefined;
 /** Each tab's part of the loop, as the job page's stage focuses it: before the round Prepare, the day of it Practice, after it Prove. */
 const TABS: { id: Tab; label: string; icon: React.ReactNode; p: { name: string; chip: string; border: string } }[] = [
   { id: "before", label: "Before the call", icon: <ListChecks className="size-4" aria-hidden />, p: { name: "Prepare", chip: "bg-people-soft text-people", border: "border-people" } },
   { id: "live", label: "Live", icon: <Mic className="size-4" aria-hidden />, p: { name: "Practice", chip: "bg-process-soft text-process", border: "border-process" } },
   { id: "after", label: "After the call", icon: <NotebookPen className="size-4" aria-hidden />, p: { name: "Prove", chip: "bg-product-soft text-product", border: "border-product" } },
 ];
-const OFFSET_CHOICES = [14, 10, 7, 5, 4, 3, 2, 1, 0, -1, -2];
-
-function stepHref(step: PrepStepView, p: InterviewPage): string | null {
-  switch (step.link) {
-    case "targeting":
-      return jobFitHref(p.job.id);
-    case "practice":
-      return jobFitHref(p.job.id, { hash: "practice" });
-    case "research":
-      return p.job.companyId ? `/companies/${p.job.companyId}#research` : "/companies";
-    case "mock":
-      return `/mock?role=${p.job.id}`;
-    case "stories":
-      return "/stories";
-    case "cv":
-      return `/jobs/${p.job.id}?docs=1#files`;
-    case "debrief":
-      return `${interviewPath(p.job.id, p.round.id)}?tab=after#debrief`;
-    default:
-      return null;
-  }
-}
-
-/** C's day timeline: prep steps by due date, with the call itself in its place. */
-function Days({ p }: { p: InterviewPage }) {
-  const before = p.prep.filter((s) => s.offsetDays > 0);
-  const after = p.prep.filter((s) => s.offsetDays <= 0);
-  const done = p.prep.filter((s) => s.done).length;
-  const Step = ({ s }: { s: PrepStepView }) => {
-    const href = stepHref(s, p);
-    return (
-      <li className="grid grid-cols-[2rem_1fr_auto] items-start gap-2">
-        <form action={togglePrepHereAction.bind(null, p.job.id, p.round.id, s.id, !s.done)}>
-          <button title={s.done ? `Mark "${s.title}" as not done` : `Mark "${s.title}" as done`}
-            type="submit"
-            disabled={s.autoDone}
-            aria-label={s.done ? `Mark "${s.title}" not done` : `Mark "${s.title}" done`}
-            className="grid size-8 place-items-center rounded-full hover:bg-surface-2 disabled:cursor-default disabled:hover:bg-transparent"
-          >
-            {s.done ? <CheckCircle2 className="size-5 text-people" aria-hidden /> : <Circle className="size-5 text-muted" aria-hidden />}
-          </button>
-        </form>
-        <div className="min-w-0 pb-3">
-          <div className={`text-xs font-bold tracking-wide ${s.overdue && !s.done ? "text-product" : "text-accent-text"}`}>
-            {formatDate(s.dueDate)} · {s.overdue && !s.done ? "Overdue" : s.dueNow ? `Do now · ${offsetLabel(s.offsetDays)}` : offsetLabel(s.offsetDays)}
-          </div>
-          <div className={`text-sm font-semibold ${s.done ? "text-muted line-through decoration-1" : "text-ink"}`}>{s.title}</div>
-          <div className="flex flex-wrap gap-x-3 text-xs">
-            {s.autoDone ? <span className="font-bold text-people">Done in the app</span> : null}
-            {href && !s.done ? (
-              <Link href={href} className="inline-flex items-center gap-1 font-bold text-accent-text" aria-label={`Go: ${s.title}`}>
-                Go
-                <ArrowRight className="size-3" aria-hidden />
-              </Link>
-            ) : null}
-          </div>
-        </div>
-        {s.custom ? (
-          <form action={deletePrepStepHereAction.bind(null, p.job.id, p.round.id, s.id)}>
-            <button title={`Delete the step "${s.title}"`} type="submit" className="grid size-7 place-items-center rounded text-muted hover:text-danger" aria-label={`Delete "${s.title}"`}>
-              <Trash2 className="size-4" aria-hidden />
-            </button>
-          </form>
-        ) : (
-          <span />
-        )}
-      </li>
-    );
-  };
-  return (
-    <FoldCard storageKey="interview-days"
-      id="days"
-      title="Your days around it"
-      icon={<CalendarDays />}
-      className="scroll-mt-4"
-      actions={
-        <span className="text-sm text-muted">
-          {done} of {p.prep.length} done
-        </span>
-      }
-    >
-      <ol className="border-l-2 border-line pl-2">
-        {before.map((s) => (
-          <Step key={s.id} s={s} />
-        ))}
-        <li className="-ml-2 mb-3 rounded-lg bg-accent px-3 py-2.5 text-on-accent">
-          <div className="text-xs font-bold tracking-wide">
-            {whenLine(p)} · {p.paused ? "Paused" : countdown(p.today, p.round.date)}
-          </div>
-          <div className="font-extrabold">{p.round.name}</div>
-          {p.people.length ? <div className="text-xs">with {peopleLine(p)}</div> : null}
-        </li>
-        {after.map((s) => (
-          <Step key={s.id} s={s} />
-        ))}
-      </ol>
-      <details className="mt-1 border-t border-line pt-3">
-        <summary className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-bold text-accent-text">
-          <ListPlus className="size-4" aria-hidden />
-          Add your own step
-        </summary>
-        <form action={addPrepStepHereAction.bind(null, p.job.id, p.round.id)} className="mt-3 flex flex-wrap items-end gap-3">
-          <label className="w-full text-sm">
-            <span className="font-bold text-ink">Step</span>
-            <input name="title" required maxLength={200} className={`${inputClass} mt-1.5`} placeholder="Test the camera and the join link" />
-          </label>
-          <label className="text-sm">
-            <span className="font-bold text-ink">Due</span>
-            <select name="offsetDays" defaultValue="1" className={`${selectClass} mt-1.5 block`}>
-              {OFFSET_CHOICES.map((n) => (
-                <option key={n} value={n}>
-                  {offsetLabel(n)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <SubmitButton title="Add this step to your prep plan" icon={<ListPlus />} variant="secondary" pending="Adding…">
-            Add step
-          </SubmitButton>
-        </form>
-      </details>
-    </FoldCard>
-  );
-}
-
-function RunOfShow({ p }: { p: InterviewPage }) {
-  const timed = timeline(p.runOfShow);
-  const rows = [...p.runOfShow, ...Array.from({ length: Math.max(0, Math.min(2, MAX_SEGMENTS - p.runOfShow.length)) }, () => ({ title: "", minutes: 10, land: "" }))];
-  return (
-    <FoldCard storageKey="interview-run-of-show"
-      id="run-of-show"
-      title={`Run of show · ${totalMinutes(p.runOfShow)} minutes`}
-      icon={<Clock />}
-      className="scroll-mt-4"
-      padded={false}
-      actions={
-        <span className="text-sm text-muted">
-          {p.runOfShowIsDefault ? `Suggested for "${p.round.name}"` : "Your plan"} · drives the Live timer
-          {p.round.durationMinutes ? (
-            <span className={p.round.durationMinutes < totalMinutes(p.runOfShow) ? "font-bold text-product" : undefined}>
-              {" "}
-              · the call is booked for {p.round.durationMinutes} min
-              {p.round.durationMinutes < totalMinutes(p.runOfShow) ? `, ${totalMinutes(p.runOfShow) - p.round.durationMinutes} min less than this plan` : ""}
-            </span>
-          ) : null}
-        </span>
-      }
-    >
-      <ol>
-        {timed.map((s, i) => (
-          <li key={i} className="grid grid-cols-[5.5rem_1fr] border-b border-line">
-            <div className="bg-surface-2 px-4 py-3">
-              <div className="text-xl font-extrabold text-ink">
-                {s.start}–{s.end}
-              </div>
-              <div className="text-xs text-muted">{s.minutes} min</div>
-            </div>
-            <div className="px-4 py-3">
-              <div className="font-bold text-ink">{s.title}</div>
-              {s.land ? (
-                <p className="text-sm">
-                  <strong className="text-people">Land:</strong> {s.land}
-                </p>
-              ) : null}
-            </div>
-          </li>
-        ))}
-      </ol>
-      <details className="px-5 py-3">
-        <summary className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-bold text-accent-text">
-          <Pencil className="size-4" aria-hidden />
-          Edit the plan
-        </summary>
-        <form action={saveRunOfShowAction.bind(null, p.job.id, p.round.id)} className="mt-3 space-y-2">
-          <div className="hidden grid-cols-[1fr_6rem_2fr] gap-2 text-xs font-bold text-muted sm:grid">
-            <span>Part</span>
-            <span>Minutes</span>
-            <span>What to land</span>
-          </div>
-          {rows.map((s, i) => (
-            <div key={i} className="grid gap-2 sm:grid-cols-[1fr_6rem_2fr]">
-              <input name="title" defaultValue={s.title} maxLength={80} aria-label={`Part ${i + 1}`} className={inputClass} placeholder={i >= p.runOfShow.length ? "Add a part" : ""} />
-              <input name="minutes" type="number" min={1} max={240} defaultValue={s.minutes} aria-label={`Part ${i + 1} minutes`} className={inputClass} />
-              <input name="land" defaultValue={s.land} maxLength={300} aria-label={`Part ${i + 1}: what to land`} className={inputClass} />
-            </div>
-          ))}
-          <p className="text-xs text-muted">Leave a part blank to drop it. Up to {MAX_SEGMENTS} parts.</p>
-          <div className="flex flex-wrap gap-3">
-            <SubmitButton title="Save the prep plan for this interview" icon={<Save />} variant="secondary" pending="Saving…">
-              Save the plan
-            </SubmitButton>
-          </div>
-        </form>
-        {!p.runOfShowIsDefault ? (
-          <form action={resetRunOfShowAction.bind(null, p.job.id, p.round.id)} className="mt-2">
-            <SubmitButton title="Replace your plan with the suggested one" icon={<Undo2 />} variant="ghost" pending="Resetting…">
-              Go back to the suggested plan
-            </SubmitButton>
-          </form>
-        ) : null}
-      </details>
-    </FoldCard>
-  );
-}
-
 /** The questions asked in this call beside the likely ones, for the cards' "Asked during" and "Compare" views. */
 function afterCallView(db: AppDatabase, p: InterviewPage, tab: "before" | "after"): { view: AfterCallView; cameUp: number } | null {
   if (!p.recap.questions.length) return null;
@@ -331,251 +99,6 @@ function afterCallView(db: AppDatabase, p: InterviewPage, tab: "before" | "after
       attach: attachAskedQuestionAction.bind(null, p.job.id, p.round.id, tab),
     },
   };
-}
-
-function LikelyCard({ p, after, view }: { p: InterviewPage; after: AfterCallView | undefined; view: LikelyView }) {
-  const name = p.people[0]?.name ?? "they";
-  return (
-    <FoldCard
-      storageKey="interview-questions"
-      id="likely"
-      className="scroll-mt-4"
-      title={after ? `What ${name} was likely to ask, and what was asked` : `What ${name} will likely ask`}
-      icon={<Layers />}
-      actions={<span className="text-sm text-muted">Click a card to turn it to your best answer</span>}
-    >
-      <QuestionCards key={view ?? "cards"} cards={cardViews(p)} after={after} initial={view} />
-    </FoldCard>
-  );
-}
-
-/** What a person on the panel told you about themselves in earlier calls: follow-ups first, at most five lines. */
-function SharedLines({ details }: { details: readonly PersonDetailView[] }) {
-  if (!details.length) return null;
-  return (
-    <ul className="mt-1.5 space-y-1">
-      {details.slice(0, 5).map((d) => (
-        <li key={d.id} className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-baseline gap-x-2">
-          <DetailKindPill kind={d.kind} />
-          <span className="text-ink" title={d.quote ? `“${d.quote}”` : undefined}>
-            {d.detail}
-          </span>
-        </li>
-      ))}
-      {details.length > 5 ? <li className="text-xs text-muted">and {details.length - 5} more on their card</li> : null}
-    </ul>
-  );
-}
-
-function Before({ p, ask, after, view }: { p: InterviewPage; ask: AskExtras; after: AfterCallView | undefined; view: LikelyView }) {
-  const common = p.sheet?.content.sections.common ?? [];
-  const cov = p.coverage;
-  const covered = cov.filter((c) => c.verifiedAnswers.classic + c.verifiedAnswers.demo > 0).length;
-  return (
-    <div className="space-y-6">
-      <div className="grid items-start gap-6 lg:grid-cols-[24rem_1fr]">
-        <Days p={p} />
-        <RunOfShow p={p} />
-      </div>
-
-      <LikelyCard p={p} after={after} view={view} />
-
-      <div className="grid items-start gap-6 lg:grid-cols-3">
-        <FoldCard storageKey="interview-meeting" title="Who you're meeting" icon={<Users />}>
-          {p.people.length ? (
-            <ul className="space-y-3 text-sm">
-              {p.people.map((x) => (
-                <li key={x.id}>
-                  <div className="font-bold text-ink">
-                    {x.name}
-                    {x.role ? <span className="font-normal text-muted"> · {x.role}</span> : null}
-                  </div>
-                  <div className="text-muted">{x.profile?.headline ?? x.title ?? "No LinkedIn profile added yet"}</div>
-                  <SharedLines details={p.shared[x.id] ?? []} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted">No interviewers on this interview yet. Add them on the job page under Edit or reschedule.</p>
-          )}
-          {common.length ? (
-            <div className="mt-3 rounded-lg bg-people-soft p-3 text-sm text-ink">
-              <strong className="text-people">Common ground:</strong> {common.map((c) => c.text || c.label).join(" · ")}
-            </div>
-          ) : null}
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold">
-            <Link href={`${interviewPath(p.job.id, p.round.id)}/dossier#interviewer`} className="text-accent-text hover:underline">
-              Full profile in the dossier
-            </Link>
-            <Link href={`/jobs/${p.job.id}/sheet/${p.round.id}`} className="text-accent-text hover:underline">
-              Add a LinkedIn profile
-            </Link>
-          </div>
-        </FoldCard>
-
-        <FoldCard storageKey="interview-ask" title="Questions to ask" icon={<MessageSquare />} id="ask" className="scroll-mt-4">
-          {p.askQuestions.length ? (
-            <ol className="list-decimal space-y-1.5 pl-5 text-sm text-ink">
-              {p.askQuestions.map((q, i) => (
-                <li key={i}>{q}</li>
-              ))}
-            </ol>
-          ) : (
-            <p className="text-sm text-muted">None yet. Write three: they show on the Live view to tick off.</p>
-          )}
-          {p.askFromSheet ? <p className="mt-2 text-xs text-muted">From the cheat sheet. Edit to make them your own list.</p> : null}
-          <a href="#ask-library" className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-accent-text hover:underline">
-            <Library className="size-4" aria-hidden />
-            {ask.suggestions.length ? `Pick from your library (${ask.suggestions.length} fit)` : "Your questions-to-ask library"}
-          </a>
-          <details className="mt-3">
-            <summary className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-bold text-accent-text">
-              <Pencil className="size-4" aria-hidden />
-              Edit
-            </summary>
-            <form action={saveAskQuestionsAction.bind(null, p.job.id, p.round.id)} className="mt-2 space-y-2">
-              <label htmlFor="ask-questions" className="text-xs text-muted">
-                One per line. Clear it to go back to the cheat sheet&apos;s.
-              </label>
-              <textarea id="ask-questions" name="questions" rows={5} defaultValue={p.askQuestions.join("\n")} className={inputClass} />
-              <SubmitButton title="Save the questions you expect in this interview" icon={<Save />} variant="secondary" pending="Saving…">
-                Save questions
-              </SubmitButton>
-            </form>
-          </details>
-        </FoldCard>
-
-        <FoldCard storageKey="interview-sheet" title="Cheat sheet and job match" icon={<ClipboardList />}>
-          <div className="space-y-2 text-sm">
-            <div>
-              {p.sheet || p.roundSheet ? (
-                <span className="font-bold text-people">Cheat sheet ready{p.sheet ? "" : ", attached to this round"}</span>
-              ) : (
-                <span className="font-bold text-product">No cheat sheet yet</span>
-              )}
-            </div>
-            {cov.length ? (
-              <div className="text-ink">
-                <Target className="mr-1 inline size-4 text-accent-text" aria-hidden />
-                {covered} of {cov.length} competencies have a verified best answer
-              </div>
-            ) : (
-              <div className="text-muted">Analyze the job description under Targeting to see how your answers cover it.</div>
-            )}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold">
-            <Link href={p.roundSheet?.href ?? `/jobs/${p.job.id}/sheet/${p.round.id}`} className="inline-flex items-center gap-1 text-accent-text hover:underline">
-              <ClipboardList className="size-3.5" aria-hidden />
-              {p.sheet || p.roundSheet ? "Open the cheat sheet" : "Build a cheat sheet"}
-            </Link>
-            {p.roundSheet ? (
-              <Link href={`/jobs/${p.job.id}/sheet/${p.round.id}`} className="inline-flex items-center gap-1 text-accent-text hover:underline">
-                <Plus className="size-3.5" aria-hidden />
-                Build one too
-              </Link>
-            ) : null}
-            <Link href={jobFitHref(p.job.id)} className="inline-flex items-center gap-1 text-accent-text hover:underline">
-              <Target className="size-3.5" aria-hidden />
-              Job Fit
-            </Link>
-          </div>
-        </FoldCard>
-      </div>
-      <AskLibraryCard p={p} ask={ask} />
-    </div>
-  );
-}
-
-function AskLibraryCard({ p, ask }: { p: InterviewPage; ask: AskExtras }) {
-  const room = MAX_ASK_PER_INTERVIEW - p.askQuestions.length;
-  return (
-    <FoldCard
-      storageKey="interview-ask-library"
-      title="Questions to ask from your library"
-      icon={<Library />}
-      id="ask-library"
-      className="scroll-mt-4"
-      actions={
-        <Link href="/questions-to-ask" className="inline-flex items-center gap-1.5 text-sm font-bold text-accent-text hover:underline">
-          <ExternalLink className="size-4" aria-hidden />
-          Open the library
-        </Link>
-      }
-    >
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div>
-          <h3 className="mb-2 text-sm font-bold text-ink">Fits this interview</h3>
-          {ask.suggestions.length ? (
-            <form action={addAskFromLibraryAction.bind(null, p.job.id, p.round.id)} className="space-y-3">
-              <p className="text-xs text-muted">
-                Ranked by the company, {p.round.name ? `the interview (${p.round.name})` : "the interview"}, who you are meeting and the job. Room for {Math.max(0, room)} more on this interview.
-              </p>
-              <ul className="divide-y divide-line">
-                {ask.suggestions.map((s) => (
-                  <li key={s.question.id} className="flex gap-3 py-2.5 text-sm">
-                    <input type="checkbox" name="askId" value={s.question.id} aria-label={`Add: ${s.question.text.slice(0, 80)}`} className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]" />
-                    <div className="min-w-0">
-                      <div className="font-semibold text-ink">{s.question.text}</div>
-                      {s.question.why ? <div className="text-xs text-muted">{s.question.why}</div> : null}
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {s.reasons.map((r) => (
-                          <span key={r} className="rounded-full bg-people-soft px-2 py-0.5 text-xs font-bold text-people">
-                            {r}
-                          </span>
-                        ))}
-                        {s.askedHere.map((a) => (
-                          <span key={a.roundId} className="rounded-full bg-product-soft px-2 py-0.5 text-xs font-bold text-product" title={a.answer ?? undefined}>
-                            Asked in {a.roundName}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              <SubmitButton title="Add the ticked questions to ask to this interview" icon={<ListPlus />} variant="secondary" pending="Adding…">
-                Add ticked to this interview
-              </SubmitButton>
-            </form>
-          ) : (
-            <p className="text-sm text-muted">
-              Nothing in your library fits that is not on the list already.{" "}
-              <Link href="/questions-to-ask" className="font-semibold text-accent-text underline">
-                Add questions or start with the starter set
-              </Link>
-              .
-            </p>
-          )}
-        </div>
-        <div>
-          <h3 className="mb-2 text-sm font-bold text-ink">Not in your library yet</h3>
-          {ask.unsaved.length ? (
-            <form action={saveAsksToLibraryAction.bind(null, p.job.id, p.round.id)} className="space-y-3">
-              <p className="text-xs text-muted">Saved with this company, this interview as the time to ask, and the interviewers&apos; roles. Change the tags in the library.</p>
-              <ul className="space-y-2">
-                {ask.unsaved.map((u) => (
-                  <li key={u.text}>
-                    <label className="flex gap-3 text-sm">
-                      <input type="checkbox" name="text" value={u.text} defaultChecked={!u.like} className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]" />
-                      <span className="min-w-0">
-                        <span className="text-ink">{u.text}</span>
-                        {u.like ? <span className="block text-xs text-product">Looks like &ldquo;{u.like.text}&rdquo;, already in the library</span> : null}
-                      </span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-              <SubmitButton title="Save the ticked questions to your Questions to ask library" icon={<Save />} variant="secondary" pending="Saving…">
-                Save ticked to the library
-              </SubmitButton>
-            </form>
-          ) : (
-            <p className="text-sm text-muted">{p.askQuestions.length ? "Every question on this interview is in your library." : "No questions on this interview yet."}</p>
-          )}
-        </div>
-      </div>
-    </FoldCard>
-  );
 }
 
 function AskedBackCard({ p, ask, hasKey }: { p: InterviewPage; ask: AskExtras; hasKey: boolean }) {

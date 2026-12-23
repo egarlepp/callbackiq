@@ -45,6 +45,8 @@ export interface QuestionCard {
   best: { id: string; status: LibraryStatus; methodology: Methodology; text: string; stale: boolean } | null;
   /** The cheat sheet's own line for it (an answer outline, or how to bridge a risk). */
   sheetText: string | null;
+  /** The people on this interview it is matched to; empty means any of them may ask it. */
+  personIds: string[];
 }
 
 export interface InterviewPage {
@@ -116,12 +118,15 @@ export function questionCards(
     roundId: string;
     earlierRoundIds: readonly string[];
     sheet: SheetView | null;
+    /** Who is on this interview: a question one of them asked before is matched to them. */
+    people?: readonly { id: string; name: string }[];
     methodology?: Methodology;
   },
 ): QuestionCard[] {
   const seen = new Set<string>();
-  const cards: Omit<QuestionCard, "best">[] = [];
-  const push = (c: Omit<QuestionCard, "best">) => {
+  type Found = Omit<QuestionCard, "best" | "personIds"> & { personIds?: string[] };
+  const cards: Found[] = [];
+  const push = (c: Found) => {
     const k = norm(c.question);
     if (!k || seen.has(k)) return;
     seen.add(k);
@@ -138,6 +143,7 @@ export function questionCards(
         detail: q.askedBy ? `Asked by ${q.askedBy}` : null,
         questionId: q.questionId,
         sheetText: null,
+        personIds: q.askedBy ? (input.people ?? []).filter((p) => norm(p.name) === norm(q.askedBy ?? "")).map((p) => p.id) : [],
       });
     }
   }
@@ -171,7 +177,7 @@ export function questionCards(
 
   const kept = cards.slice(0, MAX_QUESTION_CARDS);
   const best = bestAnswers(db, kept.flatMap((c) => (c.questionId ? [c.questionId] : [])), input.methodology);
-  return kept.map((c) => ({ ...c, best: c.questionId ? best.get(c.questionId) ?? null : null }));
+  return kept.map((c) => ({ ...c, personIds: c.personIds ?? [], best: c.questionId ? best.get(c.questionId) ?? null : null }));
 }
 
 /** The interview page's data, checked to belong to the job in the URL. */
@@ -211,7 +217,7 @@ export function interviewPage(db: AppDatabase, roleId: string, roundId: string, 
     liveNotes: stored?.liveNotes ?? "",
     liveNotesAt: stored?.liveNotesAt ?? null,
     liveLayout: storedLayout(stored?.liveLayout),
-    cards: questionCards(db, { roleId, roundId, earlierRoundIds: earlier, sheet }),
+    cards: questionCards(db, { roleId, roundId, earlierRoundIds: earlier, sheet, people }),
     recap,
     hasTranscript: recap.sources.some((s) => s.kind === "transcript" || s.kind === "notes"),
     coverage: getRoleTargeting(db, roleId)?.coverage ?? [],

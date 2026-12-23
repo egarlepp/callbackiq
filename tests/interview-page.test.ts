@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AppRuntime, type UnlockedContext } from "@/lib/app/runtime";
 import { item } from "@/lib/cheatsheet/model";
 import { loadConfig } from "@/lib/config";
-import { answerLibrary, cheatSheets, companies, interviewRounds, questions, questionSources, roles, sourceDocuments } from "@/lib/db/schema";
+import { answerLibrary, cheatSheets, companies, interviewers, interviewRounds, questions, questionSources, roles, sourceDocuments } from "@/lib/db/schema";
 import { askLines, currentSegment, defaultRunOfShow, timeline, totalMinutes } from "@/lib/jobs/run-of-show";
-import { interviewPage, InterviewPageError, saveAskQuestions, saveLiveNotes, saveRunOfShow } from "@/lib/services/interview-page";
+import { interviewPage, InterviewPageError, questionCards, saveAskQuestions, saveLiveNotes, saveRunOfShow } from "@/lib/services/interview-page";
 import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
 
 // Synthetic data only: fictional companies and people.
@@ -139,6 +139,22 @@ describe("interview page service", () => {
     expect(sheetCard?.question).toBe("How would you build the team?");
     expect(sheetCard?.sheetText).toBe("Hire two seniors first.");
     expect(p.cards.find((c) => c.source === "knockout")?.question).toBe("They may push on: No accounting background");
+  });
+
+  it("matches a question to the person on the panel who asked it before, whatever the capitals, and leaves the rest open", () => {
+    const s = seed();
+    const { db } = ctx.database;
+    const asker = db.insert(interviewers).values({ name: "jordan HALE" }).returning().get();
+    db.update(questionSources).set({ interviewerId: asker.id }).run();
+    const people = [
+      { id: "p-casey", name: "Casey Brandt" },
+      { id: "p-jordan", name: "Jordan Hale" },
+    ];
+    const input = { roleId: s.job.id, roundId: s.hm.id, earlierRoundIds: [s.screen.id], sheet: null };
+    expect(questionCards(db, { ...input, people })[0]?.personIds).toEqual(["p-jordan"]);
+    // Someone who is not on this interview: anyone may ask it.
+    expect(questionCards(db, { ...input, people: people.slice(0, 1) })[0]?.personIds).toEqual([]);
+    expect(questionCards(db, input)[0]?.personIds).toEqual([]);
   });
 
   it("does not show later or other jobs' questions as asked before", () => {

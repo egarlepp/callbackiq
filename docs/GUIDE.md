@@ -1431,13 +1431,19 @@ in the round's drawer (Questions to expect) or the **Rehearse one round** table 
 Each interview has its own page: **Interview page** in the job's Interviews table, on its cheat
 sheet, or click the interview on Home. It has three tabs.
 
-- **Before the call**: your prep steps on a timeline with the call in its place; a **run of show**
-  that splits the call into parts with what to land in each (suggested from the interview's name,
-  **Edit the plan** to change it); likely questions as cards (from earlier interviews for this job,
-  the cheat sheet and the job description) that turn over to your best answer; who you're meeting
-  and your questions to ask. Questions from your **Questions to ask** library that fit this
-  interview are suggested, ranked by company, interview, who you are meeting and the job, each
-  with the reason it fits; tick them to add them to the interview's list.
+- **Before the call**, in three columns:
+  - **Left**: the cheat sheet with how many of the job's competencies you have a verified answer for,
+    and the **run of show**, which splits the call into parts with what to land in each (suggested
+    from the interview's name, **Edit the plan** to change it).
+  - **Middle**: the next prep step to do, your prep steps by day with the call in its place, and the
+    likely questions (from earlier interviews for this job, the cheat sheet and the job
+    description). Switch between **Cards**, which turn over to your best answer, and **List**. With
+    several people on the interview, filter by person: a question one of them asked you before for
+    this job is marked as theirs, and the rest show as anyone's.
+  - **Right**: who you're meeting and your questions to ask. Click a person to see more, or **Full
+    profiles** for everything kept on them in a side panel. **Your library** opens a panel with the
+    questions that fit this interview, ranked by company, interview, who you are meeting and the
+    job, each with the reason it fits; tick them to add them to the interview's list.
 - **Live**: a timer that follows the run of show, your 20-second intro, proof points, knockout
   risks, a story finder over the likely questions, questions to tick off, and notes that save as
   you type. **Open live view** opens it in its own window for a second screen. Keys: Space starts or
