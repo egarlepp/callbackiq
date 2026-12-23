@@ -7,7 +7,7 @@ question under one methodology. The app loads every `*.json` file in this folder
 ## The twelve rubrics
 
 Six question types, each under two methodologies: **Classic (STAR)**, the default, and **Outcome
-first** (shown as "Demo of you" before v1.60.0). The file name is `<id>.v<version>.json`, and the id is the question type, with `_demo`
+first**. The file name is `<id>.v<version>.json`, and the id is the question type, with `_demo`
 added for the Outcome first methodology (its key stays `demo`).
 
 | Question type | Classic | Outcome first |
