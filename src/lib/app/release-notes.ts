@@ -27,6 +27,22 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.81.0",
+    date: "2026-12-23",
+    summary: "See what each interviewer likely cares about and what you have in common.",
+    groups: [
+      {
+        area: "Who you're meeting",
+        items: [
+          "Each person now shows Likely to care about and Common ground, on the card and in the full profile",
+          "Their background is short bullets instead of a paragraph",
+          "The AI fills these in when it reads a LinkedIn PDF. For people you already added, click Read with AI once",
+          "Common ground must rest on one of your verified facts and on words in their profile; hover over a line to see them",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.80.0",
     date: "2026-12-23",
     summary: "Match an interview's likely questions to the people you're meeting, and make them your own.",

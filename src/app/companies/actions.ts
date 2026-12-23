@@ -7,6 +7,7 @@ import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { companyColorSchema, companyIconSchema } from "@/lib/jobs/company-look";
 import { COMPANY_TEXT_DETAIL_KEYS } from "@/lib/companies/company-details";
 import { cleanPhrase, cleanTopics } from "@/lib/research/brief-topics";
+import { NO_INSIGHTS, tryPersonInsights } from "@/lib/services/person-insights";
 import {
   addPerson,
   applyFoundDetails,
@@ -168,7 +169,8 @@ export async function importPersonProfileAction(companyId: string, personId: str
     { feature: "interviewer-profile", key: `interviewer-profile:person:${personId}`, label: `LinkedIn profile: ${personLabel(db, personId)}`, href },
     async () => {
       await importPersonProfile(db, client, companyId, personId, pdf);
-      return { message: "The profile summary is saved on their card.", href: `${companyPath(companyId)}?person=${encodeURIComponent(personId)}&profile=1${anchor}` };
+      const full = await tryPersonInsights(db, client, personId);
+      return { message: `The profile summary is saved on their card.${full ? "" : ` ${NO_INSIGHTS}`}`, href: `${companyPath(companyId)}?person=${encodeURIComponent(personId)}&profile=1${anchor}` };
     },
   );
   redirect(href);

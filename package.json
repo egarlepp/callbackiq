@@ -1,6 +1,6 @@
 {
   "name": "callbackiq",
-  "version": "1.80.0",
+  "version": "1.81.0",
   "private": true,
   "description": "Local, encrypted interview-practice app: extract questions from transcripts, practice out loud, get rubric-based feedback.",
   "license": "SEE LICENSE IN LICENSE",

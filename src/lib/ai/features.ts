@@ -44,6 +44,7 @@ export const AI_FEATURES = {
   "person-details": "What interviewers shared",
   "brief-digest": "Digests for What the AI sees",
   "round-adapt": "Round requirements from documents",
+  "person-insights": "What interviewers care about and common ground",
   "question-match": "Likely questions matched to interviewers",
   "pack-highlights": "Interview pack highlights",
   "draft-stories": "Stories drafted from your answers",

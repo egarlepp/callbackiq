@@ -103,6 +103,11 @@ const SENT = [
     "When you click Adapt from documents on a round under Prep by round",
   ],
   [
+    "What interviewers care about and common ground",
+    "The interviewer's name, role, title, company, LinkedIn summary and what they shared about work in earlier calls, and your verified facts",
+    "After a LinkedIn PDF you upload is read, and when you click Read with AI on an interview",
+  ],
+  [
     "Likely questions matched to interviewers",
     "The job's title and company, the job description, the round's name, kind, plan and requirements, each interviewer's name, role, title, LinkedIn summary and what they shared in earlier calls, the likely questions on the interview, and questions asked or saved before for these people and roles, without other companies' names",
     "When you click Match with AI on an interview's likely questions",

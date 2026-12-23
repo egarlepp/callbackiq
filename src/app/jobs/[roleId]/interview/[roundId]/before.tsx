@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  ChevronDown,
   Circle,
   ClipboardList,
   Clock,
@@ -16,7 +17,9 @@ import {
   MessageSquare,
   Pencil,
   Plus,
+  RefreshCw,
   Save,
+  Sparkles,
   Target,
   Trash2,
   Undo2,
@@ -53,6 +56,7 @@ import {
   deletePrepStepHereAction,
   editLikelyAction,
   matchLikelyAction,
+  personInsightsAction,
   removeAskHereAction,
   resetRunOfShowAction,
   saveAskQuestionsAction,
@@ -418,11 +422,18 @@ function SharedLines({ details, max }: { details: readonly PersonDetailView[]; m
 const personLine = (x: RoundInterviewerView) => [x.role, x.profile?.headline ?? x.title].filter(Boolean).join(" · ");
 const cardsFor = (p: InterviewPage, id: string) => (p.people.length > 1 ? p.cards.filter((c) => c.personIds.includes(id)) : p.cards);
 
-function Meeting({ p }: { p: InterviewPage }) {
+interface PeopleAi {
+  hasKey: boolean;
+  running: boolean;
+  lastRun: ReturnType<typeof aiLastRun>;
+}
+
+function Meeting({ p, ai }: { p: InterviewPage; ai: PeopleAi }) {
   const people: PanelPerson[] = p.people.map(({ id, name }) => ({ id, name }));
-  const common = p.sheet?.content.sections.common ?? [];
+  const panelCommon = p.people.length > 1 ? sheetCommon(p) : [];
+  const unread = p.people.some((x) => x.profile && !x.profile.insights);
   return (
-    <FoldCard storageKey="interview-meeting" title="Who you're meeting" icon={<Users />} actions={people.length > 1 ? <span className="text-sm text-muted" title={`${people.length} people on this interview`}>{people.length}</span> : null}>
+    <FoldCard storageKey="interview-meeting" id="people" className="scroll-mt-4" title="Who you're meeting" icon={<Users />} actions={people.length > 1 ? <span className="text-sm text-muted" title={`${people.length} people on this interview`}>{people.length}</span> : null}>
       {p.people.length ? (
         <ul className="-my-3 divide-y divide-line text-sm">
           {p.people.map((x) => {
@@ -437,11 +448,23 @@ function Meeting({ p }: { p: InterviewPage }) {
                       <span className="block font-bold text-ink group-hover/person:underline">{x.name}</span>
                       <span className="block text-muted">{personLine(x) || "No role or title yet"}</span>
                     </span>
-                    <ArrowRight className="mt-1 size-4 shrink-0 text-muted transition-transform group-open/person:rotate-90" aria-hidden />
+                    <ChevronDown className="mt-1 size-4 shrink-0 text-muted transition-transform group-open/person:rotate-180" aria-hidden />
                   </summary>
                   <div className="space-y-3 pb-4 pl-11">
-                    <PersonNote p={p} id={x.id} />
-                    {x.profile?.summary ? <p className="text-ink">{x.profile.summary}</p> : <p className="text-muted">{x.profile ? "Their LinkedIn profile has no summary." : "No LinkedIn profile added yet."}</p>}
+                    <Lens p={p} id={x.id} />
+                    <Lines items={backgroundLines(x)} empty={x.profile ? "Their LinkedIn profile has no summary." : "No LinkedIn profile added yet."} />
+                    {caresFor(p, x).length ? (
+                      <div title={AI_READING}>
+                        <h3 className={`${eyebrow} mb-1`}>Likely to care about</h3>
+                        <Lines items={caresFor(p, x)} />
+                      </div>
+                    ) : null}
+                    {commonFor(p, x).length ? (
+                      <div>
+                        <h3 className={`${eyebrow} mb-1`}>Common ground</h3>
+                        <CommonLines items={commonFor(p, x)} />
+                      </div>
+                    ) : null}
                     {shared.length ? (
                       <div>
                         <h3 className={eyebrow}>What they&rsquo;ve shared</h3>
@@ -461,14 +484,15 @@ function Meeting({ p }: { p: InterviewPage }) {
       ) : (
         <p className="text-sm text-muted">No interviewers on this interview yet. Add them on the job page under Edit or reschedule.</p>
       )}
-      {common.length ? (
+      {panelCommon.length ? (
         <div className="mt-4 rounded-lg bg-people-soft p-3 text-sm text-ink">
-          <strong className="text-people">Common ground:</strong> {common.map((c) => c.text || c.label).join(" · ")}
+          <strong className="text-people">Common ground with the panel:</strong> {panelCommon.map((c) => c.text).join(" · ")}
         </div>
       ) : null}
       {p.people.length ? (
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <ProfilesDrawer people={people} profiles={p.people.map((x) => ({ id: x.id, body: <Profile p={p} x={x} people={people} /> }))} />
+          {unread ? <ReadPeople p={p} ai={ai} /> : null}
+          <ProfilesDrawer people={people} profiles={p.people.map((x) => ({ id: x.id, body: <Profile p={p} x={x} people={people} ai={ai} /> }))} />
           <Link href={`/jobs/${p.job.id}/sheet/${p.round.id}`} className={linkClass}>
             <FileUp className="size-4" aria-hidden />
             Add LinkedIn
@@ -479,49 +503,109 @@ function Meeting({ p }: { p: InterviewPage }) {
   );
 }
 
-/** What the AI made of someone for this round, marked as its reading. */
-function PersonNote({ p, id }: { p: InterviewPage; id: string }) {
-  const note = p.likely.people[id];
-  if (!note) return null;
+const AI_READING = "The AI's reading of their profile, not something they said";
+
+/** Their background as short lines: the AI's, or the saved summary a sentence at a time until it has read them. */
+const backgroundLines = (x: RoundInterviewerView): string[] =>
+  x.profile?.insights?.points.length
+    ? x.profile.insights.points
+    : (x.profile?.summary ?? "")
+        .split(/(?<=[.!?])\s+(?=\p{Lu})/u)
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+/** The match for this round knows the most; before it, what their profile suggests. */
+const caresFor = (p: InterviewPage, x: RoundInterviewerView): string[] => {
+  const forRound = p.likely.people[x.id]?.cares ?? [];
+  return forRound.length ? forRound : (x.profile?.insights?.cares ?? []);
+};
+
+interface CommonLine {
+  text: string;
+  /** What it rests on, for the hover text. */
+  basis?: string;
+}
+
+/** Common ground with one person. The cheat sheet's own lines are about the panel, so they count only when there is one person. */
+const commonFor = (p: InterviewPage, x: RoundInterviewerView): CommonLine[] => {
+  const own = (x.profile?.insights?.common ?? []).map((c) => ({ text: c.text, basis: `From their profile: "${c.theirs}", and a verified fact of yours` }));
+  return own.length || p.people.length > 1 ? own : sheetCommon(p);
+};
+const sheetCommon = (p: InterviewPage): CommonLine[] => (p.sheet?.content.sections.common ?? []).map((c) => ({ text: c.text || c.label })).filter((c) => c.text);
+
+function Lines({ items, empty }: { items: readonly string[]; empty?: string }) {
+  if (!items.length) return empty ? <p className="text-muted">{empty}</p> : null;
   return (
-    <div className="space-y-2 rounded-lg bg-surface-2 p-3">
-      {note.lens ? (
-        <p className="text-ink">
-          <strong>In this round:</strong> {note.lens}
-        </p>
-      ) : null}
-      {note.cares.length ? (
-        <div>
-          <strong className="text-ink">Likely to care about</strong>
-          <ul className="list-disc pl-4 text-ink">
-            {note.cares.map((c) => (
-              <li key={c}>{c}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      <p className="text-xs text-muted">The AI&rsquo;s reading, not something they said.</p>
+    <ul className="list-disc space-y-1 pl-4 text-ink marker:text-accent-text">
+      {items.map((t, i) => (
+        <li key={i}>{t}</li>
+      ))}
+    </ul>
+  );
+}
+
+function CommonLines({ items }: { items: readonly CommonLine[] }) {
+  return (
+    <ul className="list-disc space-y-1 pl-4 text-ink marker:text-accent-text">
+      {items.map((c, i) => (
+        <li key={i} title={c.basis}>
+          {c.text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What the AI thinks someone will look at in this round, from Match with AI. */
+function Lens({ p, id }: { p: InterviewPage; id: string }) {
+  const lens = p.likely.people[id]?.lens;
+  if (!lens) return null;
+  return (
+    <div className="flex items-start gap-2.5 rounded-lg bg-surface-2 p-3 text-ink" title={AI_READING}>
+      <Sparkles className="mt-0.5 size-4 shrink-0 text-accent-text" aria-hidden />
+      <div>
+        <strong>In this round</strong>
+        <p>{lens}</p>
+      </div>
     </div>
   );
 }
 
+/** Has the AI read one person's saved profile, or everyone's. */
+function ReadPeople({ p, ai, x }: { p: InterviewPage; ai: PeopleAi; x?: RoundInterviewerView }) {
+  const again = x ? Boolean(x.profile?.insights) : false;
+  return (
+    <form action={personInsightsAction.bind(null, p.job.id, p.round.id, x?.id ?? null)}>
+      <SubmitButton
+        variant={x ? "ghost" : "secondary"}
+        icon={again ? <RefreshCw /> : <Sparkles />}
+        pending="Starting…"
+        disabled={!ai.hasKey || ai.running}
+        lastRun={ai.lastRun}
+        title={
+          ai.hasKey
+            ? `The AI reads ${x ? `${x.name}'s` : "their"} saved LinkedIn summary, role and what they shared about work, with your verified facts, for what they likely care about and what you have in common (uses your AI service; Settings lists what is sent)`
+            : "Connect an AI service in Settings first"
+        }
+      >
+        {ai.running ? "Reading…" : again ? "Read again" : "Read with AI"}
+      </SubmitButton>
+    </form>
+  );
+}
+
 /** Everything the app holds on one person, for the full profile panel. */
-function Profile({ p, x, people }: { p: InterviewPage; x: RoundInterviewerView; people: PanelPerson[] }) {
+function Profile({ p, x, people, ai }: { p: InterviewPage; x: RoundInterviewerView; people: PanelPerson[]; ai: PeopleAi }) {
   const shared = p.shared[x.id] ?? [];
-  const common = p.sheet?.content.sections.common ?? [];
+  const cares = caresFor(p, x);
+  const common = commonFor(p, x);
+  const read = Boolean(x.profile?.insights);
   const cards = cardsFor(p, x.id);
   const Part = ({ title, children }: { title: string; children: ReactNode }) => (
     <section>
       <h3 className={`${eyebrow} mb-1.5`}>{title}</h3>
       {children}
     </section>
-  );
-  const Lines = ({ items }: { items: readonly string[] }) => (
-    <ul className="list-disc space-y-1 pl-4 text-ink">
-      {items.map((t, i) => (
-        <li key={i}>{t}</li>
-      ))}
-    </ul>
   );
   return (
     <div className="space-y-6 text-sm">
@@ -539,25 +623,33 @@ function Profile({ p, x, people }: { p: InterviewPage; x: RoundInterviewerView; 
           </Link>
         ) : null}
       </div>
-      <PersonNote p={p} id={x.id} />
-      <div className="grid gap-6 sm:grid-cols-2">
-        <Part title="Background">{x.profile?.summary ? <p className="text-ink">{x.profile.summary}</p> : <p className="text-muted">Nothing yet. Add their LinkedIn PDF to fill this in.</p>}</Part>
-        <Part title="What they've shared">{shared.length ? <SharedLines details={shared} max={shared.length} /> : <p className="text-muted">Nothing kept from a call with {firstName(x.name)} yet.</p>}</Part>
-        {x.profile?.roles.length ? (
-          <Part title="Experience">
-            <Lines items={x.profile.roles} />
+      <Lens p={p} id={x.id} />
+      <div className="grid items-start gap-6 sm:grid-cols-2">
+        <div className="space-y-6">
+          <Part title="Background">
+            <Lines items={backgroundLines(x)} empty="Nothing yet. Add their LinkedIn PDF to fill this in." />
           </Part>
-        ) : null}
-        {x.profile?.education.length ? (
-          <Part title="Education">
-            <Lines items={x.profile.education} />
+          {x.profile?.roles.length ? (
+            <Part title="Experience">
+              <Lines items={x.profile.roles} />
+            </Part>
+          ) : null}
+          {x.profile?.education.length ? (
+            <Part title="Education">
+              <Lines items={x.profile.education} />
+            </Part>
+          ) : null}
+        </div>
+        <div className="space-y-6">
+          <Part title="Likely to care about">
+            <Lines items={cares} empty={!x.profile ? "Add their LinkedIn PDF, and the AI fills this in." : read ? "Their profile says too little to tell." : "Not read yet. Use Read with AI below."} />
+            {cares.length ? <p className="mt-1.5 text-xs text-muted">The AI&rsquo;s reading, not something they said.</p> : null}
           </Part>
-        ) : null}
-        {common.length ? (
-          <Part title={people.length > 1 ? "Common ground with the panel" : "Common ground"}>
-            <Lines items={common.map((c) => c.text || c.label)} />
+          <Part title="Common ground">
+            {common.length ? <CommonLines items={common} /> : <p className="text-muted">{!x.profile ? "Add their LinkedIn PDF, and the AI looks for it." : read ? "Nothing in their profile matches your verified facts." : "Not read yet. Use Read with AI below."}</p>}
           </Part>
-        ) : null}
+          <Part title="What they've shared">{shared.length ? <SharedLines details={shared} max={shared.length} /> : <p className="text-muted">Nothing kept from a call with {firstName(x.name)} yet.</p>}</Part>
+        </div>
       </div>
       {cards.length ? (
         <Part title={`What ${firstName(x.name)} will likely ask`}>
@@ -575,7 +667,8 @@ function Profile({ p, x, people }: { p: InterviewPage; x: RoundInterviewerView; 
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-x-4 border-t border-line pt-3">
         <span className="text-xs text-muted">{x.profileAt ? `From their LinkedIn PDF, read ${formatDate(localIsoDate(x.profileAt))}. Only this summary is kept.` : "No LinkedIn PDF read yet."}</span>
-        <span className="flex flex-wrap gap-x-4">
+        <span className="flex flex-wrap items-center gap-x-4">
+          {x.profile ? <ReadPeople p={p} ai={ai} x={x} /> : null}
           <Link href={`/jobs/${p.job.id}/sheet/${p.round.id}`} className={linkClass}>
             <FileUp className="size-4" aria-hidden />
             {x.profileAt ? "Replace the PDF" : "Add the PDF"}
@@ -790,7 +883,7 @@ export function Before({ db, hasKey, p, ask, after, view }: { db: AppDatabase; h
         <LikelyCard p={p} after={after} view={view} edit={likelyEditing(db, p, hasKey)} />
       </div>
       <div className="space-y-5">
-        <Meeting p={p} />
+        <Meeting p={p} ai={{ hasKey, running: Boolean(runningRun(db, `person-insights:${p.round.id}`)), lastRun: aiLastRun(`person-insights:${p.round.id}`) }} />
         <AskCard p={p} ask={ask} />
       </div>
     </div>

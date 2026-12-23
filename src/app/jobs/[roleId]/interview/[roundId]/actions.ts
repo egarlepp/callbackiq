@@ -29,6 +29,7 @@ import {
   takeOffLikely,
   unlockLikely,
 } from "@/lib/services/likely-questions";
+import { readRoundInsights } from "@/lib/services/person-insights";
 import type { LikelyEditResult } from "@/components/interview/likely-edit";
 import type { SaveNotesResult } from "@/components/interview/live-cockpit";
 
@@ -253,6 +254,20 @@ export async function scoreLessonsAction(roleId: string, roundId: string): Promi
       message: followed.percent === null ? "None of your scored lessons came up in this call." : `Lessons followed: ${followed.percent}% (${followed.fullyKept} of ${followed.counted} fully kept).`,
       href,
     };
+  });
+  redirect(href);
+}
+
+/** Has the AI read the people on this interview (or one of them) into background, what they care about and common ground. */
+export async function personInsightsAction(roleId: string, roundId: string, personId: string | null): Promise<void> {
+  const ctx = await requireUnlocked();
+  const client = await claudeClient({ roleId });
+  const href = `${pagePath(roleId, roundId)}?tab=before#people`;
+  if (!client) redirect(`${withError(roleId, roundId, new Error("Connect an AI service in Settings to read their profiles."))}#people`);
+  const { db } = ctx.database;
+  startBackgroundRun(ctx, { feature: "person-insights", key: `person-insights:${roundId}`, label: `Who you're meeting: ${roundLabel(db, roundId)}`, href }, async () => {
+    const n = await readRoundInsights(db, client, roundId, personId);
+    return { message: n === 1 ? "Their profile is up to date." : `${n} profiles are up to date.`, href };
   });
   redirect(href);
 }

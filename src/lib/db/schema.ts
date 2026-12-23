@@ -1081,6 +1081,19 @@ export interface InterviewerProfile {
   education: string[];
   /** Two or three lines on their background, from the profile only. */
   summary: string;
+  /** What the AI makes of them for an interview. Absent until it has read them, and after a new PDF. */
+  insights?: PersonInsights;
+}
+
+export interface PersonInsights {
+  /** Their background as a few short lines. */
+  points: string[];
+  /** What they likely care about: the AI's reading, not something they said. */
+  cares: string[];
+  /** What they and the user share. Each rests on a verified fact and on the person's own profile words. */
+  common: { text: string; factId: string; theirs: string }[];
+  /** ISO time it was read. */
+  at: string;
 }
 
 // ── Word fixes ───────────────────────────────────────────────────────────────
