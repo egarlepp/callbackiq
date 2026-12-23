@@ -134,6 +134,26 @@ export default async function InterviewDossierPage({ params }: { params: Promise
                       <p className="mt-1 text-ink">{x.profile.summary}</p>
                     </div>
                   ) : null}
+                  {x.profile?.insights?.cares.length ? (
+                    <div>
+                      <div className="text-xs font-bold tracking-widest text-accent-text uppercase">Likely to care about</div>
+                      <ul className="mt-1 list-disc pl-4 text-ink" title="The AI's reading of their profile, not something they said">
+                        {x.profile.insights.cares.map((c) => (
+                          <li key={c}>{c}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                  {x.profile?.insights?.common.length ? (
+                    <div>
+                      <div className="text-xs font-bold tracking-widest text-accent-text uppercase">In common with you</div>
+                      <ul className="mt-1 list-disc pl-4 text-ink">
+                        {x.profile.insights.common.map((c) => (
+                          <li key={c.text}>{c.text}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
                   {common.length ? (
                     <div>
                       <div className="text-xs font-bold tracking-widest text-accent-text uppercase">Common ground</div>

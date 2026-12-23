@@ -1442,7 +1442,11 @@ sheet, or click the interview on Home. It has three tabs.
     this job is marked as theirs, and the rest show as anyone's.
     Make the list your own under **Matching the likely questions**, below.
   - **Right**: who you're meeting and your questions to ask. Click a person to see more, or **Full
-    profiles** for everything kept on them in a side panel. **Your library** opens a panel with the
+    profiles** for everything kept on them in a side panel: background, what they likely care about,
+    common ground with you and what they shared. The AI fills these in when it reads their LinkedIn
+    PDF; for a PDF read before v1.81.0 click **Read with AI**. What they care about is its reading.
+    Common ground must rest on a verified fact of yours; hover over a line to see the words from
+    their profile. **Your library** opens a panel with the
     questions that fit this interview, ranked by company, interview, who you are meeting and the
     job, each with the reason it fits; tick them to add them to the interview's list.
 - **Live**: a timer that follows the run of show, your 20-second intro, proof points, knockout
@@ -1600,6 +1604,7 @@ nothing per use. The table assumes Claude.
 | Cheat sheet, From what's in the app | The same, without web searches | About $0.35 to $0.45 |
 | Read GitHub or Read portfolio (Profile) | The text read from your public GitHub profile or portfolio page | Small to medium, once per import |
 | Interviewer LinkedIn PDF | The profile text with email, phone and links removed | A few cents |
+| Read with AI (Who you're meeting, and after each LinkedIn PDF) | The person's saved summary, role and what they shared about work, and your verified facts | Small, per person |
 | Prompt pack | Nothing from the app: you paste it into claude.ai yourself | No API cost |
 | Agreement check | The answers you graded, scored again | Medium, each run |
 | Thank-you drafts | The job's brief, the interview name and date, interviewer names, your debrief notes | Small, per interview |

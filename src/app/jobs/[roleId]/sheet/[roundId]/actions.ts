@@ -7,6 +7,7 @@ import { redirect } from "@/lib/app/fresh-redirect";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { normalizeExtras, type SheetExtras } from "@/lib/cheatsheet/extras";
 import { SECTIONS, OTHER_SECTION } from "@/lib/cheatsheet/model";
+import { NO_INSIGHTS, tryPersonInsights } from "@/lib/services/person-insights";
 import {
   BUILD_WARNINGS,
   buildSheet,
@@ -212,7 +213,8 @@ export async function interviewerProfileAction(roleId: string, roundId: string, 
     { feature: "interviewer-profile", key: `interviewer-profile:person:${interviewerId}`, label: `LinkedIn profile: ${personLabel(db, interviewerId)}`, href: path },
     async () => {
       await importInterviewerProfile(db, client, { roleId, roundId, interviewerId }, pdf);
-      const message = "Profile read. Only the summary is kept; the PDF was not stored.";
+      const full = await tryPersonInsights(db, client, interviewerId);
+      const message = `Profile read. Only the summary is kept; the PDF was not stored.${full ? "" : ` ${NO_INSIGHTS}`}`;
       return { message, href: withParam(path, "ok", message) };
     },
   );

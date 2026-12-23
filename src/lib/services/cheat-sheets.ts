@@ -138,14 +138,21 @@ export interface RoundInterviewerView extends SheetInterviewer {
   profileAt: Date | null;
 }
 
+/** Common ground stops showing once the fact it rests on is deleted or no longer verified. */
+function withVerifiedCommon(profile: InterviewerProfile | null, verified: ReadonlySet<string>): InterviewerProfile | null {
+  if (!profile?.insights) return profile;
+  return { ...profile, insights: { ...profile.insights, common: profile.insights.common.filter((c) => verified.has(c.factId)) } };
+}
+
 export function roundInterviewerViews(db: AppDatabase, roundId: string): RoundInterviewerView[] {
+  const verified = verifiedFactIds(db);
   return db
     .select({ i: interviewers })
     .from(roundInterviewers)
     .innerJoin(interviewers, eq(roundInterviewers.interviewerId, interviewers.id))
     .where(eq(roundInterviewers.roundId, roundId))
     .all()
-    .map(({ i }) => ({ id: i.id, name: i.name, title: i.title, role: i.interviewRole, profile: i.profile, profileAt: i.profileAt }))
+    .map(({ i }) => ({ id: i.id, name: i.name, title: i.title, role: i.interviewRole, profile: withVerifiedCommon(i.profile, verified), profileAt: i.profileAt }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
