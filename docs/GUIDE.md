@@ -447,7 +447,7 @@ you added from it.
 The header groups pages in the order you work: **Jobs** (jobs and their job descriptions,
 companies, calendar invites, roles), **Interviews** (before the call: cheat sheets and questions to ask; after it:
 import a transcript, thank-you notes, lessons learned), **Questions** (the bank, categories,
-patterns, **My best answers** and **Stories**), **Calibrate** (the story map, and **Scoring**: rubrics, review
+patterns, **My best answers** and **Stories**), **Calibrate** (the story map, **Next round**, and **Scoring**: rubrics, review
 scores and the scorer check, as three tabs), then **Practice** (drill, practice out loud, mock
 interviews and **Progress**). Your photo at the top right opens a
 menu with **Profile**, **Settings** and **Guide**. The **Setup and progress** row on Home and
@@ -906,6 +906,23 @@ verified best answer.
   **One interview**, **One company**, **Early signal**, or **Pattern** once it has 4 interviews at
   two or more companies. **Asked at more than one company** lists the questions two or more
   companies asked, with who asked them and in which rounds. Worked out on this computer; nothing is sent.
+
+**Calibrate, Next round** puts the interviews that led to another step beside the ones that didn't,
+and compares your scores, how you answered, the lessons you followed and the stories you told.
+Every line shows both averages, how many interviews each rests on and a dot per interview (a number where several share a spot).
+
+- **How an interview is read.** Passed: a later interview followed on the same job, or the job
+  reached an offer. Not passed: the last day of interviews on a job that didn't select you. The rest
+  wait. The table at the foot of the page says how each one was read; pick **Passed**,
+  **Not passed** or **Don't count it** where that is wrong, such as interviews that were booked together.
+- **How much to trust a line.** With fewer than 3 interviews on either side it says **Too few to
+  say**. Above that, the app counts every way the interviews could have been split:
+  **Early sign** means luck alone would split them this cleanly at most 1 time in 5, **Worth a look**
+  at most 1 time in 20. Comparing many things makes some lucky hits certain, so the page says how many to expect.
+- **Compare one kind of round** once you have enough of them: a recruiter screen is short and often
+  passed, which can make short answers look better than they are.
+
+Worked out on this computer; nothing is sent.
 
 **Sorting.** Click any column header in a list table, here or elsewhere in the app, to sort by
 it; click again to reverse and a third time to go back to the page's own order. The sort is kept
