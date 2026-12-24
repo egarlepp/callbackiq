@@ -12,6 +12,7 @@ import { Map as MapIcon,
   CircleDashed,
   ClipboardList,
   Gauge,
+  Handshake,
   KeyRound,
   ListChecks,
   Lock,
@@ -47,6 +48,7 @@ export const STEP_ICON: Record<string, LucideIcon> = {
   insights: MapIcon,
   progress: ChartLine,
   calibrate: Gauge,
+  offer: Handshake,
 };
 
 export function stepIcon(id: string): LucideIcon {

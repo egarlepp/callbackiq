@@ -39,6 +39,8 @@ scores are invented.
 
 ![Story map: a job's competencies, each with the stories that prove it, and one with no story yet](docs/screenshots/11-story-map.png)
 
+![Offers: two offers and today's pay side by side, the days left to answer each, and the year-one totals](docs/screenshots/13-offers.png)
+
 More screens: [Job Pipeline](docs/screenshots/08-job-pipeline.png) with open and closed jobs,
 [Job Fit](docs/screenshots/09-job-fit.png), [the Question bank](docs/screenshots/03-question-bank.png),
 [Who said what](docs/screenshots/07-who-said-what.png) on a transcript,
