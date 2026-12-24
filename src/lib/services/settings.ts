@@ -7,11 +7,13 @@ import { CARD_BAR_STYLES } from "../brand-colors";
 import { appSettings } from "../db/schema";
 import { DEFAULT_WORD_LISTS, wordListsSchema, type WordLists } from "../text/delivery-facts";
 import { discoverSpeechModels, type SpeechModelFile } from "../speech/catalog";
+import { DEFAULT_INTERVIEWER_VOICE, INTERVIEWER_VOICES, interviewerVoiceInstalled } from "../speech/interviewer-voice";
 import { inspectModel, unloadModel, type ModelInfo } from "../speech/transcribe-cpp";
 import { parseSpeechUseModels, type SpeechUse, type SpeechUseModels } from "../speech/uses";
 
 const SPEECH_MODEL_KEY = "speech.model";
 const SPEECH_USE_MODELS_KEY = "speech.models";
+const INTERVIEWER_VOICE_KEY = "speech.interviewerVoice";
 const PRACTICE_TIMER_KEY = "practice.timer";
 const USAGE_LIMIT_KEY = "claude.monthlyLimitUsd";
 const AI_ROUTING_KEY = "ai.routing";
@@ -122,6 +124,43 @@ export async function pickSpeechUseModels(
     for (const path of new Set(chosen.map(([, p]) => p))) await checkSpeechModelChoice(config, path, inspect, models);
   }
   setSetting(db, SPEECH_USE_MODELS_KEY, chosen.length > 0 ? JSON.stringify(Object.fromEntries(chosen)) : null);
+}
+
+// ── Interviewer voice ───────────────────────────────────────────────────────
+
+/** Who reads questions aloud. The natural voice only speaks once it is downloaded. */
+export interface InterviewerVoice {
+  source: "natural" | "browser";
+  /** Index into INTERVIEWER_VOICES. */
+  voice: number;
+}
+
+export const interviewerVoiceSchema = z.object({
+  source: z.enum(["natural", "browser"]),
+  voice: z.coerce.number().int().min(0).max(INTERVIEWER_VOICES.length - 1),
+});
+
+export function getInterviewerVoice(db: AppDatabase): InterviewerVoice {
+  const fallback: InterviewerVoice = { source: "natural", voice: DEFAULT_INTERVIEWER_VOICE };
+  const raw = getSetting(db, INTERVIEWER_VOICE_KEY);
+  if (!raw) return fallback;
+  try {
+    const parsed = interviewerVoiceSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function setInterviewerVoice(db: AppDatabase, choice: z.input<typeof interviewerVoiceSchema>): InterviewerVoice {
+  const valid = interviewerVoiceSchema.parse(choice);
+  setSetting(db, INTERVIEWER_VOICE_KEY, JSON.stringify(valid));
+  return valid;
+}
+
+/** The voice that will actually read questions: the browser's until the natural one is downloaded. */
+export async function readingVoice(db: AppDatabase, dataDir: string): Promise<InterviewerVoice["source"]> {
+  return getInterviewerVoice(db).source === "natural" && (await interviewerVoiceInstalled(dataDir)) ? "natural" : "browser";
 }
 
 // ── Practice timer ──────────────────────────────────────────────────────────

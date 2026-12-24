@@ -2,7 +2,7 @@ import { jobBriefText } from "./job-prep";
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { AiError, type ClaudeClient } from "../ai/client";
-import { decideFollowUp, writeDebrief, type DebriefTurn } from "../ai/mock-interview";
+import { decideFollowUp, decideInterrupt, writeDebrief, type DebriefTurn } from "../ai/mock-interview";
 import type { UnlockedContext } from "../app/runtime";
 import type { AppDatabase, DbExecutor } from "../db/client";
 import {
@@ -10,12 +10,15 @@ import {
   companies,
   DEFAULT_METHODOLOGY,
   METHODOLOGIES,
+  MOCK_PRESSURES,
   practiceSessions,
   questions,
   roles,
   type Methodology,
+  type MockCutInReason,
   type MockDebrief,
   type MockPlan,
+  type MockPressure,
   type QuestionCategory,
 } from "../db/schema";
 import type { Rubric } from "../rubrics";
@@ -34,7 +37,8 @@ import {
  * Mock interview: a fixed plan of 5 to 8 questions shaped like a real
  * interview (an opener, the core, a curveball, a closing question), read out
  * one at a time. After each main answer Claude decides whether an interviewer
- * would ask one follow-up. Nothing is scored until the end, so the interview
+ * would follow up: once with a standard interviewer, up to twice with a probing
+ * or tough one, who also may cut into an answer. Nothing is scored until the end, so the interview
  * keeps its pace; then every answer is scored against its rubric and a debrief
  * reads the whole conversation. Nothing here logs question or answer text.
  */
@@ -60,7 +64,19 @@ export class MockError extends Error {
 export const MOCK_MIN_LENGTH = 5;
 export const MOCK_MAX_LENGTH = 8;
 /** How many follow-ups at most, for a given number of planned questions. */
-export const followUpBudget = (length: number) => Math.min(3, Math.ceil(length / 2));
+export const followUpBudget = (length: number, pressure: MockPressure = "standard") =>
+  pressure === "standard" ? Math.min(3, Math.ceil(length / 2)) : Math.min(8, length);
+/** How many times in a row one answer can be followed up. */
+export const followUpChain = (pressure: MockPressure = "standard") => (pressure === "standard" ? 1 : 2);
+/** How many times a tough interviewer may cut in. */
+export const cutInBudget = (plan: MockPlan) => (plan.pressure !== "tough" || plan.maxFollowUps === 0 ? 0 : plan.questionIds.length > 6 ? 3 : 2);
+
+/** The interview moves on rather than wait longer than this for a follow-up. */
+export const FOLLOW_UP_DEADLINE_MS = 12_000;
+/** A decision to cut in is stale after this. */
+export const INTERRUPT_DEADLINE_MS = 8_000;
+/** Seconds past the answer's limit before the interviewer cuts in on time alone. */
+export const TIME_CUT_IN_GRACE_SECONDS = 15;
 
 export const startMockSchema = z.object({
   methodology: z.enum(METHODOLOGIES).default(DEFAULT_METHODOLOGY),
@@ -68,6 +84,7 @@ export const startMockSchema = z.object({
   /** Interview for one targeted role: only questions rated relevant to it. */
   targetRoleId: z.string().uuid().optional(),
   followUps: z.boolean().default(true),
+  pressure: z.enum(MOCK_PRESSURES).default("standard"),
 });
 
 // ── Planning ────────────────────────────────────────────────────────────────
@@ -151,7 +168,7 @@ export function startMock(db: AppDatabase, input: z.input<typeof startMockSchema
   });
   const questionIds = planMock(candidates, data.length, opts.now ?? new Date(), opts.rng);
   if (questionIds.length < 3) throw new MockError("TOO_FEW_QUESTIONS");
-  const plan: MockPlan = { questionIds, maxFollowUps: data.followUps ? followUpBudget(questionIds.length) : 0 };
+  const plan: MockPlan = { questionIds, maxFollowUps: data.followUps ? followUpBudget(questionIds.length, data.pressure) : 0, pressure: data.pressure };
   return db
     .insert(practiceSessions)
     .values({ mode: "mock", methodology: data.methodology, roleId: data.targetRoleId ?? null, filters, plan })
@@ -227,16 +244,142 @@ export interface SubmitOutcome {
   followUp: boolean;
 }
 
+/** Lines for an answer that ran past its time. Fixed, so cutting in needs no AI call. */
+const TIME_CUT_INS = [
+  "Sorry, I have to stop you there, we're short on time. In one sentence, what was the result?",
+  "Let me jump in, I want to get through a few more things. What's the one point you'd want me to remember?",
+  "I'm going to cut you off there. Give me the short version: what did you do, and what changed?",
+  "Hold on, that's a lot of detail. What was the outcome, in one line?",
+] as const;
+
+/** The same line each time for one answer, so the page and the saved follow-up agree. */
+export function timeCutInLine(attemptId: string): string {
+  const n = [...attemptId].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return TIME_CUT_INS[n % TIME_CUT_INS.length] ?? TIME_CUT_INS[0];
+}
+
+type AttemptRow = typeof attempts.$inferSelect;
+
+function followUpsAsked(db: DbExecutor, sessionId: string): AttemptRow[] {
+  return db
+    .select()
+    .from(attempts)
+    .where(eq(attempts.sessionId, sessionId))
+    .orderBy(asc(attempts.createdAt))
+    .all()
+    .filter((a) => a.followUpOfAttemptId !== null);
+}
+
+/** Whether the interviewer may cut into this answer: a tough interviewer, a planned question, and something left to spend. */
+function canCutIn(db: DbExecutor, mock: { id: string; plan: MockPlan }, attempt: AttemptRow): boolean {
+  if (attempt.status !== "pending" || attempt.followUpOfAttemptId) return false;
+  const used = (mock.plan.cutIns ?? []).filter((c) => c.used).length;
+  if (used >= cutInBudget(mock.plan)) return false;
+  // Presenting a part, or asking them your questions, is not an answer to cut into.
+  if (mock.plan.round?.promptIds.includes(attempt.questionId)) return false;
+  const category = db.select({ c: questions.category }).from(questions).where(eq(questions.id, attempt.questionId)).get()?.c;
+  if (!category || category === "closing") return false;
+  return followUpsAsked(db, mock.id).length < mock.plan.maxFollowUps;
+}
+
+export interface CutInPlan {
+  /** Seconds into the answer to ask the AI whether to cut in; null when the answer is too short for it. */
+  checkAtSeconds: number | null;
+  /** The line for running over, and when it is said. */
+  time: { atSeconds: number; line: string };
+}
+
+/** When the interviewer may cut into this answer, given how long it should take; null when they won't. */
+export function cutInPlan(db: AppDatabase, attemptId: string, limitSeconds: number): CutInPlan | null {
+  const attempt = db.select().from(attempts).where(eq(attempts.id, attemptId)).get();
+  if (!attempt?.sessionId) return null;
+  const mock = loadMock(db, attempt.sessionId);
+  if (mock.endedAt || !canCutIn(db, mock, attempt)) return null;
+  const checkAt = Math.min(60, Math.max(30, Math.round(limitSeconds * 0.4)));
+  return {
+    checkAtSeconds: checkAt <= limitSeconds * 0.75 ? checkAt : null,
+    time: { atSeconds: limitSeconds + TIME_CUT_IN_GRACE_SECONDS, line: timeCutInLine(attemptId) },
+  };
+}
+
+function updatePlan(db: DbExecutor, sessionId: string, change: (plan: MockPlan) => MockPlan): void {
+  const plan = db.select({ plan: practiceSessions.plan }).from(practiceSessions).where(eq(practiceSessions.id, sessionId)).get()?.plan;
+  if (plan) db.update(practiceSessions).set({ plan: change(plan) }).where(eq(practiceSessions.id, sessionId)).run();
+}
+
+/**
+ * Asks whether the interviewer would cut into an answer still being given.
+ * Returns the line to say, or null to let the candidate talk. The line is kept
+ * on the plan and only counts once the answer is saved as cut short. A slow or
+ * failed call means no interruption.
+ */
+export async function considerCutIn(
+  ctx: UnlockedContext,
+  client: ClaudeClient,
+  attemptId: string,
+  soFar: string,
+  timing: { seconds: number; limitSeconds: number },
+): Promise<string | null> {
+  const { db } = ctx.database;
+  const attempt = db.select().from(attempts).where(eq(attempts.id, attemptId)).get();
+  if (!attempt?.sessionId) throw new PracticeError("ATTEMPT_NOT_FOUND");
+  const mock = requireOpenMock(db, attempt.sessionId);
+  // Too little heard to judge: silence, or a transcript that failed.
+  if (!canCutIn(db, mock, attempt) || wordCount(soFar) < 25) return null;
+  const question = db.select({ text: questions.text }).from(questions).where(eq(questions.id, attempt.questionId)).get();
+  if (!question) return null;
+  let line: string | null;
+  try {
+    line = await decideInterrupt(client, {
+      question: question.text,
+      soFar: soFar.slice(0, 8_000),
+      ...timing,
+      round: roundContextLine(mock.plan),
+      timeoutMs: INTERRUPT_DEADLINE_MS,
+    });
+  } catch (err) {
+    if (!(err instanceof AiError)) throw err;
+    return null;
+  }
+  // The answer may have been sent while the AI was deciding.
+  const now = db.select({ status: attempts.status }).from(attempts).where(eq(attempts.id, attemptId)).get();
+  if (!line || now?.status !== "pending") return null;
+  const offer = { attemptId, line, reason: "ai" as const, atSeconds: null, used: false };
+  updatePlan(db, mock.id, (plan) => ({ ...plan, cutIns: [...(plan.cutIns ?? []).filter((c) => c.attemptId !== attemptId), offer] }));
+  return line;
+}
+
+/** The interviewer cut this answer short: why, and how many seconds in. */
+export interface CutInReport {
+  reason: MockCutInReason;
+  atSeconds: number | null;
+}
+
+/** Marks the cut-in as used and returns the interviewer's words, or null when it does not hold up. */
+function acceptCutIn(db: AppDatabase, mock: { id: string; plan: MockPlan }, attempt: AttemptRow, report: CutInReport): string | null {
+  if (!canCutIn(db, mock, attempt)) return null;
+  const line = report.reason === "time" ? timeCutInLine(attempt.id) : mock.plan.cutIns?.find((c) => c.attemptId === attempt.id)?.line;
+  if (!line) return null;
+  const atSeconds = report.atSeconds !== null && Number.isFinite(report.atSeconds) ? Math.max(0, Math.round(report.atSeconds)) : null;
+  updatePlan(db, mock.id, (plan) => ({
+    ...plan,
+    cutIns: [...(plan.cutIns ?? []).filter((c) => c.attemptId !== attempt.id), { attemptId: attempt.id, line, reason: report.reason, atSeconds, used: true }],
+  }));
+  return line;
+}
+
 /**
  * Saves an answer as given (the transcript, edited if the user changed it) and
- * asks Claude whether to follow up. A failed or missing Claude call simply means
- * no follow-up: the interview never stalls on it.
+ * asks the AI whether to follow up, unless the interviewer already cut in: then
+ * what they said is the follow-up. A failed, slow or missing AI call simply
+ * means no follow-up: the interview never stalls on it.
  */
 export async function submitMockAnswer(
   ctx: UnlockedContext,
   client: ClaudeClient | null,
   attemptId: string,
   transcriptInput: string,
+  opts: { cutIn?: CutInReport | null } = {},
 ): Promise<SubmitOutcome> {
   const { db } = ctx.database;
   const attempt = db.select().from(attempts).where(eq(attempts.id, attemptId)).get();
@@ -246,17 +389,32 @@ export async function submitMockAnswer(
   const transcript = transcriptInput.replace(/\r\n/g, "\n").trim().slice(0, 20_000);
   if (wordCount(transcript) < 3) throw new PracticeError("EMPTY_TRANSCRIPT");
   const source = attempt.transcript === null ? "typed" : transcript === attempt.transcript.trim() ? (attempt.transcriptSource ?? "typed") : "edited";
+  const cutInLine = opts.cutIn ? acceptCutIn(db, mock, attempt, opts.cutIn) : null;
   db.update(attempts).set({ transcript, transcriptSource: source, status: "answered" }).where(eq(attempts.id, attemptId)).run();
 
   const question = db.select().from(questions).where(eq(questions.id, attempt.questionId)).get();
-  if (!client || !question || attempt.followUpOfAttemptId || question.category === "closing") return { followUp: false };
-  const followUpsSoFar = db
-    .select({ parent: attempts.followUpOfAttemptId })
-    .from(attempts)
-    .where(eq(attempts.sessionId, mock.id))
-    .all()
-    .filter((a) => a.parent !== null).length;
-  if (followUpsSoFar >= mock.plan.maxFollowUps) return { followUp: false };
+  if (!question) return { followUp: false };
+  // Every follow-up on one topic hangs off the planned question's answer, however many there are.
+  const rootId = attempt.followUpOfAttemptId ?? attemptId;
+  const ask = (text: string): SubmitOutcome => {
+    db.transaction((tx) => {
+      const questionId = tx
+        .insert(questions)
+        .values({ text, category: question.category, competencies: question.competencies, isSynthetic: true, mockFollowUp: true })
+        .returning({ id: questions.id })
+        .get().id;
+      tx.insert(attempts)
+        .values({ questionId, sessionId: mock.id, attemptNo: 1, methodology: mock.methodology, status: "pending", followUpOfAttemptId: rootId })
+        .run();
+    });
+    return { followUp: true };
+  };
+  if (cutInLine) return ask(cutInLine);
+
+  if (!client || question.category === "closing") return { followUp: false };
+  const asked = followUpsAsked(db, mock.id);
+  const onTopic = asked.filter((a) => a.followUpOfAttemptId === rootId);
+  if (asked.length >= mock.plan.maxFollowUps || onTopic.length >= followUpChain(mock.plan.pressure)) return { followUp: false };
 
   const round = mock.plan.round;
   const competencies = round
@@ -264,7 +422,8 @@ export async function submitMockAnswer(
     : mock.roleId
       ? (db.select({ c: roles.competencies }).from(roles).where(eq(roles.id, mock.roleId)).get()?.c ?? [])
       : [];
-  let followUp: string | null = null;
+  let followUp: string | null;
+  const askedAt = Date.now();
   try {
     ({ followUp } = await decideFollowUp(client, {
       question: question.text,
@@ -272,29 +431,31 @@ export async function submitMockAnswer(
       roleCompetencies: competencies,
       jobBrief: jobBriefText(db, mock.roleId),
       round: roundContextLine(mock.plan),
+      pressure: mock.plan.pressure ?? "standard",
+      earlier: attempt.followUpOfAttemptId ? exchangesOn(db, mock.id, rootId, attemptId) : [],
+      timeoutMs: FOLLOW_UP_DEADLINE_MS,
     }));
   } catch (err) {
     if (!(err instanceof AiError)) throw err;
+    if (Date.now() - askedAt >= FOLLOW_UP_DEADLINE_MS * 0.95) updatePlan(db, mock.id, (plan) => ({ ...plan, slowReplies: (plan.slowReplies ?? 0) + 1 }));
     return { followUp: false };
   }
-  if (!followUp) return { followUp: false };
-  db.transaction((tx) => {
-    const questionId = tx
-      .insert(questions)
-      .values({
-        text: followUp,
-        category: question.category,
-        competencies: question.competencies,
-        isSynthetic: true,
-        mockFollowUp: true,
-      })
-      .returning({ id: questions.id })
-      .get().id;
-    tx.insert(attempts)
-      .values({ questionId, sessionId: mock.id, attemptNo: 1, methodology: mock.methodology, status: "pending", followUpOfAttemptId: attemptId })
-      .run();
-  });
-  return { followUp: true };
+  return followUp ? ask(followUp) : { followUp: false };
+}
+
+/** What was said on one topic before the given attempt: the planned question, then its follow-ups. */
+function exchangesOn(db: AppDatabase, sessionId: string, rootId: string, beforeAttemptId: string): { question: string; answer: string }[] {
+  const topic = conversation(db, sessionId).filter((t) => t.attemptId === rootId || t.followUpOf === rootId);
+  const end = topic.findIndex((t) => t.attemptId === beforeAttemptId);
+  return topic.slice(0, end < 0 ? topic.length : end).map((t) => ({ question: t.question, answer: t.status === "skipped" ? "(skipped)" : (t.transcript ?? "(no answer)") }));
+}
+
+/** The planned question after the one being asked, so its audio can be made ahead; null at the end. */
+export function upcomingQuestion(db: AppDatabase, sessionId: string): string | null {
+  const mock = loadMock(db, sessionId);
+  const asked = new Set(db.select({ q: attempts.questionId }).from(attempts).where(eq(attempts.sessionId, sessionId)).all().map((a) => a.q));
+  const nextId = mock.plan.questionIds.find((id) => !asked.has(id));
+  return nextId ? (db.select({ text: questions.text }).from(questions).where(eq(questions.id, nextId)).get()?.text ?? null) : null;
 }
 
 /** Skips the current question. A skipped follow-up simply moves on. */
@@ -342,7 +503,9 @@ export async function finishMock(
 
   // A part's opening and the close are judged in the debrief, not against a question rubric.
   const prompts = new Set(mock.plan.round?.promptIds ?? []);
-  const toScore = rows.filter((r) => r.status === "answered" && !prompts.has(r.questionId));
+  // Nor is an answer the interviewer stopped halfway: it never got to its result.
+  const stopped = new Set((mock.plan.cutIns ?? []).filter((c) => c.used && c.reason === "ai").map((c) => c.attemptId));
+  const toScore = rows.filter((r) => r.status === "answered" && !prompts.has(r.questionId) && !stopped.has(r.id));
   const failed: string[] = [];
   await inBatches(toScore, 3, async (r) => {
     try {
@@ -368,6 +531,7 @@ export async function finishMock(
     answer: t.status === "skipped" ? null : t.transcript,
     isFollowUp: t.isFollowUp,
     score: t.overallScore,
+    cutShort: t.cutShort,
   }));
   const result = await writeDebrief(client, {
     methodology: mock.methodology,
@@ -377,6 +541,7 @@ export async function finishMock(
     turns: debriefTurns,
     jobBrief: jobBriefText(db, mock.roleId),
     round: roundContextLine(mock.plan),
+    pressure: mock.plan.pressure ?? "standard",
   });
   const scores = turns.map((t) => t.overallScore).filter((s): s is number => s !== null);
   const debrief: MockDebrief = {
@@ -385,6 +550,7 @@ export async function finishMock(
     strengths: result.strengths,
     fixes: result.fixes,
     competencies: result.competencies,
+    underPressure: result.underPressure,
     unscored: failed,
     model: result.model,
     writtenAt: (opts.now ?? new Date()).getTime(),
@@ -404,6 +570,10 @@ export interface ConversationTurn {
   question: string;
   category: QuestionCategory;
   isFollowUp: boolean;
+  /** The planned question's attempt this follows up on. */
+  followUpOf: string | null;
+  /** The interviewer cut this answer short, and why. */
+  cutShort: MockCutInReason | null;
   status: (typeof attempts.$inferSelect)["status"];
   transcript: string | null;
   overallScore: number | null;
@@ -425,6 +595,8 @@ export function conversation(db: AppDatabase, sessionId: string): ConversationTu
     .where(and(eq(attempts.sessionId, sessionId), inArray(attempts.status, ["pending", "answered", "scored", "skipped"])))
     .orderBy(asc(attempts.createdAt))
     .all();
+  const plan = db.select({ plan: practiceSessions.plan }).from(practiceSessions).where(eq(practiceSessions.id, sessionId)).get()?.plan;
+  const cutShort = new Map((plan?.cutIns ?? []).filter((c) => c.used).map((c) => [c.attemptId, c.reason]));
   const mains = rows.filter((r) => r.attempt.followUpOfAttemptId === null);
   const followUps = rows.filter((r) => r.attempt.followUpOfAttemptId !== null);
   const ordered = mains.flatMap((m) => [m, ...followUps.filter((f) => f.attempt.followUpOfAttemptId === m.attempt.id)]);
@@ -436,6 +608,8 @@ export function conversation(db: AppDatabase, sessionId: string): ConversationTu
     question,
     category,
     isFollowUp: a.followUpOfAttemptId !== null,
+    followUpOf: a.followUpOfAttemptId,
+    cutShort: cutShort.get(a.id) ?? null,
     status: a.status,
     transcript: a.transcript,
     overallScore: a.status === "scored" ? a.overallScore : null,

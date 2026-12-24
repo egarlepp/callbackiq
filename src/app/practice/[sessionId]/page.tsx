@@ -12,7 +12,7 @@ import { appConfig, claudeStatus, friendlyError, requireUnlocked } from "@/lib/a
 import { runningRun } from "@/lib/services/ai-runs";
 import { getLesson } from "@/lib/services/lessons";
 import { ensureCurrentAttempt, getAttemptView, getSession, sessionAttempts } from "@/lib/services/practice";
-import { getSpeechModelFor, getPracticeTimer } from "@/lib/services/settings";
+import { getSpeechModelFor, getPracticeTimer, readingVoice } from "@/lib/services/settings";
 import { transcriberStatus } from "@/lib/speech/adapter";
 
 export default async function SessionPage({
@@ -74,6 +74,7 @@ export default async function SessionPage({
   const config = appConfig();
   const speech = await transcriberStatus(config.speech, getSpeechModelFor(db, "practice"));
   const timer = getPracticeTimer(db);
+  const voice = await readingVoice(db, config.dataDir);
   const hasKey = (await claudeStatus()).ready;
   const { attempt, question } = view;
   const scoring = runningRun(db, scoreRunKey(attempt.id));
@@ -141,6 +142,7 @@ export default async function SessionPage({
           <Recorder
             warnSeconds={timer.warnSeconds}
             limitSeconds={timer.limitSeconds}
+            voice={voice}
             key={attempt.id}
             attemptId={attempt.id}
             questionText={question.text}

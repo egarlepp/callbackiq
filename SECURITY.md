@@ -168,6 +168,12 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   in `src/lib/speech/downloads.ts`, or from Handy's mirror (blob.handy.computer)
   if that fails. It must match the pinned SHA-256 and size or it is deleted. No
   request carries a token, an account or anything of yours.
+- **Interviewer voice.** Only when you press Download interviewer voice in
+  Settings, Speech: one archive (about 129 MB) is downloaded from sherpa-onnx's
+  GitHub releases into `data/models/interviewer`, and every file must match a
+  SHA-256 hash pinned in `src/lib/speech/interviewer-voice.ts` or nothing is
+  kept. No request carries anything of yours. Questions are then turned into
+  speech on this computer in a separate process, and the audio is never stored.
 - **Voice separation models.** Only when you press Download voice models in
   Settings, Speech: two model files (about 46 MB) are downloaded from
   sherpa-onnx's GitHub releases into `data/models/voices`, and each must match
@@ -226,7 +232,7 @@ the GitHub and portfolio links themselves) are never sent. (A CV's text goes to 
 | Company details (Fill details on the About card) | Company name only; web searches. The details found (what they do, HQ, website, space, founded, size, ownership, CEO) fill only empty ones; any that differ are listed for you to tick | Yes, only when you press Fill details |
 | Company research, added topics (Add to this brief) | Company name, the brief's role title, and the topics you ticked and the phrase you typed; web searches. Nothing else is sent; the new sections come back and are added to the brief | Yes, only when you press Add to this brief |
 | Interview pack highlights | The company's name, and the title and text of each item in its interview pack (documents, web pages and pasted text), up to 60,000 characters an item and 150,000 in all. Not the files themselves, your notes on the company, its people, your jobs or anything about you. The AI answers with short lines, each with the words it rests on; a quote that is not really in the pack is dropped and the line is marked to check | Yes, only when you press AI Assessment on a company's Interview pack |
-| Mock interview follow-up and debrief | Each answer and question; at the end the interview's questions, answers, scores and the role's competencies. For a mock of one round, also the round's name, kind, who it is with (as you typed it), what it tests, its parts and minutes, and its "What they judge" lines in place of the competencies. No profile facts | Yes |
+| Mock interview follow-up, interruption and debrief | Each answer and question, and for a second pushback what was said on that topic before it. With a Tough interviewer, also the text of what you have said so far, once per answer, to decide whether to cut in (the audio is turned into text on this computer and not kept). At the end the interview's questions, answers, scores and the role's competencies. For a mock of one round, also the round's name, kind, who it is with (as you typed it), what it tests, its parts and minutes, and its "What they judge" lines in place of the competencies. No profile facts | Yes |
 | Prep questions | The job brief, the round's name, interviewers' roles and the questions asked, not your answers | Yes |
 | Debrief fill-in | The round's name, its interviewers, its transcript or notes, the questions you prepared to ask in it and the length the call was booked for. Not the job brief | Yes |
 | Suggest question categories | The questions on the review screen (or the one you are adding), or the bank questions you pick under AI categories; the first 600 characters of your answer to each when there is one (on the bank, your newest interview answer, else your newest practice answer); and the names and descriptions of your question categories. The AI returns category names only | Yes, only when you press Suggest categories or Categorize on AI categories |

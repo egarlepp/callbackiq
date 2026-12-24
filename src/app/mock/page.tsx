@@ -19,6 +19,8 @@ import { claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { DEFAULT_METHODOLOGY, METHODOLOGIES } from "@/lib/db/schema";
 import { listQuestions } from "@/lib/services/bank";
 import { listMocks, MOCK_MAX_LENGTH, MOCK_MIN_LENGTH } from "@/lib/services/mock";
+import { INTERVIEWER_STYLES } from "@/lib/services/mock-style";
+import { StyleSelect } from "./style-select";
 import { roundsToMock } from "@/lib/services/mock-round";
 import { mockRoundAction } from "@/app/jobs/requirements-actions";
 import { listTargetRoles } from "@/lib/services/targeting";
@@ -40,7 +42,7 @@ export default async function MockPage({ searchParams }: { searchParams: Promise
     <>
       <PageHeader title="Mock interview">
         A full interview in one sitting: an opener, the core questions, a curveball and a closing question, read aloud one
-        after another. The interviewer may follow up on a thin answer. Nothing is scored until the end, then you get every
+        after another. You choose how hard the interviewer pushes: follow-ups, pushback, even cutting in. Nothing is scored until the end, then you get every
         answer scored and a debrief on the whole conversation.
       </PageHeader>
       {sp.error ? <Banner tone="error">{friendlyError(sp.error)}</Banner> : null}
@@ -96,11 +98,35 @@ export default async function MockPage({ searchParams }: { searchParams: Promise
                 ))}
               </select>
             </label>
-            <label className="flex items-center gap-2 pb-3 text-sm">
-              <input type="checkbox" name="followUps" defaultChecked={hasKey} disabled={!hasKey} />
-              Let the interviewer ask follow-ups
-            </label>
           </div>
+          <fieldset>
+            <legend className="mb-3"><SectionLabel className="mb-0">Interviewer</SectionLabel></legend>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {INTERVIEWER_STYLES.map((s) => (
+                <label
+                  key={s.value}
+                  className="flex cursor-pointer items-start gap-3 rounded-lg border border-line-2 p-4 text-sm has-[:checked]:border-accent has-[:checked]:bg-surface-2 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+                >
+                  <input
+                    type="radio"
+                    name="style"
+                    value={s.value}
+                    defaultChecked={s.value === (hasKey ? "standard" : "none")}
+                    disabled={!hasKey && s.value !== "none"}
+                    className="mt-1 accent-[var(--accent)]"
+                  />
+                  <span>
+                    <span className="font-bold text-ink">{s.label}</span>
+                    <span className="mt-1 block text-muted">{s.hint}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-muted">
+              Questions are read by your browser&apos;s voice until you download the natural one:{" "}
+              <Link href="/settings/speech#interviewer-voice" className="underline">Settings › Speech, Interviewer voice</Link>.
+            </p>
+          </fieldset>
           {roles.length === 0 ? (
             <p className="text-xs text-muted">
               To interview for one job, add its job description on <Link href="/jobs?tab=fit" className="underline">Jobs › Job Fit</Link> and analyze it.
@@ -109,8 +135,8 @@ export default async function MockPage({ searchParams }: { searchParams: Promise
           <div className="flex flex-wrap items-center gap-4 border-t border-line pt-5">
             <SubmitButton title="The AI plans the interview from your settings (uses your AI service)" icon={<Presentation />} pending="Planning the interview…">Start the interview</SubmitButton>
             <p className="max-w-xl text-xs text-muted">
-              Follow-ups send the question and your transcribed answer to the AI, one short call per answer, at most
-              three per interview. The debrief scores every answer (as in Practice) and makes one more call for the summary.
+              Follow-ups send the question and your transcribed answer to the AI, one short call per answer. A tough
+              interviewer also sends what you have said so far, once per answer, to decide whether to cut in. The debrief scores every answer (as in Practice) and makes one more call for the summary.
             </p>
           </div>
         </form>
@@ -145,7 +171,8 @@ export default async function MockPage({ searchParams }: { searchParams: Promise
                 date: r.date ?? <span className="text-muted">Not booked</span>,
                 shape: [r.parts ? `${r.parts} ${r.parts === 1 ? "part" : "parts"}` : null, r.questions ? `${r.questions} ${r.questions === 1 ? "question" : "questions"}` : null].filter(Boolean).join(", "),
                 go: (
-                  <form action={mockRoundAction.bind(null, r.roleId, r.stepId)}>
+                  <form action={mockRoundAction.bind(null, r.roleId, r.stepId)} className="flex items-center justify-end gap-2">
+                    <StyleSelect label={`Interviewer for ${r.name}`} hasKey={hasKey} />
                     <SubmitButton variant="secondary" icon={<Presentation />} pending="Setting up…" title={`Run a full mock of ${r.name} for ${r.job}`}>
                       Run the round
                     </SubmitButton>

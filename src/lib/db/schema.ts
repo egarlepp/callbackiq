@@ -1424,6 +1424,34 @@ export interface MockPlan {
   maxFollowUps: number;
   /** A full mock of one round of a job; absent for a mock built from the bank. */
   round?: MockRoundPlan;
+  /** How hard the interviewer pushes; absent (and on older mocks) means standard. */
+  pressure?: MockPressure;
+  /** Times the interviewer was ready to cut in, and whether they did. */
+  cutIns?: MockCutIn[];
+  /** Follow-up decisions that took too long, so the interview moved on without one. */
+  slowReplies?: number;
+}
+
+/**
+ * How the mock interviewer behaves. standard: one follow-up on a thin answer.
+ * probing: pushes back, up to twice on one answer. tough: also cuts in.
+ */
+export const MOCK_PRESSURES = ["standard", "probing", "tough"] as const;
+export type MockPressure = (typeof MOCK_PRESSURES)[number];
+
+/** Why the interviewer cut in: something in the answer (decided by the AI), or it ran past its time. */
+export type MockCutInReason = "ai" | "time";
+
+export interface MockCutIn {
+  /** The answer being cut into. */
+  attemptId: string;
+  /** What the interviewer says, which becomes the follow-up question. */
+  line: string;
+  reason: MockCutInReason;
+  /** Seconds into the answer; null until it is used. */
+  atSeconds: number | null;
+  /** False while the line was offered but the answer ended first. */
+  used: boolean;
 }
 
 /** One part of a round's agenda in a round mock, with the questions asked in it, in order. */
@@ -1462,6 +1490,8 @@ export interface MockDebrief {
   fixes: string[];
   /** Per role competency: was it shown, and by which answer (attempt id). */
   competencies: { name: string; shown: "strong" | "partial" | "missing"; attemptIds: string[]; note: string }[];
+  /** How the candidate held up to pushback and interruptions; only for a probing or tough interviewer. */
+  underPressure?: string | null;
   /** Attempts whose scoring failed; the debrief can be re-run for them. */
   unscored: string[];
   model: string | null;
