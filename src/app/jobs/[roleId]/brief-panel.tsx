@@ -307,7 +307,7 @@ export function BriefPanel({ roleId, brief, notes, open = false }: { roleId: str
       <div className="space-y-4 border-t border-line p-5">
         <p className="text-xs text-muted">
           Sent only with this job&apos;s suggested answers, mock interview follow-ups and debriefs, and thank-you drafts. It shapes relevance,
-          never claims about you: those still cite your verified facts only. Pay, the cover letter and what&apos;s in it for you are never sent.
+          never claims about you: those still cite your verified facts only. The Pay field, the cover letter and what&apos;s in it for you are never sent.
         </p>
         {size ? <ShareBar brief={brief} /> : null}
         <div className={`flex gap-2 rounded-lg px-3 py-2 text-xs ${cut ? "bg-product-soft text-ink" : "bg-surface-2 text-muted"}`}>

@@ -191,6 +191,7 @@ export const BACKUP_ONLY_TABLES: Record<string, string> = {
   offers: "what each job offered you: kept out of plain files",
   offer_asks: "what you ask for in an offer: kept out of plain files",
   offer_updates: "your notes on offer calls: kept out of plain files",
+  negotiation_practices: "your practiced pay calls: kept out of plain files",
   job_events: "job timeline, not questions or answers",
   hiring_steps: "a job's hiring process",
   round_playbooks: "your edits to what each kind of round needs",

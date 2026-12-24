@@ -49,7 +49,7 @@ More screens: [Job Pipeline](docs/screenshots/08-job-pipeline.png) with open and
 | Area | What you get |
 | --- | --- |
 | **Search everywhere** | One box, opened with **Ctrl+K** or from the header on any page. It finds people, jobs, questions, stories, facts, interview notes, transcripts and documents, and a result in a speaker-labeled transcript opens on the part where it was said. It runs on your computer, without the AI |
-| **Jobs** | **Job Pipeline** (open, saved and closed jobs apart, closed ones folded away) and **Job Fit** (how ready you are for each job description, competency by competency, with Readiness, Side by side and Matrix views). **Offers** compares what each offer is worth with your pay today, tracks when to answer, and plans what to ask for; none of it is sent to the AI. **Check your CV** compares a CV with a posting before you apply: what to change, the gaps, and what it already covers. Pause a job or a single round and its prep and reminders wait until you resume. Each company gets an icon and color |
+| **Jobs** | **Job Pipeline** (open, saved and closed jobs apart, closed ones folded away) and **Job Fit** (how ready you are for each job description, competency by competency, with Readiness, Side by side and Matrix views). **Offers** compares what each offer is worth with your pay today, tracks when to answer, plans what to ask for, and lets you practice the pay conversation out loud, on your own or with the AI as recruiter. Nothing about an offer goes to the AI unless you tick it for one practice. **Check your CV** compares a CV with a posting before you apply: what to change, the gaps, and what it already covers. Pause a job or a single round and its prep and reminders wait until you resume. Each company gets an icon and color |
 | **Job page** | The center of everything. The job's rounds as a line of chips (each opens its round's structure: what they judge and the agenda, in an order you can drag), **Prepare**, **Practice** and **Prove** cards with the job's numbers, then tabs: **Overview** (status, what the AI sees, the job calendar and audit trail), **Prep by round** (one round at a time, with prep steps for that kind of round on a board with a column per day; change the steps for one round or for every round of that kind), **Interviews**, **Artifacts** (documents, links, transcripts and cheat sheets in one list, each read beside it), **Lessons** (how your lessons went in this job's rounds and what to focus on next) and **About** (the job description, your notes and the company) |
 | **What the AI sees** | A per-job brief sent with that job's AI calls and no other job's. Read it, weigh each section Off to High, send long sections as a short digest or in full, and see where the room goes |
 | **Home and calendar** | **This week** across all jobs, **Upcoming interviews** after it, a calendar, and the Prepare, Practice and Prove loop for every job. Optional read-only calendar sync from a Google or Outlook private ICS link, with **Calendar invites** turning invites into interviews |
@@ -390,7 +390,7 @@ CallbackIQ is free for job seekers, and ideas are welcome whether or not you wri
 
 Issues are public: never paste a real transcript, CV, company, interviewer name or key into one.
 
-**Not built yet:** languages other than English, calendar export and offer comparison.
+**Not built yet:** languages other than English and calendar export.
 
 ## License
 

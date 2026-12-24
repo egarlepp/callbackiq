@@ -54,7 +54,8 @@ import { jobHolds, pausedInterviewIds, type JobHold } from "./paused-rounds";
  * calendar, and who is interviewing), pay, and files such as the cover letter.
  *
  * Pay and cover letters are sensitive. They are stored only in the encrypted
- * database and file store, never logged, and never sent to Claude.
+ * database and file store, never logged, and never sent to Claude. (An
+ * offer is separate: see negotiation.ts for the one case where its terms are.)
  */
 
 export type JobErrorCode = "JOB_NOT_FOUND" | "ROUND_NOT_FOUND" | "FILE_NOT_FOUND" | "WEB_LINK_NOT_FOUND" | "COMPANY_NOT_FOUND" | "LINK_NOT_IN_JOB";

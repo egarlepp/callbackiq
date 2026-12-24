@@ -140,7 +140,7 @@ export function NewJobForm({
       </fieldset>
 
       <p className="text-xs text-muted">
-        Everything here is encrypted on this computer. Pay, the cover letter and what&apos;s in it for you are never sent to the AI.
+        Everything here is encrypted on this computer. What you type under Pay, the cover letter and what&apos;s in it for you are never sent to the AI.
         If you already have this role at this company (from an import or a job description), the details are added to it.
       </p>
       <SubmitButton title="Encrypt and save the new job" icon={<BriefcaseBusiness />} pending="Encrypting…">

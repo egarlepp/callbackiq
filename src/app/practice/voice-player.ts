@@ -84,6 +84,10 @@ function playBrowser(text: string): Promise<boolean> {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.rate = 1;
+    // Chrome also lists voices that send the text to Google: take one that runs on this computer when there is one.
+    const local = window.speechSynthesis.getVoices().filter((v) => v.localService);
+    const lang = navigator.language || "en-US";
+    u.voice = local.find((v) => v.default) ?? local.find((v) => v.lang === lang) ?? local.find((v) => v.lang.startsWith("en")) ?? null;
     // Some browsers never report the end of a line; don't hold the interview up for it.
     const guard = setTimeout(() => end(false), 5_000 + text.length * 120);
     const end = (ok: boolean) => {

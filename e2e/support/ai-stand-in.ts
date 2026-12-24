@@ -41,6 +41,9 @@ export const SUGGESTED_SENTENCE = "Here is how I would open that story.";
 
 const SUGGESTION: SuggestionOutput = { sentences: [{ text: SUGGESTED_SENTENCE, factRefs: [], gap: null, framing: true, part: null }] };
 
+export const RECRUITER_LINE = "I hear you. What are you basing that on?";
+export const SAY_INSTEAD = "What would need to be true to get there?";
+
 /** One fixed answer per kind of request, told apart by how the app's prompt starts. */
 function answerFor(system: string): unknown {
   if (system.startsWith("You extract interview questions")) return EXTRACTED;
@@ -49,6 +52,9 @@ function answerFor(system: string): unknown {
     return { dimensions: keys.map((key) => ({ key, score: 4, rationale: SCORE_RATIONALE, fix: "" })), redFlags: [] };
   }
   if (system.startsWith("You are an interview coach writing")) return SUGGESTION;
+  if (system.startsWith("You play a recruiter")) return { line: RECRUITER_LINE, done: false };
+  if (system.startsWith("You coach a candidate after a practice call"))
+    return { checks: [{ key: "want-job", result: "yes", quote: "I want to join", note: "You opened with it." }], keep: "You opened warmly.", fix: "Wait after they say no.", say: SAY_INSTEAD };
   return undefined;
 }
 

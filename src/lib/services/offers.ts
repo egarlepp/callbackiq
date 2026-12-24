@@ -13,7 +13,8 @@ import { getSetting, setSetting } from "./settings";
 /*
  * Offers: what each job offered, what the user asks for, and what happened.
  * Everything here is private: it stays in the encrypted database, is never
- * logged, and no part of it is sent to the AI.
+ * logged, and nothing in this file sends any of it to the AI. The one call that
+ * can carry terms and asks is a negotiation practice (negotiation.ts).
  */
 
 const MESSAGES = {
