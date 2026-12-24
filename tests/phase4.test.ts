@@ -59,7 +59,7 @@ describe("grouped navigation", () => {
     expect(NAV).toHaveLength(6);
     const hrefs = headerLinks().map((l) => l.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
-    for (const href of ["/guide", "/import", "/profile", "/companies", "/questions", "/practice", "/mock", "/library", "/library/drill", "/progress", "/stories", "/patterns", "/rubrics", "/settings", "/cheat-sheets", "/questions-to-ask", "/thank-you-notes", "/lessons", "/jobs", "/jobs/calendar"]) {
+    for (const href of ["/guide", "/import", "/profile", "/companies", "/questions", "/practice", "/mock", "/library", "/library/drill", "/progress", "/stories", "/patterns", "/next-round", "/rubrics", "/settings", "/cheat-sheets", "/questions-to-ask", "/thank-you-notes", "/lessons", "/jobs", "/jobs/calendar"]) {
       expect(hrefs).toContain(href);
     }
     expect(NAV.filter(isGroup).map((g) => g.label)).toEqual(["Jobs", "Interviews", "Questions", "Calibrate", "Practice"]);
@@ -75,7 +75,7 @@ describe("grouped navigation", () => {
       ["After the call", ["Imports", "Thank-you notes", "Lessons learned"]],
     ]);
     expect(menu("Questions")).toEqual([["What they ask", ["Question bank", "Categories", "Patterns"]], ["What you answer", ["My best answers", "Stories"]]]);
-    expect(menu("Calibrate")).toEqual([["Where you stand", ["Story map"]], ["Trust the scores", ["Scoring"]]]);
+    expect(menu("Calibrate")).toEqual([["Where you stand", ["Story map", "Next round"]], ["Trust the scores", ["Scoring"]]]);
     expect(menu("Practice")).toEqual([["Easiest first", ["Drill", "Practice out loud", "Mock interview"]], ["How it's going", ["Progress"]]]);
   });
 

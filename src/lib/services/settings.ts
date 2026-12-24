@@ -35,11 +35,12 @@ const SETTINGS_MESSAGES: Record<SettingsError["code"], string> = {
   UNREADABLE_MODEL: "The speech engine could not read that file. It may be incomplete or a format it does not support.",
 };
 
-function getSetting(db: AppDatabase, key: string): string | null {
+/** One raw value from app_settings. Each setting has its own typed reader; use this only to write one. */
+export function getSetting(db: AppDatabase, key: string): string | null {
   return db.select({ value: appSettings.value }).from(appSettings).where(eq(appSettings.key, key)).get()?.value ?? null;
 }
 
-function setSetting(db: AppDatabase, key: string, value: string | null): void {
+export function setSetting(db: AppDatabase, key: string, value: string | null): void {
   if (value === null) {
     db.delete(appSettings).where(eq(appSettings.key, key)).run();
     return;

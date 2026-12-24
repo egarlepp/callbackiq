@@ -523,6 +523,10 @@ export const jobEvents = sqliteTable(
  * mock sessions). Rounds hold the interview dates shown on the calendar.
  */
 
+/** "skip" leaves the interview out of the comparison. No CHECK constraint, so adding a value needs no migration. */
+export const ROUND_RESULTS = ["passed", "not_passed", "skip"] as const;
+export type RoundResult = (typeof ROUND_RESULTS)[number];
+
 /**
  * One scheduled interview for a job. Dates are the user's local calendar date
  * (YYYY-MM-DD) and an optional local time (HH:MM), kept as text so a date
@@ -586,6 +590,8 @@ export const interviewRounds = sqliteTable(
     couldHaveAsked: text("could_have_asked", { mode: "json" }).$type<CouldHaveAsked[]>(),
     /** Questions asked in this call that the user attached to a likely question by hand, or marked as not the same. */
     questionMatches: text("question_matches", { mode: "json" }).$type<QuestionMatch[]>(),
+    /** How the interview went, set by the user where the reading from the job's own dates and outcome is wrong. Null: read from those. */
+    result: text("result", { enum: ROUND_RESULTS }),
     createdAt: createdAt(),
   },
   (t) => [index("interview_rounds_role_idx").on(t.roleId), index("interview_rounds_date_idx").on(t.date)],

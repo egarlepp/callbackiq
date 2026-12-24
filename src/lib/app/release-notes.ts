@@ -27,6 +27,45 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.83.0",
+    date: "2026-12-24",
+    summary: "Automatic backups to a folder you pick, and a reminder when you don't have one.",
+    groups: [
+      {
+        area: "Settings, Backup and export",
+        items: [
+          "Automatic backups: pick a folder once and the app saves an encrypted copy there every day, every 3 days or every week while it is unlocked",
+          "Choose another drive or a folder OneDrive, Google Drive, Dropbox or iCloud syncs. The app offers the ones it finds and warns you if the folder is on the same drive as your data",
+          "Every copy is checked after it is written, and only the newest 7, 14 or 30 are kept",
+          "Restore an automatic copy the same way as one you download",
+        ],
+      },
+      {
+        area: "Home",
+        items: [
+          "A line at the top tells you when you have no backup, when the last one is a week old, or when automatic backups have stopped working and why",
+        ],
+      },
+    ],
+  },
+  {
+    version: "1.82.0",
+    date: "2026-12-24",
+    summary: "See what the rounds you passed had in common.",
+    groups: [
+      {
+        area: "Calibrate, Next round",
+        items: [
+          "A new page puts the interviews that led to another step beside the ones that didn't: your scores, answer length, fillers, hedges, figures, lessons followed and the stories you told",
+          "Every line shows both averages, how many interviews are behind them, a dot per interview, and how often luck alone would look the same. With fewer than 3 interviews on a side it says there are too few to tell",
+          "Compare every round together, or one kind of round at a time",
+          "Whether you passed is read from the job: a later interview or an offer means yes. Where that is wrong, set Passed, Not passed or Don't count it",
+          "Worked out on your computer; nothing is sent to the AI",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.81.0",
     date: "2026-12-23",
     summary: "See what each interviewer likely cares about and what you have in common.",
