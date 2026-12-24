@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AiError } from "@/lib/ai/client";
 import { startBackgroundRun, trackRun } from "@/lib/app/background-runs";
-import { agoLabel, belongsTo, elapsedLabel, newlyFinished, openHref, pathOf, pillState, shouldRefresh, splitRuns, type RunNotice } from "@/lib/app/run-notices";
+import { agoLabel, belongsTo, elapsedLabel, newlyFinished, openHref, pathOf, pillState, shouldRefresh, splitRuns, watchRun, type RunNotice } from "@/lib/app/run-notices";
 import { AppRuntime } from "@/lib/app/runtime";
 import { loadConfig } from "@/lib/config";
 import { aiRuns } from "@/lib/db/schema";
@@ -187,8 +187,18 @@ describe("run notices", () => {
     expect(shouldRefresh("/companies/c1", ended)).toBe(true);
     expect(shouldRefresh("/jobs/j1", ended)).toBe(false);
     // A notice already finished on the first poll is not "newly" finished.
-    expect(newlyFinished([], after)).toEqual([]);
+    expect(newlyFinished(null, after), "the first look has nothing to compare with").toEqual([]);
+    expect(newlyFinished(after, after)).toEqual([]);
+    expect(newlyFinished([], after), "a run that started and ended between two looks").toEqual(after.filter((r) => r.status !== "running"));
     expect(shouldRefresh("/cheat-sheets/s1", [n("c", "done", "/cheat-sheets", "/cheat-sheets/s1?ok=x")])).toBe(true);
+  });
+
+  it("leaves a run to the page that waits for it", () => {
+    const ended = [n("score", "done", "/practice/p1", "/practice/attempts/a1")];
+    const stop = watchRun("score");
+    expect(shouldRefresh("/practice/p1", ended)).toBe(false);
+    stop();
+    expect(shouldRefresh("/practice/p1", ended)).toBe(true);
   });
 
   it("formats elapsed time and paths", () => {

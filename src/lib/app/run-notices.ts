@@ -38,15 +38,33 @@ export function pathOf(href: string): string {
   return href.split(/[?#]/)[0] || "/";
 }
 
-/** Runs that were running in `before` and have finished in `after`. */
-export function newlyFinished(before: readonly RunNotice[], after: readonly RunNotice[]): RunNotice[] {
-  const wasRunning = new Set(before.filter((r) => r.status === "running").map((r) => r.id));
-  return after.filter((r) => r.status !== "running" && wasRunning.has(r.id));
+/**
+ * Runs that finished between two looks, including a quick one that started and
+ * ended in between. `before` is null on the first look, when nothing is news.
+ */
+export function newlyFinished(before: readonly RunNotice[] | null, after: readonly RunNotice[]): RunNotice[] {
+  if (!before) return [];
+  const alreadyFinished = new Set(before.filter((r) => r.status !== "running").map((r) => r.id));
+  return after.filter((r) => r.status !== "running" && !alreadyFinished.has(r.id));
+}
+
+const watchedByPage = new Set<string>();
+
+/**
+ * For a page that waits for its own run and opens the result itself: the header
+ * then leaves that run's end to the page, because a refresh would replace the
+ * waiting page before it could open anything. Returns how to give the run back.
+ */
+export function watchRun(runId: string): () => void {
+  watchedByPage.add(runId);
+  return () => {
+    watchedByPage.delete(runId);
+  };
 }
 
 /** Whether a page should reload its data now: a run that belongs to it has just finished. */
 export function shouldRefresh(pathname: string, finished: readonly RunNotice[]): boolean {
-  return finished.some((r) => pathOf(r.href) === pathname || (r.resultHref !== null && pathOf(r.resultHref) === pathname));
+  return finished.some((r) => !watchedByPage.has(r.id) && belongsTo(r, pathname));
 }
 
 /** Running runs, then finished notices, each newest first. */
