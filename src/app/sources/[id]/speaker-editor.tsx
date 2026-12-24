@@ -26,6 +26,7 @@ import { useRouter } from "next/navigation";
 import {
   Fragment,
   type ReactNode,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -86,6 +87,7 @@ export function SpeakerEditor({
   timesAction,
   sections,
   initialSection,
+  initialPart,
   slotEndMs,
   clipUrl,
   people,
@@ -107,6 +109,8 @@ export function SpeakerEditor({
   sections?: readonly { title: string; startPart: number }[];
   /** A section to show on its own when the page opens (a link from the run of show). */
   initialSection?: number;
+  /** A part to bring into view and outline (a link from Search everywhere). */
+  initialPart?: number;
   /** When the call was planned to end (the run of show's total), in ms. Parts after it are marked over time. */
   slotEndMs?: number | null;
   /** Where to fetch a few seconds of the recording (add ?at=ms), when there is one and the parts have real times. */
@@ -299,6 +303,17 @@ export function SpeakerEditor({
         ?.scrollIntoView({ block: "center", behavior: "smooth" }),
     );
   };
+
+  // A search result opens the page on the part that matched.
+  useEffect(() => {
+    if (initialPart === undefined) return;
+    const frame = requestAnimationFrame(() =>
+      listRef.current
+        ?.querySelector(`[data-part="${initialPart}"]`)
+        ?.scrollIntoView({ block: "center" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [initialPart]);
 
   const apply = (next: SpeakerState) => {
     if (next === state) {
@@ -849,7 +864,7 @@ export function SpeakerEditor({
                 <li
                   data-part={i}
                   className={
-                    i === current
+                    i === (current ?? initialPart)
                       ? "-mx-2 rounded-lg px-2 py-1 ring-2 ring-accent"
                       : undefined
                   }

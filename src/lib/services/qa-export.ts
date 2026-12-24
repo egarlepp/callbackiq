@@ -224,6 +224,12 @@ export const BACKUP_ONLY_TABLES: Record<string, string> = {
   role_work_categories: "role structures",
   ai_runs: "background run log",
   ai_last_runs: "background run log",
+  search_index: "Search everywhere's index: built from the other tables, so backups carry it empty",
+  search_index_data: "part of the search index",
+  search_index_idx: "part of the search index",
+  search_index_content: "part of the search index",
+  search_index_docsize: "part of the search index",
+  search_index_config: "part of the search index",
   __drizzle_migrations: "database version",
 };
 

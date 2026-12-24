@@ -88,10 +88,10 @@ export default async function SourcePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; saved?: string; moved?: string; unlinked?: string; section?: string; learned?: string; fixed?: string; suggested?: string; kept?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string; moved?: string; unlinked?: string; section?: string; part?: string; learned?: string; fixed?: string; suggested?: string; kept?: string }>;
 }) {
   const { id } = await params;
-  const { error, saved, moved, unlinked, section, learned, fixed, suggested, kept } = await searchParams;
+  const { error, saved, moved, unlinked, section, part, learned, fixed, suggested, kept } = await searchParams;
   const ctx = await requireUnlocked();
   const row = getSource(ctx.database.db, id);
   if (!row) notFound();
@@ -299,6 +299,7 @@ export default async function SourcePage({
                 clipUrl={hasRecording && transcriptTimes(doc.speakers.parts).exact ? `/api/sources/${id}/clip` : null}
                 people={sourcePeople(ctx.database.db, id).map((p) => ({ id: p.id, name: p.name }))}
                 initialSection={section !== undefined && /^\d+$/.test(section) ? Number(section) : undefined}
+                initialPart={part !== undefined && /^\d+$/.test(part) ? Number(part) : undefined}
                 timesAction={
                   hasRecording && !transcriptTimes(doc.speakers.parts).exact ? (
                     <form action={timesFromRecordingAction.bind(null, id)}>

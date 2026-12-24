@@ -10,6 +10,7 @@ import { wipe } from "../vault/crypto";
 import { VaultError } from "../vault/errors";
 import { KEYFILE_NAME } from "../vault/keyfile";
 import { tempDir } from "../vault/temp";
+import { clearSearchIndex } from "../search/search-index";
 import { deriveKeys, unlockWithPassphrase, unlockWithRecoveryKey } from "../vault/vault";
 import { BACKUP_EXTENSION } from "./constants";
 import { readTar, TarError, TarWriter, type EntrySink, type WrittenEntry } from "./tar";
@@ -154,6 +155,10 @@ export async function createBackup(opts: {
   // The file list is read after the snapshot: a file added in between is an
   // orphan (harmless); a file the snapshot refers to cannot have been removed
   // yet, because removals delete the row first.
+  //
+  // The search index repeats text that is already in the other tables, so it is
+  // emptied first to keep the backup small. The next search builds it again.
+  clearSearchIndex(opts.sqlite);
   opts.sqlite.prepare("VACUUM INTO ?").run(snapshot);
   const migrations = appliedMigrations(opts.sqlite);
   const header: BackupHeader = {
