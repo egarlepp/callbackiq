@@ -74,6 +74,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     tips: [
       "The recovery key is the only way back in if you forget the passphrase.",
       "The app locks after 30 minutes idle and on every restart. Lock in the header locks it now.",
+      "Your data lives only on this computer. Under Settings, Backup and export, turn on Automatic backups and pick a folder on another drive, or one a cloud service syncs.",
     ],
   },
   {
@@ -155,6 +156,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     tips: [
       "Add company, role and interviewer: questions are tagged with them.",
       "Set each question's category during review; it decides which rubric scores it.",
+      "Find anything again with Ctrl+K (Cmd+K on a Mac), or Search in the header: people, questions, notes and the words in a transcript. It needs no AI.",
     ],
   },
   {
@@ -280,8 +282,9 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     needs: "3 questions for the role",
     href: "/mock",
     action: "Start a mock interview",
-    what: "Five to eight questions in a realistic order, up to three follow-ups, then one score and a debrief.",
+    what: "Five to eight questions in a realistic order, then one score and a debrief. You pick the interviewer: Questions only, Standard, Probing (pushes back) or Tough (also cuts in when you ramble).",
     tips: [
+      "Settings, Speech has a free natural voice (129 MB) that reads the questions on this computer.",
       "Needs at least three questions in your bank for the role you pick.",
       "To rehearse one coming round, press Run a full mock of this round under Prep by round: its parts run in order, each with a clock.",
     ],
@@ -297,7 +300,10 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     href: "/progress",
     action: "Open Progress",
     what: "Practice, Progress shows weekly score and delivery trends across practice and mock interviews.",
-    tips: ["Go back to the story map when a competency stays weak."],
+    tips: [
+      "Go back to the story map when a competency stays weak.",
+      "Calibrate, Next round compares the interviews that led to another step with the ones that didn't. It says so when there are too few to tell.",
+    ],
   },
   {
     id: "debrief",
@@ -314,6 +320,23 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
       "Tick the box to import what they asked as notes, then extract the questions into your bank.",
       "Debriefs feed the job's brief, so the next round's feedback and mock interviews build on them.",
       "Every note is listed under Interviews, Thank-you notes. Copy it into your own mail and mark it sent; the app sends nothing.",
+    ],
+  },
+  {
+    id: "offer",
+    section: "use",
+    p: "prove",
+    title: "Compare offers and negotiate",
+    short: "Offers",
+    unlocks: "Offers side by side, their deadlines, and practice for the pay conversation.",
+    needs: "An offer",
+    href: "/jobs/offers",
+    action: "Open Offers",
+    what: "Every job has an Offer tab: write down what they offer there. Offers compares the first year with your pay today, warns when a deadline comes before an interview you still have, and keeps what you will ask for and why. Practice negotiating lets you say it out loud first, on your own or with the AI as recruiter.",
+    tips: [
+      "Nothing about an offer goes to the AI unless you tick it for one practice. Your lowest and target numbers, and your pay today, are never sent.",
+      "Totals are before tax, with no cost-of-living adjustment.",
+      "When you answer, set the job's outcome so the offer comes off Home.",
     ],
   },
 ];
@@ -377,6 +400,7 @@ export function guideProgress(input: GuideSnapshot): GuideStepView[] {
         };
       case "insights":
       case "progress":
+      case "offer":
         return { state: "anytime", status: null };
       case "calibrate":
         return s.calibrationPassed ? { state: "done", status: "Agreement check passed" } : { state: "optional", status: "Scores show as Uncalibrated" };

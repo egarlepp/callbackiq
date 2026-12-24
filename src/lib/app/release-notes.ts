@@ -27,6 +27,27 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.89.2",
+    date: "2026-12-24",
+    summary: "The Guide, the full guide and the README pictures match the app again.",
+    groups: [
+      {
+        area: "Guide",
+        items: [
+          "New step: Compare offers and negotiate",
+          "Tips for automatic backups, searching everything with Ctrl+K, the interviewer you pick for a mock interview, and Next round",
+        ],
+      },
+      {
+        area: "Full guide and README",
+        items: [
+          "The cost table now covers checking your CV, matching likely questions, practicing a negotiation, naming speakers and other newer AI features",
+          "New pictures of every screen shown, and one of Offers",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.89.1",
     date: "2026-12-24",
     summary: "Offers are easy to find.",

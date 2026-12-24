@@ -89,7 +89,7 @@ describe("in-app guide", () => {
       finishedMocks: 1,
       calibrationPassed: true,
     });
-    expect(Object.entries(finished).filter(([, s]) => s !== "done").map(([id]) => id)).toEqual(["insights", "progress"]);
+    expect(Object.entries(finished).filter(([, s]) => s !== "done").map(([id]) => id)).toEqual(["insights", "progress", "offer"]);
   });
 
   it("asks for a debrief after each past interview", () => {
@@ -134,7 +134,7 @@ describe("guide progress helpers", () => {
 
   it("counts only required steps toward done", () => {
     const counts = guideCounts(steps);
-    expect(counts.required).toBe(GUIDE_STEPS.length - 4);
+    expect(counts.required).toBe(GUIDE_STEPS.length - 5);
     expect(counts.done).toBe(2);
     expect(counts.warn).toBe(3);
     expect(counts.optional).toBe(2);

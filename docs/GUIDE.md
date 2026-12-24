@@ -701,6 +701,9 @@ job also sets its company.
   names the step to do first, with **Mark done** and what comes next. A finished day folds into a
   thin strip; click it to open it again. The **Show** pills pick out one kind of step: Kind,
   Document, Yours or Every round. A round not booked yet has no board until it has a date.
+  - A step whose date has passed shows as **Do now**; it only turns **Overdue** once the interview is
+    less than 24 hours away, since invites often arrive a day or two ahead. Debrief and thank-you
+    notes are overdue once their own date passes.
   - Steps the app can see (a cheat sheet for the interview, a practice answer, a debrief) tick
     themselves; tick the rest by hand. Job-wide steps (your CV, the job description, the company
     brief) count once, on the job's first booked round.
@@ -708,17 +711,6 @@ job also sets its company.
     add your own. **Reset to the typical steps** undoes that and keeps your ticks. **Use these for
     every round of that kind** saves the days, the order and the steps you added or took off for
     every job; **Roles**, Rounds shows what is saved for a kind and can clear it.
-- **Pause a round or a whole job.** When a process stalls, press the pause button beside the round's
-  name, or the one at the top of the job's page or beside its stage in the jobs tables. A paused
-  round or job keeps everything, including its dates, shows **Paused** and for how long, and stops
-  counting as coming up or asking for prep. Press it again to resume; booking a paused round
-  resumes it too.
-- **The rounds timeline.** Under **Prep by round**, a line below the rounds is solid up to where you
-  are now, with a symbol for each completed, active, paused, booked or skipped round. Finished
-  rounds shrink; hover over one for when it started and was completed.
-  A step whose date has passed shows as **Do now**; it only turns **Overdue** once the interview is
-  less than 24 hours away, since invites often arrive a day or two ahead. Debrief and thank-you
-  notes are overdue once their own date passes.
 - **What the AI sees.** Each job has a brief that is sent with that job's AI calls and no other
   job's: the role and next interview, the job description's competencies, the company research,
   your debriefs (newest first, including what went well), **Interviews: what they asked**, **Who
@@ -1719,6 +1711,7 @@ nothing per use. The table assumes Claude.
 | Ask AI too (Similar facts on Profile) | The type and text of your profile facts | Small, one request |
 | Mock interview | Each answer to decide on a follow-up (a Tough interviewer adds one short call per answer to decide whether to cut in), then everything for the debrief | Larger, per interview |
 | Company brief | Company name and role title; up to 5 web searches | About $0.05 for searches plus tokens |
+| Check your CV against a posting | The CV's text with email, phone and links removed (your name and employers stay), the job's title, company and description, and your verified facts | Small to medium, per CV and job |
 | Interview pack, AI Assessment | The company's name and the pack's text | Small to medium, once per pack |
 | Cheat sheet, Generate | Company name, role title, round name, each interviewer's name, title and current public role and any sections you added (with your own section's title and request) for up to 12 web searches, up to 6 more for added sections; then the job's brief, the interview and its stage, interviewer profiles, verified facts, verified best answers, what you said in this job's earlier interviews (pay talk removed) and the research; then the finished lines about you for a small check | About $1.20 to $1.70 the first time, about $0.40 when research is reused, about $0.60 when only a new interviewer is searched |
 | Cheat sheet structure, Update (job or role page) | The role, industry, level and hands-on share you chose, your specification, the current structure lines, the job's title and competencies (on a role, its name) | Small, one request |
@@ -1726,10 +1719,15 @@ nothing per use. The table assumes Claude.
 | Read GitHub or Read portfolio (Profile) | The text read from your public GitHub profile or portfolio page | Small to medium, once per import |
 | Interviewer LinkedIn PDF | The profile text with email, phone and links removed | A few cents |
 | Read with AI (Who you're meeting, and after each LinkedIn PDF) | The person's saved summary, role and what they shared about work, and your verified facts | Small, per person |
+| Match with AI (likely questions on an interview) | The job description, the round and its plan, each interviewer's role, title and LinkedIn summary, and questions really asked before; not your answers | Small to medium, per match |
+| Find personal details with AI (on an interview) | The transcript or notes, with the round's, company's and people's names | Small to medium, per interview |
 | Prompt pack | Nothing from the app: you paste it into claude.ai yourself | No API cost |
 | Agreement check | The answers you graded, scored again | Medium, each run |
 | Thank-you drafts | The job's brief, the interview name and date, interviewer names, your debrief notes | Small, per interview |
 | Debrief, Fill in from the transcript | The interview's name, its interviewers and its transcript or notes | Small to medium, per interview |
+| Practice negotiating, with the AI as recruiter | The job title and company, the call you picked and what you say; the offer's terms, your asks and that you have another offer only if you tick them. On your own sends nothing | Small, up to five replies and a debrief |
+| Who said what, naming the speakers | The transcript, with the company, job title, round and the panel's names, roles and titles | Small to medium, per transcript |
+| Adapt from documents (a round's requirements) | The round's details and your notes on it, and the documents attached to that round | Small to medium, per round |
 | Rounds, Ask the AI to read the process | The job's rounds, its transcripts and notes, your debriefs' next steps and any text you paste | Small to medium, per read |
 | Suggest prep questions | The job's brief, the round's name, interviewers' roles and the questions asked (not your answers) | Small, per interview |
 | Draft best answers (on an interview) | Each question, your answer and your verified facts | Small, per question |
@@ -1739,10 +1737,12 @@ nothing per use. The table assumes Claude.
 | AI answers (Question bank) | The ticked questions and your verified facts | Small, per question |
 | Draft stories | Your best answers that have no story yet | Small to medium, per run |
 | Check a call against your lessons | Your lessons and the call's transcript | Small to medium, per call |
+| Look deeper with AI (Possible lessons) | Your own answers from up to six recent labeled calls, and your lessons' headlines | Medium, per run |
+| Write digests (What the AI sees) | One long debrief, question list or research brief of one job per digest | Small, per digest |
 | Dig deeper, or Fill details, on a company | The company's name and the topic; web searches | Searches plus tokens |
 
-[SECURITY.md](../SECURITY.md#what-is-sent-to-the-ai) has the complete list, with exactly what each
-one sends.
+These are the main ones. [SECURITY.md](../SECURITY.md#what-is-sent-to-the-ai) has the complete list,
+with exactly what each one sends.
 
 When a practice session, mock interview or thank-you draft is for a job, that job's brief (see
 Step 1, "What the AI sees") goes with it. Scoring itself never gets the brief, so scores stay
@@ -1755,7 +1755,7 @@ tokens, and a **By feature** table of what the money went on. Every run is liste
 feature, job, model, tokens, web searches, duration and estimated cost; filter by month and
 feature, and **Export CSV**. Set an optional monthly warning amount and the page tells you at 80%
 and when the month's estimate reaches it; nothing is blocked. The log keeps counts only, never
-what you or Claude wrote. Costs are estimates at Anthropic's list prices when each run happened;
+what you or the AI wrote. Costs are estimates at Anthropic's list prices when each run happened;
 plan credits or discounts change what you are billed, so your actual bill is on the
 [Console usage page](https://console.anthropic.com/usage).
 
@@ -1764,7 +1764,7 @@ plan credits or discounts change what you are billed, so your actual bill is on 
 - **Stays on your computer, encrypted:** the database, every uploaded file and recording, your notes,
   briefs, cheat sheets, job details (pay, cover letters, interview dates), the AI usage log,
   your AI service keys and calendar links. Audio is never sent anywhere when a local speech model is set up.
-- **Sent to the AI, only when you press the button for it:** the text listed in the table above.
+- **Sent to the AI, only when you press the button for it:** the text a feature needs; the main ones are in the table above.
   For Claude, Anthropic handles it under its API data-retention policy. [SECURITY.md](../SECURITY.md#what-is-sent-to-the-ai)
   lists every AI call and marks which are optional.
 - **Sent to another AI service, only if you add one:** the text of the tasks you give to it, under
