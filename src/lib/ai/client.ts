@@ -57,6 +57,8 @@ export interface StructuredRequest<S extends z.ZodType> {
   schema: S;
   effort?: Effort;
   maxTokens?: number;
+  /** Give up after this long, without retrying: for a call the user is waiting on. Default REQUEST_TIMEOUT_MS. */
+  timeoutMs?: number;
 }
 
 export interface StructuredResult<T> {
@@ -305,9 +307,12 @@ export class ClaudeClient {
       const tokens: RequestTokens = { ...u, cacheWrite5mTokens: 0, cacheWrite1hTokens: 0, webSearches: 0 };
       tally.addTokens(connectionModelLabel(connection.name, model), tokens, connection.local ? 0 : null);
     };
+    const startedAt = Date.now();
+    // With a deadline, the second try gets only what is left of it.
+    const left = () => (req.timeoutMs ? Math.max(1, req.timeoutMs - (Date.now() - startedAt)) : REQUEST_TIMEOUT_MS);
     for (let attempt = 0; ; attempt += 1) {
       try {
-        const result = await compatStructured(compat, { system: req.system, input: req.input, schema: req.schema, timeoutMs: REQUEST_TIMEOUT_MS }, this.fetchImpl);
+        const result = await compatStructured(compat, { system: req.system, input: req.input, schema: req.schema, timeoutMs: left() }, this.fetchImpl);
         record(result.model, result.usage);
         const parsed = req.schema.safeParse(result.json);
         if (parsed.success) {
@@ -341,7 +346,7 @@ export class ClaudeClient {
         output_config: { effort: req.effort ?? "high", format: betaZodOutputFormat(req.schema) },
       },
       // An explicit timeout lets large non-streaming calls (long transcripts) through the SDK's 10-minute guard.
-      { timeout: REQUEST_TIMEOUT_MS },
+      req.timeoutMs ? { timeout: req.timeoutMs, maxRetries: 0 } : { timeout: REQUEST_TIMEOUT_MS },
       );
     } catch (err) {
       tally.failedRequest();

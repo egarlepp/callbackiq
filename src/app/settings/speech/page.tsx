@@ -1,8 +1,10 @@
-import { AudioLines, Check, Download, GitCompareArrows, ListChecks, Mic, Trash2, X } from "lucide-react";
+import { AudioLines, Check, Volume2, Download, GitCompareArrows, ListChecks, Mic, Trash2, X } from "lucide-react";
 import {
   cancelSpeechDownloadAction,
+  downloadInterviewerVoiceAction,
   downloadSpeechModelAction,
   downloadVoiceModelsAction,
+  removeInterviewerVoiceAction,
   removeSpeechModelAction,
   removeVoiceModelsAction,
   saveSpeechChoicesAction,
@@ -13,6 +15,8 @@ import { DownloadProgress } from "./download-progress";
 import { downloadStates, findSpeechDownload, isSpeechDownloadRunning, SPEECH_DOWNLOADS } from "@/lib/speech/downloads";
 import { parsePageSize } from "@/lib/questions/bank-view";
 import { VOICE_MODELS, VOICE_MODELS_MB, voiceModelStatus } from "@/lib/speech/voices";
+import { INTERVIEWER_VOICE_MODEL, INTERVIEWER_VOICES, interviewerVoiceInstalled } from "@/lib/speech/interviewer-voice";
+import { InterviewerVoiceForm } from "./interviewer-voice-form";
 import { SpeechCompare, type CompareChoice } from "./speech-compare";
 import { SpeechTest } from "./speech-test";
 import { SpeechRunsCard } from "./speech-runs";
@@ -33,6 +37,7 @@ import {
 import { SettingsShell } from "../settings-nav";
 import { appConfig, requireUnlocked } from "@/lib/app/server";
 import {
+  getInterviewerVoice,
   getPickedSpeechModel,
   getSpeechUseModels,
   listSpeechModels,
@@ -91,6 +96,7 @@ export default async function SpeechSettingsPage({
     error?: string;
     saved?: string;
     voicesRemoved?: string;
+    voiceSaved?: string;
     modelRemoved?: string;
     runsMonth?: string;
     runsKind?: string;
@@ -99,7 +105,7 @@ export default async function SpeechSettingsPage({
   }>;
 }) {
   const params = await searchParams;
-  const { error, saved, voicesRemoved, modelRemoved, runsPage, runsSize } = params;
+  const { error, saved, voicesRemoved, voiceSaved, modelRemoved, runsPage, runsSize } = params;
   const thisMonth = monthKey(new Date());
   const runFilter = parseSpeechRunFilter(params);
   const ctx = await requireUnlocked();
@@ -130,6 +136,7 @@ export default async function SpeechSettingsPage({
   const handyDir = defaultHandyModelDirs()[0] ?? "";
   const modelsDir = `${config.dataDir}/models`;
   const voices = await voiceModelStatus(config.dataDir);
+  const speaker = { ...getInterviewerVoice(ctx.database.db), installed: await interviewerVoiceInstalled(config.dataDir) };
   const downloads = downloadStates(config.dataDir, models);
   const removedModel = modelRemoved ? findSpeechDownload(modelRemoved) : undefined;
   const sourceText =
@@ -447,6 +454,36 @@ export default async function SpeechSettingsPage({
             </div>
           </Card>
         </div>
+        <Card id="interviewer-voice" title="Interviewer voice" icon={<Volume2 />}>
+          {voiceSaved ? <Banner tone="ok">Voice saved. Your next question uses it.</Banner> : null}
+          <p className="text-sm text-text">
+            A natural voice that reads the questions in mock interviews and practice, instead of the browser&apos;s
+            robotic one. It is made on this computer, so it is free and no question is sent anywhere. If it ever
+            fails, the browser&apos;s voice takes over.
+          </p>
+          <p className="mt-2 text-sm text-muted">
+            {INTERVIEWER_VOICE_MODEL.label}, about {INTERVIEWER_VOICE_MODEL.megabytes} MB, {INTERVIEWER_VOICE_MODEL.license} license.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            {speaker.installed ? (
+              <>
+                <Chip tone="people">Downloaded</Chip>
+                <InterviewerVoiceForm voices={INTERVIEWER_VOICES} current={speaker.source === "browser" ? "browser" : String(speaker.voice)} />
+                <form action={removeInterviewerVoiceAction}>
+                  <SubmitButton variant="danger" title="Delete the interviewer voice from this computer; the browser's voice reads questions again" icon={<Trash2 />} pending="Deleting…">
+                    Delete voice
+                  </SubmitButton>
+                </form>
+              </>
+            ) : (
+              <form action={downloadInterviewerVoiceAction}>
+                <SubmitButton title={`Download the interviewer voice (about ${INTERVIEWER_VOICE_MODEL.megabytes} MB) from sherpa-onnx's GitHub releases into the CallbackIQ models folder, checking every file's checksum`} icon={<Download />} pending="Starting…">
+                  Download interviewer voice ({INTERVIEWER_VOICE_MODEL.megabytes} MB)
+                </SubmitButton>
+              </form>
+            )}
+          </div>
+        </Card>
         <Card id="compare" title="Compare models" icon={<GitCompareArrows />}>
           <p className="mb-4 text-sm text-text">
             Not sure which model hears you best? Run the same clip of one of

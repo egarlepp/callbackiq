@@ -8,6 +8,7 @@ import {
   interviewRounds,
   roles,
   METHODOLOGIES,
+  MOCK_PRESSURES,
   practiceSessions,
   questions,
   type MockPlan,
@@ -37,6 +38,7 @@ export const startRoundMockSchema = z.object({
   stepId: z.string().uuid(),
   methodology: z.enum(METHODOLOGIES).default(DEFAULT_METHODOLOGY),
   followUps: z.boolean().default(true),
+  pressure: z.enum(MOCK_PRESSURES).default("standard"),
 });
 
 /** A question of the round, already in the bank. part is its agenda part's index, or null. */
@@ -165,7 +167,8 @@ export function startRoundMock(db: AppDatabase, input: z.input<typeof startRound
     }));
     const plan: MockPlan = {
       questionIds: saved.flatMap((p) => p.questionIds),
-      maxFollowUps: data.followUps ? followUpBudget(Math.max(real, 2)) : 0,
+      maxFollowUps: data.followUps ? followUpBudget(Math.max(real, 2), data.pressure) : 0,
+      pressure: data.pressure,
       round: {
         stepId: step.id,
         name: step.name,

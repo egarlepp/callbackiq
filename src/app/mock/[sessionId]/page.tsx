@@ -1,7 +1,7 @@
 import { SortableTable } from "@/components/sortable-table";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Award, CornerDownRight, Flag, Gauge, ListChecks, MessageSquareWarning, Pause, Presentation, RefreshCw, SkipForward, Timer } from "lucide-react";
+import { ArrowRight, Award, Hand, CornerDownRight, Flag, Gauge, ListChecks, MessageSquareWarning, Pause, Presentation, RefreshCw, SkipForward, Timer } from "lucide-react";
 import type { ReactNode } from "react";
 import { finishMockAction, rerecordMockAction, skipMockAction, submitMockAnswerAction } from "../actions";
 import { Recorder } from "@/app/practice/recorder";
@@ -22,9 +22,11 @@ import {
   } from "@/components/ui";
 import { appConfig, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { getAttemptView } from "@/lib/services/practice";
-import { deliverySummary, ensureMockTurn, getMock, type ConversationTurn, type MockView } from "@/lib/services/mock";
+import { cutInPlan, deliverySummary, ensureMockTurn, followUpChain, getMock, upcomingQuestion, type ConversationTurn, type MockView } from "@/lib/services/mock";
+import { thanksLine } from "@/lib/services/mock-style";
 import { partOfQuestion, partTimes } from "@/lib/services/mock-round";
-import { getSpeechModelFor, getPracticeTimer } from "@/lib/services/settings";
+import { runningRun } from "@/lib/services/ai-runs";
+import { getSpeechModelFor, getPracticeTimer, readingVoice } from "@/lib/services/settings";
 import { transcriberStatus } from "@/lib/speech/adapter";
 
 export default async function MockSessionPage({
@@ -46,6 +48,18 @@ export default async function MockSessionPage({
   const forLabel = round ? `${jobLabel} · ${round.name}` : jobLabel;
 
   if (mock.debrief || mock.endedAt) return <Debrief mock={mock} error={error ?? null} hasKey={hasKey} forLabel={forLabel} />;
+
+  // Asking for the next turn would add a question to an interview that is already being scored.
+  if (runningRun(db, `mock-debrief:${sessionId}`)) {
+    return (
+      <>
+        <PageHeader title="Writing your debrief" eyebrow={forLabel}>
+          Every answer is being scored, then the debrief reads the whole conversation. This takes a few minutes and carries on if you leave the page.
+        </PageHeader>
+        <Transcript turns={mock.turns.filter((t) => t.status !== "pending")} />
+      </>
+    );
+  }
 
   const turn = ensureMockTurn(db, sessionId);
   const finishForm = (label: string, variant: "primary" | "secondary") => (
@@ -89,6 +103,14 @@ export default async function MockSessionPage({
   const budget = !isFollowUp ? (where?.budgetSeconds ?? null) : null;
   const limitSeconds = budget ?? timer.limitSeconds;
   const warnSeconds = budget ? Math.round(budget * 0.8) : timer.warnSeconds;
+  const pressure = mock.plan.pressure ?? "standard";
+  const voice = await readingVoice(db, config.dataDir);
+  const cutIn = hasKey ? cutInPlan(db, attempt.id, limitSeconds) : null;
+  const next = upcomingQuestion(db, sessionId);
+  const cutOff = mock.plan.cutIns?.find((c) => c.used && c.attemptId === attempt.followUpOfAttemptId && c.line === question.text);
+  const onTopic = isFollowUp ? mock.turns.filter((t) => t.followUpOf === attempt.followUpOfAttemptId).length : 0;
+  const mayFollowUp = hasKey && mock.plan.maxFollowUps > 0 && onTopic < followUpChain(pressure);
+  const thanks = thanksLine(mock.turns.length);
   const isPrompt = round?.promptIds.includes(question.id) ?? false;
 
   return (
@@ -99,7 +121,7 @@ export default async function MockSessionPage({
       >
         <span className="flex flex-wrap items-center gap-2">
           {isFollowUp ? (
-            <Chip tone="product">Follow-up</Chip>
+            <Chip tone="product">{cutOff ? "Interrupted" : pressure === "standard" ? "Follow-up" : "Pushback"}</Chip>
           ) : isPrompt ? (
             <Chip tone="process">{where?.part.name ?? "Your turn"}</Chip>
           ) : (
@@ -112,7 +134,11 @@ export default async function MockSessionPage({
       {round && where ? <RoundParts parts={round.parts} current={where.index} /> : <ProgressDots planned={mock.plannedQuestions} done={mainsAsked} />}
       <p className="mb-6 text-sm text-muted">
         {isFollowUp
-          ? "The interviewer is probing your last answer. Keep it short and specific."
+          ? cutOff
+            ? "The interviewer cut in. Answer what they asked, in a sentence or two, before adding anything."
+            : pressure === "standard"
+              ? "The interviewer is probing your last answer. Keep it short and specific."
+              : "The interviewer is pushing back. Stay calm, give the specific they are after, then stop."
           : isPrompt && question.category === "closing"
             ? "Ask what you would ask in the room. Say your questions out loud; the debrief reads them."
             : isPrompt
@@ -125,6 +151,13 @@ export default async function MockSessionPage({
       <Recorder
         warnSeconds={warnSeconds}
         limitSeconds={limitSeconds}
+        voice={voice}
+        interview={{
+          upcoming: [thanks, ...(cutIn ? [cutIn.time.line] : []), ...(next ? [next] : [])],
+          thanks,
+          keepMoving: pressure !== "standard",
+          cutIn: cutIn ? { checkUrl: `/api/mock/attempts/${attempt.id}/interrupt`, ...cutIn } : null,
+        }}
         key={attempt.id}
         attemptId={attempt.id}
         questionText={question.text}
@@ -135,7 +168,7 @@ export default async function MockSessionPage({
         canScore
         needsClaude={false}
         submitLabel="Save and continue"
-        submitPending={hasKey && !isFollowUp ? "Saving… the interviewer is thinking" : "Saving…"}
+        submitPending={mayFollowUp ? "Saving… the interviewer is thinking" : "Saving…"}
         submitIcon={<ArrowRight />}
         scoreAction={submitMockAnswerAction.bind(null, sessionId, attempt.id)}
         rerecordAction={rerecordMockAction.bind(null, sessionId, attempt.id)}
@@ -244,6 +277,20 @@ function Debrief({ mock, error, hasKey, forLabel }: { mock: MockView; error: str
             </ul>
           </Card>
         </section>
+      ) : null}
+
+      {d?.underPressure ? (
+        <section className="mb-8">
+          <Card title="Under pressure" icon={<Hand />}>
+            <p className="text-sm leading-relaxed">{d.underPressure}</p>
+          </Card>
+        </section>
+      ) : null}
+      {mock.plan.slowReplies ? (
+        <Banner tone="info">
+          The AI took too long to follow up on {mock.plan.slowReplies === 1 ? "one answer" : `${mock.plan.slowReplies} answers`}, so the interview moved on.
+          A faster model for mock follow-ups helps: <Link href="/settings" className="font-bold underline">Settings, AI models</Link>.
+        </Banner>
       ) : null}
 
       {d && d.competencies.length ? (
@@ -380,6 +427,7 @@ function Transcript({ turns, links = false }: { turns: readonly ConversationTurn
               ) : (
                 <span className="font-semibold text-ink">{t.question}</span>
               )}
+              {t.cutShort ? <Chip tone="product">{t.cutShort === "time" ? "Ran over, cut off" : "Cut short"}</Chip> : null}
               <span className="ml-auto">
                 {t.status === "scored" ? (
                   <Chip tone="process">{`${t.overallScore ?? "?"} / 100`}</Chip>
