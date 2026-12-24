@@ -171,7 +171,8 @@ describe("offers in the vault", () => {
     saveOffer(db(), roleId, input(), now);
     expect(getOffer(db(), roleId)).toMatchObject({ currency: "USD", rate: 1, base: 225_000, signOn: 20_000, answerBy: "2026-12-31", updates: [{ date: "2026-12-21", title: "Offer received" }] });
     expect(db().select().from(roles).where(eq(roles.id, roleId)).get()?.stage).toBe("offer");
-    const trail = JSON.stringify(db().select().from(jobEvents).all());
+    // Everything but the generated ids and times, whose digits can match by chance.
+    const trail = JSON.stringify(db().select().from(jobEvents).all(), (key, value) => (["id", "roleId", "time", "createdAt"].includes(key) ? undefined : value));
     expect(trail).toContain("Offer written down");
     expect(trail).not.toMatch(/225|20,?000/);
   });
