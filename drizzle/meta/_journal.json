@@ -526,6 +526,13 @@
       "when": 1798132126741,
       "tag": "0074_round_result",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "6",
+      "when": 1798132855461,
+      "tag": "0075_cv_checks",
+      "breakpoints": true
     }
   ]
 }

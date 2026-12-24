@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeftRight, Building2, CircleX, Gift, Hand, House, LogOut, PartyPopper, Pause, Phone, Send, UserX, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, Bookmark, Building2, CircleX, Gift, Hand, House, LogOut, PartyPopper, Pause, Phone, Send, UserX, Users, type LucideIcon } from "lucide-react";
 import type { JobOutcome, JobStage, WorkArrangement } from "@/lib/db/schema";
 import { ARRANGEMENT_LABELS, OUTCOME_LABELS, STAGE_LABELS } from "@/lib/jobs/labels";
 import { pausedLabel, pausedSince } from "@/lib/jobs/paused-label";
@@ -32,6 +32,7 @@ export const TONE_ICON: Record<PillTone, string> = {
 };
 
 const STAGE_LOOK: Record<JobStage, Omit<PillLook, "label">> = {
+  saved: { icon: Bookmark, tone: "neutral" },
   applied: { icon: Send, tone: "process" },
   screen: { icon: Phone, tone: "process" },
   onsite: { icon: Users, tone: "product" },

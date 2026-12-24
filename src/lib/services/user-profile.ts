@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { UnlockedContext } from "../app/runtime";
 import type { AppDatabase } from "../db/client";
 import { answerLibrary, companies, encryptedFiles, facts, roles, sourceDocuments, userProfile } from "../db/schema";
+import { isSavedJob } from "../jobs/open-closed";
 import { listJobs } from "./jobs";
 
 /*
@@ -231,6 +232,7 @@ export interface ProfileStats {
   factsToVerify: number;
   proofPoints: number;
   bestAnswers: number;
+  /** Jobs past Saved, closed ones included. */
   jobsApplied: number;
   /** Mean rounds reached per job, booked or known from a transcript; null with no jobs. */
   avgRound: number | null;
@@ -242,10 +244,9 @@ export function profileStats(db: AppDatabase, today: string): ProfileStats {
   const factsToVerify = factRows.find((r) => !r.verified)?.n ?? 0;
   const proofPoints = db.select({ n: count() }).from(facts).where(isNotNull(facts.proofLabel)).get()?.n ?? 0;
   const bestAnswers = db.select({ n: count() }).from(answerLibrary).where(eq(answerLibrary.status, "verified")).get()?.n ?? 0;
-  const jobsApplied = db.select({ n: count() }).from(roles).get()?.n ?? 0;
-  const jobs = jobsApplied ? listJobs(db, today) : [];
+  const jobs = listJobs(db, today).filter((j) => !isSavedJob(j));
   const avgRound = jobs.length ? Math.round((jobs.reduce((sum, j) => sum + j.rounds, 0) / jobs.length) * 10) / 10 : null;
-  return { verifiedFacts, factsToVerify, proofPoints, bestAnswers, jobsApplied, avgRound };
+  return { verifiedFacts, factsToVerify, proofPoints, bestAnswers, jobsApplied: jobs.length, avgRound };
 }
 
 /** Facts to verify, for the count on the header's photo menu. */

@@ -10,6 +10,8 @@ export const linkHost = (url: string) => new URL(url).hostname.replace(/^www\./,
 
 export const companyHref = (companyId: string) => `/companies/${enc(companyId)}`;
 export const jobHref = (roleId: string) => `/jobs/${enc(roleId)}`;
+/** The CV check for a job, with a CV picked (else the job's own, else the newest). */
+export const cvCheckHref = (roleId: string, cvDocId?: string | null) => `${jobHref(roleId)}/cv-check${cvDocId ? `?cv=${enc(cvDocId)}` : ""}`;
 /** The Jobs page's Job Fit tab, with a job picked (and a view, else the last one used). */
 export function jobFitHref(roleId?: string | null, opts: { view?: string; hash?: string } = {}): string {
   const q = new URLSearchParams({ tab: "fit" });

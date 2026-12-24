@@ -1,6 +1,7 @@
 import type { AppDatabase } from "../db/client";
 import type { CompanyLook } from "../jobs/company-look";
 import { formatDate, formatTime, relativeDay } from "../jobs/calendar";
+import { isActiveJob } from "../jobs/open-closed";
 import { thankYouHref } from "../links";
 import { listQuestions } from "./bank";
 import { listGradable, MIN_GRADED_ANSWERS } from "./grading";
@@ -55,10 +56,10 @@ export function jobLoop(
   return { focus, loop: homeLoop(db, { ...base, focus }, today, now, "job") };
 }
 
-/** Every open job's loop, soonest interview first. */
+/** Every open job's loop (not saved ones, which have no process yet), soonest interview first. */
 export function jobLoops(db: AppDatabase, jobs: readonly JobSummary[], base: LoopBase, today: string, now: Date = new Date()): JobLoop[] {
   return jobs
-    .filter((j) => j.stage !== "closed")
+    .filter(isActiveJob)
     .flatMap((j) => {
       const l = jobLoop(db, jobs, j.id, base, today, now);
       return l ? [l] : [];
