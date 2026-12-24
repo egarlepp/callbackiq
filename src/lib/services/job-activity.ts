@@ -88,6 +88,7 @@ export const AUDIT_FILTER_LABELS: Record<AuditFilter, string> = {
 
 export const AUDIT_KIND_LABELS: Record<TimelineKind, string> = {
   interview: "Interview",
+  deadline: "Offer deadline",
   meeting: "Meeting",
   stage: "Stage change",
   outcome: "Outcome",

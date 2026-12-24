@@ -574,6 +574,8 @@ job also sets its company.
     with a column per day (finished days fold to a strip, and **Do now** names the next step), its
     people, files and the questions to drill; a finished one its debrief, what they asked and the
     thank-you notes.
+  - **Offer**: shows once the job is at the Offer stage or has an offer written down. See
+    [Offers](#offers).
   - **Interviews**: a table, one row per interview, newest first, with its transcript, debrief and
     thank-you notes. Give each interviewer a role (Recruiter, Hiring manager, Cross-functional
     leader, Peer, Direct report, or type your own, which is then offered on every job).
@@ -603,6 +605,28 @@ job also sets its company.
     **Add to People**.
 
   **Home** lists every open job with its next and last interview.
+- <a id="offers"></a>**Offers.** When a job makes you an offer, open **Jobs, Offers** and press **Add an
+  offer**, or set the job's stage to Offer and open its **Offer** tab. Write down what you know:
+  base, bonus, sign-on, equity, retirement match, health cost, days off, place, start date and when
+  they need an answer.
+  - **Deadlines** draws each answer-by date beside the interviews you still have at other jobs. When
+    an offer runs out before one of those, it says how much time to ask for, and **Ask for more
+    time** opens a ready-made note to change, copy and send yourself.
+  - **Compare** puts up to three offers and **your pay today** side by side. The year-one total is
+    base, bonus at target, sign-on, retirement match and the equity you choose to count, less your
+    health cost. It is before tax, with no cost-of-living adjustment. An offer in another currency
+    uses the rate you type in. Open **What matters to you** to rate each job 1 to 5 and slide how
+    much each thing counts: that gives the fit score. **Money** and **Terms** hold the line-by-line
+    detail, with a trophy on the best of each. The page remembers what you folded.
+  - **What you'll ask for**, on the job's Offer tab: press the plus beside a term to write your ask
+    and your reason, and back it with a verified fact from your Profile. Mark it Asked, Agreed or
+    Refused as you go; what they agree to counts in every total, and a later answer-by date moves
+    the deadline.
+  - **Your numbers** keeps your target base and the lowest you would take.
+  - **Home** lists **Offers to answer** with the days left. The deadline turns red a week before.
+    Once you answer, set the job's outcome and it comes off Home and the Offers page.
+  - Nothing about an offer is sent to the AI. Search everywhere finds your updates and reasons, not
+    the amounts. Backups include offers; the questions and answers export does not.
 - **Rounds: the hiring process.** The round chips show every step it takes to get the job, from
   the first call to the offer, booked or not: **Done**, **Scheduled**, **To schedule**, **Paused**
   or **Skipped**. Finished rounds shrink and fade; hover over one to see when it started (the day

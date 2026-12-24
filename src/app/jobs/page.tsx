@@ -11,6 +11,7 @@ import { FIT_QUESTION_KEYS, fitQuestionPage, fitQuestionParams, parseFitQuestion
 import { jobFitSummaries, jobsPageMetrics } from "@/lib/services/job-fit";
 import { jobOptions, listJobs } from "@/lib/services/jobs";
 import { getLibraryEntryDetails, listVerifiedFacts } from "@/lib/services/library";
+import { liveOfferCount } from "@/lib/services/offers";
 import { getRoleTargeting } from "@/lib/services/targeting";
 import { FitTab } from "./fit/fit-tab";
 import { JD_TABS, type JdTab } from "./fit/jd-card";
@@ -48,6 +49,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const { open } = splitJobs(jobs);
   const metrics = jobsPageMetrics(db, fits, today, addDays(today, 6), together ? undefined : new Set(open.map((j) => j.id)));
   const hasKey = (await claudeStatus()).ready;
+  const offers = liveOfferCount(db);
   const tab = sp.tab === "fit" ? "fit" : "pipeline";
   const toggleParams = new URLSearchParams();
   for (const [k, v] of Object.entries(sp)) if (typeof v === "string" && k !== "jobs") toggleParams.set(k, v);
@@ -79,7 +81,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
     return (
       <>
         {header}
-        <JobsTabs active="pipeline" jobs={metrics.jobs} analyzed={metrics.analyzed} together={together} toggleHref={toggleHref} />
+        <JobsTabs active="pipeline" jobs={metrics.jobs} analyzed={metrics.analyzed} offers={offers} together={together} toggleHref={toggleHref} />
         <JobPipeline jobs={jobs} fits={fits} metrics={metrics} today={today} hasKey={hasKey} together={together} />
       </>
     );
@@ -115,7 +117,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   return (
     <>
       {header}
-      <JobsTabs active="fit" jobs={metrics.jobs} analyzed={metrics.analyzed} together={together} toggleHref={toggleHref} />
+      <JobsTabs active="fit" jobs={metrics.jobs} analyzed={metrics.analyzed} offers={offers} together={together} toggleHref={toggleHref} />
       <FitTab
         jobs={jobs}
         fits={fits}

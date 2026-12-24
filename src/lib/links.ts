@@ -19,6 +19,15 @@ export function jobFitHref(roleId?: string | null, opts: { view?: string; hash?:
   if (opts.view) q.set("view", opts.view);
   return `/jobs?${q.toString()}${opts.hash ? `#${opts.hash}` : ""}`;
 }
+/** A job's Offer tab, with one part of it open to change: the terms, an ask (its id, or "new"), or a new update. */
+export function offerHref(roleId: string, opts: { edit?: "terms" | "update"; ask?: string; term?: string; more?: boolean } = {}): string {
+  const q = new URLSearchParams({ tab: "offer" });
+  if (opts.edit) q.set("edit", opts.edit);
+  if (opts.ask) q.set("ask", opts.ask);
+  if (opts.term) q.set("term", opts.term);
+  if (opts.more) q.set("more", "1");
+  return `${jobHref(roleId)}?${q}#${opts.more ? "more-time" : opts.edit === "update" ? "offer-log" : "offer"}`;
+}
 export const interviewHref = (roleId: string, roundId: string) => `/jobs/${enc(roleId)}/interview/${enc(roundId)}`;
 /** A round on the job page's Rounds strip, opened. */
 export const stepHref = (roleId: string, stepId: string) => `/jobs/${enc(roleId)}?step=${enc(stepId)}#step-${enc(stepId)}`;

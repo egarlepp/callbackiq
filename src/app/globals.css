@@ -33,6 +33,11 @@
   --danger: #a3262a;
   --danger-soft: #fbe9e9;
   --chip: #eef1f6;
+  /* What an offer is made of (Jobs, Offers): told apart by color-blind readers too, on both card surfaces. */
+  --offer-sure: #3a76b8;
+  --offer-once: #8a5fc0;
+  --offer-bonus: #c9791f;
+  --offer-equity: #2b8a62;
   /* Theme color (Settings, Colors). These are the Navy preset's; src/lib/brand-colors.ts sets the others. */
   --brand: #0b1828;
   --brand-2: #0e2137;
@@ -73,6 +78,10 @@
   --danger: #f09a9a;
   --danger-soft: #3a1c22;
   --chip: #1c3149;
+  --offer-sure: #4b8ccb;
+  --offer-once: #9a72d0;
+  --offer-bonus: #c9791f;
+  --offer-equity: #2f9a6c;
   /* A step lighter than the cards, so a dark title bar still reads as a bar on a dark page. */
   --bar: #163252;
   --bar-subtle: #132b46;
@@ -103,6 +112,10 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-chip: var(--chip);
+  --color-offer-sure: var(--offer-sure);
+  --color-offer-once: var(--offer-once);
+  --color-offer-bonus: var(--offer-bonus);
+  --color-offer-equity: var(--offer-equity);
   /* The theme color, the same in both modes. The "navy" names predate the color presets: they follow the preset. */
   --color-navy: var(--brand);
   --color-navy-2: var(--brand-2);

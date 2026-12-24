@@ -1,4 +1,4 @@
-import { Activity, CalendarHeart, CalendarPlus, ChevronLeft, ChevronRight, Flag, Mic, Trash2, Trophy, Users, type LucideIcon } from "lucide-react";
+import { Activity, AlarmClock, CalendarHeart, CalendarPlus, ChevronLeft, ChevronRight, Flag, Mic, Trash2, Trophy, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { addMeetingAction, deleteJobEventAction } from "../actions";
 import { SubmitButton } from "@/components/submit-button";
@@ -13,6 +13,7 @@ const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 /** One icon and color per kind of entry, used on the days, in the legend and in the list. */
 const KIND_STYLE: Record<TimelineKind, { icon: LucideIcon; text: string; label: string }> = {
   interview: { icon: Mic, text: "text-accent", label: "Interview" },
+  deadline: { icon: AlarmClock, text: "text-danger", label: "Offer deadline" },
   meeting: { icon: Users, text: "text-process", label: "Meeting" },
   stage: { icon: Flag, text: "text-product", label: "Stage change" },
   outcome: { icon: Trophy, text: "text-people", label: "Outcome" },
@@ -134,6 +135,10 @@ export function JobCalendar({
               </div>
               {e.kind === "interview" ? (
                 <a href={`#round-${e.id}`} className="text-xs font-bold text-accent-text">
+                  Open
+                </a>
+              ) : e.kind === "deadline" ? (
+                <a href="#offer" className="text-xs font-bold text-accent-text">
                   Open
                 </a>
               ) : e.kind === "meeting" ? (

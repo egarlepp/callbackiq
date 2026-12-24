@@ -17,6 +17,9 @@ import {
   jobFiles,
   jobLinks,
   lessons,
+  offerAsks,
+  offers,
+  offerUpdates,
   personDetails,
   prepItems,
   questions,
@@ -27,7 +30,7 @@ import {
   sourceDocuments,
   stories,
 } from "../db/schema";
-import { companyHref, interviewHref, jobHref, personHref, sheetHref, sourceHref, stepHref } from "../links";
+import { companyHref, interviewHref, jobHref, offerHref, personHref, sheetHref, sourceHref, stepHref } from "../links";
 import type { SearchKind } from "./groups";
 
 /*
@@ -180,12 +183,18 @@ export function searchDocuments(db: AppDatabase): SearchDoc[] {
   }
 
   // ── Jobs and interviews ────────────────────────────────────────────────────
+  // What happened with an offer and why the user asks. Never an amount, and never their target or lowest number.
+  const offerRows = new Map(db.select({ id: offers.id, roleId: offers.roleId }).from(offers).all().map((o) => [o.roleId, o.id]));
+  const askRows = groupBy(db.select({ offerId: offerAsks.offerId, label: offerAsks.label, reason: offerAsks.reason }).from(offerAsks).all(), (a) => a.offerId);
+  const updateRows = groupBy(db.select({ offerId: offerUpdates.offerId, title: offerUpdates.title, note: offerUpdates.note }).from(offerUpdates).all(), (u) => u.offerId);
   const events = groupBy(db.select().from(jobEvents).all(), (e) => e.roleId);
   for (const r of roleRows) {
     const lines = new Lines()
       .add([r.about, r.whatsInItForMe, r.pay, r.competencies.join(", ")])
       .add(r.briefNotes, "Your notes for the AI")
-      .add((events.get(r.id) ?? []).map((e) => joined([e.title, e.detail])), "Timeline");
+      .add((events.get(r.id) ?? []).map((e) => joined([e.title, e.detail])), "Timeline")
+      .add((updateRows.get(offerRows.get(r.id) ?? "") ?? []).map((u) => joined([u.title, u.note])), "Offer", offerHref(r.id))
+      .add((askRows.get(offerRows.get(r.id) ?? "") ?? []).map((a) => joined([a.label, a.reason])), "Your ask", offerHref(r.id));
     add("job", r.id, jobHref(r.id), r.title, [companyName.get(r.companyId ?? "")], lines);
   }
   const heard = groupBy(db.select().from(askedBack).all(), (a) => a.roundId);
