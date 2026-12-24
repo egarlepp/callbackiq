@@ -50,7 +50,7 @@ describe("repository hygiene", () => {
   });
 
   it("no source, test, rubric or migration file is git-ignored", () => {
-    const files = ["src", "tests", "rubrics", "drizzle", "fixtures"].flatMap(walk);
+    const files = ["src", "tests", "e2e", "rubrics", "drizzle", "fixtures"].flatMap(walk);
     expect(ignoredAmong(files)).toEqual([]);
     expect(ignoredAmong([...files, "data/keyfile.json"])).toEqual(["data/keyfile.json"]);
   });

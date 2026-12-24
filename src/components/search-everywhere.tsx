@@ -51,7 +51,7 @@ const KIND_ICON: Record<SearchKind, LucideIcon> = {
 /** Wait this long after a key before searching. */
 const TYPING_PAUSE_MS = 120;
 
-type State = { status: "idle" } | { status: "error"; message: string } | { status: "done"; q: string; results: SearchResults };
+type State = { status: "idle" } | { status: "error"; message: string } | { status: "done"; q: string; group: SearchGroup | null; results: SearchResults };
 
 /** Marked text as elements, so nothing in a transcript or note is ever read as markup. */
 function Marked({ text }: { text: string }) {
@@ -77,6 +77,8 @@ export function SearchEverywhere() {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  /** Enter was pressed before the results for these words arrived: open the best one when they do. */
+  const openFirst = useRef<"here" | "tab" | null>(null);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [group, setGroup] = useState<SearchGroup | null>(null);
@@ -91,6 +93,17 @@ export function SearchEverywhere() {
     input.current?.select();
   }, []);
   const close = useCallback(() => dialog.current?.close(), []);
+  const go = useCallback(
+    (hit: SearchHit, where: "here" | "tab") => {
+      if (where === "tab") {
+        window.open(hit.href, "_blank", "noopener");
+        return;
+      }
+      close();
+      router.push(hit.href);
+    },
+    [close, router],
+  );
 
   useEffect(() => {
     if (/Mac|iPhone|iPad/.test(navigator.platform)) setShortcut("⌘ K");
@@ -130,8 +143,11 @@ export function SearchEverywhere() {
         if (!res.ok) throw new Error(String(res.status));
         const results = (await res.json()) as SearchResults;
         if (abort.signal.aborted) return;
-        setState({ status: "done", q: text, results });
+        setState({ status: "done", q: text, group, results });
         setActive(0);
+        const first = results.groups.find((g) => g.hits.length)?.hits[0];
+        if (openFirst.current && first) go(first, openFirst.current);
+        openFirst.current = null;
       } catch {
         if (!abort.signal.aborted) setState({ status: "error", message: "The search didn't go through. Check that the app is still running, then try again." });
       }
@@ -140,7 +156,7 @@ export function SearchEverywhere() {
       clearTimeout(timer);
       abort.abort();
     };
-  }, [open, q, group]);
+  }, [open, q, group, go]);
 
   const results = state.status === "done" ? state.results : null;
   const groups = results?.groups.filter((g) => g.hits.length) ?? [];
@@ -157,15 +173,11 @@ export function SearchEverywhere() {
       if (hits.length) setActive((i) => (i + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length);
     } else if (e.key === "Enter") {
       e.preventDefault();
+      const where = e.ctrlKey || e.metaKey ? "tab" : "here";
       const hit = hits[active];
-      // Results still on screen for earlier words are not what Enter was meant for.
-      if (!hit || state.status !== "done" || state.q !== q.trim()) return;
-      if (e.ctrlKey || e.metaKey) {
-        window.open(hit.href, "_blank", "noopener");
-        return;
-      }
-      close();
-      router.push(hit.href);
+      // Results still on screen for earlier words are not what Enter was meant for: wait for the new ones.
+      if (state.status !== "done" || state.q !== q.trim() || state.group !== group) openFirst.current = q.trim() ? where : null;
+      else if (hit) go(hit, where);
     }
   };
 
@@ -245,7 +257,10 @@ export function SearchEverywhere() {
       <dialog
         ref={dialog}
         aria-label="Search everything"
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          openFirst.current = null;
+          setOpen(false);
+        }}
         onClick={(e) => {
           if (e.target === e.currentTarget) close();
         }}
@@ -267,7 +282,10 @@ export function SearchEverywhere() {
             maxLength={SEARCH_MAX}
             autoComplete="off"
             spellCheck={false}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              openFirst.current = null;
+              setQ(e.target.value);
+            }}
             onKeyDown={onInputKey}
             className="min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted"
           />

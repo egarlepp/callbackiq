@@ -3,7 +3,7 @@
 import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import type { RunNotice } from "@/lib/app/run-notices";
+import { watchRun, type RunNotice } from "@/lib/app/run-notices";
 
 const POLL_MS = 1_500;
 
@@ -16,6 +16,7 @@ export function ScoringPanel({ runId, question, pagePath }: { runId: string; que
   const router = useRouter();
   useEffect(() => {
     let stopped = false;
+    const stopWatching = watchRun(runId);
     const check = async () => {
       try {
         const res = await fetch("/api/runs", { cache: "no-store" });
@@ -47,6 +48,7 @@ export function ScoringPanel({ runId, question, pagePath }: { runId: string; que
     const t = setInterval(() => void check(), POLL_MS);
     return () => {
       stopped = true;
+      stopWatching();
       clearInterval(t);
       document.removeEventListener("click", onClick, true);
     };

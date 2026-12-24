@@ -45,7 +45,7 @@ function useBackgroundRuns() {
   const [now, setNow] = useState(() => Date.now());
   const pathname = usePathname();
   const router = useRouter();
-  const prev = useRef<RunNotice[]>([]);
+  const prev = useRef<RunNotice[] | null>(null);
   const pathRef = useRef(pathname);
   pathRef.current = pathname;
 
@@ -80,7 +80,7 @@ function useBackgroundRuns() {
   const dismiss = useCallback((ids: string[]) => {
     markSeen(ids);
     setRuns((rs) => rs.filter((r) => r.status === "running" || !ids.includes(r.id)));
-    prev.current = prev.current.filter((r) => r.status === "running" || !ids.includes(r.id));
+    prev.current = (prev.current ?? []).filter((r) => r.status === "running" || !ids.includes(r.id));
   }, []);
 
   return { runs, now, pathname, dismiss };
