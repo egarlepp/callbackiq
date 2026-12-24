@@ -81,6 +81,12 @@ const SOURCE_LABELS: Record<string, string> = {
   imported: "From an imported transcript.",
 };
 
+/** What the page calls things: a question to answer, or a line in a practiced call. */
+const WORDS = {
+  question: { read: "Read the question aloud", auto: "Read each question automatically", asking: "The interviewer is asking. Recording starts when they finish.", answer: "Your answer", submit: "Send your answer for feedback" },
+  call: { read: "Hear the line again", auto: "Read each line out loud", asking: "The recruiter is talking. Recording starts when they finish.", answer: "Your reply", submit: "Say this to the recruiter" },
+} as const;
+
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 function storedPreference(key: string, fallback: boolean): boolean {
@@ -121,6 +127,7 @@ export function Recorder({
   limitSeconds = 90,
   voice = "browser",
   interview,
+  textOnly,
 }: {
   attemptId: string;
   questionText: string;
@@ -130,7 +137,8 @@ export function Recorder({
   transcriberReady: boolean;
   canScore: boolean;
   scoreAction: (form: FormData) => Promise<void>;
-  rerecordAction: () => Promise<void>;
+  /** Throws the saved take away. Not needed with `textOnly`, which saves none. */
+  rerecordAction?: () => Promise<void>;
   /** The review form's button. A mock interview saves the answer and moves on instead of scoring. */
   submitLabel?: string;
   submitPending?: string;
@@ -144,9 +152,17 @@ export function Recorder({
   voice?: VoiceSource;
   /** Set in a mock interview. */
   interview?: InterviewMode;
+  /**
+   * For words that must stay here: the recording is turned into text at this
+   * address and not kept, and live captions (which Chrome sends to Google) are
+   * never used. Without a speech model the answer is typed.
+   */
+  textOnly?: { uploadUrl: string };
 }) {
+  const words = textOnly ? WORDS.call : WORDS.question;
+  const typedOnly = textOnly !== undefined && !transcriberReady;
   const saved = initialTranscript !== null || hasAudio;
-  const [phase, setPhase] = useState<Phase>(saved ? "review" : "idle");
+  const [phase, setPhase] = useState<Phase>(saved || typedOnly ? "review" : "idle");
   const [transcript, setTranscript] = useState(initialTranscript ?? "");
   const [source, setSource] = useState<Source>(initialSource ?? (saved ? "typed" : null));
   const [error, setError] = useState<string | null>(null);
@@ -161,7 +177,8 @@ export function Recorder({
   /** The interviewer cut this answer off. */
   const [cutIn, setCutIn] = useState<{ reason: "ai" | "time"; line: string; atSeconds: number } | null>(null);
   const [sendNow, setSendNow] = useState(false);
-  const [useCaptions, setUseCaptions] = usePreference("callbackiq.captions", !transcriberReady);
+  const [captionsWanted, setUseCaptions] = usePreference("callbackiq.captions", !transcriberReady);
+  const useCaptions = captionsWanted && !textOnly;
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -213,7 +230,7 @@ export function Recorder({
     // After a reload nothing has been clicked yet, and a microphone should not open by itself.
     const mayListen = moving && (navigator.userActivation?.hasBeenActive ?? false);
     void prepareLines([...(readIt ? [questionText] : []), ...(readIt ? (interview?.upcoming ?? []) : [])], voice);
-    if (phaseRef.current === "idle") {
+    if (phaseRef.current === "idle" || typedOnly) {
       setAsking(mayListen);
       const asked = readIt ? ask(questionText, voice) : Promise.resolve(true);
       void asked.then(() => {
@@ -249,10 +266,10 @@ export function Recorder({
       if (seconds !== null) form.append("durationSeconds", String(seconds));
       if (finalCaptionsRef.current.trim()) form.append("captions", finalCaptionsRef.current.trim());
       try {
-        const res = await fetch(`/api/practice/attempts/${attemptId}/audio`, { method: "POST", body: form });
+        const res = await fetch(textOnly?.uploadUrl ?? `/api/practice/attempts/${attemptId}/audio`, { method: "POST", body: form });
         const body = (await res.json()) as { error?: string; transcript?: string; source?: Source };
         if (!res.ok) throw new Error(body.error ?? "Upload failed.");
-        setServerHasTake(true);
+        setServerHasTake(!textOnly);
         setTranscript(body.transcript ?? "");
         setSource(body.source ?? "typed");
         setPhase("review");
@@ -264,7 +281,7 @@ export function Recorder({
         setPhase("error");
       }
     },
-    [attemptId, interview],
+    [attemptId, interview, textOnly],
   );
 
   // Sent from the review form, so a save that fails leaves the answer there to try again.
@@ -352,7 +369,7 @@ export function Recorder({
       if (discardRef.current) return;
       // The microphone is off by now, so the interviewer's words are never in the recording.
       if (cutInRef.current) void say(cutInRef.current, voice, { carried: true });
-      else if (interview && storedPreference(AUTO_READ, true) && storedPreference(KEEP_MOVING, interview.keepMoving)) void say(interview.thanks, voice, { carried: true });
+      else if (interview && storedPreference(AUTO_READ, true) && storedPreference(KEEP_MOVING, interview.keepMoving) && interview.thanks) void say(interview.thanks, voice, { carried: true });
       const type = rec.mimeType || mimeType || "audio/webm";
       const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
       void upload(new Blob(chunksRef.current, { type }), `answer.${ext}`, seconds);
@@ -445,19 +462,21 @@ export function Recorder({
   return (
     <section aria-live="polite" className="rounded-xl border border-line bg-surface p-6">
       <div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line pb-4 text-sm text-text">
-        <button title="Your computer reads the question out loud" type="button" onClick={speak} className={ghost}>
+        <button title={`${words.read} with this computer's voice`} type="button" onClick={speak} className={ghost}>
           <Volume2 />
-          Read the question aloud
+          {words.read}
         </button>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={autoRead} onChange={(e) => setAutoRead(e.target.checked)} />
-          Read each question automatically
+          {words.auto}
         </label>
-        <label className="flex items-center gap-2" title="Chrome sends captions audio to Google. The scored transcript comes from the server.">
-          <input type="checkbox" checked={useCaptions} onChange={(e) => setUseCaptions(e.target.checked)} disabled={phase === "recording"} />
-          Live captions (sent to Google by Chrome)
-        </label>
-        {interview ? (
+        {textOnly ? null : (
+          <label className="flex items-center gap-2" title="Chrome sends captions audio to Google. The scored transcript comes from the server.">
+            <input type="checkbox" checked={useCaptions} onChange={(e) => setUseCaptions(e.target.checked)} disabled={phase === "recording"} />
+            Live captions (sent to Google by Chrome)
+          </label>
+        )}
+        {interview && !typedOnly ? (
           <label
             className="flex items-center gap-2"
             title="Recording starts by itself once the question has been asked, and your answer is sent as soon as it is transcribed, without a chance to edit it"
@@ -476,7 +495,7 @@ export function Recorder({
           </span>
         </p>
       ) : null}
-      {asking && phase === "idle" ? <p className="mb-4 text-sm font-semibold text-ink">The interviewer is asking. Recording starts when they finish.</p> : null}
+      {asking && phase === "idle" ? <p className="mb-4 text-sm font-semibold text-ink">{words.asking}</p> : null}
 
       {phase === "idle" ? (
         <div className="flex flex-wrap items-center gap-3">
@@ -547,7 +566,7 @@ export function Recorder({
 
       {phase === "uploading" ? <p className="flex items-center gap-2 text-sm text-text">
           <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-accent border-t-transparent" />
-          Encrypting and transcribing your answer…
+          {textOnly ? "Turning your answer into text on this computer…" : "Encrypting and transcribing your answer…"}
         </p> : null}
 
       {phase === "error" ? (
@@ -596,21 +615,22 @@ export function Recorder({
                 <input type="hidden" name="cutInAt" value={Math.round(cutIn.atSeconds)} />
               </>
             ) : null}
+            {textOnly && lastUploadRef.current?.seconds ? <input type="hidden" name="seconds" value={Math.round(lastUploadRef.current.seconds)} /> : null}
             <label className="block text-sm">
-              <span className="font-bold text-ink">Your answer</span>
-              <span className="ml-2 text-muted">{SOURCE_LABELS[source ?? "typed"]}</span>
+              <span className="font-bold text-ink">{words.answer}</span>
+              <span className="ml-2 text-muted">{textOnly ? (source === "whisper" ? "Written down on this computer. Fix anything it misheard." : "Type what you would say.") : SOURCE_LABELS[source ?? "typed"]}</span>
               <textarea
                 name="transcript"
                 value={transcript}
                 onChange={(e) => setTranscript(e.target.value)}
-                rows={10}
+                rows={textOnly ? 4 : 10}
                 className={`mt-1.5 leading-relaxed ${inputClass}`}
               />
             </label>
             <div className="flex flex-wrap items-center gap-3">
-              <SubmitButton title="Send your answer for feedback"
+              <SubmitButton title={words.submit}
                 icon={submitIcon}
-                disabled={(needsClaude && !canScore) || transcript.trim().split(/\s+/).length < 3}
+                disabled={(needsClaude && !canScore) || (textOnly ? !transcript.trim() : transcript.trim().split(/\s+/).length < 3)}
                 pending={submitPending}
               >
                 {submitLabel}
@@ -626,23 +646,24 @@ export function Recorder({
               ) : null}
             </div>
           </form>
-          {serverHasTake ? (
+          {serverHasTake && rerecordAction ? (
             <form action={rerecordAction}>
               <SubmitButton title="Throw this answer away and record again" variant="danger" icon={<Trash2 />} pending="Discarding…">
                 Discard and record again
               </SubmitButton>
             </form>
-          ) : (
-            <button title="Speak your answer instead of typing it"
+          ) : typedOnly ? null : (
+            <button title={lastUploadRef.current ? "Throw this answer away and record again" : "Speak your answer instead of typing it"}
               type="button"
               className={secondary}
               onClick={() => {
                 setTranscript("");
+                lastUploadRef.current = null;
                 setPhase("idle");
               }}
             >
               <Mic />
-              Record instead
+              {lastUploadRef.current ? "Record again" : "Record instead"}
             </button>
           )}
         </div>

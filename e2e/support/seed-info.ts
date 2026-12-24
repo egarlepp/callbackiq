@@ -12,6 +12,7 @@ export interface SeedIds {
   job: string;
   /** A job with an offer to answer. */
   offerJob: string;
+  negotiation: string;
   company: string;
   /** An interview still to come, with a cheat sheet. */
   round: string;

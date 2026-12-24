@@ -15,6 +15,7 @@ import { addPerson } from "@/lib/services/companies";
 import { addRound, createJob } from "@/lib/services/jobs";
 import { saveAsk, saveOffer } from "@/lib/services/offers";
 import { storeAnswersDocument } from "@/lib/services/library";
+import { addReply, endPractice, startPractice } from "@/lib/services/negotiation";
 import { startMock } from "@/lib/services/mock";
 import { ensureCurrentAttempt, startSession } from "@/lib/services/practice";
 import { addRole } from "@/lib/services/role-library";
@@ -71,6 +72,11 @@ const offerJob = await createJob(ctx, { company: "Tallgrass Robotics", role: "Di
 const none = { currency: "USD", rate: "", bonusPct: "", signOn: "", equityYear: "", equityCount: "", equityNote: "", matchPct: "", health: "", daysOff: "", location: "", startDate: "", receivedOn: "", answerTime: "" };
 saveOffer(db, offerJob, { ...none, base: "200,000", bonusPct: "10", signOn: "15,000", daysOff: "20", location: "Remote", answerBy: day(2) });
 saveAsk(db, offerJob, null, { term: "base", label: "", value: "215,000", reason: "I already lead a team this size.", factId: rollout, status: "to_ask" });
+
+// A finished call, practiced alone.
+const negotiation = startPractice(db, offerJob, { kind: "more", manner: "friendly", ai: null });
+addReply(db, negotiation, "I want to join, and I'd like to talk about base. I'm looking for 215.", 21);
+endPractice(db, negotiation);
 
 ensureDefaultCategories(db);
 const role = addRole(db, { name: "Head of Solutions Engineering", base: "sales-engineer", level: "executive", industry: "software" });
@@ -165,6 +171,6 @@ const sheetText = "# Fernbrook Logistics\n\n## Company snapshot\n\n- Founded in 
 await importSheet(db, { roleId: job, roundId: round }, { text: sheetText, title: "Team panel sheet" }, null);
 const { id: sheet } = await attachSheet(ctx, { title: "Fictional coffee chat sheet", company: "Northwind Ledger" }, { text: sheetText }, null);
 
-const ids: SeedIds = { job, offerJob, company, round, pastRound, source, answersDoc, attempt, practiceSession, mockSession, libraryEntry, sheet, role };
+const ids: SeedIds = { job, offerJob, negotiation, company, round, pastRound, source, answersDoc, attempt, practiceSession, mockSession, libraryEntry, sheet, role };
 writeFileSync(path.join(folder, "ids.json"), JSON.stringify(ids));
 runtime.lock();

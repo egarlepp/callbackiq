@@ -213,6 +213,11 @@ const SENT = [
     "During and after a mock interview",
   ],
   [
+    "Negotiation practice",
+    "The job title and company, and what you say on the call. Only if you tick them: the offer's terms, your asks and reasons, and that another offer exists. Never your lowest or target numbers, what other offers pay, or your pay today",
+    "When you start a negotiation practice with the AI, after agreeing to it that time. Practicing on your own sends nothing",
+  ],
+  [
     "Debrief and follow-ups",
     "The interview's transcript or notes, the questions you prepared to ask and the call's booked length (fill-in and Read my questions from the transcript); the questions asked (prep questions); your debrief notes and the interviewer lines you marked In thank-you notes (thank-you drafts)",
     "When you click Fill in from the transcript, Read my questions from the transcript, Suggest prep questions or Draft with AI",

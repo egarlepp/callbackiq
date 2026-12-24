@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { CvCheckResult } from "../jobs/cv-check";
+import type { NegotiationDebrief } from "../ai/negotiation";
+import type { CallKind, CheckOutcome, Manner, PracticeTurn, SharedTerms } from "../jobs/negotiation";
 import type { Ratings } from "../jobs/offer";
 import type { SheetProfile } from "../cheatsheet/role-profile";
 import type { CleanKeyPoint, CleanSentence } from "../ai/clean-answer";
@@ -518,7 +520,8 @@ export type AskStatus = (typeof ASK_STATUSES)[number];
 /**
  * The offer a job made, one per job, as it was first made: what they later
  * agree to is on the ask. Amounts are whole units of `currency` a year.
- * Private: never logged and never sent to the AI.
+ * Private: never logged. Nothing here goes to the AI, except the terms and
+ * asks the user ticks for one negotiation practice.
  */
 export const offers = sqliteTable(
   "offers",
@@ -593,6 +596,37 @@ export const offerUpdates = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [index("offer_updates_offer_idx").on(t.offerId)],
+);
+
+/**
+ * One practiced pay conversation about an offer: the call, what the user let
+ * the AI have for it (null when they practiced on their own), and how it went.
+ */
+export const negotiationPractices = sqliteTable(
+  "negotiation_practices",
+  {
+    id: id(),
+    offerId: text("offer_id")
+      .notNull()
+      .references(() => offers.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<CallKind>().notNull(),
+    manner: text("manner").$type<Manner>().notNull(),
+    shared: text("shared", { mode: "json" }).$type<SharedTerms>(),
+    /** Who the user agreed to send it to, such as "Claude". Nothing goes anywhere else. */
+    sentTo: text("sent_to"),
+    turns: text("turns", { mode: "json" }).$type<PracticeTurn[]>().notNull(),
+    /** The recruiter has said goodbye; only the debrief is left. */
+    over: integer("over", { mode: "boolean" }).notNull().default(false),
+    endedAt: integer("ended_at", { mode: "timestamp_ms" }),
+    /** Ticked by the user after a practice on their own, or judged by the AI. */
+    checks: text("checks", { mode: "json" }).$type<CheckOutcome[]>().notNull().default([]),
+    debrief: text("debrief", { mode: "json" }).$type<NegotiationDebrief>(),
+    /** The debrief's line is kept with the user's asks. */
+    lineKept: integer("line_kept", { mode: "boolean" }).notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("negotiation_practices_offer_idx").on(t.offerId)],
 );
 
 // ── Job timeline ────────────────────────────────────────────────────────────

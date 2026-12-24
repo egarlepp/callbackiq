@@ -1,6 +1,7 @@
-import { Gift, Info, Plus, Scale, ShieldCheck, TrendingUp, Wallet } from "lucide-react";
+import { Gift, Handshake, Info, Plus, Scale, ShieldCheck, TrendingUp, Wallet } from "lucide-react";
 import { ButtonLink, Card, MetricCard, PageHeader } from "@/components/ui";
 import { requireUnlocked } from "@/lib/app/server";
+import { practiceSetupHref } from "@/lib/links";
 import { localIsoDate } from "@/lib/jobs/calendar";
 import { companyLook } from "@/lib/jobs/company-look";
 import { equityFallToFlip, formatMoney, worth } from "@/lib/jobs/offer";
@@ -73,13 +74,18 @@ export default async function OffersPage() {
                 Add your pay today
               </ButtonLink>
             )}
+            {offers.length ? (
+              <ButtonLink href={practiceSetupHref()} title="Rehearse a pay conversation out loud before you have it" variant="secondary" icon={<Handshake />}>
+                Practice negotiating
+              </ButtonLink>
+            ) : null}
             <ButtonLink href="/jobs/offers/new" title="Write down an offer one of your jobs made" icon={<Plus />}>
               Add an offer
             </ButtonLink>
           </>
         }
       >
-        Offers side by side, what each is worth and when you have to answer. Everything here stays on this computer.
+        Offers side by side, what each is worth and when you have to answer. It stays on this computer, unless you tick some of it for the AI in a negotiation practice.
       </PageHeader>
       <JobsTabs active="offers" jobs={listJobs(db, now).length} analyzed={analyzed} offers={offers.length} />
       {offers.length ? (

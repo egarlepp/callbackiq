@@ -1,6 +1,7 @@
-import { AlarmClock, ArrowRight, CheckCheck, Gift, History, LockKeyhole, Mail, MessageSquarePlus, Pencil, Plus, Save, Target, Trash2 } from "lucide-react";
+import { AlarmClock, ArrowRight, CheckCheck, Gift, Handshake, History, LockKeyhole, Mail, MessageSquarePlus, MessageSquareQuote, Pencil, Plus, Save, Target, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { addUpdateAction, deleteAskAction, deleteOfferAction, deleteUpdateAction, saveAskAction, saveNumbersAction, saveOfferAction } from "@/app/jobs/offers/actions";
+import { keepLineAction } from "@/app/jobs/offers/practice/actions";
 import { TermsFields } from "@/app/jobs/offers/terms-fields";
 import { ActionForm } from "@/components/action-form";
 import { CopyButton } from "@/components/copy-button";
@@ -10,7 +11,7 @@ import { ButtonLink, Card, Chip, Field, inputClass, selectClass } from "@/compon
 import { ASK_STATUSES, OFFER_TERMS, type AskStatus, type OfferTerm } from "@/lib/db/schema";
 import { addDays, daysBetween, formatDate, formatTime, isValidIsoDate } from "@/lib/jobs/calendar";
 import { agreedTerms, ASK_STATUS_LABELS, daysLeftLabel, formatMoney, formatTermValue, hopedTerms, moreTimeNote, offeredValue, SOON_DAYS, TERMS, worth } from "@/lib/jobs/offer";
-import { offerHref } from "@/lib/links";
+import { offerHref, practiceCallHref, practiceSetupHref } from "@/lib/links";
 import type { AskView, OfferView } from "@/lib/services/offers";
 
 export interface OfferTabProps {
@@ -23,6 +24,8 @@ export interface OfferTabProps {
   sender: string | null;
   /** A later date worth asking for: past another job's last interview, when this offer's date cuts it short. */
   askFor: string | null;
+  /** Lines kept from negotiation practices, to say on the real call. */
+  lines: readonly { practiceId: string; line: string }[];
   /** What is open to change, from the address. */
   edit?: string;
   ask?: string;
@@ -49,7 +52,7 @@ function TermsForm({ job, offer, home, today }: OfferTabProps) {
         submit={{ label: offer ? "Save terms" : "Save offer", title: offer ? "Save the offer's terms" : "Save this offer and move the job to the Offer stage", icon: <Save /> }}
         extra={offer ? <Cancel to={offerHref(job.id)} /> : null}
       >
-        <p className="text-sm text-muted">Fill in what you know and leave the rest. This is what they offered first: anything they agree to later goes in as an ask. It stays on this computer and is never sent to the AI.</p>
+        <p className="text-sm text-muted">Fill in what you know and leave the rest. This is what they offered first: anything they agree to later goes in as an ask. It stays on this computer. The AI gets it only if you tick it for a negotiation practice, and it asks each time.</p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Answer by">
             <input name="answerBy" type="date" defaultValue={offer?.answerBy ?? ""} className={inputClass} />
@@ -139,7 +142,7 @@ function AskForm({ job, offer, ask, term, facts }: { job: OfferTabProps["job"]; 
 }
 
 /** What they offered beside what the user will ask for, a row per term, then the asks of the user's own. */
-function AsksCard({ job, offer }: { job: OfferTabProps["job"]; offer: OfferView }) {
+function AsksCard({ job, offer, lines }: { job: OfferTabProps["job"]; offer: OfferView; lines: OfferTabProps["lines"] }) {
   const rows = OFFER_TERMS.flatMap((term): { term: OfferTerm; label: string; ask: AskView | null }[] => {
     const asks = offer.asks.filter((a) => a.term === term);
     if (asks.length) return asks.map((ask) => ({ term, label: ask.label, ask }));
@@ -219,6 +222,28 @@ function AsksCard({ job, offer }: { job: OfferTabProps["job"]; offer: OfferView 
           Ask for something else
         </Link>
       </div>
+      {lines.length ? (
+        <div className="border-t border-line px-5 py-4">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-ink">
+            <MessageSquareQuote className="size-4 text-accent-text" aria-hidden />
+            Lines to use, from your practices
+          </h3>
+          <ul className="space-y-3">
+            {lines.map((l) => (
+              <li key={l.practiceId} className="flex items-start gap-3 text-sm">
+                <Link href={practiceCallHref(l.practiceId)} title="Open the practice this line came from" className="min-w-0 flex-1 border-l-2 border-accent pl-4 text-ink hover:underline">
+                  “{l.line}”
+                </Link>
+                <form action={keepLineAction.bind(null, l.practiceId, false, offerHref(job.id))}>
+                  <SubmitButton title="Take this line off your asks. The practice stays." icon={<Trash2 />} iconOnly>
+                    Remove line
+                  </SubmitButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {offer.base === null ? null : (
         <div className="border-t border-line p-5">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
@@ -373,6 +398,17 @@ function NumbersCard({ job, offer }: { job: OfferTabProps["job"]; offer: OfferVi
   );
 }
 
+function PracticeCard({ job }: { job: OfferTabProps["job"] }) {
+  return (
+    <Card title="Practice the call" icon={<Handshake />}>
+      <p className="mb-4 text-sm">Rehearse it out loud first: asking for more, hearing no, asking for time, or turning it down. On your own, nothing leaves this computer.</p>
+      <ButtonLink href={practiceSetupHref({ job: job.id })} title="Rehearse a pay conversation about this offer out loud" icon={<Handshake />}>
+        Practice negotiating
+      </ButtonLink>
+    </Card>
+  );
+}
+
 /** The job page's Offer tab: the terms and what to ask for, the deadline, and what has happened since. */
 export function OfferTab(props: OfferTabProps) {
   const { job, offer, today, facts, sender, askFor, edit, more = false } = props;
@@ -388,11 +424,12 @@ export function OfferTab(props: OfferTabProps) {
     <div id="offer" className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-6">
         {term ? <AskForm key={ask?.id ?? term} job={job} offer={offer} ask={ask} term={term} facts={facts} /> : null}
-        <AsksCard job={job} offer={offer} />
+        <AsksCard job={job} offer={offer} lines={props.lines} />
         <LogCard job={job} offer={offer} today={today} adding={edit === "update"} />
       </div>
       <div className="space-y-6">
         <AnswerCard job={job} offer={offer} today={today} askFor={askFor} sender={sender} more={more} />
+        {job.answered ? null : <PracticeCard job={job} />}
         <NumbersCard job={job} offer={offer} />
       </div>
     </div>

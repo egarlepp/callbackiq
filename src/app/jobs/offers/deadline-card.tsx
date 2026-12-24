@@ -1,4 +1,4 @@
-import { AlarmClock, CalendarClock, CircleAlert, Users } from "lucide-react";
+import { AlarmClock, CalendarClock, CircleAlert, Handshake, Users } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CompanyBadge } from "@/components/company-badge";
@@ -7,7 +7,7 @@ import { ButtonLink } from "@/components/ui";
 import { daysBetween, formatDate, weekdayShort } from "@/lib/jobs/calendar";
 import type { CompanyLook } from "@/lib/jobs/company-look";
 import { daysLeftLabel, deadlineClash, deadlineDays, SOON_DAYS } from "@/lib/jobs/offer";
-import { jobHref, offerHref, possessive } from "@/lib/links";
+import { jobHref, offerHref, possessive, practiceSetupHref } from "@/lib/links";
 import type { JobInterviewAhead, OfferSummary } from "@/lib/services/offers";
 
 /** A label with fewer days than this to sit in is written beside its bar instead. */
@@ -123,6 +123,9 @@ export function DeadlineCard({ offers, interviews, today }: { offers: readonly O
           </span>
           <ButtonLink href={offerHref(clash.offer.roleId, { more: true })} title={`Open a ready-made note asking ${clash.offer.company} for more time`} variant="secondary" icon={<AlarmClock />}>
             Ask for more time
+          </ButtonLink>
+          <ButtonLink href={practiceSetupHref({ job: clash.offer.roleId, call: "time" })} title="Rehearse asking for more time out loud before you call" variant="secondary" icon={<Handshake />}>
+            Practice asking for time
           </ButtonLink>
         </div>
       ) : null}

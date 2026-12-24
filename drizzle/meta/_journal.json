@@ -540,6 +540,13 @@
       "when": 1798138650181,
       "tag": "0076_offers",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "6",
+      "when": 1798140139582,
+      "tag": "0077_negotiation_practices",
+      "breakpoints": true
     }
   ]
 }

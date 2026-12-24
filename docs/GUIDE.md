@@ -625,8 +625,23 @@ job also sets its company.
   - **Your numbers** keeps your target base and the lowest you would take.
   - **Home** lists **Offers to answer** with the days left. The deadline turns red a week before.
     Once you answer, set the job's outcome and it comes off Home and the Offers page.
-  - Nothing about an offer is sent to the AI. Search everywhere finds your updates and reasons, not
-    the amounts. Backups include offers; the questions and answers export does not.
+  - **Practice negotiating** rehearses the conversation out loud. Pick the call (ask for more, they say
+    no, ask for more time, turn it down well) and how the recruiter behaves. You reply up to five
+    times, with your asks beside you, and can end the call at any point.
+    - **On your own** reads out ready-made recruiter lines. Nothing leaves this computer. Afterwards
+      you go through a short checklist.
+    - **With the AI as recruiter** it answers what you actually say, then writes a debrief: six
+      checks with your own words beside them, what to keep, what to fix and a line to say instead,
+      which you can save to your asks. You tick what it may have and agree **every time**. Your
+      lowest and target numbers, what other offers pay and your pay today are never sent.
+    - Either way you see the first and lowest base you asked for, held against your lowest number on this
+      computer, and your longest answer. The figures are picked out of the transcript, so one said in
+      an unusual way can be missed.
+    - Replies are recorded, turned into text by your speech model and not kept as audio. With no
+      speech model you type them; Chrome's live captions are not used here, because they go to Google.
+  - Apart from what you tick for a practice, nothing about an offer is sent to the AI. Search
+    everywhere finds your updates and reasons, not the amounts, and leaves practices out. Backups
+    include offers and practices; the questions and answers export does not.
 - **Rounds: the hiring process.** The round chips show every step it takes to get the job, from
   the first call to the offer, booked or not: **Done**, **Scheduled**, **To schedule**, **Paused**
   or **Skipped**. Finished rounds shrink and fade; hover over one to see when it started (the day

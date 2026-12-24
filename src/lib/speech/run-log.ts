@@ -7,12 +7,13 @@ import { SPEECH_USE_LABELS, SPEECH_USES } from "./uses";
  * how long it took. Metadata only; the audio and the words never go in it.
  */
 
-export const SPEECH_RUN_KINDS = [...SPEECH_USES, "mock-check", "compare", "self-test"] as const;
+export const SPEECH_RUN_KINDS = [...SPEECH_USES, "mock-check", "negotiation", "compare", "self-test"] as const;
 export type SpeechRunKind = (typeof SPEECH_RUN_KINDS)[number];
 
 export const SPEECH_RUN_KIND_LABELS: Record<SpeechRunKind, string> = {
   ...SPEECH_USE_LABELS,
   "mock-check": "Mock interview, listening to cut in",
+  negotiation: "Negotiation practice",
   compare: "Compare models",
   "self-test": "Test the speech model",
 };

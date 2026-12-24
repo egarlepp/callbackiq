@@ -168,6 +168,7 @@ import { listJobLinks, type JobLinkView } from "@/lib/services/job-links";
 import { getCompareSettings, getOffer, interviewsAhead } from "@/lib/services/offers";
 import { agreedTerms, daysLeftLabel, deadlineClash } from "@/lib/jobs/offer";
 import { getUserProfile } from "@/lib/services/user-profile";
+import { keptLines } from "@/lib/services/negotiation";
 import { OfferTab } from "./offer-tab";
 import { ArtifactsTab, countArtifacts } from "./artifacts-tab";
 import { jobLessons } from "@/lib/services/job-lessons";
@@ -1431,6 +1432,7 @@ export default async function JobPage({
                       facts={sp.ask ? listVerifiedFacts(ctx.database.db) : []}
                       sender={getUserProfile(ctx.database.db).name}
                       askFor={offerClash?.askFor ?? null}
+                      lines={offer ? keptLines(ctx.database.db, offer.id) : []}
                       edit={sp.edit}
                       ask={sp.ask}
                       term={sp.term}

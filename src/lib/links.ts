@@ -28,6 +28,12 @@ export function offerHref(roleId: string, opts: { edit?: "terms" | "update"; ask
   if (opts.more) q.set("more", "1");
   return `${jobHref(roleId)}?${q}#${opts.more ? "more-time" : opts.edit === "update" ? "offer-log" : "offer"}`;
 }
+/** Where a negotiation practice is set up, with what is already known picked. */
+export function practiceSetupHref(opts: { job?: string; call?: string; manner?: string } = {}): string {
+  const q = new URLSearchParams(Object.entries(opts).filter((e): e is [string, string] => Boolean(e[1])));
+  return `/jobs/offers/practice${q.size ? `?${q}` : ""}`;
+}
+export const practiceCallHref = (practiceId: string) => `/jobs/offers/practice/${enc(practiceId)}`;
 export const interviewHref = (roleId: string, roundId: string) => `/jobs/${enc(roleId)}/interview/${enc(roundId)}`;
 /** A round on the job page's Rounds strip, opened. */
 export const stepHref = (roleId: string, stepId: string) => `/jobs/${enc(roleId)}?step=${enc(stepId)}#step-${enc(stepId)}`;

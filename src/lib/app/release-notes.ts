@@ -27,6 +27,30 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.89.0",
+    date: "2026-12-24",
+    summary: "Practice the pay conversation out loud before you have it.",
+    groups: [
+      {
+        area: "Jobs, Offers",
+        items: [
+          "Practice negotiating: rehearse asking for more, hearing no, asking for more time, or turning an offer down, with a friendly, firm or hurried recruiter",
+          "On your own, ready-made recruiter lines are read out and nothing leaves this computer. Your recordings are turned into text here and not kept",
+          "With the AI as recruiter, it reacts to what you say and writes a debrief. You tick what it may have and agree every time",
+          "Afterwards: the first and lowest base you asked for, checked here against your lowest number, your longest answer, and six things a good call does",
+        ],
+      },
+      {
+        area: "Job page, Offer",
+        items: ["Practice the call from the Offer tab. A line you save from a debrief shows under your asks for the real call"],
+      },
+      {
+        area: "Privacy",
+        items: ["Your lowest and target numbers, what other offers pay and your pay today are never sent to the AI, in a practice or anywhere else"],
+      },
+    ],
+  },
+  {
     version: "1.88.0",
     date: "2026-12-24",
     summary: "Compare offers, answer them in time and plan what to ask for.",
