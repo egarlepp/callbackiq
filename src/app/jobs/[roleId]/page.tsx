@@ -1415,33 +1415,29 @@ export default async function JobPage({
               />
             ),
           },
-          ...(offer || job.stage === "offer" || sp.tab === "offer"
-            ? [
-                {
-                  key: "offer",
-                  label: "Offer",
-                  icon: <Gift />,
-                  badge: offerBy ? daysLeftLabel(today, offerBy) : null,
-                  title: "What they offered, what you'll ask for and when to answer",
-                  content: (
-                    <OfferTab
-                      job={{ id: job.id, title: job.title, company: job.company, answered: job.outcome !== null }}
-                      offer={offer}
-                      today={today}
-                      home={getCompareSettings(ctx.database.db).currency}
-                      facts={sp.ask ? listVerifiedFacts(ctx.database.db) : []}
-                      sender={getUserProfile(ctx.database.db).name}
-                      askFor={offerClash?.askFor ?? null}
-                      lines={offer ? keptLines(ctx.database.db, offer.id) : []}
-                      edit={sp.edit}
-                      ask={sp.ask}
-                      term={sp.term}
-                      more={sp.more === "1"}
-                    />
-                  ),
-                },
-              ]
-            : []),
+          {
+            key: "offer",
+            label: "Offer",
+            icon: <Gift />,
+            badge: offerBy ? daysLeftLabel(today, offerBy) : null,
+            title: "What they offered, what you'll ask for and when to answer",
+            content: (
+              <OfferTab
+                job={{ id: job.id, title: job.title, company: job.company, answered: job.outcome !== null, closed: job.stage === "closed" }}
+                offer={offer}
+                today={today}
+                home={getCompareSettings(ctx.database.db).currency}
+                facts={sp.ask ? listVerifiedFacts(ctx.database.db) : []}
+                sender={getUserProfile(ctx.database.db).name}
+                askFor={offerClash?.askFor ?? null}
+                lines={offer ? keptLines(ctx.database.db, offer.id) : []}
+                edit={sp.edit}
+                ask={sp.ask}
+                term={sp.term}
+                more={sp.more === "1"}
+              />
+            ),
+          },
           {
             key: "interviews",
             label: "Interviews",
