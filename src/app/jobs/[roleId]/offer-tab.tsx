@@ -15,7 +15,7 @@ import { offerHref, practiceCallHref, practiceSetupHref } from "@/lib/links";
 import type { AskView, OfferView } from "@/lib/services/offers";
 
 export interface OfferTabProps {
-  job: { id: string; title: string; company: string | null; answered: boolean };
+  job: { id: string; title: string; company: string | null; answered: boolean; closed: boolean };
   offer: OfferView | null;
   today: string;
   /** The currency offers are compared in. */
@@ -52,6 +52,7 @@ function TermsForm({ job, offer, home, today }: OfferTabProps) {
         submit={{ label: offer ? "Save terms" : "Save offer", title: offer ? "Save the offer's terms" : "Save this offer and move the job to the Offer stage", icon: <Save /> }}
         extra={offer ? <Cancel to={offerHref(job.id)} /> : null}
       >
+        {offer ? null : <p className="text-sm">No offer yet? Leave this until one comes. Saving it moves the job to the Offer stage, and you can then plan what to ask for and practice the call.</p>}
         <p className="text-sm text-muted">Fill in what you know and leave the rest. This is what they offered first: anything they agree to later goes in as an ask. It stays on this computer. The AI gets it only if you tick it for a negotiation practice, and it asks each time.</p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Answer by">
@@ -412,6 +413,14 @@ function PracticeCard({ job }: { job: OfferTabProps["job"] }) {
 /** The job page's Offer tab: the terms and what to ask for, the deadline, and what has happened since. */
 export function OfferTab(props: OfferTabProps) {
   const { job, offer, today, facts, sender, askFor, edit, more = false } = props;
+  if (!offer && job.closed)
+    return (
+      <div id="offer">
+        <Card title="No offer written down" icon={<Gift />}>
+          <p className="text-sm">This job is closed. To write down an offer, change its stage under Status on Overview first.</p>
+        </Card>
+      </div>
+    );
   if (!offer || edit === "terms")
     return (
       <div id="offer">

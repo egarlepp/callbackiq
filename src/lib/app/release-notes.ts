@@ -27,7 +27,7 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
-    version: "1.89.1",
+    version: "1.89.2",
     date: "2026-12-24",
     summary: "The Guide, the full guide and the README pictures match the app again.",
     groups: [
@@ -44,6 +44,17 @@ export const RELEASES: readonly Release[] = [
           "The cost table now covers checking your CV, matching likely questions, practicing a negotiation, naming speakers and other newer AI features",
           "New pictures of every screen shown, and one of Offers",
         ],
+      },
+    ],
+  },
+  {
+    version: "1.89.1",
+    date: "2026-12-24",
+    summary: "Offers are easy to find.",
+    groups: [
+      {
+        area: "Jobs, Offers",
+        items: ["Offers has its own line in the Jobs menu", "Every job shows its Offer tab, before an offer comes too. Saving an offer there still moves the job to the Offer stage"],
       },
     ],
   },

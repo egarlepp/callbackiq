@@ -332,7 +332,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     needs: "An offer",
     href: "/jobs/offers",
     action: "Open Offers",
-    what: "Write down what each job offers. Offers compares the first year with your pay today, warns when a deadline comes before an interview you still have, and keeps what you will ask for and why. Practice negotiating lets you say it out loud first, on your own or with the AI as recruiter.",
+    what: "Every job has an Offer tab: write down what they offer there. Offers compares the first year with your pay today, warns when a deadline comes before an interview you still have, and keeps what you will ask for and why. Practice negotiating lets you say it out loud first, on your own or with the AI as recruiter.",
     tips: [
       "Nothing about an offer goes to the AI unless you tick it for one practice. Your lowest and target numbers, and your pay today, are never sent.",
       "Totals are before tax, with no cost-of-living adjustment.",
