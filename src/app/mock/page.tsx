@@ -15,11 +15,12 @@ import {
   selectClass,
   } from "@/components/ui";
 import { jobHref } from "@/lib/links";
-import { claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
+import { appConfig, claudeStatus, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { DEFAULT_METHODOLOGY, METHODOLOGIES } from "@/lib/db/schema";
 import { listQuestions } from "@/lib/services/bank";
 import { listMocks, MOCK_MAX_LENGTH, MOCK_MIN_LENGTH } from "@/lib/services/mock";
 import { INTERVIEWER_STYLES } from "@/lib/services/mock-style";
+import { readingVoice } from "@/lib/services/settings";
 import { StyleSelect } from "./style-select";
 import { roundsToMock } from "@/lib/services/mock-round";
 import { mockRoundAction } from "@/app/jobs/requirements-actions";
@@ -37,6 +38,7 @@ export default async function MockPage({ searchParams }: { searchParams: Promise
   const questionCount = listQuestions(db).length;
   const mocks = listMocks(db);
   const rounds = roundsToMock(db);
+  const naturalVoice = (await readingVoice(db, appConfig().dataDir)) === "natural";
 
   return (
     <>
@@ -123,7 +125,7 @@ export default async function MockPage({ searchParams }: { searchParams: Promise
               ))}
             </div>
             <p className="mt-3 text-xs text-muted">
-              Questions are read by your browser&apos;s voice until you download the natural one:{" "}
+              {naturalVoice ? "Questions are read by the natural voice you chose in " : "Questions are read by your browser's voice. A free natural one is in "}
               <Link href="/settings/speech#interviewer-voice" className="underline">Settings › Speech, Interviewer voice</Link>.
             </p>
           </fieldset>

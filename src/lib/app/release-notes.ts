@@ -27,6 +27,28 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.84.0",
+    date: "2026-12-24",
+    summary: "Mock interviews can now push back, cut in and speak in a natural voice.",
+    groups: [
+      {
+        area: "Mock interview",
+        items: [
+          "Pick your interviewer: Questions only, Standard, Probing (pushes back, up to twice on one answer) or Tough (also cuts in when you ramble or run over)",
+          "Keep the conversation moving: recording starts when the question has been asked, and your answer is sent as soon as it is transcribed",
+          "The interviewer waits at most 12 seconds before moving on, so a slow AI no longer stalls the interview",
+          "The debrief adds Under pressure: how you handled the pushback",
+        ],
+      },
+      {
+        area: "Settings, Speech",
+        items: [
+          "Interviewer voice: download a free natural voice (129 MB) that runs on your computer and reads the questions in mock interviews and practice",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.83.0",
     date: "2026-12-24",
     summary: "Automatic backups to a folder you pick, and a reminder when you don't have one.",

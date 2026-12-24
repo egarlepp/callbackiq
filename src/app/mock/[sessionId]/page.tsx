@@ -25,6 +25,7 @@ import { getAttemptView } from "@/lib/services/practice";
 import { cutInPlan, deliverySummary, ensureMockTurn, followUpChain, getMock, upcomingQuestion, type ConversationTurn, type MockView } from "@/lib/services/mock";
 import { thanksLine } from "@/lib/services/mock-style";
 import { partOfQuestion, partTimes } from "@/lib/services/mock-round";
+import { runningRun } from "@/lib/services/ai-runs";
 import { getSpeechModelFor, getPracticeTimer, readingVoice } from "@/lib/services/settings";
 import { transcriberStatus } from "@/lib/speech/adapter";
 
@@ -47,6 +48,18 @@ export default async function MockSessionPage({
   const forLabel = round ? `${jobLabel} · ${round.name}` : jobLabel;
 
   if (mock.debrief || mock.endedAt) return <Debrief mock={mock} error={error ?? null} hasKey={hasKey} forLabel={forLabel} />;
+
+  // Asking for the next turn would add a question to an interview that is already being scored.
+  if (runningRun(db, `mock-debrief:${sessionId}`)) {
+    return (
+      <>
+        <PageHeader title="Writing your debrief" eyebrow={forLabel}>
+          Every answer is being scored, then the debrief reads the whole conversation. This takes a few minutes and carries on if you leave the page.
+        </PageHeader>
+        <Transcript turns={mock.turns.filter((t) => t.status !== "pending")} />
+      </>
+    );
+  }
 
   const turn = ensureMockTurn(db, sessionId);
   const finishForm = (label: string, variant: "primary" | "secondary") => (
