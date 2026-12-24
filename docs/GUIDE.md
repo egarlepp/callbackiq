@@ -447,7 +447,7 @@ you added from it.
 The header groups pages in the order you work: **Jobs** (jobs and their job descriptions,
 companies, calendar invites, roles), **Interviews** (before the call: cheat sheets and questions to ask; after it:
 import a transcript, thank-you notes, lessons learned), **Questions** (the bank, categories,
-patterns, **My best answers** and **Stories**), **Calibrate** (the story map, and **Scoring**: rubrics, review
+patterns, **My best answers** and **Stories**), **Calibrate** (the story map, **Next round**, and **Scoring**: rubrics, review
 scores and the scorer check, as three tabs), then **Practice** (drill, practice out loud, mock
 interviews and **Progress**). Your photo at the top right opens a
 menu with **Profile**, **Settings** and **Guide**. The **Setup and progress** row on Home and
@@ -459,6 +459,20 @@ Logistics**). In a practice or mock interview it ends with where you are (questi
 
 Everything starts from the job: add it first, and the rest of the work for that job collects on
 its page.
+
+**Search everywhere.** Press **Ctrl+K** (**Cmd+K** on a Mac), or the search button in the header, on
+any page. One box looks through people, jobs and companies, questions, stories and facts, interviews
+and their notes, transcripts, cheat sheets and imported files.
+
+- Every word you type has to match. Other forms count too (*team* finds *teams*), and so does the start
+  of a word. It matches words, not meaning: *salary* doesn't find *pay*.
+- Each result shows the words around the match. The buttons on top narrow the list to one kind.
+- The arrow keys move, **Enter** opens a result, **Ctrl+Enter** opens it in a new tab, **Esc** closes.
+- A transcript result opens **Who said what** on the part where it was said.
+- A recording is found by its transcript. A scan or image with no text in it can't be found by its content.
+
+It runs on your computer without the AI, and only while the app is unlocked. The first search after a
+backup takes a moment longer, because the index is built again.
 
 **The AI works in the background.** Buttons that send the AI off to work (research briefs, cheat
 sheets, extraction, scoring a practice answer, debrief fill-in, thank-you notes and the like)
@@ -906,6 +920,23 @@ verified best answer.
   **One interview**, **One company**, **Early signal**, or **Pattern** once it has 4 interviews at
   two or more companies. **Asked at more than one company** lists the questions two or more
   companies asked, with who asked them and in which rounds. Worked out on this computer; nothing is sent.
+
+**Calibrate, Next round** puts the interviews that led to another step beside the ones that didn't,
+and compares your scores, how you answered, the lessons you followed and the stories you told.
+Every line shows both averages, how many interviews each rests on and a dot per interview (a number where several share a spot).
+
+- **How an interview is read.** Passed: a later interview followed on the same job, or the job
+  reached an offer. Not passed: the last day of interviews on a job that didn't select you. The rest
+  wait. The table at the foot of the page says how each one was read; pick **Passed**,
+  **Not passed** or **Don't count it** where that is wrong, such as interviews that were booked together.
+- **How much to trust a line.** With fewer than 3 interviews on either side it says **Too few to
+  say**. Above that, the app counts every way the interviews could have been split:
+  **Early sign** means luck alone would split them this cleanly at most 1 time in 5, **Worth a look**
+  at most 1 time in 20. Comparing many things makes some lucky hits certain, so the page says how many to expect.
+- **Compare one kind of round** once you have enough of them: a recruiter screen is short and often
+  passed, which can make short answers look better than they are.
+
+Worked out on this computer; nothing is sent.
 
 **Sorting.** Click any column header in a list table, here or elsewhere in the app, to sort by
 it; click again to reverse and a third time to go back to the page's own order. The sort is kept
@@ -1536,7 +1567,27 @@ download a backup first (below). The version badge next to the app name in the h
 
 ### Backing up
 
-Open **Settings > Backup and export** and press **Download backup**. You get one
+**Automatic backups.** Everything you add lives on this computer, so set this up once. Open **Settings >
+Backup and export**, type a folder under **Automatic backups**, choose how often (every day, every 3
+days or every week) and how many copies to keep (7, 14 or 30), and press **Turn on and back up now**.
+The first copy is made right then, so a folder that doesn't work shows straight away.
+
+- **Pick a folder somewhere else**: a USB or second drive, a network folder, or one that OneDrive,
+  Google Drive, Dropbox or iCloud syncs (the app offers the ones it finds). A copy on the same drive as
+  your data is lost with it if the drive fails, so the app warns you when it is. Two partitions of one
+  disk look like two drives to the app, so check that yourself. The app's own folder and data folder are refused.
+- **When it runs.** Copies are made while the app is open and unlocked, shortly after you unlock on a
+  day one is due. Nothing is copied on days you don't open the app, and that day's later work is in the next copy.
+- **What it keeps.** Each copy is read back and checked before older ones are removed. Only copies this
+  app made are ever removed. If you change the folder or turn this off, the copies already there stay.
+- **If it fails**, for example because the USB drive isn't plugged in, the card says why and the app
+  tries again by itself. The app never creates a missing folder on its own.
+
+**Reminders.** A line at the top of Home tells you when there is no backup, when your last download is a
+week old, or when automatic backups have stopped working and your newest copy is getting old. **Remind
+me in a week** hides it.
+
+**By hand.** On the same page, press **Download backup**. You get one
 `.ciqbackup` file with everything: the whole database (every table, so new features are covered
 without a change to the backup), every stored file (documents, recordings, job files, CVs, your
 profile photo), your AI keys and services, calendar links and kept or hidden calendar events, and
@@ -1544,6 +1595,8 @@ your theme and colors. It stays encrypted, so it is safe to copy to a USB drive 
 cloud storage. It opens only with the passphrase you use now, or your recovery key; if you change
 your passphrase later, older backups still need the old one. Speech and voice-separation models
 are not included: install them again on the new computer and pick them in Settings, Speech model.
+
+Automatic copies are the same kind of file, so everything below works with them too.
 
 **Moving to another computer.** Install CallbackIQ there, start it, and on the setup screen choose
 **Restore from a backup**. Pick the file, enter the backup's passphrase or recovery key, and the
@@ -1563,7 +1616,7 @@ downloads as a ZIP of CSV files. That file is not encrypted, so keep it somewher
 **Upkeep checklist**
 
 - [ ] Pull updates with `git pull` and `npm ci`, then restart
-- [ ] Download a backup weekly while you are interviewing
+- [ ] Turn on automatic backups to another drive or a synced folder, or download a backup weekly while you are interviewing
 - [ ] Keep the recovery key somewhere you will still have if this computer dies
 
 ### How much space it uses, and where it is

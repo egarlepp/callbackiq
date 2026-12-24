@@ -39,6 +39,7 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
 | Claude API key, calendar feed links and kept calendar invites (`data/settings/*.json`) | AES-256-GCM under a subkey of the file-encryption key; unreadable while locked |
 | Cheat sheets, interviewer profiles, debriefs, thank-you notes, company research | Rows in the encrypted database. An imported cheat sheet's original file is kept as an encrypted file and shown in a sandboxed frame with scripts off |
 | Profile photo | Checked by its first bytes (PNG, JPEG or WebP, 20 MB at most), then turned upright, cropped square and scaled to 512 px locally with sharp; the stored copy has no metadata (no GPS, camera or date). Stored as an encrypted file, served decrypted only to the app's own pages with no caching. Never sent to the AI |
+| Search index | A table inside the encrypted database that repeats the text of your records, so search is quick. It never leaves your computer and is emptied before each backup; the next search builds it again. What you type in the search box is not stored |
 | AI usage log | Rows in the encrypted database. Counts only (feature, model, tokens, searches, duration, estimated cost), never prompts or replies |
 | Speech run log | Rows in the encrypted database. What the run was for, the model, audio length, duration and a short error, never audio or transcript text |
 | Backups (`*.ciqbackup`, Settings > Backup and export) | A tar of the files above exactly as stored, so still encrypted; the database is a `VACUUM INTO` snapshot under the same SQLCipher key. Opens only with the passphrase in use when it was made, or the recovery key. A plain-JSON header and manifest list the app version, date, entry names, sizes and SHA-256 hashes |
@@ -64,6 +65,19 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
 - **After a restore** the install opens with the backup's passphrase and recovery
   key, because the key file comes from the backup.
 - Speech models and `data/tmp/` are not backed up.
+
+## Automatic backups
+
+- **Same file, same protection.** An automatic copy is the `.ciqbackup` described above, written to a
+  folder the user picks. Everything in it is ciphertext, so a cloud service that syncs the folder sees
+  only the header and manifest (app version, date, entry names, sizes and hashes).
+- **Old copies keep their old keys.** After a passphrase change, copies made before it still open with
+  the old passphrase. If that passphrase leaked, delete those copies yourself.
+- **Only while unlocked.** The folder path and results are kept in the encrypted database, so nothing
+  runs while the vault is locked, and a copy doesn't count as activity: the auto-lock still happens.
+- **Careful with the folder.** It must be a full path outside the app and data folders (links are
+  followed before checking). A copy is written under a temporary name, read back against its hashes, then
+  renamed. Old copies are removed only after that, and only files this install recorded writing.
 
 ## Requests from other sites
 

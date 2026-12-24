@@ -17,6 +17,7 @@ import {
   Settings,
   Star,
   Tags,
+  TrendingUp,
   Upload,
   UserRound,
   Users,
@@ -134,6 +135,7 @@ export const NAV: readonly NavEntry[] = [
         title: "Where you stand",
         items: [
           { p: "prepare", href: "/stories", label: "Story map", hint: "Which stories cover which competency", icon: MapIcon },
+          { p: "prove", href: "/next-round", label: "Next round", hint: "What the rounds you passed had in common", icon: TrendingUp },
         ],
       },
       {

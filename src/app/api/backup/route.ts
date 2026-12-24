@@ -4,6 +4,7 @@ import { appConfig, appRuntime, friendlyError } from "@/lib/app/server";
 import { sameOrigin } from "@/lib/app/same-origin";
 import { RELEASES } from "@/lib/app/release-notes";
 import { lookFromCookies } from "@/lib/app/look-cookies";
+import { recordDownload } from "@/lib/backup/auto";
 import { createBackup } from "@/lib/backup/backup";
 import { saveLook } from "@/lib/services/settings";
 
@@ -46,6 +47,11 @@ export async function POST(request: Request): Promise<Response> {
   const input = createReadStream(file);
   // "close" fires after the last byte is read, on error, and when the download is cancelled.
   input.on("close", () => void fs.rm(file, { force: true }).catch(() => undefined));
+  // Only a download that was read to the end counts as a backup for the reminder.
+  input.on("end", () => {
+    const db = runtime.peek()?.database.db;
+    if (db) recordDownload(db, new Date());
+  });
   const body = Readable.toWeb(input) as unknown as ReadableStream<Uint8Array>;
   return new Response(body, {
     headers: {
