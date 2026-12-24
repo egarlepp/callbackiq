@@ -9,6 +9,7 @@ import { keyfileExists } from "../vault/keyfile";
 import { VaultSession } from "../vault/session";
 import { sweepTemp } from "../vault/temp";
 import { closeInterruptedRuns } from "../services/ai-runs";
+import { ensureSearchIndex } from "../search/search-index";
 import {
   changePassphrase,
   deriveKeys,
@@ -218,6 +219,12 @@ export class AppRuntime {
           closeInterruptedRuns(database.db);
         } catch (err) {
           console.warn(`vault: could not close interrupted runs: ${err instanceof Error ? err.name : "error"}`);
+        }
+        // The search index is derived, so a problem with it never blocks unlocking: searching tries again.
+        try {
+          ensureSearchIndex(database.sqlite);
+        } catch (err) {
+          console.warn(`vault: could not prepare the search index: ${err instanceof Error ? err.name : "error"}`);
         }
       } catch (err) {
         database.close();

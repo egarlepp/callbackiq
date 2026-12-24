@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { themeCookie } from "@/lib/theme";
 import { activeHref, groupLinks, isGroup, NAV, USER_MENU, NAV_P_LABELS, type NavGroup, type NavLink, type NavP } from "./nav";
 import { PAGE_GUTTER } from "./page-gutter";
+import { SearchEverywhere } from "./search-everywhere";
 import { VersionBadge } from "./version-badge";
 import { rememberLookAction } from "@/app/look-actions";
 
@@ -330,8 +331,9 @@ export function AppHeader({ unlocked, lockAction, me }: { unlocked: boolean; loc
             </nav>
             <div className="ml-auto flex items-center gap-3 lg:ml-0">
               <BackgroundRuns />
-              {/* Guide and Lock sit side by side as bare icons; the theme switch lives in the photo menu. */}
+              {/* Search (a labeled box on wide screens), Guide and Lock sit side by side; the theme switch lives in the photo menu. */}
               <div className="flex items-center gap-0.5">
+                <SearchEverywhere />
                 <Link href="/guide" aria-label="Guide" title="Guide" className={headerIconClass}>
                   <BookOpen className="size-5" aria-hidden />
                 </Link>

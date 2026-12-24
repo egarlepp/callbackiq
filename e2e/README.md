@@ -22,6 +22,7 @@ Run `npm run build` again after changing the app; the tests use the last build.
 | `navigation.spec.ts` | Follows every menu item; dark mode stays on |
 | `jobs.spec.ts` | Adds a job with a new company, then an interview |
 | `questions.spec.ts` | Adds and finds a question; imports a transcript and saves the reviewed questions |
+| `search.spec.ts` | Searches from the keyboard, opens a transcript on the matching part, finds a question just added |
 | `practice.spec.ts` | Types a practice answer and waits for the score |
 
 Every test also fails on a script error, a server error, a request to another computer, or an AI

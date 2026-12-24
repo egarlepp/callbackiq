@@ -460,6 +460,21 @@ Logistics**). In a practice or mock interview it ends with where you are (questi
 Everything starts from the job: add it first, and the rest of the work for that job collects on
 its page.
 
+**Search everywhere.** Press **Ctrl+K** (**Cmd+K** on a Mac), or the search button in the header, on
+any page. One box looks through people, jobs and companies, questions, stories and facts, interviews
+and their notes, transcripts, cheat sheets and imported files.
+
+- Every word you type has to match. Other forms count too (*team* finds *teams*), and so does the start
+  of a word. It matches words, not meaning: *salary* doesn't find *pay*.
+- Each result shows the words around the match. The buttons on top narrow the list to one kind.
+- The arrow keys move, **Enter** opens a result, **Ctrl+Enter** opens it in a new tab, **Esc** closes.
+- A transcript result opens **Who said what** on the part where it was said. If the speakers aren't
+  labeled yet, it opens the transcript's page.
+- A recording is found by its transcript. A scan or image with no text in it can't be found by its content.
+
+It runs on your computer without the AI, and only while the app is unlocked. The first search after a
+backup takes a moment longer, because the index is built again.
+
 **The AI works in the background.** Buttons that send the AI off to work (research briefs, cheat
 sheets, extraction, scoring a practice answer, debrief fill-in, thank-you notes and the like)
 return at once. On the page you started from, a card in the bottom right corner says the AI is

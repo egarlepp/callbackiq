@@ -80,6 +80,8 @@ npm test
 npm run build && npm run test:browser   # when a page, form or link changed
 ```
 
+- **Search everywhere** finds only what `src/lib/search/documents.ts` gathers. New text a person writes or reads (a table or a
+  column) needs a line there. The index is built from it and stays in the encrypted database.
 - **Browser tests** (`e2e/`, see `e2e/README.md`) find every page on disk. A new page with an id in its
   address needs a line in `WITH_ID` (`e2e/pages.spec.ts`) and, if nothing suits, a row in
   `e2e/support/seed.ts`. A new AI call a test triggers needs an answer in `e2e/support/ai-stand-in.ts`.
