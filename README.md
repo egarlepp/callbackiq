@@ -332,6 +332,7 @@ handles it under its own; local encryption does not change that.
 npm run typecheck
 npm run lint
 npm test
+npm run build && npm run test:browser   # clicks through the app, see e2e/README.md
 npm run db:generate   # after editing src/lib/db/schema.ts
 ```
 

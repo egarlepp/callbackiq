@@ -27,6 +27,25 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.85.0",
+    date: "2026-12-24",
+    summary: "Practice feedback opens by itself every time, and every change is now tested in a real browser.",
+    groups: [
+      {
+        area: "Practice",
+        items: ["When your answer is scored, the feedback opens by itself. Before, the page often moved on to the next question instead, and you had to open the feedback from the header"],
+      },
+      {
+        area: "Background work",
+        items: ["A page now shows its results even when the work finishes within a second. Before, it could keep showing the old content until you reloaded it"],
+      },
+      {
+        area: "Behind the scenes",
+        items: ["Every change to the app is now checked by a browser that opens every page and clicks through setting up, adding a job, importing a transcript and practicing, on made-up data"],
+      },
+    ],
+  },
+  {
     version: "1.84.0",
     date: "2026-12-24",
     summary: "Save jobs before you apply, and check your CV against the posting.",

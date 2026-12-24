@@ -33,6 +33,7 @@ npm run dev           # http://127.0.0.1:3000
 npm run typecheck
 npm run lint
 npm test
+npm run build && npm run test:browser   # clicks through the app, see e2e/README.md
 npm run db:generate   # after editing src/lib/db/schema.ts
 ```
 
@@ -57,6 +58,8 @@ npm run db:generate   # after editing src/lib/db/schema.ts
 - **AI calls:** a new call also needs a row in SECURITY.md's "What is sent to the AI" table
   and in the Settings list of what is sent. Suggested answers must cite verified facts or mark a gap.
 - **Tests** use fictional data and the Claude API stand-in. Nothing in CI calls a real API.
+- **Browser tests** (`e2e/`) open every page and click through the main flows on the built app. A new
+  page with an id in its address needs a line in `e2e/pages.spec.ts`; see [e2e/README.md](e2e/README.md).
 
 ## Pull requests
 
