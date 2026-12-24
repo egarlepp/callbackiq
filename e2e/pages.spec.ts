@@ -17,6 +17,7 @@ const WITH_ID: Record<string, (ids: SeedIds) => string> = {
   "/grading/review/[attemptId]": (s) => `/grading/review/${s.attempt}`,
   "/jobs/[roleId]": (s) => `/jobs/${s.job}`,
   "/jobs/[roleId]/audit": (s) => `/jobs/${s.job}/audit`,
+  "/jobs/[roleId]/cv-check": (s) => `/jobs/${s.job}/cv-check`,
   "/jobs/[roleId]/interview/[roundId]": (s) => `/jobs/${s.job}/interview/${s.pastRound}`,
   "/jobs/[roleId]/interview/[roundId]/dossier": (s) => `/jobs/${s.job}/interview/${s.round}/dossier`,
   "/jobs/[roleId]/interview/[roundId]/live": (s) => `/jobs/${s.job}/interview/${s.round}/live`,

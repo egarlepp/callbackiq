@@ -27,7 +27,7 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
-    version: "1.83.0",
+    version: "1.85.0",
     date: "2026-12-24",
     summary: "Practice feedback opens by itself every time, and every change is now tested in a real browser.",
     groups: [
@@ -42,6 +42,51 @@ export const RELEASES: readonly Release[] = [
       {
         area: "Behind the scenes",
         items: ["Every change to the app is now checked by a browser that opens every page and clicks through setting up, adding a job, importing a transcript and practicing, on made-up data"],
+      },
+    ],
+  },
+  {
+    version: "1.84.0",
+    date: "2026-12-24",
+    summary: "Save jobs before you apply, and check your CV against the posting.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "New stage, Saved, for a job you have not applied to yet. Saved jobs have their own group and stay out of your pipeline numbers",
+          "Press I applied on a saved job when you send your application. Adding an interview moves it on to Applied too",
+        ],
+      },
+      {
+        area: "Check your CV",
+        items: [
+          "Compare a CV with a job's description: what to change before you send it, the gaps to be ready for, and what it already covers",
+          "Each line shows the posting's words and your CV's words. Suggested changes use only your CV and your verified facts",
+          "Check several CVs for the same job and compare the results",
+          "This sends the CV's text to your AI service, only when you press the button. Email, phone and links are removed first; your name and employers are not",
+        ],
+      },
+    ],
+  },
+  {
+    version: "1.83.0",
+    date: "2026-12-24",
+    summary: "Automatic backups to a folder you pick, and a reminder when you don't have one.",
+    groups: [
+      {
+        area: "Settings, Backup and export",
+        items: [
+          "Automatic backups: pick a folder once and the app saves an encrypted copy there every day, every 3 days or every week while it is unlocked",
+          "Choose another drive or a folder OneDrive, Google Drive, Dropbox or iCloud syncs. The app offers the ones it finds and warns you if the folder is on the same drive as your data",
+          "Every copy is checked after it is written, and only the newest 7, 14 or 30 are kept",
+          "Restore an automatic copy the same way as one you download",
+        ],
+      },
+      {
+        area: "Home",
+        items: [
+          "A line at the top tells you when you have no backup, when the last one is a week old, or when automatic backups have stopped working and why",
+        ],
       },
     ],
   },

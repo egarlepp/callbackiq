@@ -522,14 +522,26 @@ job also sets its company.
   hiring manager, panel and onsite to the same job, and reschedule them there), its documents,
   and links to what you have done for it: questions asked for that role, transcripts, Job Fit,
   company research and mock interviews.
-- **Stage** (Applied, Screen, Onsite, Offer, Closed) and **outcome** (Accepted, Declined, Not
+- **Stage** (Saved, Applied, Screen, Onsite, Offer, Closed) and **outcome** (Accepted, Declined, Not
   selected, Withdrew) keep **Jobs, Jobs** as a history of every job you interviewed for. **Job
   Pipeline** shows two cards, **Open jobs** and **Closed jobs**: Closed starts folded with its
   companies listed beside the title, and each card remembers how you left it. The icon button at the
   right of the tabs shows every job in one list instead (hover it to see which way it is showing).
   With jobs apart, the number cards and tab counts count open jobs only.
+- **Saved jobs.** Add a job you have not applied to yet with the stage **Saved**. It sits in its own
+  group, **Saved, not applied yet**, on Job Pipeline and Job Fit and last in Home's Your jobs, and
+  does not count in your pipeline numbers. Press **I applied** on its page when you send your
+  application; adding an interview moves it on to Applied by itself.
+- **Check your CV.** On a saved job press **Check my CV** (on any job, the CV check icon at the
+  right of its pills). Pick one of your CVs and press **Send to the AI and check**. You get what the
+  posting asks for sorted into what to change before you send it, gaps to be ready for and what is
+  already covered, with the posting's and your CV's own words beside each, plus words the posting
+  uses that your CV does not. Suggested changes come only from your CV and your verified facts.
+  Each CV keeps its last result for the job, so you can compare two; replacing the job description
+  marks a result as out of date. **This sends that CV's text to your AI service**, with
+  email addresses, phone numbers and links removed; the rest, your name included, goes as written.
 - Pay, the job description, the cover letter and the CV are encrypted on this computer. Pay, the cover
-  letter, the CV picked for the job and What's in it for me are never sent with the job. About the job is included in the job's
+  letter and What's in it for me are never sent. The CV is sent only when you press the button on Check your CV. About the job is included in the job's
   **What the AI sees** brief, and you can turn it off there. Any other file (an offer letter, a recruiter email) can be added on the
   job's page too.
 - **The job's page.** Under the title, the job's rounds run as a thin line of chips, each with its
@@ -1553,7 +1565,27 @@ download a backup first (below). The version badge next to the app name in the h
 
 ### Backing up
 
-Open **Settings > Backup and export** and press **Download backup**. You get one
+**Automatic backups.** Everything you add lives on this computer, so set this up once. Open **Settings >
+Backup and export**, type a folder under **Automatic backups**, choose how often (every day, every 3
+days or every week) and how many copies to keep (7, 14 or 30), and press **Turn on and back up now**.
+The first copy is made right then, so a folder that doesn't work shows straight away.
+
+- **Pick a folder somewhere else**: a USB or second drive, a network folder, or one that OneDrive,
+  Google Drive, Dropbox or iCloud syncs (the app offers the ones it finds). A copy on the same drive as
+  your data is lost with it if the drive fails, so the app warns you when it is. Two partitions of one
+  disk look like two drives to the app, so check that yourself. The app's own folder and data folder are refused.
+- **When it runs.** Copies are made while the app is open and unlocked, shortly after you unlock on a
+  day one is due. Nothing is copied on days you don't open the app, and that day's later work is in the next copy.
+- **What it keeps.** Each copy is read back and checked before older ones are removed. Only copies this
+  app made are ever removed. If you change the folder or turn this off, the copies already there stay.
+- **If it fails**, for example because the USB drive isn't plugged in, the card says why and the app
+  tries again by itself. The app never creates a missing folder on its own.
+
+**Reminders.** A line at the top of Home tells you when there is no backup, when your last download is a
+week old, or when automatic backups have stopped working and your newest copy is getting old. **Remind
+me in a week** hides it.
+
+**By hand.** On the same page, press **Download backup**. You get one
 `.ciqbackup` file with everything: the whole database (every table, so new features are covered
 without a change to the backup), every stored file (documents, recordings, job files, CVs, your
 profile photo), your AI keys and services, calendar links and kept or hidden calendar events, and
@@ -1561,6 +1593,8 @@ your theme and colors. It stays encrypted, so it is safe to copy to a USB drive 
 cloud storage. It opens only with the passphrase you use now, or your recovery key; if you change
 your passphrase later, older backups still need the old one. Speech and voice-separation models
 are not included: install them again on the new computer and pick them in Settings, Speech model.
+
+Automatic copies are the same kind of file, so everything below works with them too.
 
 **Moving to another computer.** Install CallbackIQ there, start it, and on the setup screen choose
 **Restore from a backup**. Pick the file, enter the backup's passphrase or recovery key, and the
@@ -1580,7 +1614,7 @@ downloads as a ZIP of CSV files. That file is not encrypted, so keep it somewher
 **Upkeep checklist**
 
 - [ ] Pull updates with `git pull` and `npm ci`, then restart
-- [ ] Download a backup weekly while you are interviewing
+- [ ] Turn on automatic backups to another drive or a synced folder, or download a backup weekly while you are interviewing
 - [ ] Keep the recovery key somewhere you will still have if this computer dies
 
 ### How much space it uses, and where it is

@@ -1,6 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import type { AppDatabase } from "../db/client";
 import { answerLibrary, facts, questionStats, roundInterviewers, type QuestionCategory } from "../db/schema";
+import { isActiveJob } from "../jobs/open-closed";
 import { roundFormatsLabel } from "../jobs/round-catalog";
 import { listQuestions, type BankQuestion } from "./bank";
 import { hasEnded, roundEnds } from "./finished-interviews";
@@ -58,10 +59,10 @@ export interface HomeFocus {
   weakest: boolean;
 }
 
-/** Open jobs, the soonest interview first; jobs with nothing booked keep their order after them. */
+/** Jobs you applied for that are still open, the soonest interview first; jobs with nothing booked keep their order after them. */
 export function focusJobs(jobs: readonly JobSummary[]): FocusJob[] {
   return jobs
-    .filter((j) => j.stage !== "closed")
+    .filter(isActiveJob)
     .map((j, i) => ({ job: j, i }))
     .sort((a, b) => {
       const ad = a.job.nextRound?.date ?? null;

@@ -22,6 +22,7 @@ import type { KdfCost } from "../vault/kdf";
 import { readKeyfile, writeKeyfile } from "../vault/keyfile";
 import { timingSafeEqual } from "node:crypto";
 import { wipe } from "../vault/crypto";
+import { AutoBackups } from "../backup/auto";
 import { BackupError, swapInStagedBackup, verifyStagedBackup, type RestoreCredential } from "../backup/backup";
 
 export type VaultStatus = "uninitialized" | "locked" | "unlocked";
@@ -46,6 +47,8 @@ export interface UnlockedContext {
 export class AppRuntime {
   readonly config: AppConfig;
   readonly session: VaultSession;
+  /** Copies the vault to the folder picked in Settings while the vault is unlocked. */
+  readonly backups: AutoBackups;
   private context: UnlockedContext | null = null;
   /** Serializes key file changes, so a check after one write never sees another's. */
   private keyfileQueue: Promise<unknown> = Promise.resolve();
@@ -53,6 +56,7 @@ export class AppRuntime {
   constructor(config: AppConfig) {
     this.config = config;
     this.session = new VaultSession(config.idleLockMs);
+    this.backups = new AutoBackups(config.dataDir, () => this.peek()?.database ?? null);
     this.session.onLock(() => this.closeContext());
   }
 
@@ -166,6 +170,8 @@ export class AppRuntime {
     if (status === "unlocked" && !opts.replaceExisting) throw new BackupError("HAS_DATA");
     const masterKey = await verifyStagedBackup(this.config.dataDir, stagedId, credential, this.config.migrationsDir);
     this.lock();
+    // A copy in progress is still reading the files about to be moved.
+    await this.backups.settled();
     let swap;
     try {
       swap = await swapInStagedBackup(this.config.dataDir, stagedId);
@@ -225,6 +231,7 @@ export class AppRuntime {
       };
       // Invites kept from the last read show at once; the feeds are read again in the background.
       await this.context.calendars.loadKept();
+      this.backups.start();
     } catch (err) {
       this.session.lock();
       throw err;
@@ -232,6 +239,7 @@ export class AppRuntime {
   }
 
   private closeContext(): void {
+    this.backups.stop();
     this.context?.settings.dispose();
     this.context?.calendars.dispose();
     this.context?.database.close();

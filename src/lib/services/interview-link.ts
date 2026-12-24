@@ -1,8 +1,9 @@
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { AppDatabase, DbExecutor } from "../db/client";
-import { companies, interviewers, interviewRounds, roles, roundInterviewers } from "../db/schema";
-import { formatDate, ISO_TIME, isValidIsoDate } from "../jobs/calendar";
+import { companies, interviewers, interviewRounds, jobEvents, roles, roundInterviewers } from "../db/schema";
+import { formatDate, ISO_TIME, isValidIsoDate, localIsoDate, localTime } from "../jobs/calendar";
+import { STAGE_LABELS } from "../jobs/labels";
 import { upsertInterviewer } from "./review";
 
 /*
@@ -72,6 +73,20 @@ export function linkRoundPanel(tx: DbExecutor, roundId: string, companyId: strin
 }
 
 /**
+ * Moves a job that was only saved on to Applied once it gets an interview, with
+ * the change on its calendar, so its prep and numbers show. Any other stage
+ * stays as it is. Runs inside the caller's transaction.
+ */
+export function startSavedJob(tx: DbExecutor, roleId: string, now: Date = new Date()): void {
+  const moved = tx
+    .update(roles)
+    .set({ stage: "applied" })
+    .where(and(eq(roles.id, roleId), eq(roles.stage, "saved")))
+    .run().changes;
+  if (moved) tx.insert(jobEvents).values({ roleId, kind: "stage", title: `Stage: ${STAGE_LABELS.applied}`, date: localIsoDate(now), time: localTime(now) }).run();
+}
+
+/**
  * The interview an import is filed under, inside the caller's transaction:
  * the picked one (which must be one of the job's interviews), a new one added
  * to the job, or none. With an interview, the panel people are added to it.
@@ -93,6 +108,7 @@ export function fileUnderInterview(
       .returning({ id: interviewRounds.id })
       .get().id;
     date = link.newRound.date;
+    startSavedJob(tx, job.roleId);
   } else if (existing) {
     roundId = existing.id;
     date = existing.date;

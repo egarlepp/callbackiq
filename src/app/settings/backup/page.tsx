@@ -1,16 +1,24 @@
-import { DatabaseBackup, Download, FileText, History } from "lucide-react";
+import { CalendarClock, DatabaseBackup, Download, FileText, History } from "lucide-react";
 import { count } from "drizzle-orm";
 import { Banner, Button, Card, PageHeader } from "@/components/ui";
-import { requireUnlocked } from "@/lib/app/server";
+import { appConfig, requireUnlocked } from "@/lib/app/server";
+import { AUTO_ERRORS, getAutoBackup, getBackupState, suggestedFolders } from "@/lib/backup/auto";
+import { estimateBackupBytes } from "@/lib/backup/backup";
 import { aiAnswers, answerLibrary, askQuestions, lessons, stories } from "@/lib/db/schema";
 import { listQuestions } from "@/lib/services/bank";
 import { SettingsShell } from "../settings-nav";
+import { AutoBackupStatus } from "./auto-status";
+import { AutoBackupForm } from "./auto-form";
 import { QaExportForm } from "./export-form";
 import { RestoreForm } from "./restore-form";
 
 export const dynamic = "force-dynamic";
 
-export default async function BackupSettingsPage({ searchParams }: { searchParams: Promise<{ restored?: string; aside?: string }> }) {
+export default async function BackupSettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ restored?: string; aside?: string; autoOn?: string; autoOff?: string; autoFailed?: string; copied?: string }>;
+}) {
   const sp = await searchParams;
   const ctx = await requireUnlocked();
   const db = ctx.database.db;
@@ -25,6 +33,10 @@ export default async function BackupSettingsPage({ searchParams }: { searchParam
     lessons: tally(lessons),
     stories: tally(stories),
   };
+  const auto = getAutoBackup(db);
+  const state = getBackupState(db);
+  const bytes = await estimateBackupBytes(appConfig().dataDir);
+  const suggestions = await suggestedFolders();
   const aside = sp.aside && /^pre-restore-[\w-]+$/.test(sp.aside) ? sp.aside : null;
 
   return (
@@ -45,7 +57,27 @@ export default async function BackupSettingsPage({ searchParams }: { searchParam
           ) : null}
         </Banner>
       ) : null}
+      {sp.autoOn && auto && !state.error ? <Banner tone="ok">Automatic backups are on, and the first copy is in the folder.</Banner> : null}
+      {sp.copied && auto && !state.error ? <Banner tone="ok">Copy made and checked.</Banner> : null}
+      {sp.autoOff && !auto ? <Banner tone="ok">Automatic backups are off. The copies already made are still in the folder.</Banner> : null}
+      {sp.autoFailed && !state.error ? <Banner tone="error">{AUTO_ERRORS.FAILED} Try again.</Banner> : null}
       <SettingsShell current="/settings/backup">
+        <Card id="automatic" title="Automatic backups" icon={<CalendarClock />}>
+          <div className="space-y-5 text-sm">
+            <p>
+              Copies everything to a folder you pick, while CallbackIQ is unlocked. Use another drive, or a folder that OneDrive,
+              Google Drive or Dropbox syncs: a copy on this drive alone is lost with it. The copies are encrypted, the same file as
+              Download backup below.
+            </p>
+            {auto ? <AutoBackupStatus config={auto} state={state} /> : null}
+            <AutoBackupForm
+              key={auto?.folder ?? "off"}
+              current={auto ? { folder: auto.folder, everyDays: auto.everyDays, keep: auto.keep } : null}
+              suggestions={suggestions}
+              bytes={bytes}
+            />
+          </div>
+        </Card>
         <Card title="Back up everything" icon={<DatabaseBackup />}>
           <div className="space-y-4 text-sm">
             <p>

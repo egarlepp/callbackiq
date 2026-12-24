@@ -11,6 +11,7 @@ import { crossLoop, generalLoop, jobLoops, loopBase } from "@/lib/services/job-l
 import { lastAnswerCard } from "@/lib/services/last-answer";
 import { hasEnded, roundEnds } from "@/lib/services/finished-interviews";
 import { WatermarkMark } from "@/components/brand-mark";
+import { BackupReminderBanner } from "@/components/backup-reminder";
 import { CircuitWire, HERO_TRACES } from "@/components/circuit-wire";
 import { InterviewCalendar } from "@/components/interview-calendar";
 import { gridRange, isValidIsoDate, localIsoDate, monthParam, parseMonth, relativeDay } from "@/lib/jobs/calendar";
@@ -68,7 +69,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const momentum = momentumSummary(db, now);
   const metricsAvailability = {
     nextInterviewInDays: readiness.interviews[0]?.inDays ?? null,
-    hasJobs: pipeline.total > 0,
+    hasJobs: pipeline.total + pipeline.saved > 0,
     hasMomentum: hasMomentum(momentum),
   };
   const metricPanels: MetricPanel[] = availableViews(metricsAvailability).map((view) =>
@@ -106,6 +107,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <>
+      <BackupReminderBanner ctx={ctx} now={now} />
       <section className="relative overflow-hidden bg-navy text-on-brand">
         <CircuitWire width={420} height={300} traces={HERO_TRACES} className="top-0 right-0 hidden md:block" />
         {/* Faint brand mark, turned left and cut off by the banner's bottom-right corner, under the calendar card. */}

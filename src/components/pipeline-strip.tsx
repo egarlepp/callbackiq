@@ -18,6 +18,7 @@ const MAX_BADGES = 4;
 const MAX_NAMES = 3;
 
 const COUNT_TONE: Record<JobStage, string> = {
+  saved: "text-on-brand-muted",
   applied: "text-white",
   screen: "text-teal",
   onsite: "text-teal",
@@ -29,6 +30,7 @@ const name = (j: PipelineJob) => j.company ?? j.title;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 function stageNote(s: PipelineStage): string {
+  if (s.stage === "saved") return "Not applied yet";
   if (s.stage === "applied") {
     const d = s.oldestWaitDays ?? 0;
     return d === 0 ? "Added today" : `${s.jobs.length === 1 ? "Waiting" : "Oldest waiting"} ${plural(d, "day")}`;
@@ -84,6 +86,7 @@ function StageCell({ s, last }: { s: PipelineStage; last: boolean }) {
 /** The header line for the pipeline view: counts and the usual pace. */
 export function pipelineAside(pipeline: PipelineSummary): string {
   return [
+    pipeline.saved ? `${pipeline.saved} saved` : null,
     plural(pipeline.total, "job"),
     `${pipeline.active} active`,
     pipeline.medianDaysBetweenStages === null
