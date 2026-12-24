@@ -1,7 +1,9 @@
 import { expect, open, test } from "./support/test";
 
 test("write down an offer, ask for more, and hold it against your pay today", async ({ page, ids }) => {
-  await open(page, `/jobs/${ids.job}?tab=offer`);
+  // The tab is there before any offer, at whatever stage the job is.
+  await open(page, `/jobs/${ids.job}`);
+  await page.getByRole("tab", { name: "Offer" }).click();
   await page.getByLabel("Base a year").fill("a lot");
   await page.getByRole("button", { name: "Save offer" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Base" })).toBeVisible();

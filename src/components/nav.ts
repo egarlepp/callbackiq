@@ -5,6 +5,7 @@ import {
   Building2,
   CalendarPlus,
   FileText,
+  Gift,
   Layers,
   Lightbulb,
   Mail,
@@ -75,9 +76,10 @@ export const NAV: readonly NavEntry[] = [
       {
         title: "Your search",
         items: [
-          { p: "prepare", href: "/jobs", label: "Jobs", hint: "Each job's stage, your fit, and offers", icon: Briefcase, also: ["/targeting"] },
+          { p: "prepare", href: "/jobs", label: "Jobs", hint: "Each job's stage and how well you fit", icon: Briefcase, also: ["/targeting"] },
           { p: "prepare", href: "/companies", label: "Companies", hint: "Their jobs, their people, a research brief", icon: Building2 },
           { p: "prepare", href: "/jobs/calendar", label: "Calendar invites", hint: "Turn calendar invites into interviews", icon: CalendarPlus },
+          { p: "prepare", href: "/jobs/offers", label: "Offers", hint: "Compare them, answer in time, negotiate", icon: Gift },
         ],
       },
       {

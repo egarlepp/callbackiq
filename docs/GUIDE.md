@@ -606,7 +606,8 @@ job also sets its company.
 
   **Home** lists every open job with its next and last interview.
 - <a id="offers"></a>**Offers.** When a job makes you an offer, open **Jobs, Offers** and press **Add an
-  offer**, or set the job's stage to Offer and open its **Offer** tab. Write down what you know:
+  offer**, or open the job's **Offer** tab, which every job has. Saving it moves
+  the job to the Offer stage. Write down what you know:
   base, bonus, sign-on, equity, retirement match, health cost, days off, place, start date and when
   they need an answer.
   - **Deadlines** draws each answer-by date beside the interviews you still have at other jobs. When

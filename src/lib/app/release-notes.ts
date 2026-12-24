@@ -27,6 +27,17 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.89.1",
+    date: "2026-12-24",
+    summary: "Offers are easy to find.",
+    groups: [
+      {
+        area: "Jobs, Offers",
+        items: ["Offers has its own line in the Jobs menu", "Every job shows its Offer tab, before an offer comes too. Saving an offer there still moves the job to the Offer stage"],
+      },
+    ],
+  },
+  {
     version: "1.89.0",
     date: "2026-12-24",
     summary: "Practice the pay conversation out loud before you have it.",
