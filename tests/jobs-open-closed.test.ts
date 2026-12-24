@@ -7,15 +7,16 @@ import { addRound, createJob } from "@/lib/services/jobs";
 import { FAST_KDF, makeTempDir, PASSPHRASE } from "./helpers";
 
 describe("open and closed jobs", () => {
-  it("counts only the Closed stage as closed and keeps the order", () => {
+  it("splits saved, open and closed jobs and keeps the order", () => {
     expect(isClosedJob({ stage: "closed" })).toBe(true);
     expect(isClosedJob({ stage: "offer" })).toBe(false);
     const jobs = [
       { id: "a", stage: "screen" as const },
       { id: "b", stage: "closed" as const },
       { id: "c", stage: "applied" as const },
+      { id: "d", stage: "saved" as const },
     ];
-    expect(splitJobs(jobs)).toEqual({ open: [jobs[0], jobs[2]], closed: [jobs[1]] });
+    expect(splitJobs(jobs)).toEqual({ saved: [jobs[3]], open: [jobs[0], jobs[2]], closed: [jobs[1]] });
   });
 
   it("reads the URL first, then the remembered choice, else apart", () => {

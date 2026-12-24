@@ -3,12 +3,14 @@ import type { AppDatabase } from "../db/client";
 import { JOB_STAGES, jobEvents, type JobOutcome, type JobStage } from "../db/schema";
 import { daysBetween, localIsoDate } from "../jobs/calendar";
 import { STAGE_LABELS } from "../jobs/labels";
+import { isSavedJob } from "../jobs/open-closed";
 import { listJobs, type JobSummary } from "./jobs";
 
 /*
  * The Home banner's pipeline strip: every job by hiring stage, how far jobs
  * get, which active job has gone quiet, and how many rounds a job reaches on
- * average. Read-only; built from roles, job_events and interview rounds.
+ * average. A saved job, not applied to yet, has its own column and counts in
+ * none of the numbers. Read-only; built from roles, job_events and interview rounds.
  */
 
 /** An active job with no recorded activity for this many days is called quiet. */
@@ -24,7 +26,7 @@ export interface PipelineJob {
 export interface PipelineStage {
   stage: JobStage;
   jobs: PipelineJob[];
-  /** Share of all jobs (0-100) that reached this stage or a later one; null for Applied, which every job starts at. */
+  /** Share of the jobs you applied for (0-100) that reached this stage or a later one; null for Saved, Applied and Closed. */
   reachedPct: number | null;
   /** Applied only: days the longest-waiting job has sat at Applied. */
   oldestWaitDays: number | null;
@@ -33,6 +35,9 @@ export interface PipelineStage {
 }
 
 export interface PipelineSummary {
+  /** Jobs saved but not applied to yet; in no other number here. */
+  saved: number;
+  /** Every other job, open or closed. */
   total: number;
   active: number;
   /** Only stages with at least one job, in pipeline order. */
@@ -63,8 +68,10 @@ function median(values: number[]): number | null {
 }
 
 export function pipelineSummary(db: AppDatabase, today: string): PipelineSummary {
-  const jobs = listJobs(db, today);
+  const all = listJobs(db, today);
+  const jobs = all.filter((j) => !isSavedJob(j));
   const empty: PipelineSummary = {
+    saved: 0,
     total: 0,
     active: 0,
     stages: [],
@@ -72,7 +79,7 @@ export function pipelineSummary(db: AppDatabase, today: string): PipelineSummary
     quiet: null,
     avgRounds: null,
   };
-  if (!jobs.length) return empty;
+  if (!all.length) return empty;
 
   const events = db
     .select({
@@ -94,15 +101,21 @@ export function pipelineSummary(db: AppDatabase, today: string): PipelineSummary
 
   // Furthest stage each job reached. A closed job counts the furthest stage it was at before closing.
   const furthest = new Map<string, number>();
+  // Saved, then closed without applying: closed jobs, but not ones a stage was reached with.
+  const neverApplied = new Set<string>();
   const stageGaps: number[] = [];
   const enteredStage = new Map<string, string>();
   for (const j of jobs) {
-    const changes = (byJob.get(j.id) ?? [])
+    const recorded = (byJob.get(j.id) ?? [])
       .flatMap((e) => {
         const stage = e.kind === "stage" ? LABEL_TO_STAGE.get(e.title) : undefined;
         return stage ? [{ stage, date: e.date }] : [];
       })
       .sort((a, b) => a.date.localeCompare(b.date));
+    const stagesSeen = new Set(recorded.map((c) => c.stage));
+    if (j.stage === "closed" && stagesSeen.has("saved") && [...stagesSeen].every((s) => s === "saved" || s === "closed")) neverApplied.add(j.id);
+    // Time spent saved is before the process started, so it is not a stage change.
+    const changes = recorded.filter((c) => c.stage !== "saved");
     let best = j.stage === "closed" ? 0 : JOB_STAGES.indexOf(j.stage);
     for (const c of changes) {
       if (c.stage !== "closed") best = Math.max(best, JOB_STAGES.indexOf(c.stage));
@@ -116,16 +129,17 @@ export function pipelineSummary(db: AppDatabase, today: string): PipelineSummary
     enteredStage.set(j.id, last && last.stage === j.stage ? last.date : localIsoDate(j.createdAt));
   }
 
+  const applied = jobs.filter((j) => !neverApplied.has(j.id));
   const closedIndex = JOB_STAGES.indexOf("closed");
   const stages: PipelineStage[] = JOB_STAGES.map((stage, i) => {
-    const here = jobs.filter((j) => j.stage === stage);
-    const reached = stage === "applied" || stage === "closed" ? null : jobs.filter((j) => (furthest.get(j.id) ?? 0) >= i).length;
+    const here = all.filter((j) => j.stage === stage);
+    const reached = stage === "saved" || stage === "applied" || stage === "closed" ? null : jobs.filter((j) => (furthest.get(j.id) ?? 0) >= i).length;
     const outcomes = new Map<JobOutcome, number>();
     if (stage === "closed") for (const j of here) if (j.outcome) outcomes.set(j.outcome, (outcomes.get(j.outcome) ?? 0) + 1);
     return {
       stage,
       jobs: here.map(toJob),
-      reachedPct: reached === null || i >= closedIndex ? null : Math.round((reached / jobs.length) * 100),
+      reachedPct: reached === null || i >= closedIndex ? null : Math.round((reached / Math.max(1, applied.length)) * 100),
       oldestWaitDays:
         stage === "applied" && here.length ? Math.max(...here.map((j) => Math.max(0, daysBetween(enteredStage.get(j.id) ?? today, today)))) : null,
       outcomes: [...outcomes].map(([outcome, count]) => ({ outcome, count })).sort((a, b) => b.count - a.count),
@@ -150,11 +164,12 @@ export function pipelineSummary(db: AppDatabase, today: string): PipelineSummary
   }
 
   return {
+    saved: all.length - jobs.length,
     total: jobs.length,
     active: jobs.filter((j) => j.stage !== "closed").length,
     stages,
     medianDaysBetweenStages: median(stageGaps),
     quiet,
-    avgRounds: Math.round((jobs.reduce((sum, j) => sum + j.rounds, 0) / jobs.length) * 10) / 10,
+    avgRounds: applied.length ? Math.round((applied.reduce((sum, j) => sum + j.rounds, 0) / applied.length) * 10) / 10 : null,
   };
 }

@@ -69,7 +69,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const momentum = momentumSummary(db, now);
   const metricsAvailability = {
     nextInterviewInDays: readiness.interviews[0]?.inDays ?? null,
-    hasJobs: pipeline.total > 0,
+    hasJobs: pipeline.total + pipeline.saved > 0,
     hasMomentum: hasMomentum(momentum),
   };
   const metricPanels: MetricPanel[] = availableViews(metricsAvailability).map((view) =>

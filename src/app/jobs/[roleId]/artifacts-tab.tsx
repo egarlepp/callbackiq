@@ -8,6 +8,7 @@ import {
   FileUser,
   FolderOpen,
   Globe,
+  FileSearch,
   ImageIcon,
   Layers,
   Link2,
@@ -45,7 +46,7 @@ import { formatDate } from "@/lib/jobs/calendar";
 import { fileTypeOf, importTypeOf, LINK_TYPE, SHEET_TYPE, TEXT_TYPE } from "@/lib/jobs/file-type";
 import { JOB_FILE_KIND_LABELS } from "@/lib/jobs/labels";
 import { parsePosting } from "@/lib/jobs/posting";
-import { companyHref, jobFitHref, jobHref, linkHost, sourceHref } from "@/lib/links";
+import { companyHref, cvCheckHref, jobFitHref, jobHref, linkHost, sourceHref } from "@/lib/links";
 import type { AttachedSheetView, SheetIndexRow } from "@/lib/services/cheat-sheets";
 import type { PackItemView } from "@/lib/services/company-pack";
 import type { JobLinkView } from "@/lib/services/job-links";
@@ -356,11 +357,13 @@ function packRows({ job, pack }: ArtifactsTabProps, links: boolean): ArtifactRow
 
 function cvRow({ job, cvs }: ArtifactsTabProps): ArtifactRow {
   const { cv } = job;
+  const saved = job.stage === "saved";
+  const label = saved ? "CV for this job" : "CV sent for this job";
   const forms = (
     <div className="space-y-4 text-sm">
       {cvs.length ? (
         <form action={setJobCvAction.bind(null, job.id)} className="flex flex-wrap items-end gap-3">
-          <Field label="CV sent for this job">
+          <Field label={label}>
             <select name="cvDocId" defaultValue={cv?.docId ?? ""} className={selectClass}>
               <option value="">None</option>
               {cvs.map((c) => (
@@ -370,9 +373,12 @@ function cvRow({ job, cvs }: ArtifactsTabProps): ArtifactRow {
               ))}
             </select>
           </Field>
-          <SubmitButton title="Save which CV you sent for this job" icon={<Save />} variant="secondary" pending="Saving…">
+          <SubmitButton title={saved ? "Save which CV you plan to send for this job" : "Save which CV you sent for this job"} icon={<Save />} variant="secondary" pending="Saving…">
             Save CV
           </SubmitButton>
+          <ButtonLink title="Compare a CV with this job's description; the page says what goes to the AI" href={cvCheckHref(job.id, cv?.docId)} variant="secondary" icon={<FileSearch />}>
+            Check against the posting
+          </ButtonLink>
         </form>
       ) : null}
       <form action={uploadJobCvAction.bind(null, job.id)} className="space-y-3">
@@ -393,13 +399,13 @@ function cvRow({ job, cvs }: ArtifactsTabProps): ArtifactRow {
   if (!cv)
     return {
       ...base,
-      title: "CV sent for this job",
+      title: label,
       meta: cvs.length ? "Not picked yet" : "No CV uploaded yet",
       type: null,
       missing: true,
       body: (
         <div className="space-y-4">
-          <p className="text-sm text-muted">Pick the CV you sent, so you reread the right one before each interview.</p>
+          <p className="text-sm text-muted">{saved ? "Pick the CV you plan to send." : "Pick the CV you sent, so you reread the right one before each interview."}</p>
           {forms}
         </div>
       ),
@@ -407,7 +413,7 @@ function cvRow({ job, cvs }: ArtifactsTabProps): ArtifactRow {
   return {
     ...base,
     title: cv.title,
-    meta: line("CV sent for this job", `uploaded ${dateFmt.format(cv.createdAt)}`),
+    meta: line(label, `uploaded ${dateFmt.format(cv.createdAt)}`),
     type: cv.fileName ? fileTypeOf(cv.fileName) : TEXT_TYPE,
     version: cv.docId,
     change: { label: "Replace", title: "Pick another CV for this job, or upload a newer one", panel: forms },

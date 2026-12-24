@@ -4,6 +4,7 @@ import { SortableTable } from "@/components/sortable-table";
 import { ButtonLink, CellLink, Chip } from "@/components/ui";
 import { companyHref, interviewHref, jobHref, stepHref } from "@/lib/links";
 import { JOB_STAGES } from "@/lib/db/schema";
+import { isActiveJob, splitJobs } from "@/lib/jobs/open-closed";
 import { formatDate, formatTime, relativeDay } from "@/lib/jobs/calendar";
 import { ARRANGEMENT_LABELS, OUTCOME_LABELS, STAGE_LABELS, STAGE_TONES } from "@/lib/jobs/labels";
 import { roundCountDetail } from "@/lib/jobs/round-count";
@@ -43,8 +44,10 @@ export function HomeJobs({
   /** Each open job's loop, for its Prepare, Practice and Prove rings. */
   loops?: ReadonlyMap<string, HomeLoop>;
 }) {
-  const active = jobs.filter((j) => j.stage !== "closed");
-  const closed = jobs.length - active.length;
+  // Jobs in play first; the ones only saved so far go last.
+  const { saved, open, closed: closedJobs } = splitJobs(jobs);
+  const active = [...open, ...saved];
+  const closed = closedJobs.length;
   return (
     <section className="card mb-5 overflow-hidden rounded-xl border border-line bg-surface">
       <div className="card-bar flex flex-wrap items-center justify-between gap-3 border-b border-line px-5.5 py-4">
@@ -56,7 +59,7 @@ export function HomeJobs({
           <Link href="/jobs" className="font-bold text-accent-text underline">
             All jobs{closed ? ` (${closed} closed)` : ""}
           </Link>
-          <ButtonLink title="Add a job you applied for or are talking to" href="/jobs/new" variant="secondary" icon={<Plus />}>
+          <ButtonLink title="Add a job you applied for, are talking to, or want to save for later" href="/jobs/new" variant="secondary" icon={<Plus />}>
             Add a job
           </ButtonLink>
         </div>
@@ -169,7 +172,7 @@ export function JobsTable({
               <>
                 <span className="inline-flex items-center gap-2">
                   <Chip tone={STAGE_TONES[j.stage]}>{STAGE_LABELS[j.stage]}</Chip>
-                  {j.stage === "closed" ? null : <JobPauseToggle compact roleId={j.id} job={j.title} hold={j.hold} today={today} />}
+                  {isActiveJob(j) ? <JobPauseToggle compact roleId={j.id} job={j.title} hold={j.hold} today={today} /> : null}
                 </span>
                 {j.hold ? <div className="mt-1"><JobPaused hold={j.hold} today={today} /></div> : null}
                 {j.outcome ? <div className="mt-1 text-xs text-muted">{OUTCOME_LABELS[j.outcome]}</div> : null}

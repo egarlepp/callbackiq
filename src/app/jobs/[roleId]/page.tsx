@@ -17,37 +17,41 @@ import { JobRegionCell } from "@/components/job-region-cell";
 import { JobRegionFields } from "@/components/job-region-fields";
 import { RegionChips } from "@/components/region-chips";
 import {
-  Route,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  Bookmark,
   BookOpen,
-  CalendarPlus,
-  FileText,
-  Layers,
-  MessagesSquare,
-  Newspaper,
-  Gift,
-  NotebookPen,
-  Pencil,
-  Save,
-  Target,
-  Trash2,
-  Upload,
-  Users,
-  Unlink,
-  Video,
-  CalendarSync,
-  Eye,
-  ExternalLink,
-  Globe,
-  Link2,
   CalendarDays,
+  CalendarPlus,
+  CalendarSync,
   ClipboardList,
+  ExternalLink,
+  Eye,
+  FilePlus2,
+  FileSearch,
+  FileText,
   FolderOpen,
+  Gift,
+  Globe,
   Info,
+  Layers,
   LayoutGrid,
   Lightbulb,
+  Link2,
+  MessagesSquare,
+  Newspaper,
+  NotebookPen,
+  Pencil,
+  Route,
+  Save,
+  Send,
+  Target,
+  Trash2,
+  Unlink,
+  Upload,
+  Users,
+  Video,
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -60,7 +64,7 @@ import {
   updateStatusAction,
 } from "../actions";
 import { SubmitButton } from "@/components/submit-button";
-import {
+import { ButtonLink,
   Banner,
   Button,
   Card,
@@ -71,7 +75,8 @@ import {
   PageHeader,
   selectClass,
 } from "@/components/ui";
-import { interviewHref, jobCrumbs, jobFitHref, personHref } from "@/lib/links";
+import { cvCheckHref, interviewHref, jobCrumbs, jobFitHref, personHref } from "@/lib/links";
+import { markAppliedAction } from "./cv-check/actions";
 import {
   InterviewerRows,
   type KnownPerson,
@@ -1115,6 +1120,12 @@ export default async function JobPage({
         : "Import one after each interview",
     },
     {
+      href: cvCheckHref(job.id),
+      icon: <FileSearch />,
+      title: "CV check",
+      detail: "Compare your CV with the job description",
+    },
+    {
       href: job.companyId
         ? `/companies/${job.companyId}#research`
         : "/companies",
@@ -1222,10 +1233,12 @@ export default async function JobPage({
       ) : null}
       {sp.created ? (
         <Banner tone="ok">
-          Job added. Add its interviews under Interviews so they show on your
-          calendar on Home.
+          {job.stage === "saved"
+            ? "Job saved."
+            : "Job added. Add its interviews under Interviews so they show on your calendar on Home."}
         </Banner>
       ) : null}
+      {job.stage === "saved" ? <SavedJobCard roleId={job.id} hasPosting={job.jobDescription !== null} /> : null}
       {sp.saved ? <Banner tone="ok">Saved.</Banner> : null}
       {sp.organized === "1" ? (
         <Banner tone="ok">
@@ -1845,6 +1858,41 @@ const TABS = [
 ] as const;
 
 /** The tab a link lands on: ?tab= when given, else the tab that holds what the link opens. */
+/** On a job not applied to yet: check the CV, then say you applied. */
+function SavedJobCard({ roleId, hasPosting }: { roleId: string; hasPosting: boolean }) {
+  return (
+    <section className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-line bg-surface-2 px-5 py-4">
+      <div className="min-w-60 flex-1">
+        <h2 className="flex items-center gap-2 font-bold text-ink">
+          <Bookmark className="size-4 text-accent-text" aria-hidden />
+          Saved, not applied yet
+        </h2>
+        <p className="mt-0.5 text-sm text-muted">
+          {hasPosting
+            ? "Check your CV against the job description before you send it. Adding an interview also moves the job on to Applied."
+            : "Add the job description, then check your CV against it before you send it."}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        {hasPosting ? (
+          <ButtonLink title="Compare your CV with this job's description" href={cvCheckHref(roleId)} variant="secondary" icon={<FileSearch />}>
+            Check my CV
+          </ButtonLink>
+        ) : (
+          <ButtonLink title="Add this job's description in Job Fit" href={jobFitHref(roleId)} variant="secondary" icon={<FilePlus2 />}>
+            Add job description
+          </ButtonLink>
+        )}
+        <form action={markAppliedAction.bind(null, roleId)}>
+          <SubmitButton title="Move this job from Saved to Applied, dated today" icon={<Send />} pending="Saving…">
+            I applied
+          </SubmitButton>
+        </form>
+      </div>
+    </section>
+  );
+}
+
 function pickTab(sp: {
   tab?: string;
   prep?: string;
