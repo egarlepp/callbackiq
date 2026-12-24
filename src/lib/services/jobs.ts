@@ -39,7 +39,7 @@ import { countRounds, type RoundCount } from "../jobs/round-count";
 import { companyLook, companyLookSchema, type CompanyLook, type CompanyLookInput } from "../jobs/company-look";
 import { similarCompanies } from "../companies/match";
 import { fillJobQuestionRegions, jobRegionsSchema } from "../jobs/job-regions";
-import { linkRoundPanel } from "./interview-link";
+import { linkRoundPanel, startSavedJob } from "./interview-link";
 import { MAX_IMPORT_BYTES, upsertCompany, upsertRole } from "./sources";
 import { attachJobDescription } from "./targeting";
 import { jobHolds, pausedInterviewIds, type JobHold } from "./paused-rounds";
@@ -279,7 +279,7 @@ export function splitNames(raw: string): string[] {
 
 // ── Writes ──────────────────────────────────────────────────────────────────
 
-/** Inserts a round and links its interviewers, inside the caller's transaction. Returns the round id. */
+/** Inserts a round and links its interviewers, inside the caller's transaction; a job only saved so far moves on to Applied. Returns the round id. */
 export function insertRound(tx: DbExecutor, roleId: string, companyId: string | null, round: z.output<typeof roundInputSchema>): string {
   const roundId = tx
     .insert(interviewRounds)
@@ -287,6 +287,7 @@ export function insertRound(tx: DbExecutor, roleId: string, companyId: string | 
     .returning({ id: interviewRounds.id })
     .get().id;
   linkRoundPanel(tx, roundId, companyId, round.interviewers);
+  startSavedJob(tx, roleId);
   return roundId;
 }
 

@@ -135,6 +135,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     tips: [
       "Wherever you add something (a transcript, notes, a recording, a job description, research), pick the job it is for, or use Add job beside the picker without losing what you entered.",
       "Under Prep by round, a booked round shows its prep steps on a board with a column per day and a Do now line. Edit steps changes them, for one round or every round of that kind.",
+      "Not applied yet? Add the job with the stage Saved, then press Check my CV on its page to compare your CV with the posting. That sends the CV's text to the AI; the page says exactly what goes.",
       "When a process stalls, pause the round or the whole job. It keeps everything and stops asking for prep until you resume.",
       "Give each interviewer a role (Recruiter, Hiring manager, Peer…); a role you type is offered on every job after that.",
       "Add each later round (hiring manager, panel, onsite) to the same job.",

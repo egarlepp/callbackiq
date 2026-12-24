@@ -219,9 +219,10 @@ Every AI call names one of the features in `src/lib/ai/features.ts`, and
 the same names appear on the Usage tab of Settings, AI models and usage. When a call is for a job, that
 job's short brief (What the AI sees, on the job page, which you can read, weigh
 Off/Low/Normal/High by section and set to a digest or the full text) goes with it. Answer scoring never gets the brief.
-Pay, cover letters, the CV picked for a job, calendar data and the card at the
+Pay, cover letters, calendar data and the card at the
 top of your Profile (photo, name, headline, location, regions, About me and
-the GitHub and portfolio links themselves) are never sent. (A CV's text goes to the AI only through Extract facts on Profile.)
+the GitHub and portfolio links themselves) are never sent.
+A CV's text goes to the AI in two cases only, each when you press its button: Extract facts on Profile, and the CV check on a job. It is never part of the job's brief.
 
 | Feature | Sent | Optional? |
 | --- | --- | --- |
@@ -234,6 +235,7 @@ the GitHub and portfolio links themselves) are never sent. (A CV's text goes to 
 | Suggested answer, Draft best answers | The question, your answer, your verified facts (never unverified ones) | Comes with scoring; drafting on an interview is optional |
 | Clean up an answer (Clean up with AI) | The question, the answer, what the interviewer said just before (imported answers), the scorer's weak dimensions with its reasons, your verified facts (never unverified ones) and the job brief of the job it was asked for. Every sentence that comes back is checked on this computer: words said to be yours must be in your answer, facts must be verified ones, and a number found in neither becomes a gap | Yes, only when you press Clean up with AI on a scored answer |
 | Question bank AI answers | Each picked question, your newest answer to it (interview transcript or practice), your verified facts (never unverified ones) and the job brief of the job it was last asked for | Yes, only when you press Write on the AI answers panel |
+| CV check against a posting (Check your CV, on a job) | The text of the CV you pick, with email addresses, phone numbers and web links removed (your name, address and employers are not); the job's title, company and description; your verified facts (never unverified ones, and not recommendations). The page says so beside the button. A requirement must quote the posting and a match must quote the CV; both are looked up in code, and a suggested change with a number found in neither your CV nor the fact it cites is dropped | Yes |
 | Job targeting | The job description and your bank's question wording, not your answers | Yes |
 | Digests for What the AI sees | One long source of one job (a debrief, the questions asked in that job's interviews, or its company research brief with the sections Dig deeper added, less the sections you switched off for the job and without the sources list), plus the job title, company and round name. Never pay, the cover letter, What's in it for me or other jobs; the digest is saved on the job and you can edit it | Yes; written in the background when you save a debrief or the What the AI sees settings with a section set to Digest, or press Write digests. Set a section to Full to send the tidied full text with no AI |
 | Company research | Company name, role title, and any extra topics you ticked and the phrase you typed under Dig deeper; web searches. Nothing else is sent; the brief comes back with the About card details it found (HQ, website, space, what they do, founded, size, ownership, CEO), which fill only empty details | Yes |

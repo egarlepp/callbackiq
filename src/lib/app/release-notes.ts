@@ -27,7 +27,7 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
-    version: "1.84.0",
+    version: "1.85.0",
     date: "2026-12-24",
     summary: "Search everything from one box.",
     groups: [
@@ -39,6 +39,29 @@ export const RELEASES: readonly Release[] = [
           "A transcript result opens on the part where it was said",
           "Arrow keys move, Enter opens, Ctrl+Enter opens in a new tab. The buttons on top narrow it to one kind",
           "It runs on this computer with no AI, and its index stays inside the encrypted database",
+        ],
+      },
+    ],
+  },
+  {
+    version: "1.84.0",
+    date: "2026-12-24",
+    summary: "Save jobs before you apply, and check your CV against the posting.",
+    groups: [
+      {
+        area: "Jobs",
+        items: [
+          "New stage, Saved, for a job you have not applied to yet. Saved jobs have their own group and stay out of your pipeline numbers",
+          "Press I applied on a saved job when you send your application. Adding an interview moves it on to Applied too",
+        ],
+      },
+      {
+        area: "Check your CV",
+        items: [
+          "Compare a CV with a job's description: what to change before you send it, the gaps to be ready for, and what it already covers",
+          "Each line shows the posting's words and your CV's words. Suggested changes use only your CV and your verified facts",
+          "Check several CVs for the same job and compare the results",
+          "This sends the CV's text to your AI service, only when you press the button. Email, phone and links are removed first; your name and employers are not",
         ],
       },
     ],

@@ -6,14 +6,24 @@ export const JOBS_TOGETHER_COOKIE = "callbackiq-jobs-together";
 /** The ?jobs= value for each way of showing jobs. */
 export const JOBS_TOGETHER_PARAM = { together: "all", apart: "apart" } as const;
 
-/** A job is closed once its stage is Closed; every other stage is open. */
+/** A job you saved but have not applied to yet. */
+export function isSavedJob(job: { stage: JobStage }): boolean {
+  return job.stage === "saved";
+}
+
+/** A job in play: you applied, and it is not closed. */
+export function isActiveJob(job: { stage: JobStage }): boolean {
+  return !isSavedJob(job) && !isClosedJob(job);
+}
+
+/** A job is closed once its stage is Closed. */
 export function isClosedJob(job: { stage: JobStage }): boolean {
   return job.stage === "closed";
 }
 
-/** Open jobs and closed jobs, each in the order given. */
-export function splitJobs<T extends { stage: JobStage }>(jobs: readonly T[]): { open: T[]; closed: T[] } {
-  return { open: jobs.filter((j) => !isClosedJob(j)), closed: jobs.filter(isClosedJob) };
+/** Saved, open and closed jobs, each in the order given. */
+export function splitJobs<T extends { stage: JobStage }>(jobs: readonly T[]): { saved: T[]; open: T[]; closed: T[] } {
+  return { saved: jobs.filter(isSavedJob), open: jobs.filter(isActiveJob), closed: jobs.filter(isClosedJob) };
 }
 
 /** Whether to show every job together: the URL wins, then the remembered choice, else apart. */

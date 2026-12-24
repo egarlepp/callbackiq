@@ -187,6 +187,7 @@ export const QA_EXPORT_TABLES = [
 /** Tables left out of the Q&A export on purpose, and why. A full backup carries all of them. */
 export const BACKUP_ONLY_TABLES: Record<string, string> = {
   encrypted_files: "file records; the files themselves are encrypted",
+  cv_checks: "your CV compared with job postings: kept out of plain files",
   job_events: "job timeline, not questions or answers",
   hiring_steps: "a job's hiring process",
   round_playbooks: "your edits to what each kind of round needs",

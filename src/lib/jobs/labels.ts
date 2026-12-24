@@ -2,6 +2,7 @@ import { ROUND_KIND_LABELS } from "./round-catalog";
 import type { JobFileKind, JobOutcome, JobStage, WorkArrangement } from "../db/schema";
 
 export const STAGE_LABELS: Record<JobStage, string> = {
+  saved: "Saved",
   applied: "Applied",
   screen: "Screen",
   onsite: "Onsite",
@@ -25,6 +26,7 @@ export const OUTCOME_LABELS: Record<JobOutcome, string> = {
 };
 
 export const STAGE_TONES: Record<JobStage, "people" | "process" | "product" | undefined> = {
+  saved: undefined,
   applied: undefined,
   screen: "process",
   onsite: "process",

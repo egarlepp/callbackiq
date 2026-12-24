@@ -76,13 +76,13 @@ export function FitTab(p: FitTabProps) {
         <BriefcaseBusiness className="mx-auto size-8 text-accent" aria-hidden />
         <p className="mt-3 font-bold text-ink">No jobs yet.</p>
         <p className="mt-1 text-sm text-muted">Add a job, then its job description, and Job Fit shows what the posting asks for and how ready you are.</p>
-        <ButtonLink title="Add a job you applied for or are talking to" href="/jobs/new" icon={<BriefcaseBusiness />} className="mt-4">
+        <ButtonLink title="Add a job you applied for, are talking to, or want to save for later" href="/jobs/new" icon={<BriefcaseBusiness />} className="mt-4">
           Add a job
         </ButtonLink>
       </div>
     );
   }
-  const { open, closed } = splitJobs(jobs);
+  const { saved, open, closed } = splitJobs(jobs);
   const closedSelected = !p.adding && !!selected && isClosedJob(selected);
   const jobList = (list: readonly JobSummary[]) => (
     <ul className="space-y-0.5">
@@ -128,6 +128,12 @@ export function FitTab(p: FitTabProps) {
             ) : (
               <>
                 {jobList(open)}
+                {saved.length ? (
+                  <div className="mt-1 border-t border-line pt-1">
+                    <p className="px-2.5 py-1.5 text-xs font-bold tracking-wide text-muted uppercase">Saved, not applied yet</p>
+                    {jobList(saved)}
+                  </div>
+                ) : null}
                 {closed.length ? (
                   <details open={closedSelected} className="group mt-1 border-t border-line pt-1">
                     <summary
