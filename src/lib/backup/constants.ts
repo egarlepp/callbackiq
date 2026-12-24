@@ -53,3 +53,8 @@ export function settingsInBackup(paths: readonly string[]): string[] {
   if (names.some((n) => !(known as string[]).includes(n))) out.push("other settings");
   return out;
 }
+
+/** How often an automatic backup can be made, in days. The first is the default. */
+export const AUTO_EVERY_DAYS = [1, 3, 7] as const;
+/** How many automatic copies can be kept. The first is the default. */
+export const AUTO_KEEP = [7, 14, 30] as const;

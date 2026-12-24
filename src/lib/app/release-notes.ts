@@ -27,6 +27,28 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.82.0",
+    date: "2026-12-24",
+    summary: "Automatic backups to a folder you pick, and a reminder when you don't have one.",
+    groups: [
+      {
+        area: "Settings, Backup and export",
+        items: [
+          "Automatic backups: pick a folder once and the app saves an encrypted copy there every day, every 3 days or every week while it is unlocked",
+          "Choose another drive or a folder OneDrive, Google Drive, Dropbox or iCloud syncs. The app offers the ones it finds and warns you if the folder is on the same drive as your data",
+          "Every copy is checked after it is written, and only the newest 7, 14 or 30 are kept",
+          "Restore an automatic copy the same way as one you download",
+        ],
+      },
+      {
+        area: "Home",
+        items: [
+          "A line at the top tells you when you have no backup, when the last one is a week old, or when automatic backups have stopped working and why",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.81.0",
     date: "2026-12-23",
     summary: "See what each interviewer likely cares about and what you have in common.",
