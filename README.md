@@ -67,7 +67,7 @@ More screens: [Job Pipeline](docs/screenshots/08-job-pipeline.png) with open and
 | **Stories** | One real event each, written as STAR by hand or drafted by the AI from your answers, and used in any number of answers. **Story map** (under Calibrate) shows which stories cover each competency of a job |
 | **Calibrate** | The story map, **Next round** (your scores, answer style and stories in the interviews that led to another step beside the ones that didn't, with the counts and how much luck could explain), and **Scoring**: the rubrics, reviewing the AI's scores, and an optional scorer agreement check that calibrates each question type on its own, as three tabs in order |
 | **Settings** | Your AI services (Claude, other online services, models on your computer), passphrase and recovery key changes, **AI models and usage** (a model per task, other services or local models, estimated cost per run), speech models (download one in a click, or use Handy's) with a log of every run, calendar feeds, theme colors, and backup |
-| **Your data** | Encrypted backup and restore that carries your theme too, and a plain questions-and-answers export |
+| **Your data** | Automatic encrypted backups to a folder you pick (a USB drive, or one a cloud service syncs), with a reminder on Home when they are missing or failing, restore that carries your theme too, and a plain questions-and-answers export |
 
 The header groups pages in the order you work: Jobs, Interviews, Questions, Calibrate and Practice,
 with Profile, Settings and Guide under your photo. The bar under the header always shows the menu
@@ -318,6 +318,8 @@ handles it under its own; local encryption does not change that.
 - `data/keyfile.json` holds your master key, wrapped by your passphrase and by your recovery key.
 - **Settings, Backup and export** downloads one encrypted `.ciqbackup` file that restores on this
   or another install with the passphrase in use when it was made, or the recovery key.
+- **Automatic backups** on the same page saves that file to a folder you pick every day, every 3 days or every week, while the
+  app is unlocked. Pick another drive or a synced folder: a copy on the same drive is lost with it.
 - The same page exports questions and answers as Markdown, CSV or JSON.
   **That export is not encrypted.** Keep it somewhere private, and delete it when you are done.
 - **Settings, AI models and usage**, **Usage** tab, shows estimated cost per run at Anthropic's list prices. Your actual

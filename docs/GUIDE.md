@@ -1553,7 +1553,27 @@ download a backup first (below). The version badge next to the app name in the h
 
 ### Backing up
 
-Open **Settings > Backup and export** and press **Download backup**. You get one
+**Automatic backups.** Everything you add lives on this computer, so set this up once. Open **Settings >
+Backup and export**, type a folder under **Automatic backups**, choose how often (every day, every 3
+days or every week) and how many copies to keep (7, 14 or 30), and press **Turn on and back up now**.
+The first copy is made right then, so a folder that doesn't work shows straight away.
+
+- **Pick a folder somewhere else**: a USB or second drive, a network folder, or one that OneDrive,
+  Google Drive, Dropbox or iCloud syncs (the app offers the ones it finds). A copy on the same drive as
+  your data is lost with it if the drive fails, so the app warns you when it is. Two partitions of one
+  disk look like two drives to the app, so check that yourself. The app's own folder and data folder are refused.
+- **When it runs.** Copies are made while the app is open and unlocked, shortly after you unlock on a
+  day one is due. Nothing is copied on days you don't open the app, and that day's later work is in the next copy.
+- **What it keeps.** Each copy is read back and checked before older ones are removed. Only copies this
+  app made are ever removed. If you change the folder or turn this off, the copies already there stay.
+- **If it fails**, for example because the USB drive isn't plugged in, the card says why and the app
+  tries again by itself. The app never creates a missing folder on its own.
+
+**Reminders.** A line at the top of Home tells you when there is no backup, when your last download is a
+week old, or when automatic backups have stopped working and your newest copy is getting old. **Remind
+me in a week** hides it.
+
+**By hand.** On the same page, press **Download backup**. You get one
 `.ciqbackup` file with everything: the whole database (every table, so new features are covered
 without a change to the backup), every stored file (documents, recordings, job files, CVs, your
 profile photo), your AI keys and services, calendar links and kept or hidden calendar events, and
@@ -1561,6 +1581,8 @@ your theme and colors. It stays encrypted, so it is safe to copy to a USB drive 
 cloud storage. It opens only with the passphrase you use now, or your recovery key; if you change
 your passphrase later, older backups still need the old one. Speech and voice-separation models
 are not included: install them again on the new computer and pick them in Settings, Speech model.
+
+Automatic copies are the same kind of file, so everything below works with them too.
 
 **Moving to another computer.** Install CallbackIQ there, start it, and on the setup screen choose
 **Restore from a backup**. Pick the file, enter the backup's passphrase or recovery key, and the
@@ -1580,7 +1602,7 @@ downloads as a ZIP of CSV files. That file is not encrypted, so keep it somewher
 **Upkeep checklist**
 
 - [ ] Pull updates with `git pull` and `npm ci`, then restart
-- [ ] Download a backup weekly while you are interviewing
+- [ ] Turn on automatic backups to another drive or a synced folder, or download a backup weekly while you are interviewing
 - [ ] Keep the recovery key somewhere you will still have if this computer dies
 
 ### How much space it uses, and where it is

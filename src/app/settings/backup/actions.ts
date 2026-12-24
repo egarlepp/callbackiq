@@ -2,8 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { z } from "zod";
 import { redirect } from "@/lib/app/fresh-redirect";
-import { appConfig, appRuntime, friendlyError } from "@/lib/app/server";
+import { appConfig, appRuntime, friendlyError, requireUnlocked } from "@/lib/app/server";
+import { BackupFolderError, prepareFolder, saveAutoBackup, snoozeReminder, turnOffAutoBackup } from "@/lib/backup/auto";
+import { AUTO_EVERY_DAYS, AUTO_KEEP } from "@/lib/backup/constants";
 import { BackupError, discardStagedBackup, RESTORE_CONFIRM_WORD as REPLACE_WORD, type RestoreCredential } from "@/lib/backup/backup";
 import { lookToCookies } from "@/lib/app/look-cookies";
 import { refreshFeeds } from "@/lib/services/calendar-sync";
@@ -55,4 +58,56 @@ export async function discardBackupAction(form: FormData): Promise<void> {
   } catch {
     // An unknown or expired id has nothing to discard.
   }
+}
+
+// ── Automatic backups ───────────────────────────────────────────────────────
+
+export interface AutoBackupFormState {
+  error?: string;
+  /** What was typed, so an error doesn't clear it. */
+  folder?: string;
+}
+
+const autoFormSchema = z.object({
+  everyDays: z.coerce.number().pipe(z.union(AUTO_EVERY_DAYS.map((n) => z.literal(n)))),
+  keep: z.coerce.number().pipe(z.union(AUTO_KEEP.map((n) => z.literal(n)))),
+});
+
+/** Saves the folder and schedule, then makes the first copy right away, so a folder that doesn't work shows now. */
+export async function saveAutoBackupAction(_prev: AutoBackupFormState, form: FormData): Promise<AutoBackupFormState> {
+  const ctx = await requireUnlocked();
+  const { backups } = appRuntime();
+  const typed = str(form, "folder");
+  const parsed = autoFormSchema.safeParse({ everyDays: str(form, "everyDays"), keep: str(form, "keep") });
+  if (!parsed.success) return { error: "Pick how often to back up and how many copies to keep.", folder: typed };
+  try {
+    const picked = await prepareFolder(typed, appConfig().dataDir, process.cwd());
+    // A copy being made now belongs to the old folder: let it finish first.
+    await backups.settled();
+    saveAutoBackup(ctx.database.db, { ...parsed.data, ...picked });
+  } catch (err) {
+    return { error: err instanceof BackupFolderError ? err.message : friendlyError(err), folder: typed };
+  }
+  const failed = await backups.runNow();
+  redirect(`/settings/backup?${failed ? "autoFailed" : "autoOn"}=1`);
+}
+
+export async function backUpNowAction(): Promise<void> {
+  await requireUnlocked();
+  const failed = await appRuntime().backups.runNow();
+  redirect(`/settings/backup?${failed ? "autoFailed" : "copied"}=1`);
+}
+
+export async function turnOffAutoBackupAction(): Promise<void> {
+  const ctx = await requireUnlocked();
+  await appRuntime().backups.settled();
+  turnOffAutoBackup(ctx.database.db);
+  redirect("/settings/backup?autoOff=1");
+}
+
+/** Home's "Remind me in a week". */
+export async function snoozeBackupReminderAction(): Promise<void> {
+  const ctx = await requireUnlocked();
+  snoozeReminder(ctx.database.db, new Date());
+  redirect("/");
 }

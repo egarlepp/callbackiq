@@ -65,6 +65,19 @@ master key ──HKDF "callbackiq/files/v1"─► file-encryption key
   key, because the key file comes from the backup.
 - Speech models and `data/tmp/` are not backed up.
 
+## Automatic backups
+
+- **Same file, same protection.** An automatic copy is the `.ciqbackup` described above, written to a
+  folder the user picks. Everything in it is ciphertext, so a cloud service that syncs the folder sees
+  only the header and manifest (app version, date, entry names, sizes and hashes).
+- **Old copies keep their old keys.** After a passphrase change, copies made before it still open with
+  the old passphrase. If that passphrase leaked, delete those copies yourself.
+- **Only while unlocked.** The folder path and results are kept in the encrypted database, so nothing
+  runs while the vault is locked, and a copy doesn't count as activity: the auto-lock still happens.
+- **Careful with the folder.** It must be a full path outside the app and data folders (links are
+  followed before checking). A copy is written under a temporary name, read back against its hashes, then
+  renamed. Old copies are removed only after that, and only files this install recorded writing.
+
 ## Requests from other sites
 
 - **This computer only.** The app listens on 127.0.0.1 and answers only requests

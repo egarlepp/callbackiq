@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { promises as fs } from "node:fs";
+import { createReadStream, promises as fs } from "node:fs";
 import path from "node:path";
 import type Database from "better-sqlite3";
 import { readMigrationFiles } from "drizzle-orm/migrator";
@@ -102,8 +102,8 @@ function isDataEntry(name: string): boolean {
   return name === KEYFILE_NAME || name === DATABASE_ENTRY || SETTINGS_ENTRY.test(name) || FILE_ENTRY.test(name);
 }
 
-/** "2026-12-13" style date for file names, in local time. */
-function fileDate(d: Date): string {
+/** "2026-12-13-0905" style date for file names, in local time. */
+export function fileDate(d: Date): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
 }
@@ -126,7 +126,7 @@ function appliedMigrations(sqlite: Database.Database): number[] {
 }
 
 export interface CreatedBackup {
-  /** The finished backup, under <dataDir>/tmp. The caller streams it out, then deletes it. */
+  /** The finished backup: under <dataDir>/tmp unless a target was given. The caller owns it. */
   path: string;
   /** Suggested download name. */
   fileName: string;
@@ -143,19 +143,27 @@ export async function createBackup(opts: {
   dataDir: string;
   appVersion: string;
   now?: Date;
+  /** Where to write the backup instead of <dataDir>/tmp. Must not exist yet. */
+  target?: string;
 }): Promise<CreatedBackup> {
   const now = opts.now ?? new Date();
   const work = tempDir(opts.dataDir);
   await fs.mkdir(work, { recursive: true, mode: 0o700 });
   const id = randomUUID();
   const snapshot = path.join(work, `backup-${id}.db`);
-  const target = path.join(work, `backup-${id}${BACKUP_EXTENSION}`);
+  const target = opts.target ?? path.join(work, `backup-${id}${BACKUP_EXTENSION}`);
 
   // The file list is read after the snapshot: a file added in between is an
   // orphan (harmless); a file the snapshot refers to cannot have been removed
   // yet, because removals delete the row first.
-  opts.sqlite.prepare("VACUUM INTO ?").run(snapshot);
-  const migrations = appliedMigrations(opts.sqlite);
+  let migrations: number[];
+  try {
+    opts.sqlite.prepare("VACUUM INTO ?").run(snapshot);
+    migrations = appliedMigrations(opts.sqlite);
+  } catch (err) {
+    await fs.rm(snapshot, { force: true });
+    throw err;
+  }
   const header: BackupHeader = {
     format: BACKUP_FORMAT,
     formatVersion: BACKUP_FORMAT_VERSION,
@@ -163,7 +171,13 @@ export async function createBackup(opts: {
     createdAt: now.toISOString(),
   };
 
-  const writer = await TarWriter.create(target);
+  let writer: TarWriter;
+  try {
+    writer = await TarWriter.create(target);
+  } catch (err) {
+    await fs.rm(snapshot, { force: true });
+    throw err;
+  }
   try {
     await writer.addBuffer(HEADER_ENTRY, Buffer.from(JSON.stringify(header, null, 2)), now);
     const entries: WrittenEntry[] = [];
@@ -198,6 +212,55 @@ export async function createBackup(opts: {
   } finally {
     await fs.rm(snapshot, { force: true });
   }
+}
+
+/** Roughly how big a backup made now would be: the database, every stored file and the settings. */
+export async function estimateBackupBytes(dataDir: string): Promise<number> {
+  const size = async (p: string) => (await fs.stat(p).catch(() => null))?.size ?? 0;
+  let total = (await size(path.join(dataDir, DATABASE_ENTRY))) + (await size(path.join(dataDir, `${DATABASE_ENTRY}-wal`)));
+  for (const dir of ["files", "settings"]) {
+    for (const name of await listDir(path.join(/*turbopackIgnore: true*/ dataDir, dir))) total += await size(path.join(/*turbopackIgnore: true*/ dataDir, dir, name));
+  }
+  return total;
+}
+
+/**
+ * Reads a finished backup back from disk and checks every entry against its
+ * manifest. Nothing is written or decrypted. Throws a BackupError when the
+ * file is not whole.
+ */
+export async function verifyBackupFile(file: string): Promise<BackupManifest> {
+  const seen = new Map<string, { size: number; sha256: string }>();
+  const last: { manifest: Buffer | null } = { manifest: null };
+  try {
+    await readTar(createReadStream(file), async (name, size) => {
+      if (name === MANIFEST_ENTRY) return memorySink(64 * MAX_JSON_ENTRY_BYTES, (data) => void (last.manifest = data));
+      const hash = createHash("sha256");
+      return {
+        async write(chunk) {
+          hash.update(chunk);
+        },
+        async end() {
+          if (name !== HEADER_ENTRY) seen.set(name, { size, sha256: hash.digest("hex") });
+        },
+      };
+    });
+  } catch (err) {
+    if (err instanceof TarError) throw new BackupError("INCOMPLETE", { cause: err });
+    throw err;
+  }
+  if (!last.manifest) throw new BackupError("INCOMPLETE");
+  let manifest: BackupManifest;
+  try {
+    manifest = backupManifestSchema.parse(JSON.parse(last.manifest.toString("utf8")));
+  } catch (cause) {
+    throw new BackupError("DAMAGED", { cause });
+  }
+  const whole =
+    manifest.entries.length === seen.size &&
+    manifest.entries.every((e) => seen.get(e.path)?.size === e.size && seen.get(e.path)?.sha256 === e.sha256);
+  if (!whole) throw new BackupError("DAMAGED");
+  return manifest;
 }
 
 // ── Restore: stage, verify, then swap (the swap lives in AppRuntime) ───────
