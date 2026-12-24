@@ -10,6 +10,8 @@ export const PASSPHRASE = "synthetic browser test passphrase";
 /** Ids of the seeded rows that have a page of their own. */
 export interface SeedIds {
   job: string;
+  /** A job with an offer to answer. */
+  offerJob: string;
   company: string;
   /** An interview still to come, with a cheat sheet. */
   round: string;

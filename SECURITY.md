@@ -225,7 +225,7 @@ Every AI call names one of the features in `src/lib/ai/features.ts`, and
 the same names appear on the Usage tab of Settings, AI models and usage. When a call is for a job, that
 job's short brief (What the AI sees, on the job page, which you can read, weigh
 Off/Low/Normal/High by section and set to a digest or the full text) goes with it. Answer scoring never gets the brief.
-Pay, cover letters, calendar data and the card at the
+Pay, offers (their terms, what you ask for, your target and lowest numbers), cover letters, calendar data and the card at the
 top of your Profile (photo, name, headline, location, regions, About me and
 the GitHub and portfolio links themselves) are never sent.
 A CV's text goes to the AI in two cases only, each when you press its button: Extract facts on Profile, and the CV check on a job. It is never part of the job's brief.

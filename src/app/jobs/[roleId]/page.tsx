@@ -165,6 +165,10 @@ import { missedNote, pausedSince } from "@/lib/jobs/paused-label";
 import { JobPauseToggle } from "@/components/pause-toggle";
 import { jobHolds, pausedInterviewIds } from "@/lib/services/paused-rounds";
 import { listJobLinks, type JobLinkView } from "@/lib/services/job-links";
+import { getCompareSettings, getOffer, interviewsAhead } from "@/lib/services/offers";
+import { agreedTerms, daysLeftLabel, deadlineClash } from "@/lib/jobs/offer";
+import { getUserProfile } from "@/lib/services/user-profile";
+import { OfferTab } from "./offer-tab";
 import { ArtifactsTab, countArtifacts } from "./artifacts-tab";
 import { jobLessons } from "@/lib/services/job-lessons";
 import { LessonsTab } from "./lessons-tab";
@@ -768,8 +772,13 @@ export default async function JobPage({
       /** The round Prep by round opens: an interview id, or a hiring step id for a round not booked yet. */
       prep?: string;
       prepEdit?: string;
-      /** The tab to open: overview, prep, interviews, artifacts, lessons or about. */
+      /** The tab to open: overview, prep, offer, interviews, artifacts, lessons or about. */
       tab?: string;
+      /** What to change on the Offer tab: its terms or a new update, an ask (its id, or "new" with a term), or the note asking for time. */
+      edit?: string;
+      ask?: string;
+      term?: string;
+      more?: string;
     } & BestAnswerParams
   >;
 }) {
@@ -922,6 +931,10 @@ export default async function JobPage({
     currentStepId ??
     undefined;
   const initialTab = pickTab(sp);
+  const offer = getOffer(ctx.database.db, job.id);
+  const offerBy = offer && job.outcome === null && job.stage !== "closed" ? agreedTerms(offer, offer.asks).answerBy : null;
+  const offerClash =
+    offerBy && offer ? deadlineClash([{ roleId: job.id, company: job.company ?? job.title, answerBy: offerBy }], interviewsAhead(ctx.database.db, today), today) : null;
   const phases = new Map(
     process.map(
       (s) =>
@@ -1401,6 +1414,32 @@ export default async function JobPage({
               />
             ),
           },
+          ...(offer || job.stage === "offer" || sp.tab === "offer"
+            ? [
+                {
+                  key: "offer",
+                  label: "Offer",
+                  icon: <Gift />,
+                  badge: offerBy ? daysLeftLabel(today, offerBy) : null,
+                  title: "What they offered, what you'll ask for and when to answer",
+                  content: (
+                    <OfferTab
+                      job={{ id: job.id, title: job.title, company: job.company, answered: job.outcome !== null }}
+                      offer={offer}
+                      today={today}
+                      home={getCompareSettings(ctx.database.db).currency}
+                      facts={sp.ask ? listVerifiedFacts(ctx.database.db) : []}
+                      sender={getUserProfile(ctx.database.db).name}
+                      askFor={offerClash?.askFor ?? null}
+                      edit={sp.edit}
+                      ask={sp.ask}
+                      term={sp.term}
+                      more={sp.more === "1"}
+                    />
+                  ),
+                },
+              ]
+            : []),
           {
             key: "interviews",
             label: "Interviews",
@@ -1851,6 +1890,7 @@ export default async function JobPage({
 const TABS = [
   "overview",
   "prep",
+  "offer",
   "interviews",
   "artifacts",
   "lessons",

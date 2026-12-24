@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
 import { CALL_MINUTES } from "../jobs/call-length";
 import { z } from "zod";
 import type { UnlockedContext } from "../app/runtime";
@@ -16,6 +16,8 @@ import {
   JOB_STAGES,
   jobEvents,
   jobFiles,
+  offerAsks,
+  offers,
   practiceSessions,
   questionSources,
   researchBriefs,
@@ -446,10 +448,10 @@ export function deleteJobEvent(db: AppDatabase, eventId: string, now: Date = new
   });
 }
 
-export type TimelineKind = "interview" | JobEventKind;
+export type TimelineKind = "interview" | "deadline" | JobEventKind;
 
 export interface TimelineEntry {
-  /** The round id for interviews, the event id otherwise. */
+  /** The round id for interviews, the offer id for its deadline, the event id otherwise. */
   id: string;
   kind: TimelineKind;
   date: string;
@@ -459,7 +461,27 @@ export interface TimelineEntry {
   detail: string | null;
 }
 
-/** Everything dated on one job between two dates (inclusive): interviews, meetings, stage and outcome changes. */
+/** When a job's offer has to be answered: the date they gave, or the later one they agreed to. Null once it is answered. */
+function offerDeadline(db: AppDatabase, roleId: string): { id: string; date: string; time: string | null } | null {
+  const offer = db
+    .select({ id: offers.id, answerBy: offers.answerBy, answerTime: offers.answerTime })
+    .from(offers)
+    .innerJoin(roles, eq(offers.roleId, roles.id))
+    .where(and(eq(offers.roleId, roleId), isNull(roles.outcome), ne(roles.stage, "closed")))
+    .get();
+  if (!offer) return null;
+  const moved = db
+    .select({ value: offerAsks.value })
+    .from(offerAsks)
+    .where(and(eq(offerAsks.offerId, offer.id), eq(offerAsks.term, "answerBy"), eq(offerAsks.status, "agreed")))
+    .orderBy(asc(offerAsks.createdAt))
+    .all()
+    .pop();
+  if (moved) return { id: offer.id, date: moved.value, time: null };
+  return offer.answerBy ? { id: offer.id, date: offer.answerBy, time: offer.answerTime } : null;
+}
+
+/** Everything dated on one job between two dates (inclusive): interviews, meetings, stage and outcome changes, and the day its offer has to be answered. */
 export function jobTimeline(db: AppDatabase, roleId: string, from: string, to: string): TimelineEntry[] {
   const rounds = db
     .select({ id: interviewRounds.id, date: interviewRounds.date, time: interviewRounds.time, title: interviewRounds.name })
@@ -482,7 +504,10 @@ export function jobTimeline(db: AppDatabase, roleId: string, from: string, to: s
     .orderBy(asc(jobEvents.createdAt))
     .all()
     .map(({ createdAt: _c, ...e }) => e);
-  return [...rounds, ...events].sort(byWhen);
+  const deadline = offerDeadline(db, roleId);
+  const due: TimelineEntry[] =
+    deadline && deadline.date >= from && deadline.date <= to ? [{ ...deadline, kind: "deadline", title: "Answer the offer", detail: null }] : [];
+  return [...rounds, ...events, ...due].sort(byWhen);
 }
 
 export function updateJobPay(db: AppDatabase, roleId: string, pay: string | null): void {

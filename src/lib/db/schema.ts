@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import type { CvCheckResult } from "../jobs/cv-check";
+import type { Ratings } from "../jobs/offer";
 import type { SheetProfile } from "../cheatsheet/role-profile";
 import type { CleanKeyPoint, CleanSentence } from "../ai/clean-answer";
 import type { BriefDigests, BriefSettings } from "../jobs/brief";
@@ -504,6 +505,94 @@ export const cvChecks = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("cv_checks_role_cv_uq").on(t.roleId, t.cvDocId)],
+);
+
+// ── Offers ──────────────────────────────────────────────────────────────────
+
+/** What an ask can be about. "other" carries its own name in `label`. */
+export const OFFER_TERMS = ["base", "bonus", "signOn", "equity", "daysOff", "startDate", "answerBy", "location", "other"] as const;
+export type OfferTerm = (typeof OFFER_TERMS)[number];
+export const ASK_STATUSES = ["to_ask", "asked", "agreed", "refused", "not_asking"] as const;
+export type AskStatus = (typeof ASK_STATUSES)[number];
+
+/**
+ * The offer a job made, one per job, as it was first made: what they later
+ * agree to is on the ask. Amounts are whole units of `currency` a year.
+ * Private: never logged and never sent to the AI.
+ */
+export const offers = sqliteTable(
+  "offers",
+  {
+    id: id(),
+    roleId: text("role_id")
+      .notNull()
+      .references(() => roles.id, { onDelete: "cascade" }),
+    /** Three letters, such as "USD". */
+    currency: text("currency").notNull().default("USD"),
+    /** One unit of `currency` in the currency offers are compared in, typed by the user. */
+    rate: real("rate").notNull().default(1),
+    base: real("base"),
+    bonusPct: real("bonus_pct"),
+    signOn: real("sign_on"),
+    /** Equity vesting in a year at today's value. */
+    equityYear: real("equity_year"),
+    /** How much of that value the user counts, 0 to 100. */
+    equityCount: real("equity_count").notNull().default(100),
+    equityNote: text("equity_note"),
+    matchPct: real("match_pct"),
+    /** What health cover costs the user in a year. */
+    health: real("health"),
+    daysOff: real("days_off"),
+    location: text("location"),
+    startDate: text("start_date"),
+    receivedOn: text("received_on"),
+    answerBy: text("answer_by"),
+    answerTime: text("answer_time"),
+    targetBase: real("target_base"),
+    /** The lowest base the user would take. Only ever shown on the job's Offer tab. */
+    lowestBase: real("lowest_base"),
+    ratings: text("ratings", { mode: "json" }).$type<Ratings>().notNull().default({}),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("offers_role_uq").on(t.roleId)],
+);
+
+/** What the user asks to change in an offer, and where each ask stands. */
+export const offerAsks = sqliteTable(
+  "offer_asks",
+  {
+    id: id(),
+    offerId: text("offer_id")
+      .notNull()
+      .references(() => offers.id, { onDelete: "cascade" }),
+    term: text("term", { enum: OFFER_TERMS }).notNull(),
+    label: text("label"),
+    /** A plain number for amounts, percents and days, an ISO date for dates, otherwise the user's words. */
+    value: text("value").notNull(),
+    reason: text("reason"),
+    factId: text("fact_id").references((): AnySQLiteColumn => facts.id, { onDelete: "set null" }),
+    status: text("status", { enum: ASK_STATUSES }).notNull().default("to_ask"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("offer_asks_offer_idx").on(t.offerId)],
+);
+
+/** The user's log of calls and emails about an offer. */
+export const offerUpdates = sqliteTable(
+  "offer_updates",
+  {
+    id: id(),
+    offerId: text("offer_id")
+      .notNull()
+      .references(() => offers.id, { onDelete: "cascade" }),
+    date: text("date").notNull(),
+    title: text("title").notNull(),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("offer_updates_offer_idx").on(t.offerId)],
 );
 
 // ── Job timeline ────────────────────────────────────────────────────────────

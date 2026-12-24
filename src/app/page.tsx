@@ -17,6 +17,7 @@ import { InterviewCalendar } from "@/components/interview-calendar";
 import { gridRange, isValidIsoDate, localIsoDate, monthParam, parseMonth, relativeDay } from "@/lib/jobs/calendar";
 import { refreshCalendarsQuietlyAction, refreshHomeCalendarAction } from "./actions";
 import { CalendarAutoRefresh } from "@/components/calendar-auto-refresh";
+import { liveOffers } from "@/lib/services/offers";
 import { calendarEvents, listJobs, upcomingInterviews } from "@/lib/services/jobs";
 import { HomeJobs } from "@/components/home-jobs";
 import { jobsRoundProgress } from "@/lib/services/hiring-process";
@@ -138,7 +139,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </div>
           <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
             <div className="min-w-0 [&>*]:!mt-0">
-              <WeekAgenda agenda={shownWeek} picked={picked} />
+              <WeekAgenda agenda={shownWeek} offers={liveOffers(db)} picked={picked} />
             </div>
             <InterviewCalendar
               compact

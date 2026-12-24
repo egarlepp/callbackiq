@@ -533,6 +533,13 @@
       "when": 1798132855461,
       "tag": "0075_cv_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "6",
+      "when": 1798138650181,
+      "tag": "0076_offers",
+      "breakpoints": true
     }
   ]
 }

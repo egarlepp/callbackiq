@@ -8,7 +8,7 @@ import type { TimelineKind } from "@/lib/services/jobs";
 /** How many entries the list under the calendar shows for the picked kind. */
 export const FEED_LIMIT = 3;
 
-const AUDIT_KIND: Record<TimelineKind, string> = { interview: "interview", meeting: "meeting", stage: "status", outcome: "status", activity: "activity" };
+const AUDIT_KIND: Record<TimelineKind, string> = { interview: "interview", deadline: "all", meeting: "meeting", stage: "status", outcome: "status", activity: "activity" };
 
 /**
  * The legend under the job calendar doubles as a filter: pick a kind and the

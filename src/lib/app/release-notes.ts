@@ -27,6 +27,37 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.88.0",
+    date: "2026-12-24",
+    summary: "Compare offers, answer them in time and plan what to ask for.",
+    groups: [
+      {
+        area: "Jobs, Offers",
+        items: [
+          "New tab: your offers side by side, with your pay today as the job to beat",
+          "Deadlines shows when each offer needs an answer, beside the interviews you still have elsewhere, and warns when one cuts the other short",
+          "Each offer gets a year-one total, split into what is certain, paid once, not promised and in equity. You set how much of the equity counts",
+          "Rate each offer on what matters to you and get a fit score. The detail stays folded until you open it",
+        ],
+      },
+      {
+        area: "Job page, Offer",
+        items: [
+          "What they offered beside what you'll ask for, your reason, and where each ask stands",
+          "Your target and lowest number, a log of what has happened, and a ready-made note asking for more time",
+        ],
+      },
+      {
+        area: "Home and calendar",
+        items: ["Offers to answer shows the days left and the asks you still have to make. The deadline is on the job's calendar too"],
+      },
+      {
+        area: "Privacy",
+        items: ["Offers, asks and your numbers stay in your encrypted database. Nothing here is sent to the AI"],
+      },
+    ],
+  },
+  {
     version: "1.87.0",
     date: "2026-12-24",
     summary: "Search everything from one box.",

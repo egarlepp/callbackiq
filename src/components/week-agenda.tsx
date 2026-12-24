@@ -1,11 +1,14 @@
-import { ArrowRight, CalendarCheck, CalendarClock, CalendarPlus, CalendarRange, CirclePlay } from "lucide-react";
+import { ArrowRight, CalendarCheck, CalendarClock, CalendarPlus, CalendarRange, CirclePlay, Gift } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CompanyBadge } from "@/components/company-badge";
 import { PAUSED_LOOK, StatusPill, type PillLook } from "@/components/status-pill";
-import { calendarWeek, formatDate, formatTime, relativeDay, relativeWeek, weekdayShort } from "@/lib/jobs/calendar";
+import { calendarWeek, formatDate, formatTime, daysBetween, relativeDay, relativeWeek, weekdayShort } from "@/lib/jobs/calendar";
+import { daysLeftLabel, SOON_DAYS } from "@/lib/jobs/offer";
+import { offerHref } from "@/lib/links";
 import type { HomeAgenda } from "@/lib/services/agenda";
 import type { CalendarEvent } from "@/lib/services/jobs";
+import type { OfferSummary } from "@/lib/services/offers";
 
 /*
  * Home banner, left side: this week across every job, then every
@@ -16,6 +19,7 @@ import type { CalendarEvent } from "@/lib/services/jobs";
 
 const MAX_INTERVIEWS = 5;
 const MAX_UPCOMING = 4;
+const MAX_OFFERS = 3;
 
 const ACTIVE_LOOK: PillLook = { label: "Active", icon: CirclePlay, tone: "people" };
 
@@ -86,7 +90,43 @@ function UpcomingRow({ event: e, today }: { event: CalendarEvent; today: string 
   );
 }
 
-export function WeekAgenda({ agenda, picked = null }: { agenda: HomeAgenda; picked?: string | null }) {
+/** One offer waiting for an answer: its deadline, what is left to ask, and a button to it. */
+function OfferRow({ offer: o, today }: { offer: OfferSummary; today: string }) {
+  const { answerBy } = o.terms;
+  const asks = o.toAsk ? `${o.toAsk} ${o.toAsk === 1 ? "ask" : "asks"} still to make` : o.asks ? "Every ask made" : "No asks written yet";
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1.5 py-1.5">
+      {answerBy ? <DateTile date={answerBy} /> : <span className="w-11 shrink-0 text-center text-xs text-on-brand-muted">No date</span>}
+      <CompanyBadge look={o.look} label={o.company} />
+      <span className="min-w-0 flex-1 basis-36">
+        <span className="block truncate text-sm font-bold text-white" title={`${o.company} · ${o.role}`}>
+          {o.company} <span className="font-semibold text-on-brand">· answer the offer</span>
+        </span>
+        <span className="block text-xs">
+          {answerBy ? (
+            <strong className={daysBetween(today, answerBy) <= SOON_DAYS ? "text-[#F2C46B]" : "font-semibold"}>
+              {daysLeftLabel(today, answerBy)}
+              {o.answerTime ? `, by ${formatTime(o.answerTime)}` : ""}
+            </strong>
+          ) : (
+            "Ask when they need an answer"
+          )}{" "}
+          · {asks}
+        </span>
+      </span>
+      <Link
+        href={offerHref(o.roleId)}
+        title={`Open the offer from ${o.company}`}
+        className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md border border-navy-trace px-3 text-xs font-bold text-white hover:bg-navy-line"
+      >
+        <ArrowRight className="size-3.5 text-teal" aria-hidden />
+        Open offer
+      </Link>
+    </li>
+  );
+}
+
+export function WeekAgenda({ agenda, offers, picked = null }: { agenda: HomeAgenda; offers: readonly OfferSummary[]; picked?: string | null }) {
   const { today, thisWeek, upcoming } = agenda;
   const label = "text-[11px] font-bold tracking-[0.14em] uppercase";
   const nothing = !thisWeek.interviews.length;
@@ -151,6 +191,23 @@ export function WeekAgenda({ agenda, picked = null }: { agenda: HomeAgenda; pick
           </div>
         </div>
       )}
+
+      {offers.length ? (
+        <div className="on-navy mt-3 border-t border-navy-line pt-3">
+          <h3 className={`${label} flex items-center gap-1.5 text-teal`}>
+            <Gift className="size-3.5 shrink-0" aria-hidden />
+            Offers to answer
+          </h3>
+          <ul className="mt-1.5 flex flex-col gap-0.5">
+            {offers.slice(0, MAX_OFFERS).map((o) => (
+              <OfferRow key={o.roleId} offer={o} today={today} />
+            ))}
+          </ul>
+          <Link href="/jobs/offers" title="See your offers side by side" className="mt-1 inline-block px-1.5 text-xs font-bold text-teal hover:underline">
+            {offers.length > MAX_OFFERS ? `+${offers.length - MAX_OFFERS} more, side by side` : "Compare offers"}
+          </Link>
+        </div>
+      ) : null}
 
       <div className="on-navy mt-3 border-t border-navy-line pt-3">
         <h3 className={`${label} flex items-center gap-1.5 text-teal`}>
