@@ -27,7 +27,7 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
-    version: "1.82.0",
+    version: "1.83.0",
     date: "2026-12-24",
     summary: "Automatic backups to a folder you pick, and a reminder when you don't have one.",
     groups: [
@@ -44,6 +44,23 @@ export const RELEASES: readonly Release[] = [
         area: "Home",
         items: [
           "A line at the top tells you when you have no backup, when the last one is a week old, or when automatic backups have stopped working and why",
+        ],
+      },
+    ],
+  },
+  {
+    version: "1.82.0",
+    date: "2026-12-24",
+    summary: "See what the rounds you passed had in common.",
+    groups: [
+      {
+        area: "Calibrate, Next round",
+        items: [
+          "A new page puts the interviews that led to another step beside the ones that didn't: your scores, answer length, fillers, hedges, figures, lessons followed and the stories you told",
+          "Every line shows both averages, how many interviews are behind them, a dot per interview, and how often luck alone would look the same. With fewer than 3 interviews on a side it says there are too few to tell",
+          "Compare every round together, or one kind of round at a time",
+          "Whether you passed is read from the job: a later interview or an offer means yes. Where that is wrong, set Passed, Not passed or Don't count it",
+          "Worked out on your computer; nothing is sent to the AI",
         ],
       },
     ],
