@@ -468,7 +468,8 @@ and their notes, transcripts, cheat sheets and imported files.
   of a word. It matches words, not meaning: *salary* doesn't find *pay*.
 - Each result shows the words around the match. The buttons on top narrow the list to one kind.
 - The arrow keys move, **Enter** opens a result, **Ctrl+Enter** opens it in a new tab, **Esc** closes.
-- A transcript result opens **Who said what** on the part where it was said.
+- A transcript result opens **Who said what** on the part where it was said. If the speakers aren't
+  labeled yet, it opens the transcript's page.
 - A recording is found by its transcript. A scan or image with no text in it can't be found by its content.
 
 It runs on your computer without the AI, and only while the app is unlocked. The first search after a
@@ -1444,7 +1445,22 @@ or interviewer.
 order: a motivation opener, core questions across the role's competencies, a curveball, and a
 closing question.
 
-- After an answer, the AI may ask one short follow-up, up to 3 per interview.
+- **Interviewer** sets how hard you are pushed:
+  - *Questions only*: no follow-ups.
+  - *Standard*: may ask one short follow-up on an answer, up to 3 per interview.
+  - *Probing*: pushes back on vague claims, missing numbers and "we did", up to twice on one answer.
+  - *Tough*: pushes back like Probing and cuts in, at most 2 or 3 times per interview: when an answer
+    is off track or slow to get to the point (the AI decides, once per answer), or when you run 15
+    seconds past the time for it (no AI call).
+- **Keep the conversation moving** (on for Probing and Tough) starts recording when the question has
+  been asked and sends your answer as soon as it is transcribed, with no review step. Turn it off to
+  check each transcript first. If too little was heard, it stops so you can fix it.
+- An answer the interviewer cut off is not scored, because it never got to its result. One cut off for
+  running over is. The debrief adds **Under pressure**: how you handled the pushback.
+- To keep the pace, the interview waits at most 12 seconds for a follow-up, then moves on. The debrief
+  tells you if that happened; a faster model for mock follow-ups in Settings, AI models helps.
+- **A natural voice.** Settings, Speech, **Interviewer voice** downloads a free voice (129 MB) that runs
+  on this computer and reads the questions here and in practice. Without it, the browser's voice does.
 - Scoring happens once, at the end, followed by a debrief: how it would land, three fixes, what to
   keep doing, and which competencies the interview showed.
 - It needs at least three questions in your bank (for the chosen role, if you pick one).
@@ -1661,7 +1677,7 @@ nothing per use. The table assumes Claude.
 | Seed the library from a document | The document, verified facts, question wording (a playbook .html page sends nothing) | Medium, once |
 | Link my facts (after a playbook import) | The imported answers' sentences and your verified facts | Small, about one request per 8 answers |
 | Ask AI too (Similar facts on Profile) | The type and text of your profile facts | Small, one request |
-| Mock interview | Each answer to decide on a follow-up, then everything for the debrief | Larger, per interview |
+| Mock interview | Each answer to decide on a follow-up (a Tough interviewer adds one short call per answer to decide whether to cut in), then everything for the debrief | Larger, per interview |
 | Company brief | Company name and role title; up to 5 web searches | About $0.05 for searches plus tokens |
 | Interview pack, AI Assessment | The company's name and the pack's text | Small to medium, once per pack |
 | Cheat sheet, Generate | Company name, role title, round name, each interviewer's name, title and current public role and any sections you added (with your own section's title and request) for up to 12 web searches, up to 6 more for added sections; then the job's brief, the interview and its stage, interviewer profiles, verified facts, verified best answers, what you said in this job's earlier interviews (pay talk removed) and the research; then the finished lines about you for a small check | About $1.20 to $1.70 the first time, about $0.40 when research is reused, about $0.60 when only a new interviewer is searched |

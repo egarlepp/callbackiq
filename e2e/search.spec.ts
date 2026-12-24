@@ -1,6 +1,11 @@
 import { expect, open, test } from "./support/test";
 
 test("find a transcript from any page with the keyboard, and land on what was said", async ({ page, ids }) => {
+  // Results open on a part only once the transcript's speakers are labeled.
+  await open(page, `/sources/${ids.source}`);
+  await page.getByRole("button", { name: "Name speakers yourself" }).click();
+  await expect(page.locator('[data-part="0"]')).toBeVisible();
+
   await open(page, "/guide");
   await page.keyboard.press("Control+k");
   const box = page.getByRole("combobox", { name: "Search everything" });

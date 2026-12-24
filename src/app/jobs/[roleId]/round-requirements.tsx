@@ -81,6 +81,7 @@ import {
   type DrawerSection,
 } from "./round-live";
 import { DragList } from "./drag-list";
+import { StyleSelect } from "@/app/mock/style-select";
 
 /*
  * What this round needs from you, under Prep by round: how the round works,
@@ -781,8 +782,9 @@ function MockRoundButton({ ctx, state }: { ctx: Ctx; state: RoundState }) {
     .filter(Boolean)
     .join(", ");
   return (
-    <form action={mockRoundAction.bind(null, ctx.roleId, ctx.stepId)}>
+    <form action={mockRoundAction.bind(null, ctx.roleId, ctx.stepId)} className="flex flex-wrap items-center gap-2">
       <Hidden ctx={ctx} sec="questions" />
+      <StyleSelect label="Interviewer for the mock" />
       <SubmitButton
         variant="secondary"
         icon={<Presentation />}

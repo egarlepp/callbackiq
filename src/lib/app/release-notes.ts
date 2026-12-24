@@ -27,7 +27,7 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
-    version: "1.86.0",
+    version: "1.87.0",
     date: "2026-12-24",
     summary: "Search everything from one box.",
     groups: [
@@ -36,9 +36,31 @@ export const RELEASES: readonly Release[] = [
         items: [
           "Press Ctrl+K (Cmd+K on a Mac), or Search in the header, on any page",
           "It finds people, jobs, companies, questions, stories, facts, interviews, notes, transcripts, cheat sheets and imported files, and shows the words around each match",
-          "A transcript result opens on the part where it was said",
+          "A transcript result opens on the part where it was said, once its speakers are labeled",
           "Arrow keys move, Enter opens, Ctrl+Enter opens in a new tab. The buttons on top narrow it to one kind",
           "It runs on this computer with no AI, and its index stays inside the encrypted database",
+        ],
+      },
+    ],
+  },
+  {
+    version: "1.86.0",
+    date: "2026-12-24",
+    summary: "Mock interviews can now push back, cut in and speak in a natural voice.",
+    groups: [
+      {
+        area: "Mock interview",
+        items: [
+          "Pick your interviewer: Questions only, Standard, Probing (pushes back, up to twice on one answer) or Tough (also cuts in when you ramble or run over)",
+          "Keep the conversation moving: recording starts when the question has been asked, and your answer is sent as soon as it is transcribed",
+          "The interviewer waits at most 12 seconds before moving on, so a slow AI no longer stalls the interview",
+          "The debrief adds Under pressure: how you handled the pushback",
+        ],
+      },
+      {
+        area: "Settings, Speech",
+        items: [
+          "Interviewer voice: download a free natural voice (129 MB) that runs on your computer and reads the questions in mock interviews and practice",
         ],
       },
     ],

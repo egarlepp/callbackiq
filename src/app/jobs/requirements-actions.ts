@@ -6,6 +6,7 @@ import { redirect } from "@/lib/app/fresh-redirect";
 import { jobLabel } from "@/lib/app/run-labels";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { roundKind } from "@/lib/jobs/round-catalog";
+import { interviewerStyle } from "@/lib/services/mock-style";
 import { startRoundMock } from "@/lib/services/mock-round";
 import { startSession } from "@/lib/services/practice";
 import {
@@ -403,7 +404,7 @@ export async function mockRoundAction(
     id = startRoundMock(ctx.database.db, {
       stepId,
       methodology: str(form, "methodology") === "demo" ? "demo" : "classic",
-      followUps: str(form, "followUps") !== "off",
+      ...interviewerStyle(str(form, "style") || "standard"),
     });
   } catch (err) {
     redirect(to("error", friendlyError(err)));

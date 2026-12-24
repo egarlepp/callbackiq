@@ -3,10 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "@/lib/app/fresh-redirect";
 import { appConfig, friendlyError, requireUnlocked, withSpeechRunLog } from "@/lib/app/server";
-import { getPickedSpeechModel, pickSpeechModel, pickSpeechUseModels } from "@/lib/services/settings";
+import { getPickedSpeechModel, pickSpeechModel, pickSpeechUseModels, setInterviewerVoice } from "@/lib/services/settings";
 import { SPEECH_USES, type SpeechUseModels } from "@/lib/speech/uses";
 import { speechSelfTest, type SelfTestResult } from "@/lib/speech/self-test";
 import { startBackgroundRun } from "@/lib/app/background-runs";
+import { DEFAULT_INTERVIEWER_VOICE, downloadInterviewerVoice, INTERVIEWER_VOICE_MODEL, removeInterviewerVoice } from "@/lib/speech/interviewer-voice";
 import { downloadVoiceModels, removeVoiceModels } from "@/lib/speech/voices";
 import { cancelSpeechDownload, downloadSpeechModel, findSpeechDownload, removeSpeechModel } from "@/lib/speech/downloads";
 
@@ -69,6 +70,40 @@ export async function removeVoiceModelsAction(): Promise<void> {
   await requireUnlocked();
   await removeVoiceModels(appConfig().dataDir);
   redirect("/settings/speech?voicesRemoved=1#voices");
+}
+
+/** Downloads the voice that reads mock and practice questions, in the background. */
+export async function downloadInterviewerVoiceAction(): Promise<void> {
+  const ctx = await requireUnlocked();
+  const { dataDir } = appConfig();
+  startBackgroundRun(
+    ctx,
+    { feature: "interviewer-voice", key: "interviewer-voice", label: `Downloading the interviewer voice (${INTERVIEWER_VOICE_MODEL.megabytes} MB)`, href: "/settings/speech#interviewer-voice" },
+    async () => {
+      await downloadInterviewerVoice(dataDir);
+      return { message: "Interviewer voice downloaded and checked. Mock interviews and practice now use it.", href: "/settings/speech#interviewer-voice" };
+    },
+  );
+  redirect("/settings/speech#interviewer-voice");
+}
+
+/** Saves which voice reads the questions. */
+export async function saveInterviewerVoiceAction(form: FormData): Promise<void> {
+  const ctx = await requireUnlocked();
+  const picked = String(form.get("voice") ?? "");
+  try {
+    setInterviewerVoice(ctx.database.db, picked === "browser" ? { source: "browser", voice: DEFAULT_INTERVIEWER_VOICE } : { source: "natural", voice: picked });
+  } catch (err) {
+    redirect(`/settings/speech?error=${encodeURIComponent(friendlyError(err))}#interviewer-voice`);
+  }
+  redirect("/settings/speech?voiceSaved=1#interviewer-voice");
+}
+
+/** Deletes the downloaded voice; the browser's voice reads the questions again. */
+export async function removeInterviewerVoiceAction(): Promise<void> {
+  await requireUnlocked();
+  await removeInterviewerVoice(appConfig().dataDir);
+  redirect("/settings/speech#interviewer-voice");
 }
 
 function pickedDownload(form: FormData) {

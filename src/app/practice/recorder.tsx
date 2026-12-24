@@ -2,17 +2,40 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Keyboard, Mic, RefreshCw, RotateCcw, Sparkles, Square, Trash2, Upload, Volume2 } from "lucide-react";
+import { Hand, Keyboard, Mic, RefreshCw, RotateCcw, Sparkles, Square, Trash2, Upload, Volume2 } from "lucide-react";
 import { SubmitButton } from "@/components/submit-button";
 import { buttonClass, inputClass } from "@/components/ui";
+import { ask, holdVoice, prepareLines, releaseVoice, say, stopTalking, type VoiceSource } from "./voice-player";
 
 /*
  * The spoken half of the practice loop, in the browser: read the question
- * aloud (speechSynthesis), record the answer (MediaRecorder), optionally show
+ * aloud (voice-player.ts), record the answer (MediaRecorder), optionally show
  * live captions (SpeechRecognition, which Chrome sends to Google), then upload
  * the audio for local transcription. The scored transcript always comes back
  * from the server and can be edited before scoring.
+ *
+ * In a mock interview the same recorder can hold a conversation: it starts
+ * listening once the question has been asked, sends the answer without a review
+ * step, and lets a tough interviewer cut in.
  */
+
+/** What a mock interview adds to the recorder. */
+export interface InterviewMode {
+  /** Lines worth making in advance: what the interviewer may say next. */
+  upcoming: string[];
+  /** Said the moment an answer ends, so the wait for the next question isn't silence. */
+  thanks: string;
+  /** Hands-free unless the user has chosen otherwise. */
+  keepMoving: boolean;
+  /** When and how the interviewer may cut into this answer; null when they won't. */
+  cutIn: { checkUrl: string; checkAtSeconds: number | null; time: { atSeconds: number; line: string } } | null;
+}
+
+/** Give up on a decision to cut in after this long: the moment has passed. */
+const CHECK_TIMEOUT_MS = 25_000;
+
+const AUTO_READ = "callbackiq.autoRead";
+const KEEP_MOVING = "callbackiq.mockKeepMoving";
 
 type Phase = "idle" | "recording" | "uploading" | "review" | "error";
 type Source = "whisper" | "captions" | "typed" | "edited" | "imported" | null;
@@ -60,12 +83,16 @@ const SOURCE_LABELS: Record<string, string> = {
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
+function storedPreference(key: string, fallback: boolean): boolean {
+  const stored = window.localStorage.getItem(key);
+  return stored === null ? fallback : stored === "on";
+}
+
 function usePreference(key: string, fallback: boolean): [boolean, (v: boolean) => void] {
   const [value, setValue] = useState(fallback);
   useEffect(() => {
-    const stored = window.localStorage.getItem(key);
-    if (stored !== null) setValue(stored === "on");
-  }, [key]);
+    setValue(storedPreference(key, fallback));
+  }, [key, fallback]);
   const set = useCallback(
     (v: boolean) => {
       setValue(v);
@@ -92,6 +119,8 @@ export function Recorder({
   needsClaude = true,
   warnSeconds = 60,
   limitSeconds = 90,
+  voice = "browser",
+  interview,
 }: {
   attemptId: string;
   questionText: string;
@@ -111,6 +140,10 @@ export function Recorder({
   /** Seconds after which the recording clock turns amber, then red (Settings, Practice timer). */
   warnSeconds?: number;
   limitSeconds?: number;
+  /** Which voice reads the question: the one made on this computer, or the browser's. */
+  voice?: VoiceSource;
+  /** Set in a mock interview. */
+  interview?: InterviewMode;
 }) {
   const saved = initialTranscript !== null || hasAudio;
   const [phase, setPhase] = useState<Phase>(saved ? "review" : "idle");
@@ -121,7 +154,13 @@ export function Recorder({
   const [serverHasTake, setServerHasTake] = useState(saved);
   const [elapsed, setElapsed] = useState(0);
   const [captions, setCaptions] = useState("");
-  const [autoRead, setAutoRead] = usePreference("callbackiq.autoRead", true);
+  const [autoRead, setAutoRead] = usePreference(AUTO_READ, true);
+  const [keepMoving, setKeepMoving] = usePreference(KEEP_MOVING, interview?.keepMoving ?? false);
+  /** The question is being asked; recording starts by itself when it ends. */
+  const [asking, setAsking] = useState(false);
+  /** The interviewer cut this answer off. */
+  const [cutIn, setCutIn] = useState<{ reason: "ai" | "time"; line: string; atSeconds: number } | null>(null);
+  const [sendNow, setSendNow] = useState(false);
   const [useCaptions, setUseCaptions] = usePreference("callbackiq.captions", !transcriberReady);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -133,14 +172,20 @@ export function Recorder({
   const finalCaptionsRef = useRef("");
   const lastUploadRef = useRef<{ blob: Blob; name: string; seconds: number | null } | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const cutInRef = useRef<string | null>(null);
+  const checkedRef = useRef(false);
+  /** Goes up with every take, so a late decision to cut in can't touch a newer one. */
+  const takeRef = useRef(0);
+  const startingRef = useRef(false);
+  const phaseRef = useRef<Phase>(phase);
+  const recordRef = useRef<() => Promise<void>>(async () => undefined);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  phaseRef.current = phase;
 
   const speak = useCallback(() => {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(questionText);
-    u.rate = 1;
-    window.speechSynthesis.speak(u);
-  }, [questionText]);
+    stopTalking();
+    void say(questionText, voice);
+  }, [questionText, voice]);
 
   const stopCaptions = useCallback(() => {
     const r = recognitionRef.current;
@@ -159,17 +204,37 @@ export function Recorder({
     stopCaptions();
   }, [stopCaptions]);
 
+  // Ask the question when it first shows, and in a moving interview start listening when it ends.
   useEffect(() => {
-    if (phase === "idle" && autoRead) speak();
+    holdVoice();
+    let live = true;
+    const readIt = storedPreference(AUTO_READ, true);
+    const moving = interview ? storedPreference(KEEP_MOVING, interview.keepMoving) : false;
+    // After a reload nothing has been clicked yet, and a microphone should not open by itself.
+    const mayListen = moving && (navigator.userActivation?.hasBeenActive ?? false);
+    void prepareLines([...(readIt ? [questionText] : []), ...(readIt ? (interview?.upcoming ?? []) : [])], voice);
+    if (phaseRef.current === "idle") {
+      setAsking(mayListen);
+      const asked = readIt ? ask(questionText, voice) : Promise.resolve(true);
+      void asked.then(() => {
+        if (!live) return;
+        setAsking(false);
+        if (mayListen && phaseRef.current === "idle") void recordRef.current();
+      });
+    }
+    return () => {
+      live = false;
+      releaseVoice();
+    };
     // Only on first show of a question, so it is not re-read after every state change.
   }, [attemptId]);
 
   useEffect(
     () => () => {
       discardRef.current = true;
+      takeRef.current += 1;
       if (recorderRef.current?.state === "recording") recorderRef.current.stop();
       releaseMic();
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     },
     [releaseMic],
   );
@@ -191,13 +256,23 @@ export function Recorder({
         setTranscript(body.transcript ?? "");
         setSource(body.source ?? "typed");
         setPhase("review");
+        // Too little heard to be an answer: leave it on screen to fix.
+        const heard = (body.transcript ?? "").trim().split(/\s+/).length >= 3;
+        if (interview && heard && (cutInRef.current || storedPreference(KEEP_MOVING, interview.keepMoving))) setSendNow(true);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Upload failed.");
         setPhase("error");
       }
     },
-    [attemptId],
+    [attemptId, interview],
   );
+
+  // Sent from the review form, so a save that fails leaves the answer there to try again.
+  useEffect(() => {
+    if (!sendNow || phase !== "review") return;
+    setSendNow(false);
+    formRef.current?.requestSubmit();
+  }, [sendNow, phase]);
 
   const startCaptions = useCallback(() => {
     const Ctor = recognitionCtor();
@@ -238,14 +313,29 @@ export function Recorder({
   }, [useCaptions]);
 
   const record = useCallback(async () => {
+    if (startingRef.current || recorderRef.current?.state === "recording") return;
+    startingRef.current = true;
     setError(null);
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setAsking(false);
+    setCutIn(null);
+    cutInRef.current = null;
+    checkedRef.current = false;
+    takeRef.current += 1;
+    const take = takeRef.current;
+    stopTalking();
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     } catch {
       setError("Microphone access was refused. Allow it in the browser's site settings, or import a recording.");
       setPhase("error");
+      return;
+    } finally {
+      startingRef.current = false;
+    }
+    // The page moved on while the browser was asking about the microphone.
+    if (take !== takeRef.current) {
+      stream.getTracks().forEach((t) => t.stop());
       return;
     }
     streamRef.current = stream;
@@ -260,6 +350,9 @@ export function Recorder({
       const seconds = (performance.now() - startedRef.current) / 1000;
       releaseMic();
       if (discardRef.current) return;
+      // The microphone is off by now, so the interviewer's words are never in the recording.
+      if (cutInRef.current) void say(cutInRef.current, voice, { carried: true });
+      else if (interview && storedPreference(AUTO_READ, true) && storedPreference(KEEP_MOVING, interview.keepMoving)) void say(interview.thanks, voice, { carried: true });
       const type = rec.mimeType || mimeType || "audio/webm";
       const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
       void upload(new Blob(chunksRef.current, { type }), `answer.${ext}`, seconds);
@@ -271,7 +364,8 @@ export function Recorder({
     rec.start(1000);
     startCaptions();
     setPhase("recording");
-  }, [releaseMic, startCaptions, upload]);
+  }, [interview, releaseMic, startCaptions, upload, voice]);
+  recordRef.current = record;
 
   const stop = useCallback(() => {
     if (recorderRef.current?.state === "recording") recorderRef.current.stop();
@@ -285,6 +379,46 @@ export function Recorder({
     finalCaptionsRef.current = "";
     void record();
   }, [record, releaseMic]);
+
+  const interrupt = useCallback((reason: "ai" | "time", line: string) => {
+    if (recorderRef.current?.state !== "recording" || cutInRef.current) return;
+    cutInRef.current = line;
+    setCutIn({ reason, line, atSeconds: (performance.now() - startedRef.current) / 1000 });
+    recorderRef.current.stop();
+  }, []);
+
+  /** Sends what has been said so far, once, and cuts in if the interviewer would. */
+  const considerCuttingIn = useCallback(
+    async (checkUrl: string) => {
+      const take = takeRef.current;
+      const type = recorderRef.current?.mimeType || "audio/webm";
+      const form = new FormData();
+      form.append("audio", new Blob(chunksRef.current, { type }), `so-far.${type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm"}`);
+      form.append("captions", finalCaptionsRef.current.trim());
+      form.append("seconds", String((performance.now() - startedRef.current) / 1000));
+      form.append("limitSeconds", String(limitSeconds));
+      try {
+        const res = await fetch(checkUrl, { method: "POST", body: form, signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) });
+        const { line } = (await res.json()) as { line?: string | null };
+        if (!line || take !== takeRef.current) return;
+        await Promise.race([prepareLines([line], voice), new Promise((r) => setTimeout(r, 4_000))]);
+        if (take === takeRef.current) interrupt("ai", line);
+      } catch {
+        // No interruption: the answer carries on.
+      }
+    },
+    [interrupt, limitSeconds, voice],
+  );
+
+  useEffect(() => {
+    const rules = interview?.cutIn;
+    if (phase !== "recording" || !rules) return;
+    if (elapsed >= rules.time.atSeconds) interrupt("time", rules.time.line);
+    else if (rules.checkAtSeconds !== null && elapsed >= rules.checkAtSeconds && !checkedRef.current) {
+      checkedRef.current = true;
+      void considerCuttingIn(rules.checkUrl);
+    }
+  }, [elapsed, phase, interview, interrupt, considerCuttingIn]);
 
   // Space starts and stops recording, so a whole answer needs no mouse or typing.
   useEffect(() => {
@@ -323,13 +457,32 @@ export function Recorder({
           <input type="checkbox" checked={useCaptions} onChange={(e) => setUseCaptions(e.target.checked)} disabled={phase === "recording"} />
           Live captions (sent to Google by Chrome)
         </label>
+        {interview ? (
+          <label
+            className="flex items-center gap-2"
+            title="Recording starts by itself once the question has been asked, and your answer is sent as soon as it is transcribed, without a chance to edit it"
+          >
+            <input type="checkbox" checked={keepMoving} onChange={(e) => setKeepMoving(e.target.checked)} />
+            Keep the conversation moving
+          </label>
+        ) : null}
       </div>
+
+      {cutIn ? (
+        <p role="status" className="mb-4 flex items-start gap-2 rounded-lg bg-product-soft p-3 text-sm font-semibold text-product">
+          <Hand aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>
+            {cutIn.reason === "time" ? "You ran over, so the interviewer cut in" : "The interviewer cut in"} at {fmt(cutIn.atSeconds)}: “{cutIn.line}”
+          </span>
+        </p>
+      ) : null}
+      {asking && phase === "idle" ? <p className="mb-4 text-sm font-semibold text-ink">The interviewer is asking. Recording starts when they finish.</p> : null}
 
       {phase === "idle" ? (
         <div className="flex flex-wrap items-center gap-3">
           <button title="Start recording your spoken answer" type="button" onClick={() => void record()} className={primary}>
             <Mic />
-            Record answer
+            {asking ? "Answer now" : "Record answer"}
           </button>
           <span className="text-xs text-muted">or press Space</span>
           <label className={`${secondary} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent`}>
@@ -375,9 +528,9 @@ export function Recorder({
             ) : elapsed >= warnSeconds ? (
               <span className="text-xs font-semibold text-product">Past {fmt(warnSeconds)}: land it now.</span>
             ) : null}
-            <button title="Stop recording and turn it into text" type="button" onClick={stop} className={primary}>
+            <button title="Stop recording and turn it into text (or press Space)" type="button" onClick={stop} className={primary}>
               <Square />
-              Stop and transcribe
+              {interview && keepMoving ? "Done answering" : "Stop and transcribe"}
             </button>
             <button title="Throw this recording away and start again" type="button" onClick={restart} className={secondary}>
               <RotateCcw />
@@ -436,7 +589,13 @@ export function Recorder({
 
       {phase === "review" ? (
         <div className="space-y-3">
-          <form action={scoreAction} className="space-y-3">
+          <form ref={formRef} action={scoreAction} className="space-y-3">
+            {cutIn ? (
+              <>
+                <input type="hidden" name="cutIn" value={cutIn.reason} />
+                <input type="hidden" name="cutInAt" value={Math.round(cutIn.atSeconds)} />
+              </>
+            ) : null}
             <label className="block text-sm">
               <span className="font-bold text-ink">Your answer</span>
               <span className="ml-2 text-muted">{SOURCE_LABELS[source ?? "typed"]}</span>

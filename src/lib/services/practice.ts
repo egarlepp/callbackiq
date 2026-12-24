@@ -620,7 +620,7 @@ export async function scorePracticeAttempt(
   const methodology = attempt.session.methodology;
   const rubric = getRubric(rubrics, question.category, { methodology });
   const context = attempt.followUpOfAttemptId
-    ? followUpContext(db, attempt.followUpOfAttemptId)
+    ? followUpContext(db, attempt.followUpOfAttemptId, attempt.id)
     : db
         .select({ context: questionSources.context })
         .from(questionSources)
@@ -693,16 +693,20 @@ export async function scorePracticeAttempt(
   return { suggestionError };
 }
 
-/** A mock follow-up is judged against the exchange it followed: the question asked and the answer given. */
-function followUpContext(db: DbExecutor, parentAttemptId: string): string | undefined {
-  const parent = db
-    .select({ question: questions.text, answer: attempts.transcript })
+/** A mock follow-up is judged against what came before it on that topic: the question and answer, then any earlier follow-up. */
+function followUpContext(db: DbExecutor, parentAttemptId: string, attemptId: string): string | undefined {
+  const topic = db
+    .select({ id: attempts.id, question: questions.text, answer: attempts.transcript })
     .from(attempts)
     .innerJoin(questions, eq(attempts.questionId, questions.id))
-    .where(eq(attempts.id, parentAttemptId))
-    .get();
+    .where(or(eq(attempts.id, parentAttemptId), eq(attempts.followUpOfAttemptId, parentAttemptId)))
+    .orderBy(asc(attempts.createdAt))
+    .all();
+  const parent = topic.find((t) => t.id === parentAttemptId);
   if (!parent) return undefined;
-  return `Interviewer: ${parent.question}\nCandidate: ${parent.answer ?? "(no answer)"}`;
+  const end = topic.findIndex((t) => t.id === attemptId);
+  const earlier = topic.slice(0, end < 0 ? 0 : end).filter((t) => t.id !== parentAttemptId);
+  return [parent, ...earlier].map((t) => `Interviewer: ${t.question}\nCandidate: ${t.answer ?? "(no answer)"}`).join("\n");
 }
 
 // ── Calibration label ───────────────────────────────────────────────────────
