@@ -65,7 +65,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           <ButtonLink title="Add jobs from interview invites in your calendar" href="/jobs/calendar" variant="secondary" icon={<CalendarSearch />}>
             From my calendar
           </ButtonLink>
-          <ButtonLink title="Add a job you applied for or are talking to" href="/jobs/new" icon={<BriefcaseBusiness />}>
+          <ButtonLink title="Add a job you applied for, are talking to, or want to save for later" href="/jobs/new" icon={<BriefcaseBusiness />}>
             Add a job
           </ButtonLink>
         </>

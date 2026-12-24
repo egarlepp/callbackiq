@@ -1,6 +1,6 @@
-import { Archive, BriefcaseBusiness, CalendarClock, FilePlus2, FolderOpen, Gauge, Mic, Sparkles, Target, TriangleAlert } from "lucide-react";
+import { Archive, Bookmark, BriefcaseBusiness, CalendarClock, FilePlus2, FileSearch, FolderOpen, Gauge, Mic, Sparkles, Target, TriangleAlert } from "lucide-react";
 import { FoldCard } from "@/components/fold-card";
-import { splitJobs } from "@/lib/jobs/open-closed";
+import { isActiveJob, splitJobs } from "@/lib/jobs/open-closed";
 import { aiLastRun } from "@/lib/app/server";
 import Link from "next/link";
 import { SortableTable } from "@/components/sortable-table";
@@ -11,7 +11,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { CompanyBadge } from "@/components/company-badge";
 import { JobRegionCell } from "@/components/job-region-cell";
 import { regionLabels } from "@/lib/questions/regions";
-import { companyHref, interviewHref, jobFitHref, jobHref, stepHref } from "@/lib/links";
+import { companyHref, cvCheckHref, interviewHref, jobFitHref, jobHref, stepHref } from "@/lib/links";
 import { JOB_STAGES } from "@/lib/db/schema";
 import { formatDate, formatTime, relativeDay } from "@/lib/jobs/calendar";
 import { OUTCOME_LABELS, STAGE_LABELS, STAGE_TONES } from "@/lib/jobs/labels";
@@ -46,17 +46,18 @@ export function JobPipeline({
         <BriefcaseBusiness className="mx-auto size-8 text-accent" aria-hidden />
         <p className="mt-3 font-bold text-ink">No jobs yet.</p>
         <p className="mt-1 text-sm text-muted">Add each job you are going for. Then add its interviews on the job&apos;s page, and they show on the calendar on Home.</p>
-        <ButtonLink title="Add a job you applied for or are talking to" href="/jobs/new" icon={<BriefcaseBusiness />} className="mt-4">
+        <ButtonLink title="Add a job you applied for, are talking to, or want to save for later" href="/jobs/new" icon={<BriefcaseBusiness />} className="mt-4">
           Add a job
         </ButtonLink>
       </div>
     );
   }
-  const { open, closed } = splitJobs(jobs);
+  const { saved, open, closed } = splitJobs(jobs);
+  const others = [together ? `${open.length} open` : null, `${closed.length} closed`, saved.length ? `${saved.length} saved` : null].filter(Boolean).join(" · ");
   return (
     <>
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <MetricCard label="Jobs" value={metrics.jobs} detail={together ? `${open.length} open · ${closed.length} closed` : `Open · ${closed.length} closed`} icon={<BriefcaseBusiness />} />
+        <MetricCard label="Jobs" value={metrics.jobs} detail={together ? others : `Open · ${others}`} icon={<BriefcaseBusiness />} />
         <MetricCard label="Interviews this week" value={metrics.interviewsThisWeek} detail="Today and the next 6 days" icon={<CalendarClock />} />
         <MetricCard label="Analyzed" value={`${metrics.analyzed} of ${metrics.jobs}`} detail="Jobs with an analyzed job description" icon={<Target />} href={jobFitHref()} />
         <MetricCard label="Average readiness" value={metrics.averageReadiness === null ? "–" : `${metrics.averageReadiness}%`} detail={together ? "Across analyzed jobs" : "Across analyzed open jobs"} icon={<Gauge />} />
@@ -74,6 +75,17 @@ export function JobPipeline({
           <FoldCard storageKey="jobs:open" title={<>Open jobs <span className="ml-1 rounded-full bg-current/15 px-2 text-xs">{open.length}</span></>} icon={<FolderOpen />} padded={false}>
             <JobTable id="open" bleed caption="Open jobs" jobs={open} fits={fits} today={today} hasKey={hasKey} empty="No open jobs. Add a job, or open a closed one and change its stage." />
           </FoldCard>
+          {saved.length ? (
+            <FoldCard
+              storageKey="jobs:saved"
+              title={<>Saved, not applied yet <span className="ml-1 rounded-full bg-current/15 px-2 text-xs">{saved.length}</span></>}
+              summary={saved.map((j) => j.company ?? j.title).join(", ")}
+              icon={<Bookmark />}
+              padded={false}
+            >
+              <JobTable id="saved" bleed caption="Saved jobs, not applied yet" jobs={saved} fits={fits} today={today} hasKey={hasKey} />
+            </FoldCard>
+          ) : null}
           <FoldCard
             storageKey="jobs:closed"
             defaultOpen={false}
@@ -90,7 +102,7 @@ export function JobPipeline({
   );
 }
 
-/** One table of jobs: the pipeline shows one per group (Open, Closed), or one for all. */
+/** One table of jobs: the pipeline shows one per group (Open, Saved, Closed), or one for all. */
 function JobTable({
   id,
   caption,
@@ -158,7 +170,7 @@ function JobTable({
               <>
                 <span className="inline-flex items-center gap-2">
                   <Chip tone={STAGE_TONES[j.stage]}>{STAGE_LABELS[j.stage]}</Chip>
-                  {j.stage === "closed" ? null : <JobPauseToggle compact roleId={j.id} job={j.title} hold={j.hold} today={today} />}
+                  {isActiveJob(j) ? <JobPauseToggle compact roleId={j.id} job={j.title} hold={j.hold} today={today} /> : null}
                 </span>
                 {j.hold ? <div className="mt-1"><JobPaused hold={j.hold} today={today} /></div> : null}
                 {j.outcome ? <span className="ml-2 text-muted">{OUTCOME_LABELS[j.outcome]}</span> : null}
@@ -211,7 +223,11 @@ function JobTable({
               <span className="text-muted">No job description</span>
             ),
             action:
-              fit?.state === "analyzed" ? (
+              j.stage === "saved" && fit ? (
+                <ButtonLink title="Compare your CV with this job's description before you apply" href={cvCheckHref(j.id)} variant="secondary" icon={<FileSearch />}>
+                  Check CV
+                </ButtonLink>
+              ) : fit?.state === "analyzed" ? (
                 <ButtonLink title="Practice the questions this job's description tests" href={jobFitHref(j.id, { hash: "practice" })} variant="secondary" icon={<Mic />}>
                   Practice
                 </ButtonLink>

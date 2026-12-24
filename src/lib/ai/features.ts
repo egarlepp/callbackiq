@@ -48,6 +48,7 @@ export const AI_FEATURES = {
   "person-insights": "What interviewers care about and common ground",
   "question-match": "Likely questions matched to interviewers",
   "pack-highlights": "Interview pack highlights",
+  "cv-check": "CV check against a posting",
   "draft-stories": "Stories drafted from your answers",
 } as const satisfies Record<string, string>;
 

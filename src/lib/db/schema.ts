@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { CvCheckResult } from "../jobs/cv-check";
 import type { SheetProfile } from "../cheatsheet/role-profile";
 import type { CleanKeyPoint, CleanSentence } from "../ai/clean-answer";
 import type { BriefDigests, BriefSettings } from "../jobs/brief";
@@ -357,7 +358,7 @@ export interface PrepQuestionSuggestion {
 }
 
 /** Hiring pipeline stages for a job, in order. */
-export const JOB_STAGES = ["applied", "screen", "onsite", "offer", "closed"] as const;
+export const JOB_STAGES = ["saved", "applied", "screen", "onsite", "offer", "closed"] as const;
 export type JobStage = (typeof JOB_STAGES)[number];
 export const JOB_OUTCOMES = ["accepted", "declined", "rejected", "withdrawn"] as const;
 export type JobOutcome = (typeof JOB_OUTCOMES)[number];
@@ -408,8 +409,9 @@ export const roles = sqliteTable(
       onDelete: "set null",
     }),
     /**
-     * The CV the user sent for this job: one of their CV imports on the Profile
-     * page. Kept for the user to check; never sent to Claude.
+     * The CV the user sent (or plans to send) for this job: one of their CV
+     * imports on the Profile page. Not part of the job brief; its text goes to
+     * the AI only when the user runs the CV check (cv_checks).
      */
     cvDocId: text("cv_doc_id").references((): AnySQLiteColumn => sourceDocuments.id, { onDelete: "set null" }),
     /** Competencies extracted from the job description, editable by the user. */
@@ -479,6 +481,29 @@ export const roles = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("roles_company_title_uq").on(t.companyId, t.title)],
+);
+
+/**
+ * What the AI made of one CV against one job's posting: one row per CV per
+ * job, replaced by the next check. Kept until the job or the CV is deleted.
+ */
+export const cvChecks = sqliteTable(
+  "cv_checks",
+  {
+    id: id(),
+    roleId: text("role_id")
+      .notNull()
+      .references(() => roles.id, { onDelete: "cascade" }),
+    cvDocId: text("cv_doc_id")
+      .notNull()
+      .references((): AnySQLiteColumn => sourceDocuments.id, { onDelete: "cascade" }),
+    /** The posting that was read; the check is out of date once the job has another one. */
+    jobDescriptionDocId: text("job_description_doc_id").references((): AnySQLiteColumn => sourceDocuments.id, { onDelete: "set null" }),
+    result: text("result", { mode: "json" }).$type<CvCheckResult>().notNull(),
+    model: text("model").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("cv_checks_role_cv_uq").on(t.roleId, t.cvDocId)],
 );
 
 // ── Job timeline ────────────────────────────────────────────────────────────

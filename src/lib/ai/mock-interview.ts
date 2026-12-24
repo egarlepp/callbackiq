@@ -267,10 +267,10 @@ export function resolveDebrief(output: DebriefOutput, req: DebriefRequest): Omit
 }
 
 export async function writeDebrief(client: ClaudeClient, req: DebriefRequest): Promise<DebriefResult> {
-  const call = { feature: "mock-debrief", input: debriefInput(req), effort: "high" } as const;
+  const call = { input: debriefInput(req), effort: "high" } as const;
   const { data, model }: { data: DebriefOutput; model: string } =
     req.pressure && req.pressure !== "standard"
-      ? await client.generateStructured({ ...call, system: DEBRIEF_SYSTEM + DEBRIEF_PRESSURE, schema: pressureDebriefSchema })
-      : await client.generateStructured({ ...call, system: DEBRIEF_SYSTEM, schema: debriefOutputSchema });
+      ? await client.generateStructured({ feature: "mock-debrief", ...call, system: DEBRIEF_SYSTEM + DEBRIEF_PRESSURE, schema: pressureDebriefSchema })
+      : await client.generateStructured({ feature: "mock-debrief", ...call, system: DEBRIEF_SYSTEM, schema: debriefOutputSchema });
   return { ...resolveDebrief(data, req), model };
 }

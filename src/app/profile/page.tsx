@@ -403,7 +403,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             ) : (
               <ProfileUploadForm hasCvs={false} />
             )}
-            <p className="mt-3 text-xs text-muted">Files are read and encrypted on this computer. Extract facts sends the CV&apos;s text to the AI. The CV you pick for a job is never sent to the AI.</p>
+            <p className="mt-3 text-xs text-muted">Files are read and encrypted on this computer. Extract facts sends the CV&apos;s text to the AI. Checking a CV against a job sends that CV&apos;s text too, and only when you press the button on that job&apos;s Check your CV page.</p>
           </FoldCard>
           <FoldCard storageKey="profile-linkedin" id="linkedin" title="Import from LinkedIn" icon={<ContactRound />} defaultOpen={false}>
             <LinkedInImport hasKey={hasKey} />
