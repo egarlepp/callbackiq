@@ -212,9 +212,10 @@ function ProofPanel({
 
   const tick = (id: string, on: boolean) => onChange({ factIds: on ? [...row.factIds, id] : row.factIds.filter((x) => x !== id), gap: null, framing: false });
   const linking = canBeFraming(row.text);
-  const saveFact = () =>
+  const asWritten = row.text.trim();
+  const saveFact = (text: string) =>
     startSaving(async () => {
-      const result = await addOwnFactAction(typed);
+      const result = await addOwnFactAction(text);
       if ("error" in result) {
         setError(result.error);
         return;
@@ -228,6 +229,14 @@ function ProofPanel({
     <Card title="What proves this sentence?" icon={<ShieldCheck />}>
       <p className="border-l-4 border-accent pl-3 text-sm text-ink">{row.text.trim() ? `“${row.text}”` : "Type the sentence first."}</p>
       {needs && row.gap ? <p className="mt-2 text-sm font-bold text-product">Missing: {row.gap}</p> : null}
+
+      {needs && asWritten ? (
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <Button type="button" title="Save this sentence as a verified fact on your profile, so it counts as proven here" icon={<ShieldCheck />} disabled={saving || asWritten.includes("___")} onClick={() => saveFact(asWritten)}>{saving ? "Saving…" : "This is true, save it"}</Button>
+          <span className="text-xs text-muted">{asWritten.includes("___") ? "Fill in the blank in the sentence first." : "Goes on your profile right away. Or pick one of these:"}</span>
+        </div>
+      ) : null}
+      {error ? <p role="alert" className="mt-1 text-sm text-danger">{error}</p> : null}
 
       <h3 className="mt-5 font-bold text-ink">1. Tick a fact that backs it up</h3>
       <p className="text-xs text-muted">{found ? `${found.length} found${found.length > MAX_FOUND ? `, the first ${MAX_FOUND} shown. Type more to narrow it down` : ""}` : "Closest matches from your profile"}</p>
@@ -255,10 +264,9 @@ function ProofPanel({
       ) : null}
 
       <h3 className="mt-5 font-bold text-ink"><label htmlFor={newFactId}>2. Or none fit? Type what is true</label></h3>
-      <textarea id={newFactId} rows={2} value={typed} onChange={(e) => setTyped(e.target.value)} className={`${inputClass} mt-2`} placeholder="With the real figure or example" />
-      {error ? <p role="alert" className="mt-1 text-sm text-danger">{error}</p> : null}
+      <textarea id={newFactId} rows={2} value={typed} onChange={(e) => setTyped(e.target.value)} className={`${inputClass} mt-2`} placeholder="For example, who, when, or the exact figure" />
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <Button type="button" title="Save this as a verified fact on your profile and use it here" variant="secondary" icon={<ShieldCheck />} disabled={!typed.trim() || saving} onClick={saveFact}>{saving ? "Saving…" : "Save as my fact"}</Button>
+        <Button type="button" title="Save this as a verified fact on your profile and use it here" variant="secondary" icon={<ShieldCheck />} disabled={!typed.trim() || saving} onClick={() => saveFact(typed)}>{saving ? "Saving…" : "Save as my fact"}</Button>
         <span className="text-xs text-muted">Goes on your profile right away.</span>
       </div>
 

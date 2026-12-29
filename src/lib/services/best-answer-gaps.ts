@@ -9,8 +9,8 @@ import { addFact, listFacts, verifyFacts } from "./profile";
 
 /*
  * What is missing from a best answer, one plain ask per sentence, and the
- * three ways to settle each: type what is true, use a fact already on the
- * profile, or drop the sentence. No AI: the asks are the gap notes saved with
+ * ways to settle each: confirm the sentence as it is (or corrected), use a fact
+ * already on the profile, type other proof, or drop the sentence. No AI: the asks are the gap notes saved with
  * the answer, and the matching facts are found on this computer.
  */
 
@@ -27,8 +27,6 @@ export interface AnswerGap {
   sentence: string;
   /** What to supply, in plain words. */
   ask: string;
-  /** Text to start the box with, when the sentence itself may be the fact. */
-  prefill: string;
   /** Facts on the profile that may already back it, closest first. */
   suggestions: GapFact[];
 }
@@ -65,7 +63,6 @@ export function listGaps(db: AppDatabase, answer: readonly CitedSentence[]): Ans
       n: i + 1,
       sentence: s.text,
       ask: askFor(s),
-      prefill: s.gap === FROM_YOUR_ANSWER_GAP && !s.text.includes(BLANK) ? s.text : "",
       suggestions: [...cited, ...close].slice(0, MAX_SUGGESTIONS).flatMap((id) => {
         const f = byId.get(id);
         return f ? [{ id: f.id, text: f.text, verified: f.verified }] : [];
@@ -102,7 +99,7 @@ function changeSentence(db: AppDatabase, target: GapTarget, change: (s: CitedSen
   return checked.gaps;
 }
 
-/** Cites a fact for the sentence, with its reworded text when the user filled in a blank. */
+/** Cites a fact for the sentence, with its reworded text when the user corrected it or filled in a blank. */
 function cite(db: AppDatabase, target: GapTarget, factId: string, reworded: string | null): number {
   const verified = verifiedFactIds(db);
   return changeSentence(db, target, (s) => {
@@ -112,7 +109,21 @@ function cite(db: AppDatabase, target: GapTarget, factId: string, reworded: stri
   });
 }
 
-/** Saves what the user typed as a verified fact on their profile and cites it. Returns the gaps left. */
+/**
+ * The user says the sentence is true: it becomes a verified fact on their
+ * profile, word for word, and is its own proof. `text` is the sentence as they
+ * left it, so a correction changes the answer and the fact together. A verified
+ * fact with the same words is cited instead of saved twice. Returns the gaps left.
+ */
+export function confirmSentence(db: AppDatabase, target: GapTarget, text: string): number {
+  const said = text.replace(/\s+/g, " ").trim();
+  return db.transaction(() => {
+    const same = listFacts(db, { verified: true }).find((f) => f.text.toLowerCase() === said.toLowerCase());
+    return cite(db, target, same?.id ?? addFact(db, ownFact(said)), said);
+  });
+}
+
+/** Saves other proof the user typed as a verified fact on their profile and cites it. Returns the gaps left. */
 export function fillGapWithNewFact(db: AppDatabase, target: GapTarget, factText: string, reworded: string | null = null): number {
   return db.transaction(() => cite(db, target, addFact(db, ownFact(factText)), reworded));
 }

@@ -1289,10 +1289,12 @@ Star an answer as **Useful** (in What they said) to mark one worth reusing in yo
 library as a draft (one per question per methodology).
 
 - Open an answer to see **What's missing**: each sentence that still needs proof, numbered to match
-  the amber ones in your answer. For each, type what is true and press **Save as my fact**, press
-  **It's true, use it** on a fact already on your Profile, or **Drop the sentence**. No AI is used.
+  the amber ones in your answer. If the sentence is true, press **This is true, save it**: it goes on
+  your Profile as a verified fact. Correct it in the box first if something is off, and your answer
+  changes with it. You can also use a fact already on your Profile, add an example as the proof, or
+  **Drop the sentence**. No AI is used.
 - **Edit** shows each sentence with its proof under it. Click one to change its words, then answer one
-  question on the right: tick the fact that proves it, type what is true, or say it is a linking
+  question on the right: confirm it is true, tick the fact that proves it, type other proof, or say it is a linking
   sentence that claims nothing.
 - **Clean up my answer** has the AI tighten your answer in your own wording. **Write the best answer**
   has it start fresh from your verified facts, with your latest answer for wording and the job's brief
