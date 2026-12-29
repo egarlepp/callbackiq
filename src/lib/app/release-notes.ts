@@ -27,6 +27,17 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.91.1",
+    date: "2026-12-29",
+    summary: "A best answer's page starts higher up.",
+    groups: [
+      {
+        area: "My best answers",
+        items: ["All best answers now sits beside the labels under the title instead of on its own line"],
+      },
+    ],
+  },
+  {
     version: "1.91.0",
     date: "2026-12-29",
     summary: "Confirm a sentence in your best answer with one click.",
