@@ -225,7 +225,7 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
     href: "/library",
     action: "Open the library",
     what: "Write your answer to each question, or save a scored one as your best, tie each claim to a verified fact and mark it verified. Practice, Drill then rehearses them as flashcards.",
-    tips: ["Seed from a document brings in answers you already wrote.", "Answers citing a fact you change are flagged Needs re-check."],
+    tips: ["Open an answer to see what is missing and fix each point in place.", "Clean up my answer and Write the best answer use the AI, and you compare before anything is replaced.", "Seed from a document brings in answers you already wrote.", "Answers citing a fact you change are flagged Needs re-check."],
   },
   {
     id: "insights",

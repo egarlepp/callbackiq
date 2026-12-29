@@ -1764,6 +1764,34 @@ export const answerLibrary = sqliteTable(
   (t) => [uniqueIndex("answer_library_question_method_uq").on(t.questionId, t.methodology)],
 );
 
+/** "clean": your best answer, tightened. "best": a new answer written from your verified facts. */
+export const PROPOSAL_KINDS = ["clean", "best"] as const;
+export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
+
+/**
+ * A new version of a best answer the AI wrote, waiting beside it until the
+ * user picks one ("Use this version") or keeps their own. One per best answer;
+ * running the AI again replaces it. The best answer never changes by itself.
+ */
+export const libraryProposals = sqliteTable(
+  "library_proposals",
+  {
+    id: id(),
+    entryId: text("entry_id")
+      .notNull()
+      .references(() => answerLibrary.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: PROPOSAL_KINDS }).notNull(),
+    sentences: text("sentences", { mode: "json" }).$type<CitedSentence[]>().notNull(),
+    /** What the AI read, for "What the AI read": verified facts, the user's own answer and the job's brief. */
+    factCount: integer("fact_count").notNull(),
+    basedOnAttemptId: text("based_on_attempt_id").references(() => attempts.id, { onDelete: "set null" }),
+    roleId: text("role_id").references(() => roles.id, { onDelete: "set null" }),
+    model: text("model"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("library_proposals_entry_uq").on(t.entryId)],
+);
+
 /**
  * An answer Claude wrote for a bank question from the user's verified facts,
  * their own earlier answer and the question's job, one per question per

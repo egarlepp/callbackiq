@@ -48,6 +48,11 @@ export type LibraryErrorCode =
   | "ENTRY_NOT_FOUND"
   | "HAS_GAPS"
   | "EMPTY_ANSWER"
+  | "ANSWER_CHANGED"
+  | "BLANK_LEFT"
+  | "FACT_NOT_FOUND"
+  | "NO_FACTS"
+  | "NO_PROPOSAL"
   | "IMPORT_NOT_FOUND"
   | "IMPORT_NOT_READY";
 
@@ -58,6 +63,11 @@ const MESSAGES: Record<LibraryErrorCode, string> = {
   ENTRY_NOT_FOUND: "That library answer no longer exists.",
   HAS_GAPS: "Fill or remove every gap before marking this answer verified. Each claim needs a verified fact behind it.",
   EMPTY_ANSWER: "The answer is empty.",
+  ANSWER_CHANGED: "This answer changed since you opened the page. Check it and try again.",
+  BLANK_LEFT: "Fill in the ___ in the sentence first.",
+  FACT_NOT_FOUND: "That fact can't be used here. Check it on your Profile.",
+  NO_FACTS: "You have no verified facts yet. Verify some on your Profile first: the AI writes from those only.",
+  NO_PROPOSAL: "That AI version is no longer there. Run it again.",
   IMPORT_NOT_FOUND: "That document no longer exists.",
   IMPORT_NOT_READY: "Pull the answers out of this document first.",
 };
@@ -201,6 +211,12 @@ export const editedSentenceSchema = z.object({
 });
 export type EditedSentence = z.infer<typeof editedSentenceSchema>;
 
+/** Whether an edited sentence has the same words and facts as one already saved. */
+function untouched(s: EditedSentence, saved: readonly CitedSentence[]): boolean {
+  const facts = [...new Set(s.factIds)].sort().join();
+  return saved.some((p) => p.text === s.text.trim() && [...p.factIds].sort().join() === facts);
+}
+
 /**
  * Saves the user's edit. The citation rule is enforced again on every
  * sentence. The answer stays verified only if the edit leaves no gaps;
@@ -211,8 +227,8 @@ export function updateLibraryAnswer(db: AppDatabase, entryId: string, edited: re
   if (!entry) throw new LibraryError("ENTRY_NOT_FOUND");
   const sentences = z.array(editedSentenceSchema).max(60).parse(edited);
   const checked = enforceStoredAnswer(
-    // Citing a fact answers the gap note; the citation check below decides whether the fact still counts.
-    sentences.map((s) => ({ text: s.text, factIds: s.factIds, gap: s.factIds.length ? null : s.gap, framing: s.framing, ...(s.part ? { part: s.part } : {}) })),
+    // Citing a fact answers the gap note, but only when this edit did it: a sentence left as it was keeps its gap.
+    sentences.map((s) => ({ text: s.text, factIds: s.factIds, gap: s.factIds.length && !untouched(s, entry.answer) ? null : s.gap, framing: s.framing, ...(s.part ? { part: s.part } : {}) })),
     verifiedFactIds(db),
     entry.methodology,
   );

@@ -54,7 +54,7 @@ function doneMessage(done: string): { tone: "ok" | "info"; text: string } | null
   const gaps = Number(updated[1]);
   return gaps === 0
     ? { tone: "ok", text: "Saved. Every claim cites a verified fact." }
-    : { tone: "info", text: `Saved. ${gaps} sentence${gaps === 1 ? " still has a gap" : "s still have gaps"}: cite a verified fact, reword it as framing with no claim, or remove it.` };
+    : { tone: "info", text: `Saved. ${gaps} ${gaps === 1 ? "sentence still needs" : "sentences still need"} proof: press Edit and click the amber ${gaps === 1 ? "one" : "ones"}.` };
 }
 
 /**

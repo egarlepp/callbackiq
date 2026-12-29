@@ -219,6 +219,7 @@ export const BACKUP_ONLY_TABLES: Record<string, string> = {
   human_grades: "scorer calibration data",
   score_reviews: "your reviews of the AI's scores",
   answer_cleanups: "the AI's cleaned-up versions of your answers: save one as a best answer to export it",
+  library_proposals: "new versions of a best answer the AI proposed: use one to export it",
   user_rubrics: "your own versions of the scoring rubrics",
   app_settings: "app settings",
   calibration_runs: "scorer calibration data",
