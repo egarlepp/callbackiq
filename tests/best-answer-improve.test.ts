@@ -7,7 +7,7 @@ import { AppRuntime } from "@/lib/app/runtime";
 import { loadConfig } from "@/lib/config";
 import type { AppDatabase } from "@/lib/db/client";
 import { answerLibrary, facts, libraryProposals, questions, type CitedSentence } from "@/lib/db/schema";
-import { dropSentence, fillGapWithFact, fillGapWithNewFact, listGaps } from "@/lib/services/best-answer-gaps";
+import { confirmSentence, dropSentence, fillGapWithFact, fillGapWithNewFact, listGaps } from "@/lib/services/best-answer-gaps";
 import { acceptProposal, discardProposal, getProposal, runProposal } from "@/lib/services/best-answer-proposals";
 import { updateLibraryAnswer } from "@/lib/services/library";
 import { addFact } from "@/lib/services/profile";
@@ -90,6 +90,24 @@ describe("improving a best answer", () => {
     expect(fillGapWithNewFact(db, last, "Won 60% of late-stage deals", "We won 60% of the deals.")).toBe(0);
     expect(answer().answer[2]).toMatchObject({ text: "We won 60% of the deals.", gap: null });
     expect(answer().status).toBe("draft");
+  });
+
+  it("saves the sentence itself as the fact, corrected or not, and never twice", () => {
+    const review = { entryId, index: 1, sentence: "I ran weekly win reviews with product and sales." };
+    expect(() => confirmSentence(db, review, "  ")).toThrow();
+    expect(answer().answer[1]!.gap).toBe("who took part");
+    expect(confirmSentence(db, review, "I ran weekly win reviews\r\nwith sales.")).toBe(1);
+    const saved = db.select().from(facts).where(eq(facts.text, "I ran weekly win reviews with sales.")).all();
+    expect(saved).toMatchObject([{ verified: true, type: "other" }]);
+    expect(answer().answer[1]).toMatchObject({ text: "I ran weekly win reviews with sales.", factIds: [saved[0]!.id], gap: null });
+
+    const rate = { entryId, index: 2, sentence: "We won ___ of the deals." };
+    const before = db.select().from(facts).all().length;
+    expect(() => confirmSentence(db, rate, rate.sentence)).toThrow(/___/);
+    expect(db.select().from(facts).all()).toHaveLength(before);
+    addFact(db, { type: "metric", text: "We won 60% of the deals." });
+    expect(confirmSentence(db, rate, "We won 60% of the deals.")).toBe(0);
+    expect(db.select().from(facts).all()).toHaveLength(before + 1);
   });
 
   it("drops a sentence, and refuses a fix aimed at one that moved", () => {

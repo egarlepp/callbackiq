@@ -20,6 +20,7 @@ import {
 import type { ReactNode } from "react";
 import {
   acceptProposalAction,
+  confirmSentenceAction,
   discardProposalAction,
   dropSentenceAction,
   fillGapWithFactAction,
@@ -94,34 +95,32 @@ export function AnswerCard({ view, gaps }: { view: LibraryEntryView; gaps: reado
 
 function GapItem({ entryId, gap }: { entryId: string; gap: AnswerGap }) {
   const hasBlank = gap.sentence.includes("___");
-  const typeOwn = (
-    <>
-      <textarea name="fact" rows={2} className={inputClass} defaultValue={gap.prefill} placeholder="Type what is true, with the real figure or example" aria-label={`What is true, for number ${gap.n}`} />
-      <SubmitButton title="Save this as a verified fact on your profile and use it here" icon={<ShieldCheck />} pending="Saving…" formAction={fillGapWithNewFactAction.bind(null, entryId, gap.index)}>
-        Save as my fact
-      </SubmitButton>
-    </>
-  );
+  const confirm = confirmSentenceAction.bind(null, entryId, gap.index);
   return (
     <li className="border-b border-line pb-5 last:border-0 last:pb-0">
-      <form action={fillGapWithNewFactAction.bind(null, entryId, gap.index)} className="flex items-start gap-2.5">
+      <form action={confirm} className="flex items-start gap-2.5">
         <input type="hidden" name="sentence" value={gap.sentence} />
         <GapNumber n={gap.n} />
         <div className="min-w-0 flex-1 space-y-3">
           <div>
             <h3 className="font-bold text-ink">{gap.ask}</h3>
-            <p className="mt-0.5 text-sm text-muted">You say: “{gap.sentence}” No verified fact backs this yet.</p>
+            <p className="mt-0.5 text-sm text-muted">
+              {hasBlank ? "Fill in the blank, then save it." : "Is this true? If so, save it as it is. If something is off, correct it here first."}
+            </p>
           </div>
-          {hasBlank ? (
-            <label className="block text-sm font-bold text-ink">
-              Fill in the blank
-              <textarea name="reworded" rows={2} className={`${inputClass} mt-1 font-normal`} defaultValue={gap.sentence} />
-            </label>
-          ) : null}
+          <textarea name="reworded" rows={2} className={inputClass} defaultValue={gap.sentence} aria-label={`Your sentence, number ${gap.n}`} />
+          <div className="flex flex-wrap items-center gap-2">
+            <SubmitButton title="Save this sentence as a verified fact on your profile, so it counts as proven here" icon={<ShieldCheck />} pending="Saving…" formAction={confirm}>
+              This is true, save it
+            </SubmitButton>
+            <SubmitButton title="Take this sentence out of the answer" variant="danger" icon={<Trash2 />} pending="Dropping…" formAction={dropSentenceAction.bind(null, entryId, gap.index)}>
+              Drop the sentence
+            </SubmitButton>
+          </div>
           {gap.suggestions.map((f) => (
             <div key={f.id} className="rounded-lg border border-line-2 bg-surface-2 p-3 text-sm">
               <p className="flex items-center gap-1.5 text-xs font-bold text-accent-text">
-                <Lightbulb className="size-4" aria-hidden /> On your profile, {f.verified ? "verified" : "not verified yet"}
+                <Lightbulb className="size-4" aria-hidden /> Or use this from your profile, {f.verified ? "verified" : "not verified yet"}
               </p>
               <p className="mb-2 mt-1 text-ink">{f.text}</p>
               <SubmitButton
@@ -135,17 +134,17 @@ function GapItem({ entryId, gap }: { entryId: string; gap: AnswerGap }) {
               </SubmitButton>
             </div>
           ))}
-          {gap.suggestions.length ? (
-            <details>
-              <summary title="Type what is true in your own words instead" className="cursor-pointer text-sm font-semibold text-accent-text">Type another</summary>
-              <div className="mt-2 space-y-2">{typeOwn}</div>
-            </details>
-          ) : (
-            <div className="space-y-2">{typeOwn}</div>
-          )}
-          <SubmitButton title="Take this sentence out of the answer" variant="danger" icon={<Trash2 />} pending="Dropping…" formAction={dropSentenceAction.bind(null, entryId, gap.index)}>
-            Drop the sentence
-          </SubmitButton>
+          <details>
+            <summary title="Save an example or a figure as the proof, without adding it to your answer" className="cursor-pointer text-sm font-semibold text-accent-text">
+              Add an example or other proof instead (optional)
+            </summary>
+            <div className="mt-2 space-y-2">
+              <textarea name="fact" rows={2} className={inputClass} placeholder="For example, who, when, or the exact figure" aria-label={`Other proof, for number ${gap.n}`} />
+              <SubmitButton title="Save this as a verified fact on your profile and use it as the proof. Your sentence stays the same" variant="secondary" icon={<ShieldCheck />} pending="Saving…" formAction={fillGapWithNewFactAction.bind(null, entryId, gap.index)}>
+                Save as my fact
+              </SubmitButton>
+            </div>
+          </details>
         </div>
       </form>
     </li>
@@ -162,6 +161,7 @@ export function MissingCard({ entryId, gaps }: { entryId: string; gaps: readonly
   }
   return (
     <Card title="What's missing" icon={<CircleAlert />} id="missing" actions={<Chip tone="product">{gaps.length} to fix before you can verify</Chip>}>
+      <p className="mb-5 text-sm text-text">Your answer says these, but no verified fact on your profile does yet. What you save here goes on your profile, where other answers can use it too.</p>
       <ul className="space-y-5">
         {gaps.map((g) => <GapItem key={`${g.index}-${g.sentence}`} entryId={entryId} gap={g} />)}
       </ul>

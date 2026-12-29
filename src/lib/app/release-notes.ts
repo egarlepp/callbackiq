@@ -27,6 +27,21 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.91.0",
+    date: "2026-12-29",
+    summary: "Confirm a sentence in your best answer with one click.",
+    groups: [
+      {
+        area: "My best answers",
+        items: [
+          "What's missing has a This is true, save it button on every sentence. It saves your own words as a verified fact, with nothing to retype",
+          "Correct the sentence in the box first and your answer changes with it. An example is optional",
+          "The same button is on the Edit screen",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.90.0",
     date: "2026-12-29",
     summary: "Best answers say what is missing, and the AI can tighten or write one for you to compare.",

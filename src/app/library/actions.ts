@@ -9,7 +9,7 @@ import { outcomeMessage } from "@/lib/app/phase3-errors";
 import type { AppDatabase } from "@/lib/db/client";
 import { ANSWER_PARTS, PROPOSAL_KINDS, QUESTION_CATEGORIES, type ProposalKind } from "@/lib/db/schema";
 import { extractDocumentText } from "@/lib/ingest/parse";
-import { dropSentence, fillGapWithFact, fillGapWithNewFact, ownFact, type GapTarget } from "@/lib/services/best-answer-gaps";
+import { confirmSentence, dropSentence, fillGapWithFact, fillGapWithNewFact, ownFact, type GapTarget } from "@/lib/services/best-answer-gaps";
 import { acceptProposal, discardProposal, improveRunKey, runProposal } from "@/lib/services/best-answer-proposals";
 import {
   answersDocumentSchema,
@@ -281,7 +281,12 @@ async function fixGap(entryId: string, fix: (db: AppDatabase) => number, done: "
   redirect(`/library/${entryId}?fixed=${done}&left=${gaps}`);
 }
 
-/** Saves what the user typed as a verified fact and cites it for one sentence. */
+/** Saves the sentence itself, as the user left it in the box, as a verified fact that proves it. */
+export async function confirmSentenceAction(entryId: string, index: number, form: FormData): Promise<void> {
+  await fixGap(entryId, (db) => confirmSentence(db, gapTarget(entryId, index, form), str(form, "reworded")), "fact");
+}
+
+/** Saves other proof the user typed as a verified fact and cites it for one sentence. */
 export async function fillGapWithNewFactAction(entryId: string, index: number, form: FormData): Promise<void> {
   await fixGap(entryId, (db) => fillGapWithNewFact(db, gapTarget(entryId, index, form), str(form, "fact"), str(form, "reworded")), "fact");
 }
