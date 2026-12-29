@@ -47,13 +47,16 @@ export default async function LibraryEntryPage({ params, searchParams }: { param
 
   return (
     <>
-      <div className="mb-3">
-        <ButtonLink title="Back to the full list of your best answers" href={`/library${demo ? "?method=demo" : ""}`} variant="secondary" icon={<ArrowLeft />}>
-          All best answers
-        </ButtonLink>
-      </div>
       <PageHeader title={question.text} eyebrow={shorten(question.text)}>
         <span className="flex flex-wrap items-center gap-2">
+          <Link
+            title="Back to the full list of your best answers"
+            href={`/library${demo ? "?method=demo" : ""}`}
+            className="mr-1 inline-flex items-center gap-1.5 rounded-md border border-line-2 bg-surface px-3 py-1 font-semibold text-ink hover:border-accent"
+          >
+            <ArrowLeft className="size-4" aria-hidden />
+            All best answers
+          </Link>
           <Chip tone={CATEGORY_TONES[question.category]}>{CATEGORY_LABELS[question.category]}</Chip>
           <Chip>{METHODOLOGY_LABELS[entry.methodology]}</Chip>
           <LibraryStatusChip status={entry.status} stale={entry.stale} />
