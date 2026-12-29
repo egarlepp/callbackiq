@@ -27,6 +27,28 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.90.0",
+    date: "2026-12-29",
+    summary: "Best answers say what is missing, and the AI can tighten or write one for you to compare.",
+    groups: [
+      {
+        area: "My best answers",
+        items: [
+          "What's missing lists each sentence that needs proof. Type what is true, use a fact from your Profile, or drop the sentence",
+          "Clean up my answer tightens your wording, and Write the best answer starts fresh from your verified facts. You see where every line came from and compare before anything is replaced",
+          "All best answers, above the title, takes you back to the full list",
+        ],
+      },
+      {
+        area: "Editing an answer",
+        items: [
+          "Click a sentence and answer one question: what proves it? The closest facts are listed first, and a search finds the rest",
+          "The same editor opens on a job's questions",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.89.2",
     date: "2026-12-24",
     summary: "The Guide, the full guide and the README pictures match the app again.",

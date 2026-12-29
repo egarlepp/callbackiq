@@ -547,6 +547,13 @@
       "when": 1798140139582,
       "tag": "0077_negotiation_practices",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "6",
+      "when": 1798575544473,
+      "tag": "0078_library_proposals",
+      "breakpoints": true
     }
   ]
 }

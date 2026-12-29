@@ -52,6 +52,8 @@ export const AI_FEATURES = {
   "draft-stories": "Stories drafted from your answers",
   "negotiation-reply": "Negotiation practice, the recruiter",
   "negotiation-debrief": "Negotiation practice debrief",
+  "clean-best-answer": "Clean up a best answer",
+  "write-best-answer": "Write a best answer",
 } as const satisfies Record<string, string>;
 
 export type AiFeature = keyof typeof AI_FEATURES;

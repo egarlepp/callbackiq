@@ -158,6 +158,16 @@ const SENT = [
     "When you press Write on AI answers in the Question bank",
   ],
   [
+    "Clean up a best answer",
+    "The question, that best answer with what is still missing in it, and verified facts only",
+    "When you press Clean up my answer on a best answer",
+  ],
+  [
+    "Write a best answer",
+    "The question, your newest answer to it (up to 4,000 characters), verified facts only, and the brief of the job it was asked for",
+    "When you press Write the best answer on a best answer",
+  ],
+  [
     "Suggest an answer",
     "The question, your answer, verified facts only, and the job's brief when practicing for a job",
     "After each score, or Draft best answers on an interview",

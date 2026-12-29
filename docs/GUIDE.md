@@ -1288,8 +1288,18 @@ Star an answer as **Useful** (in What they said) to mark one worth reusing in yo
 **Library.** On a scored answer, **Save as my best answer** puts the suggested answer in your
 library as a draft (one per question per methodology).
 
-- Edit it sentence by sentence and pick the verified fact each claim rests on. An answer can be
-  marked **verified** only when no claim is a gap.
+- Open an answer to see **What's missing**: each sentence that still needs proof, numbered to match
+  the amber ones in your answer. For each, type what is true and press **Save as my fact**, press
+  **It's true, use it** on a fact already on your Profile, or **Drop the sentence**. No AI is used.
+- **Edit** shows each sentence with its proof under it. Click one to change its words, then answer one
+  question on the right: tick the fact that proves it, type what is true, or say it is a linking
+  sentence that claims nothing.
+- **Clean up my answer** has the AI tighten your answer in your own wording. **Write the best answer**
+  has it start fresh from your verified facts, with your latest answer for wording and the job's brief
+  as background. Both open a comparison that says where each line came from. Nothing is replaced until
+  you press **Use this version**, which saves a draft. The AI never fills in a missing number or
+  example: it stays marked as missing.
+- An answer can be marked **verified** only when no claim is a gap.
 - If you later edit, unverify or delete a fact, every answer citing it is flagged
   **Needs re-check**.
 - **Seed from a document** imports answers you already wrote (an interview playbook, for example),
@@ -1734,6 +1744,8 @@ nothing per use. The table assumes Claude.
 | Cheat sheet import of a PDF or plain text | The sheet's text, to sort it into sections | A few cents |
 | Shorten a long cheat sheet to one page | The text of the sheet's file and its link addresses; no scripts or pictures | About $0.10 to $0.40 by length; the page shows an estimate first |
 | Clean up with AI | One question, your answer, your key points and verified facts | Small, per answer |
+| Clean up my answer (on a best answer) | The question, that answer and your verified facts | Small, per press |
+| Write the best answer (on a best answer) | The question, your newest answer to it, your verified facts and the job's brief | Small, per press |
 | AI answers (Question bank) | The ticked questions and your verified facts | Small, per question |
 | Draft stories | Your best answers that have no story yet | Small to medium, per run |
 | Check a call against your lessons | Your lessons and the call's transcript | Small to medium, per call |

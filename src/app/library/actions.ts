@@ -6,8 +6,11 @@ import { redirect } from "@/lib/app/fresh-redirect";
 import { z } from "zod";
 import { claudeClient, friendlyError, requireUnlocked } from "@/lib/app/server";
 import { outcomeMessage } from "@/lib/app/phase3-errors";
-import { ANSWER_PARTS, QUESTION_CATEGORIES } from "@/lib/db/schema";
+import type { AppDatabase } from "@/lib/db/client";
+import { ANSWER_PARTS, PROPOSAL_KINDS, QUESTION_CATEGORIES, type ProposalKind } from "@/lib/db/schema";
 import { extractDocumentText } from "@/lib/ingest/parse";
+import { dropSentence, fillGapWithFact, fillGapWithNewFact, ownFact, type GapTarget } from "@/lib/services/best-answer-gaps";
+import { acceptProposal, discardProposal, improveRunKey, runProposal } from "@/lib/services/best-answer-proposals";
 import {
   answersDocumentSchema,
   deleteLibraryAnswer,
@@ -26,6 +29,7 @@ import {
   type EditedSentence,
   type ImportDecision,
 } from "@/lib/services/library";
+import { addFact } from "@/lib/services/profile";
 import { IMPORT_EXTENSIONS, MAX_UPLOAD_BYTES } from "@/lib/services/sources";
 
 const str = (form: FormData, key: string): string => {
@@ -260,4 +264,85 @@ export async function linkImportedAnswersAction(docId: string): Promise<void> {
     },
   );
   redirect(href);
+}
+
+// ── What's missing, and the AI's version ────────────────────────────────────
+
+const gapTarget = (entryId: string, index: number, form: FormData): GapTarget => ({ entryId, index, sentence: str(form, "sentence") });
+
+async function fixGap(entryId: string, fix: (db: AppDatabase) => number, done: "fact" | "dropped"): Promise<never> {
+  const ctx = await requireUnlocked();
+  let gaps = 0;
+  try {
+    gaps = fix(ctx.database.db);
+  } catch (err) {
+    redirect(withError(`/library/${entryId}`, err));
+  }
+  redirect(`/library/${entryId}?fixed=${done}&left=${gaps}`);
+}
+
+/** Saves what the user typed as a verified fact and cites it for one sentence. */
+export async function fillGapWithNewFactAction(entryId: string, index: number, form: FormData): Promise<void> {
+  await fixGap(entryId, (db) => fillGapWithNewFact(db, gapTarget(entryId, index, form), str(form, "fact"), str(form, "reworded")), "fact");
+}
+
+/** Cites a fact already on the profile for one sentence, verifying it when it wasn't yet. */
+export async function fillGapWithFactAction(entryId: string, index: number, factId: string, form: FormData): Promise<void> {
+  await fixGap(entryId, (db) => fillGapWithFact(db, gapTarget(entryId, index, form), factId, str(form, "reworded")), "fact");
+}
+
+export async function dropSentenceAction(entryId: string, index: number, form: FormData): Promise<void> {
+  await fixGap(entryId, (db) => dropSentence(db, gapTarget(entryId, index, form)), "dropped");
+}
+
+/** Adds a fact typed in the answer editor, which stays open. Cited once the answer is saved. */
+export async function addOwnFactAction(text: string): Promise<{ fact: { id: string; type: string; text: string } } | { error: string }> {
+  const ctx = await requireUnlocked();
+  try {
+    const fact = ownFact(z.string().parse(text).trim());
+    return { fact: { ...fact, id: addFact(ctx.database.db, fact) } };
+  } catch (err) {
+    return { error: friendlyError(err) };
+  }
+}
+
+/** Starts the AI on a best answer. Its version waits on the answer's page to be compared; nothing is replaced. */
+export async function improveAnswerAction(entryId: string, kind: ProposalKind): Promise<void> {
+  const ctx = await requireUnlocked();
+  const href = `/library/${entryId}`;
+  const what = z.enum(PROPOSAL_KINDS).parse(kind);
+  const client = await claudeClient();
+  if (!client) redirect(withError(href, "NO_API_KEY"));
+  const { db } = ctx.database;
+  startBackgroundRun(
+    ctx,
+    {
+      feature: what === "clean" ? "clean-best-answer" : "write-best-answer",
+      key: improveRunKey(entryId),
+      label: what === "clean" ? "Clean up my answer" : "Write the best answer",
+      href,
+    },
+    async () => {
+      const gaps = await runProposal(db, client, entryId, what);
+      return { message: `The AI version is ready to compare${gaps ? `, with ${gaps} still missing` : ""}.`, href: `${href}?compare=1` };
+    },
+  );
+  redirect(href);
+}
+
+export async function acceptProposalAction(entryId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  let gaps = 0;
+  try {
+    gaps = acceptProposal(ctx.database.db, entryId);
+  } catch (err) {
+    redirect(withError(`/library/${entryId}`, err));
+  }
+  redirect(`/library/${entryId}?replaced=1&left=${gaps}`);
+}
+
+export async function discardProposalAction(entryId: string): Promise<void> {
+  const ctx = await requireUnlocked();
+  discardProposal(ctx.database.db, entryId);
+  redirect(`/library/${entryId}?kept=1`);
 }

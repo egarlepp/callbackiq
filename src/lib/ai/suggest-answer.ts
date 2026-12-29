@@ -1,6 +1,7 @@
 import { jobContextBlock } from "../jobs/brief";
 import { z } from "zod";
 import { ANSWER_PARTS, type AnswerPart, type CitedSentence, type Methodology, type QuestionCategory } from "../db/schema";
+import { canBeFraming } from "../text/framing";
 import type { ClaudeClient, Effort } from "./client";
 
 /*
@@ -51,8 +52,6 @@ const METHOD_GUIDE: Record<Methodology, string> = {
     "Shape the answer as a demo of the candidate: open with a one-sentence headline that states the outcome (with a number when a fact has one), then how they got there, then one proof point, then an optional short hand-off back to the interviewer. Set part on every sentence to headline, how, proof or handoff. Use at most one check-in, and only if the answer runs long.",
 };
 
-/** Longest framing sentence allowed; anything longer is probably making a claim. */
-export const MAX_FRAMING_WORDS = 20;
 export const DEFAULT_GAP = "No verified fact backs this. Add one to your profile, or say something you can back up.";
 const MAX_SENTENCES = 24;
 
@@ -89,8 +88,7 @@ export function checkSentence(
 ): CitedSentence {
   const text = input.text.trim();
   const factIds = [...new Set(input.factIds)];
-  const words = text.split(/\s+/).filter(Boolean).length;
-  const framing = input.framing && factIds.length === 0 && !/\d/.test(text) && words <= MAX_FRAMING_WORDS;
+  const framing = input.framing && factIds.length === 0 && canBeFraming(text);
   let gap = input.gap?.trim() || null;
   if (!framing && factIds.length === 0) gap ??= DEFAULT_GAP;
   const sentence: CitedSentence = { text, factIds, gap, framing };

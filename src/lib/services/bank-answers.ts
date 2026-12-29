@@ -213,7 +213,7 @@ export interface AiAnswerOutcome {
 }
 
 /** The question's most recent job, whose brief goes with it as background. */
-function latestJobOf(db: AppDatabase, questionId: string): string | null {
+export function latestJobOf(db: AppDatabase, questionId: string): string | null {
   return (
     db
       .select({ roleId: questionSources.roleId })
