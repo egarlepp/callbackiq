@@ -27,6 +27,17 @@ export interface Release {
 
 export const RELEASES: readonly Release[] = [
   {
+    version: "1.91.2",
+    date: "2027-01-01",
+    summary: "Security update to a development tool.",
+    groups: [
+      {
+        area: "Security",
+        items: ["Updated a library used only to check the code during development. Nothing in the app changes"],
+      },
+    ],
+  },
+  {
     version: "1.91.1",
     date: "2026-12-29",
     summary: "A best answer's page starts higher up.",
